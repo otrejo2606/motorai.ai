@@ -20,6 +20,7 @@ import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -98,15 +99,84 @@ public class Listing {
     @Column(name = "trust_level", nullable = false, length = 30)
     private TrustLevel trustLevel;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "declared_equipment", nullable = false, columnDefinition = "jsonb")
-    private List<String> declaredEquipment = new ArrayList<>();
+    // The former free list declared_equipment (V6) is no longer mapped: V11 copied its codes to vehicle_features and
+    // gave the column a default; it stays in the table as history only (add-caracteristicas-vehiculo, design D2).
 
     @Column(name = "maintenance_history", length = 2000)
     private String maintenanceHistory;
 
     @Column(name = "negotiable", nullable = false)
     private boolean negotiable;
+
+    /** Codes of {@link VehicleFeature} in catalog order (add-caracteristicas-vehiculo, V11). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "vehicle_features", nullable = false, columnDefinition = "jsonb")
+    private List<String> vehicleFeatures = new ArrayList<>();
+
+    @Column(name = "features_extra", length = VehicleFeatureCatalog.EXTRA_MAX_LENGTH)
+    private String featuresExtra;
+
+    /** Marchamo (circulation tax) paid, declared by the seller; null = not declared. */
+    @Column(name = "tax_paid")
+    private Boolean taxPaid;
+
+    /** Revision Tecnica Vehicular (RTV) current, declared by the seller; null = not declared. */
+    @Column(name = "inspection_current")
+    private Boolean inspectionCurrent;
+
+    // Technical sheet declared by the seller (V11); null = not declared.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "body_type", length = 20)
+    private BodyType bodyType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "drivetrain", length = 20)
+    private Drivetrain drivetrain;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vehicle_usage", length = 30)
+    private VehicleUsage usage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cargo_body_type", length = 20)
+    private CargoBodyType cargoBodyType;
+
+    @Column(name = "cargo_capacity_kg")
+    private Integer cargoCapacityKg;
+
+    @Column(name = "axles")
+    private Integer axles;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cab_type", length = 20)
+    private CabType cabType;
+
+    @Column(name = "doors")
+    private Integer doors;
+
+    @Column(name = "seats")
+    private Integer seats;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "exterior_color", length = 20)
+    private VehicleColor exteriorColor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "interior_color", length = 20)
+    private InteriorColor interiorColor;
+
+    @Column(name = "engine_displacement_cc")
+    private Integer engineDisplacementCc;
+
+    @Column(name = "cylinders")
+    private Integer cylinders;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vehicle_origin", length = 20)
+    private VehicleOrigin origin;
+
+    @Column(name = "electric_range_km")
+    private Integer electricRangeKm;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -182,8 +252,8 @@ public class Listing {
     }
 
     public void updateDeclaredData(String title, String description, BigDecimal price, String currency, Integer mileage,
-                                   Province province, Transmission transmission, List<String> declaredEquipment,
-                                   String maintenanceHistory, boolean negotiable) {
+                                   Province province, Transmission transmission, String maintenanceHistory,
+                                   boolean negotiable) {
         this.title = title == null ? "" : title;
         this.description = description == null ? "" : description;
         this.price = price;
@@ -191,9 +261,45 @@ public class Listing {
         this.mileage = mileage;
         this.province = province;
         this.transmission = transmission;
-        this.declaredEquipment = declaredEquipment == null ? new ArrayList<>() : new ArrayList<>(declaredEquipment);
         this.maintenanceHistory = maintenanceHistory;
         this.negotiable = negotiable;
+        touch();
+    }
+
+    /**
+     * Replaces the declared equipment block as a whole (add-caracteristicas-vehiculo, design D4). The caller has
+     * already checked it with {@link ListingEquipmentPolicy}: features are stored in catalog order, a blank extra text
+     * as null, and null values mean "not declared".
+     */
+    public void updateEquipment(DeclaredEquipment equipment) {
+        Objects.requireNonNull(equipment);
+        List<String> codes = new ArrayList<>();
+        equipment.features().stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted(Comparator.comparingInt(VehicleFeature::ordinal))
+                .forEach(feature -> codes.add(feature.name()));
+        this.vehicleFeatures = codes;
+        String extra = equipment.featuresExtra();
+        this.featuresExtra = extra == null || extra.isBlank() ? null : extra.trim();
+        this.taxPaid = equipment.taxPaid();
+        this.inspectionCurrent = equipment.inspectionCurrent();
+        TechnicalSpecs specs = equipment.specs();
+        this.bodyType = specs.bodyType();
+        this.drivetrain = specs.drivetrain();
+        this.usage = specs.usage();
+        this.cargoBodyType = specs.cargoBodyType();
+        this.cargoCapacityKg = specs.cargoCapacityKg();
+        this.axles = specs.axles();
+        this.cabType = specs.cabType();
+        this.doors = specs.doors();
+        this.seats = specs.seats();
+        this.exteriorColor = specs.exteriorColor();
+        this.interiorColor = specs.interiorColor();
+        this.engineDisplacementCc = specs.engineDisplacementCc();
+        this.cylinders = specs.cylinders();
+        this.origin = specs.origin();
+        this.electricRangeKm = specs.electricRangeKm();
         touch();
     }
 
@@ -362,16 +468,39 @@ public class Listing {
         return trustLevel;
     }
 
-    public List<String> getDeclaredEquipment() {
-        return declaredEquipment;
-    }
-
     public String getMaintenanceHistory() {
         return maintenanceHistory;
     }
 
     public boolean isNegotiable() {
         return negotiable;
+    }
+
+    /**
+     * Declared equipment in catalog order; stored codes no longer in the catalog are ignored.
+     */
+    public List<VehicleFeature> getFeatures() {
+        return VehicleFeatureCatalog.fromStored(vehicleFeatures);
+    }
+
+    public String getFeaturesExtra() {
+        return featuresExtra;
+    }
+
+    public Boolean getTaxPaid() {
+        return taxPaid;
+    }
+
+    public Boolean getInspectionCurrent() {
+        return inspectionCurrent;
+    }
+
+    /**
+     * Technical sheet declared by the seller; every value null when nothing was declared.
+     */
+    public TechnicalSpecs getTechnicalSpecs() {
+        return new TechnicalSpecs(bodyType, drivetrain, usage, cargoBodyType, cargoCapacityKg, axles, cabType, doors,
+                seats, exteriorColor, interiorColor, engineDisplacementCc, cylinders, origin, electricRangeKm);
     }
 
     public Instant getPublishedAt() {

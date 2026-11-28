@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, type TrustLevel } from '@motoria/api';
 
@@ -37,7 +37,8 @@ export function useErrorMessage() {
 
 /**
  * Traduce un codigo de details: primero como error (errors.CODIGO) y si no, como toma de foto
- * (photoProtocol.slots.CODIGO.label). Devuelve null si no hay traduccion.
+ * (photoProtocol.slots.CODIGO.label). Los errores del equipamiento (add-caracteristicas-vehiculo) traen codigos de
+ * caracteristica (features.CODIGO) o nombres de campo de la ficha (fields.NOMBRE). Devuelve null si no hay traduccion.
  */
 export function useDetailLabel() {
   const { t, i18n } = useTranslation();
@@ -46,6 +47,8 @@ export function useDetailLabel() {
     if (i18n.exists('photoProtocol.slots.' + code + '.label')) {
       return t('errors.missingSlot', { slot: t('photoProtocol.slots.' + code + '.label') });
     }
+    if (i18n.exists('features.' + code)) return t('features.' + code);
+    if (i18n.exists('fields.' + code)) return t('fields.' + code);
     return null;
   };
 }
@@ -159,26 +162,93 @@ export function Pagination({ page, size, total, onChange }: PaginationProps) {
   );
 }
 
-export interface StepperProps {
-  steps: string[];
-  current: number;
+export interface StepperStep {
+  /** Clave estable del paso (para React y los id). */
+  key: string;
+  label: string;
+  /** Si trae texto, el paso no se puede abrir todavia: queda con aria-disabled y ese texto como razon y tooltip. */
+  disabledReason?: string | null;
 }
 
-export function Stepper({ steps, current }: StepperProps) {
+export interface StepperProps {
+  steps: StepperStep[];
+  current: number;
+  /** Con onSelect los pasos son botones (navegacion del asistente); sin el, el indicador es solo de lectura. */
+  onSelect?: (index: number) => void;
+  /** Nombre accesible del nav; por defecto, common.progress. */
+  label?: string;
+  /** Mientras se guarda antes de cambiar de paso: los botones quedan ocupados (aria-busy) y no responden. */
+  busy?: boolean;
+}
+
+/**
+ * Indicador unico de pasos del asistente (add-caracteristicas-vehiculo, design D17). nav con aria-label, el paso actual
+ * con aria-current="step" y, con onSelect, cada paso es un boton nativo (Tab y Enter). Los pasos sin requisitos quedan
+ * enfocables con aria-disabled y la razon leida por aria-describedby y mostrada como tooltip (title). En el celular la
+ * lista se desplaza en horizontal y el paso actual se lleva a la vista.
+ */
+export function Stepper({ steps, current, onSelect, label, busy }: StepperProps) {
   const { t } = useTranslation();
+  const baseId = useId();
+  const listRef = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const active = list.querySelector<HTMLElement>('[aria-current="step"]');
+    if (active && typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+  }, [current]);
+
   return (
-    <ol className="m-stepper" aria-label={t('common.progress')}>
-      {steps.map((label, index) => {
-        const state = index < current ? 'done' : index === current ? 'current' : 'todo';
-        return (
-          <li key={label} className={'m-stepper__item m-stepper__item--' + state} aria-current={index === current ? 'step' : undefined}>
-            <span className="m-stepper__index" aria-hidden="true">
-              {index + 1}
-            </span>
-            <span className="m-stepper__label">{label}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <nav className="m-stepper" aria-label={label ?? t('common.progress')}>
+      <ol className="m-stepper__list" ref={listRef}>
+        {steps.map((step, index) => {
+          const state = index < current ? 'done' : index === current ? 'current' : 'todo';
+          const isCurrent = index === current;
+          const blocked = Boolean(step.disabledReason);
+          const reasonId = baseId + '-' + step.key + '-reason';
+          const content = (
+            <>
+              <span className="m-stepper__index" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="m-stepper__label">{step.label}</span>
+            </>
+          );
+          return (
+            <li key={step.key} className={'m-stepper__item m-stepper__item--' + state + (blocked ? ' m-stepper__item--blocked' : '')}>
+              {onSelect ? (
+                <button
+                  type="button"
+                  className="m-stepper__btn"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-disabled={blocked || busy ? true : undefined}
+                  aria-busy={busy || undefined}
+                  aria-describedby={blocked ? reasonId : undefined}
+                  title={blocked ? (step.disabledReason ?? undefined) : step.label}
+                  onClick={() => {
+                    if (blocked || busy || isCurrent) return;
+                    onSelect(index);
+                  }}
+                >
+                  {content}
+                  {blocked ? (
+                    <span className="m-visually-hidden" id={reasonId}>
+                      {step.disabledReason}
+                    </span>
+                  ) : null}
+                </button>
+              ) : (
+                <span className="m-stepper__btn" aria-current={isCurrent ? 'step' : undefined}>
+                  {content}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }

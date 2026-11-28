@@ -3,6 +3,7 @@ package ai.motoria.listing.service;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.ForbiddenOperationException;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.Listing;
@@ -13,9 +14,11 @@ import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.dto.CreateListingRequest;
+import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.UpdateListingRequest;
 import ai.motoria.listing.event.ListingEventProducer;
+import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingNotFoundException;
 import ai.motoria.listing.integration.AiPriceIntegration;
 import ai.motoria.listing.mapper.ListingMapper;
@@ -34,6 +37,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -86,11 +90,11 @@ class ListingServiceTest {
                 25000,
                 Province.SAN_JOSE,
                 Transmission.MANUAL,
-                List.of("<b>Sunroof</b>", " ", "<script>x</script>"),
                 "<i>Agency</i>",
                 true,
                 "<b>Fast Car</b>",
-                "<script>alert('x')</script>Clean description");
+                "<script>alert('x')</script>Clean description",
+                equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"));
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
         ListingResponse expected = listingResponse(sellerId);
 
@@ -104,9 +108,63 @@ class ListingServiceTest {
         verify(listingPersistenceService).persistListing(captor.capture(), eq(sellerId), eq(priceRange));
         assertEquals("Fast Car", captor.getValue().title());
         assertEquals("Clean description", captor.getValue().description());
-        assertEquals(List.of("Sunroof"), captor.getValue().declaredEquipment());
         assertEquals("Agency", captor.getValue().maintenanceHistory());
+        assertEquals(List.of("RADIO", "ALARM"), captor.getValue().equipment().features());
+        assertEquals("Winch and snorkel", captor.getValue().equipment().featuresExtra());
+        assertEquals(Boolean.TRUE, captor.getValue().equipment().taxPaid());
+        assertNull(captor.getValue().equipment().inspectionCurrent());
+        assertEquals("PICKUP", captor.getValue().equipment().bodyType());
         assertSame(expected, actual);
+    }
+
+    @Test
+    void createShouldRejectExtraTextLongerThanTheLimitAfterSanitizing() {
+        // 120 "&" become "&amp;" (600 characters) after sanitizing: valid for the bean constraint, too long to store.
+        String extra = "&".repeat(120);
+        CreateListingRequest request = new CreateListingRequest(
+                UUID.randomUUID(),
+                BigDecimal.valueOf(15000),
+                null,
+                25000,
+                Province.SAN_JOSE,
+                Transmission.MANUAL,
+                null,
+                false,
+                null,
+                null,
+                equipment(List.of("RADIO"), extra));
+
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
+
+        assertEquals(ListingErrorCodes.LISTING_FEATURES_EXTRA_TOO_LONG, exception.getCode());
+        assertEquals(400, exception.getStatus());
+        verify(listingPersistenceService, never()).persistListing(any(), any(), any());
+    }
+
+    @Test
+    void updateShouldKeepAnAbsentEquipmentBlockAsNull() {
+        UUID listingId = UUID.randomUUID();
+        UpdateListingRequest request = new UpdateListingRequest(
+                BigDecimal.valueOf(18000),
+                "USD",
+                18000,
+                Province.CARTAGO,
+                Transmission.AUTOMATIC,
+                null,
+                false,
+                "Title",
+                "Description",
+                null);
+        PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
+        when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
+        when(listingPersistenceService.applyUpdate(eq(listingId), any(UpdateListingRequest.class), eq(priceRange)))
+                .thenReturn(listingResponse(UUID.randomUUID()));
+
+        listingService.update(listingId, request);
+
+        ArgumentCaptor<UpdateListingRequest> captor = ArgumentCaptor.forClass(UpdateListingRequest.class);
+        verify(listingPersistenceService).applyUpdate(eq(listingId), captor.capture(), eq(priceRange));
+        assertNull(captor.getValue().equipment());
     }
 
     @Test
@@ -118,11 +176,11 @@ class ListingServiceTest {
                 18000,
                 Province.CARTAGO,
                 Transmission.AUTOMATIC,
-                List.of(),
                 null,
                 false,
                 "<i>Updated title</i>",
-                "<div>Updated description</div>");
+                "<div>Updated description</div>",
+                null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         ListingResponse expected = listingResponse(UUID.randomUUID());
 
@@ -243,12 +301,17 @@ class ListingServiceTest {
                 null,
                 TrustLevel.NONE,
                 false,
-                List.of(),
+                null,
                 null,
                 null,
                 List.of(),
                 null,
                 Instant.now(),
                 Instant.now());
+    }
+
+    private ListingEquipmentRequest equipment(List<String> features, String extra) {
+        return new ListingEquipmentRequest(features, extra, true, null, "PICKUP", null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null);
     }
 }

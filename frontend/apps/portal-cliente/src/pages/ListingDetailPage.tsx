@@ -14,10 +14,16 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
+import {
+  DeclaredStatusBadges,
+  EquipmentByCategory,
+  EquipmentHighlights,
+  TechnicalSheet,
+} from './listing/ListingEquipmentSections';
 
 export function ListingDetailPage() {
   const { id } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
@@ -37,9 +43,19 @@ export function ListingDetailPage() {
   const attributes = vehicle?.attributes ?? [];
   const verified = attributes.filter((attribute) => attribute.verified);
   const declaredAttributes = attributes.filter((attribute) => !attribute.verified);
-  const equipment = data.declaredEquipment ?? [];
+  // Puede faltar si el backend todavia no tiene V11 (despliegue escalonado); entonces no se muestran las secciones.
+  const equipment = data.equipment ?? null;
   const photos = data.photos.filter((photo) => Boolean(photo.publicUrl));
   const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
+  // Linea de metadatos del encabezado (design D24): carroceria, transmision, combustible, ubicacion y kilometraje con
+  // el separador de miles del idioma (useFormat usa Intl.NumberFormat: «45 000 km» en es-CR, «45,000 km» en en-US).
+  const meta = [
+    equipment?.bodyType ? t('specs.bodyType.' + equipment.bodyType) : null,
+    data.transmission ? t('transmission.' + data.transmission) : null,
+    data.fuel ? t('fuel.' + data.fuel) : null,
+    data.province ? t('province.' + data.province) : null,
+    data.mileage !== null ? t('listing.mileageValue', { value: format.number(data.mileage) }) : null,
+  ].filter((item): item is string => Boolean(item));
 
   return (
     <article>
@@ -47,6 +63,13 @@ export function ListingDetailPage() {
         <Link to="/">{t('listing.backToSearch')}</Link>
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      {meta.length > 0 ? (
+        <ul className="m-listing-meta" aria-label={t('listing.summaryLabel')}>
+          {meta.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}
@@ -65,6 +88,13 @@ export function ListingDetailPage() {
           </Alert>
         ) : null}
       </Card>
+
+      {equipment ? (
+        <>
+          <DeclaredStatusBadges equipment={equipment} />
+          <EquipmentHighlights equipment={equipment} />
+        </>
+      ) : null}
 
       {photos.length > 0 ? (
         <section aria-label={t('listing.photos')}>
@@ -127,16 +157,6 @@ export function ListingDetailPage() {
             </div>
           </dl>
           {declaredAttributes.length > 0 ? <AttributeList attributes={declaredAttributes} hideOwner /> : null}
-          {equipment.length > 0 ? (
-            <>
-              <h3>{t('listing.equipment')}</h3>
-              <ul>
-                {equipment.map((code) => (
-                  <li key={code}>{i18n.exists('equipment.' + code) ? t('equipment.' + code) : code}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
           {data.maintenanceHistory ? (
             <>
               <h3>{t('listing.maintenanceHistory')}</h3>
@@ -145,6 +165,18 @@ export function ListingDetailPage() {
           ) : null}
         </Card>
       </div>
+
+      {equipment ? (
+        <>
+          <TechnicalSheet
+            equipment={equipment}
+            fuel={data.fuel}
+            transmission={data.transmission}
+            mileage={data.mileage}
+          />
+          <EquipmentByCategory equipment={equipment} />
+        </>
+      ) : null}
 
       {data.description ? (
         <Card title={t('listing.description')}>

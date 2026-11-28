@@ -1,0 +1,73 @@
+/* Inscripcion de notarios aliados (add-inscripcion-notarios). Usa los tokens de @motoria/ui (styles.css). */
+
+.m-notary-error__item {
+  margin-left: 16px;
+}
+
+.m-notary-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.m-notary-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 16px;
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.m-notary-choices legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+@media (min-width: 640px) {
+  .m-notary-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .m-notary-choices--wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.m-notary-slot {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 640px) {
+  .m-notary-slot {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+}
+
+.m-notary-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--m-color-primary, currentColor);
+}
+
+.m-notary-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.m-notary-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}

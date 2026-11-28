@@ -3,7 +3,7 @@ package ai.motoria.common.port;
 import java.util.UUID;
 
 /**
- * @param kind   REGISTRY_DOCUMENT, LISTING_PHOTO, IDENTITY_DOCUMENT or REGISTRY_PAGE_IMAGE
+ * @param kind   REGISTRY_DOCUMENT, LISTING_PHOTO, IDENTITY_DOCUMENT, REGISTRY_PAGE_IMAGE or NOTARY_DOCUMENT
  * @param status PENDING_UPLOAD, CONFIRMED or REJECTED
  */
 public record MediaSnapshot(

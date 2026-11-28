@@ -168,6 +168,8 @@ public class MediaUploadService {
             case REGISTRY_DOCUMENT -> currentUser.hasRole(Roles.SELLER) || currentUser.hasRole(Roles.DEALER)
                     || currentUser.isBackoffice();
             case REGISTRY_PAGE_IMAGE -> false;
+            // Any authenticated user may apply as a notary (add-inscripcion-notarios); the file stays private.
+            case NOTARY_DOCUMENT -> currentUser.isAuthenticated();
         };
         if (!allowed) {
             throw new ForbiddenOperationException(MediaErrorCodes.MEDIA_KIND_NOT_ALLOWED, "This kind of file cannot be uploaded");

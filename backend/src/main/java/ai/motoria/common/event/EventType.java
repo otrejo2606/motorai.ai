@@ -22,6 +22,13 @@ public enum EventType {
     VEHICLE_REGISTRY_COMPLETED("vehicle.registry.completed"),
     VEHICLE_REGISTRY_REVIEW_REQUIRED("vehicle.registry.review.required"),
     VEHICLE_REGISTRY_ANOMALY_DETECTED("vehicle.registry.anomaly.detected"),
+    NOTARY_APPLICATION_SUBMITTED("notary.application.submitted"),
+    NOTARY_APPROVED("notary.approved"),
+    NOTARY_REJECTED("notary.rejected"),
+    NOTARY_CHANGES_REQUESTED("notary.changes.requested"),
+    NOTARY_SUSPENDED("notary.suspended"),
+    NOTARY_REINSTATED("notary.reinstated"),
+    NOTARY_CREDENTIALS_LAPSED("notary.credentials.lapsed"),
     NOTIFICATION_SEND("notification.send");
 
     private final String routingKey;

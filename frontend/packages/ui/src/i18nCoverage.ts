@@ -1,0 +1,56 @@
+import type {
+  BodyType,
+  CabType,
+  CargoBodyType,
+  Drivetrain,
+  ExteriorColor,
+  InteriorColor,
+  SheetLevel,
+  VehicleFeature,
+  VehicleFeatureCategory,
+  VehicleOrigin,
+  VehicleUsage,
+} from '@motoria/api';
+import type { Messages } from '@motoria/i18n';
+import type { DeclaredStatusKind } from './icons/FeatureIcon';
+import type { SpecField } from './icons/SpecIcon';
+
+// Comprobacion de tipos (add-caracteristicas-vehiculo, design D6): las claves de i18n de cada catalogo deben ser
+// exactamente sus codigos. Si se agrega un codigo en equipment.ts sin su texto en es.ts (o sobra uno), el tipo de la
+// constante es false y el typecheck falla. en.ts ya esta atado a es.ts por Messages. No se usa en tiempo de ejecucion.
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+/** true si cada miembro de A esta en B (A es subconjunto de B). */
+type Subset<A, B> = [A] extends [B] ? true : false;
+
+export const I18N_CATALOG_COVERAGE: {
+  features: Same<keyof Messages['features'], VehicleFeature>;
+  categories: Same<keyof Messages['featureCategories'], VehicleFeatureCategory>;
+  bodyType: Same<keyof Messages['specs']['bodyType'], BodyType>;
+  drivetrain: Same<keyof Messages['specs']['drivetrain'], Drivetrain>;
+  usage: Same<keyof Messages['specs']['usage'], VehicleUsage>;
+  cargoBodyType: Same<keyof Messages['specs']['cargoBodyType'], CargoBodyType>;
+  cabType: Same<keyof Messages['specs']['cabType'], CabType>;
+  exteriorColor: Same<keyof Messages['specs']['exteriorColor'], ExteriorColor>;
+  interiorColor: Same<keyof Messages['specs']['interiorColor'], InteriorColor>;
+  origin: Same<keyof Messages['specs']['origin'], VehicleOrigin>;
+  declaredStatusShort: Same<keyof Messages['declaredStatus']['short'], DeclaredStatusKind>;
+  sheetLevel: Same<keyof Messages['sell']['equipment']['level'], SheetLevel>;
+  /** Cada dato de la ficha tecnica (SpecFieldIcon) tiene su etiqueta fields.CAMPO. */
+  specFieldLabels: Subset<SpecField, keyof Messages['fields']>;
+} = {
+  features: true,
+  categories: true,
+  bodyType: true,
+  drivetrain: true,
+  usage: true,
+  cargoBodyType: true,
+  cabType: true,
+  exteriorColor: true,
+  interiorColor: true,
+  origin: true,
+  declaredStatusShort: true,
+  sheetLevel: true,
+  specFieldLabels: true,
+};

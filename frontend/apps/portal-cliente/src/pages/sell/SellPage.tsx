@@ -1,23 +1,51 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '@motoria/api';
 import { Alert, PageTitle, Stepper } from '@motoria/ui';
-import { SELL_STEPS, isSellStep, type SellStep, type WizardIds } from './wizard';
+import { SELL_STEPS, isSellStep, stepBlock, type LeaveGuard, type SellStep, type WizardIds } from './wizard';
 import { PlateStep } from './PlateStep';
 import { RegistryLookupStep } from './RegistryLookupStep';
 import { RegistryStep } from './RegistryStep';
 import { RegistryStatusStep } from './RegistryStatusStep';
 import { VehicleReviewStep } from './VehicleReviewStep';
 import { DeclaredDataStep } from './DeclaredDataStep';
+import { EquipmentStep } from './EquipmentStep';
 import { PhotosStep } from './PhotosStep';
 import { SubmitStep } from './SubmitStep';
 
 function resolveStep(requested: SellStep, ids: WizardIds): SellStep {
   if (requested !== 'plate' && !ids.vehicleId) return 'plate';
-  // Las fotos, la consulta al registro y el envio necesitan el borrador del anuncio (datos declarados).
-  if ((requested === 'photos' || requested === 'lookup' || requested === 'submit') && !ids.listingId) return 'data';
+  // El equipamiento, las fotos, la consulta al registro y el envio necesitan el borrador del anuncio (datos declarados).
+  if (
+    (requested === 'equipment' || requested === 'photos' || requested === 'lookup' || requested === 'submit') &&
+    !ids.listingId
+  ) {
+    return 'data';
+  }
   return requested;
+}
+
+// Paso mas avanzado visitado en este flujo (design D17). Va en sessionStorage para sobrevivir a una recarga; si el
+// navegador no lo deja, queda solo en memoria. No es estado de negocio: solo decide que pasos del indicador se abren.
+const FURTHEST_KEY = 'motoria.sell.furthest.';
+
+function readStoredFurthest(flow: string): number {
+  try {
+    const raw = window.sessionStorage.getItem(FURTHEST_KEY + flow);
+    const value = raw === null ? -1 : Number(raw);
+    return Number.isInteger(value) ? value : -1;
+  } catch {
+    return -1;
+  }
+}
+
+function writeStoredFurthest(flow: string, value: number): void {
+  try {
+    window.sessionStorage.setItem(FURTHEST_KEY + flow, String(value));
+  } catch {
+    // Sin almacenamiento del navegador: el valor queda en memoria (furthestMemory).
+  }
 }
 
 export function SellPage() {
@@ -31,6 +59,7 @@ export function SellPage() {
   };
   const rawStep = searchParams.get('step');
   const step = resolveStep(isSellStep(rawStep) ? rawStep : 'plate', ids);
+  const currentIndex = SELL_STEPS.indexOf(step);
 
   const go = useCallback(
     (next: SellStep, nextIds?: WizardIds) => {
@@ -45,13 +74,64 @@ export function SellPage() {
     [ids, searchParams, setSearchParams],
   );
 
-  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, go };
+  const flow = ids.listingId ?? ids.vehicleId ?? 'new';
+  const furthestMemory = useRef<Record<string, number>>({});
+  const furthest = Math.max(currentIndex, readStoredFurthest(flow), furthestMemory.current[flow] ?? -1);
+  useEffect(() => {
+    furthestMemory.current[flow] = furthest;
+    writeStoredFurthest(flow, furthest);
+  }, [flow, furthest]);
+
+  // Guarda del paso actual (hoy solo «Equipamiento»): guarda lo pendiente antes de salir por el indicador de pasos.
+  const leaveGuard = useRef<LeaveGuard | null>(null);
+  const registerLeaveGuard = useCallback((guard: LeaveGuard | null) => {
+    leaveGuard.current = guard;
+  }, []);
+  const [leaving, setLeaving] = useState(false);
+
+  const selectStep = async (index: number) => {
+    if (leaving) return;
+    const guard = leaveGuard.current;
+    if (guard) {
+      setLeaving(true);
+      let canLeave = false;
+      try {
+        canLeave = await guard();
+      } finally {
+        setLeaving(false);
+      }
+      if (!canLeave) return;
+    }
+    go(SELL_STEPS[index]);
+  };
+
+  const stepperSteps = SELL_STEPS.map((item, index) => {
+    const block = stepBlock(index, ids, currentIndex, furthest);
+    return {
+      key: item,
+      label: t('sell.steps.' + item),
+      disabledReason: block ? t('sell.stepper.blocked.' + block) : null,
+    };
+  });
+
+  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, go, registerLeaveGuard };
   const needsIdentity = profile.data !== undefined && profile.data.identityLevel === 'LEVEL_1';
 
   return (
     <>
       <PageTitle subtitle={t('sell.subtitle')}>{t('sell.title')}</PageTitle>
-      <Stepper steps={SELL_STEPS.map((item) => t('sell.steps.' + item))} current={SELL_STEPS.indexOf(step)} />
+      <Stepper
+        steps={stepperSteps}
+        current={currentIndex}
+        label={t('sell.stepper.label')}
+        busy={leaving}
+        onSelect={(index) => {
+          void selectStep(index);
+        }}
+      />
+      <p className="m-visually-hidden" role="status">
+        {leaving ? t('sell.stepper.saving') : ''}
+      </p>
       {needsIdentity ? (
         <Alert tone="warning" title={t('sell.identityRequiredTitle')}>
           <p>
@@ -61,6 +141,7 @@ export function SellPage() {
       ) : null}
       {step === 'plate' ? <PlateStep {...wizard} /> : null}
       {step === 'data' ? <DeclaredDataStep {...wizard} /> : null}
+      {step === 'equipment' ? <EquipmentStep {...wizard} /> : null}
       {step === 'photos' ? <PhotosStep {...wizard} /> : null}
       {step === 'lookup' ? <RegistryLookupStep {...wizard} /> : null}
       {step === 'registry' ? <RegistryStep {...wizard} /> : null}

@@ -12,6 +12,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -90,7 +91,7 @@ class ListingTest {
 
         Thread.sleep(5);
         listing.updateDeclaredData("Updated title", "Updated description", BigDecimal.valueOf(21000), "USD", 9000,
-                Province.HEREDIA, Transmission.AUTOMATIC, List.of("Sunroof"), "Agency service", true);
+                Province.HEREDIA, Transmission.AUTOMATIC, "Agency service", true);
 
         assertEquals("Updated title", listing.getTitle());
         assertEquals("Updated description", listing.getDescription());
@@ -99,9 +100,54 @@ class ListingTest {
         assertEquals(9000, listing.getMileage());
         assertEquals(Province.HEREDIA, listing.getProvince());
         assertEquals(Transmission.AUTOMATIC, listing.getTransmission());
-        assertEquals(List.of("Sunroof"), listing.getDeclaredEquipment());
         assertTrue(listing.isNegotiable());
         assertTrue(listing.getUpdatedAt().isAfter(originalUpdatedAt));
+    }
+
+    @Test
+    void newListingShouldHaveNothingDeclaredInTheEquipmentBlock() {
+        Listing listing = newListing();
+
+        assertEquals(List.of(), listing.getFeatures());
+        assertNull(listing.getFeaturesExtra());
+        assertNull(listing.getTaxPaid());
+        assertNull(listing.getInspectionCurrent());
+        assertEquals(TechnicalSpecs.EMPTY, listing.getTechnicalSpecs());
+    }
+
+    @Test
+    void updateEquipmentShouldStoreFeaturesInCatalogOrderAndKeepNullAsNotDeclared() {
+        Listing listing = newListing();
+        TechnicalSpecs specs = new TechnicalSpecs(BodyType.PICKUP, Drivetrain.FOUR_WD, VehicleUsage.PRIVATE,
+                CargoBodyType.OPEN_BED, 900, 2, CabType.DOUBLE, 4, 5, VehicleColor.SILVER, InteriorColor.BLACK, 2400, 4,
+                VehicleOrigin.AGENCY, null);
+
+        listing.updateEquipment(new DeclaredEquipment(
+                List.of(VehicleFeature.ALARM, VehicleFeature.AIR_CONDITIONING, VehicleFeature.RADIO),
+                "  Winch  ", true, null, specs));
+
+        assertEquals(List.of(VehicleFeature.AIR_CONDITIONING, VehicleFeature.RADIO, VehicleFeature.ALARM),
+                listing.getFeatures());
+        assertEquals("Winch", listing.getFeaturesExtra());
+        assertEquals(Boolean.TRUE, listing.getTaxPaid());
+        assertNull(listing.getInspectionCurrent());
+        assertEquals(specs, listing.getTechnicalSpecs());
+    }
+
+    @Test
+    void updateEquipmentShouldReplaceTheWholeBlock() {
+        Listing listing = newListing();
+        listing.updateEquipment(new DeclaredEquipment(List.of(VehicleFeature.TURBO), "Extra", true, true,
+                new TechnicalSpecs(BodyType.SEDAN, null, null, null, null, null, null, 4, null, null, null, null, null,
+                        null, null)));
+
+        listing.updateEquipment(new DeclaredEquipment(List.of(), "  ", null, false, null));
+
+        assertEquals(List.of(), listing.getFeatures());
+        assertNull(listing.getFeaturesExtra());
+        assertNull(listing.getTaxPaid());
+        assertFalse(listing.getInspectionCurrent());
+        assertEquals(TechnicalSpecs.EMPTY, listing.getTechnicalSpecs());
     }
 
     @Test

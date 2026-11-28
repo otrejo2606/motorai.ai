@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import {
   CURRENCIES,
-  EQUIPMENT_CODES,
   PROVINCES,
   TRANSMISSIONS,
   useCopySuggestion,
@@ -30,7 +29,6 @@ import { appConfig } from '../../config';
 import type { WizardProps } from './wizard';
 
 const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
-const KNOWN_EQUIPMENT = EQUIPMENT_CODES as readonly string[];
 
 // Titulo y descripcion pueden ir vacios mientras el anuncio es borrador (D9.1 punto 6);
 // se exigen al enviarlo a revision (el backend responde LISTING_CONTENT_INCOMPLETE).
@@ -40,10 +38,6 @@ const dataSchema = z.object({
   mileage: z.number(requiredNumber).int('validation.integer').min(0, 'validation.min0').max(2000000, 'validation.tooLarge'),
   province: z.enum(PROVINCES, { errorMap: () => ({ message: 'validation.required' }) }),
   transmission: z.enum(TRANSMISSIONS, { errorMap: () => ({ message: 'validation.required' }) }),
-  declaredEquipment: z.preprocess(
-    (value) => (Array.isArray(value) ? value : typeof value === 'string' && value ? [value] : []),
-    z.array(z.string().max(80, 'validation.tooLong')).max(50, 'validation.tooLong'),
-  ),
   maintenanceHistory: z.string().trim().max(2000, 'validation.tooLong'),
   negotiable: z.boolean(),
   title: z.string().trim().max(120, 'validation.tooLong'),
@@ -59,7 +53,6 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
     mileage: listing.mileage ?? undefined,
     province: listing.province ?? undefined,
     transmission: listing.transmission ?? undefined,
-    declaredEquipment: (listing.declaredEquipment ?? []).filter((code) => KNOWN_EQUIPMENT.includes(code)),
     maintenanceHistory: listing.maintenanceHistory ?? '',
     negotiable: listing.negotiable,
     title: listing.title ?? '',
@@ -84,7 +77,6 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
     resolver: zodResolver(dataSchema),
     defaultValues: {
       currency: appConfig.currency,
-      declaredEquipment: [],
       maintenanceHistory: '',
       negotiable: false,
       title: '',
@@ -104,6 +96,7 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
   // Datos de la ficha que el backend copia del vehiculo; no se declaran.
   const editable = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
 
+  // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
   const persist = (values: DataValues, next: boolean) => {
     setSaved(false);
     save.mutate(
@@ -112,7 +105,7 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
         onSuccess: (detail) => {
           setSaved(true);
           setSuggested(false);
-          go(next ? 'photos' : 'data', { listingId: detail?.id ?? listingId });
+          go(next ? 'equipment' : 'data', { listingId: detail?.id ?? listingId });
         },
       },
     );
@@ -186,15 +179,8 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
         <CheckboxField label={t('sell.data.negotiable')} {...register('negotiable')} />
       </Card>
 
-      <Card title={t('sell.data.equipmentTitle')}>
-        <fieldset className="m-fieldset">
-          <legend>{t('sell.data.equipmentLegend')}</legend>
-          <div className="m-form-grid">
-            {EQUIPMENT_CODES.map((code) => (
-              <CheckboxField key={code} label={t('equipment.' + code)} value={code} {...register('declaredEquipment')} />
-            ))}
-          </div>
-        </fieldset>
+      <Card title={t('sell.data.maintenanceTitle')}>
+        <p className="m-field__hint">{t('sell.data.equipmentNext')}</p>
         <TextAreaField
           label={t('sell.data.maintenanceHistory')}
           hint={t('sell.data.maintenanceHint')}

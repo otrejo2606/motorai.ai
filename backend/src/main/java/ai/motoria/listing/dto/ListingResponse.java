@@ -15,6 +15,8 @@ import java.util.UUID;
 /**
  * ListingDetail (design D9, D9.1). Used by GET /listings/{id} and by every seller and backoffice operation.
  * {@code sellerId}, {@code recommendedPriceMin} and {@code recommendedPriceMax} are null for public viewers.
+ * {@code equipment} (add-caracteristicas-vehiculo) replaces the former {@code declaredEquipment}; it is public and
+ * declared by the seller.
  */
 public record ListingResponse(
         UUID id,
@@ -37,8 +39,8 @@ public record ListingResponse(
         Transmission transmission,
         TrustLevel trustLevel,
         boolean negotiable,
-        List<String> declaredEquipment,
         String maintenanceHistory,
+        ListingEquipmentResponse equipment,
         ListingVehicleResponse vehicle,
         List<ListingPhotoResponse> photos,
         Instant publishedAt,

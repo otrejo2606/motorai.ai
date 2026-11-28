@@ -22,7 +22,7 @@ export {
   useDetailLabel,
   useErrorMessage,
 } from './components/feedback';
-export type { AlertProps, PaginationProps, StepperProps, Tone } from './components/feedback';
+export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
 export { AppShell, LanguageSwitcher, PageTitle } from './components/layout';
 export type { AppShellProps, NavItem } from './components/layout';
 export {
@@ -39,3 +39,43 @@ export type { OidcSettings } from './auth';
 export { useFormat } from './format';
 export { AttributeList, useBlockedReason, useEnumOptions, useFieldError } from './helpers';
 export type { AttributeListProps } from './helpers';
+export { FeatureCategoryIcon, FeatureIcon, DeclaredStatusIcon } from './icons/FeatureIcon';
+export type { DeclaredStatusKind, FeatureCategoryIconProps, FeatureIconProps } from './icons/FeatureIcon';
+export {
+  BodyTypeIcon,
+  CabTypeIcon,
+  CargoBodyIcon,
+  DrivetrainIcon,
+  SpecFieldIcon,
+  UsageIcon,
+} from './icons/SpecIcon';
+export type { SpecField } from './icons/SpecIcon';
+export {
+  AnimatedCount,
+  CategoryTabs,
+  ChoiceChips,
+  ColorSwatches,
+  EXTERIOR_COLOR_SWATCHES,
+  FeatureSwitch,
+  FeatureTile,
+  INTERIOR_COLOR_SWATCHES,
+  Meter,
+  NumberStepper,
+  Reveal,
+  StatusToggleCard,
+  TileGrid,
+  categoryTabIds,
+  useMediaQuery,
+} from './components/equipment';
+export type {
+  CategoryTab,
+  CategoryTabsProps,
+  ChoiceChipsProps,
+  ChoiceOption,
+  ColorSwatchesProps,
+  FeatureSwitchProps,
+  FeatureTileProps,
+  MeterProps,
+  NumberStepperProps,
+  StatusToggleCardProps,
+} from './components/equipment';

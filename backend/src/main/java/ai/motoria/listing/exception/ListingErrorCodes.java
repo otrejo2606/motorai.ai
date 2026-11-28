@@ -19,6 +19,15 @@ public final class ListingErrorCodes {
     public static final String LISTING_PHOTO_NOT_REVIEWABLE = "LISTING_PHOTO_NOT_REVIEWABLE";
     public static final String LISTING_PHOTO_REVIEW_REASON_REQUIRED = "LISTING_PHOTO_REVIEW_REASON_REQUIRED";
     public static final String LISTING_PHOTO_SELF_REVIEW_FORBIDDEN = "LISTING_PHOTO_SELF_REVIEW_FORBIDDEN";
+    /** Declared equipment (add-caracteristicas-vehiculo): HTTP 400, details carry the offending codes. */
+    public static final String LISTING_FEATURE_UNKNOWN = "LISTING_FEATURE_UNKNOWN";
+    public static final String LISTING_FEATURE_DUPLICATED = "LISTING_FEATURE_DUPLICATED";
+    public static final String LISTING_FEATURES_EXTRA_TOO_LONG = "LISTING_FEATURES_EXTRA_TOO_LONG";
+    public static final String LISTING_FEATURE_NOT_APPLICABLE = "LISTING_FEATURE_NOT_APPLICABLE";
+    /** Technical sheet (add-caracteristicas-vehiculo): HTTP 400, details carry the offending field names. */
+    public static final String LISTING_SPEC_VALUE_UNKNOWN = "LISTING_SPEC_VALUE_UNKNOWN";
+    public static final String LISTING_SPEC_OUT_OF_RANGE = "LISTING_SPEC_OUT_OF_RANGE";
+    public static final String LISTING_SPEC_NOT_APPLICABLE = "LISTING_SPEC_NOT_APPLICABLE";
 
     private ListingErrorCodes() {
     }
