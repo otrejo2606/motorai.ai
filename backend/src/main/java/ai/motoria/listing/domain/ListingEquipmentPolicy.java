@@ -4,7 +4,10 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.listing.exception.ListingErrorCodes;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Ranges and coherence of the declared equipment (add-caracteristicas-vehiculo, design D10). The limits are also the
@@ -13,12 +16,20 @@ import java.util.List;
  *     <li>a number out of range gives {@code LISTING_SPEC_OUT_OF_RANGE} with the field names as details;</li>
  *     <li>commercial data (cargo body, capacity, axles, cab) when the commercial block does not apply, or an electric
  *     range when the fuel is not electric or plug-in hybrid, gives {@code LISTING_SPEC_NOT_APPLICABLE};</li>
- *     <li>a COMMERCIAL or ELECTRIC toggle outside its block, or REFRIGERATION_UNIT_WORKING without a REFRIGERATED
- *     body, gives {@code LISTING_FEATURE_NOT_APPLICABLE} with the codes as details.</li>
+ *     <li>a COMMERCIAL or ELECTRIC toggle outside its block, a cargo bed accessory ({@link #CARGO_BED_FEATURES})
+ *     outside the commercial block, or REFRIGERATION_UNIT_WORKING without a REFRIGERATED body, gives
+ *     {@code LISTING_FEATURE_NOT_APPLICABLE} with the codes as details.</li>
  * </ul>
  * Nothing is cleaned silently: the portal hides and clears what does not apply before sending.
  */
 public final class ListingEquipmentPolicy {
+
+    /**
+     * Accessories of a cargo bed (design D25): they only apply when the commercial block applies, which a pickup body
+     * opens. The other ACCESSORIES (off-road, sound, style) apply to any vehicle.
+     */
+    public static final Set<VehicleFeature> CARGO_BED_FEATURES =
+            Collections.unmodifiableSet(EnumSet.of(VehicleFeature.BEDLINER, VehicleFeature.BED_COVER));
 
     public static final int CARGO_CAPACITY_MIN = 1;
     public static final int CARGO_CAPACITY_MAX = 60000;
@@ -93,6 +104,9 @@ public final class ListingEquipmentPolicy {
     public static boolean applies(VehicleFeature feature, TechnicalSpecs specs, Fuel fuel) {
         if (feature == VehicleFeature.REFRIGERATION_UNIT_WORKING) {
             return specs.commercialApplies() && specs.cargoBodyType() == CargoBodyType.REFRIGERATED;
+        }
+        if (CARGO_BED_FEATURES.contains(feature)) {
+            return specs.commercialApplies();
         }
         return switch (feature.getCategory()) {
             case COMMERCIAL -> specs.commercialApplies();

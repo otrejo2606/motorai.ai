@@ -549,30 +549,72 @@ fieldset.m-fieldset legend {
   margin: 16px 0;
 }
 
+/*
+ * Indicador de pasos del asistente (design D17): unico indicador de progreso, clicable. En el celular se desplaza en
+ * horizontal y solo muestra el nombre del paso actual (los demas quedan para lectores de pantalla); cada paso es un
+ * objetivo de 44 px. El paso actual usa el mismo estilo de seleccion que el resto del formulario (--m-selected-*).
+ */
 .m-stepper {
-  list-style: none;
   margin: 0 0 16px;
-  padding: 0;
+}
+
+.m-stepper__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
   display: flex;
-  gap: 8px;
+  gap: 4px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
 }
 
 .m-stepper__item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
+  flex: none;
+  scroll-snap-align: center;
   color: var(--m-color-muted);
-}
-
-.m-stepper__item--current {
-  color: var(--m-color-text);
-  font-weight: 700;
 }
 
 .m-stepper__item--done {
   color: var(--m-color-success);
+}
+
+.m-stepper__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+button.m-stepper__btn {
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+button.m-stepper__btn:not([aria-disabled='true']):hover {
+  background: var(--m-color-primary-soft);
+}
+
+.m-stepper__btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.m-stepper__item--current .m-stepper__btn {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  color: var(--m-selected-text);
+  font-weight: 700;
+  opacity: 1;
 }
 
 .m-stepper__index {
@@ -584,19 +626,33 @@ fieldset.m-fieldset legend {
   border-radius: 50%;
   border: 2px solid currentColor;
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .m-stepper__label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .m-stepper__item--current .m-stepper__label {
-  display: inline;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
 }
 
 @media (min-width: 768px) {
   .m-stepper__label {
-    display: inline;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
   }
 }
 
@@ -732,8 +788,9 @@ fieldset.m-fieldset legend {
 
 /*
  * Equipamiento y ficha tecnica (add-caracteristicas-vehiculo, design D11 a D13).
- * Movil primero: 3 columnas de baldosas y barra inferior fija; de 640 a 1023 px, 4 columnas; desde 1024 px, panel
- * lateral fijo (sticky, sin 100vh) y 5 a 6 columnas. Los colores salen de los tokens del sistema, asi que el modo
+ * Movil primero: 3 columnas de baldosas; de 640 a 1023 px, 4 columnas; desde 1024 px, panel lateral fijo (sticky, sin
+ * 100vh) con el avance, marchamo, RTV y la aclaracion legal, y 5 a 6 columnas. Sin barra inferior ni botones propios:
+ * se navega con el indicador de pasos (design D17 y D18). Los colores salen de los tokens del sistema, asi que el modo
  * oscuro llega solo. prefers-reduced-motion apaga animaciones y transiciones al final del bloque.
  */
 :root {
@@ -743,6 +800,14 @@ fieldset.m-fieldset legend {
   --m-shadow-raise: 0 6px 18px color-mix(in srgb, var(--m-color-text) 14%, transparent);
   --m-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --m-radius-lg: 14px;
+  /*
+   * Estilo unico de seleccion (design D20): baldosas, chips, muestras de color, pestanas, paso actual del indicador y
+   * opcion activa de las tarjetas de estado usan estos tokens. Marca sobre texto de marca: 6.6:1 en claro y 7.6:1 en
+   * oscuro (AA).
+   */
+  --m-selected-bg: var(--m-color-primary);
+  --m-selected-border: var(--m-color-primary);
+  --m-selected-text: var(--m-color-primary-text);
 }
 
 .m-icon {
@@ -851,8 +916,15 @@ fieldset.m-fieldset legend {
   gap: 12px;
 }
 
-/* Navegacion de categorias: chips desplazables en el movil, lista vertical en escritorio */
-.m-equip__nav {
+.m-equip__legal {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* Pestanas de categorias (design D19): desplazables en horizontal, objetivos de 44 px */
+.m-tabs {
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -860,7 +932,8 @@ fieldset.m-fieldset legend {
   scroll-snap-type: x proximity;
 }
 
-.m-equip__navitem {
+.m-tab {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -875,28 +948,55 @@ fieldset.m-fieldset legend {
   white-space: nowrap;
   cursor: pointer;
   scroll-snap-align: start;
-  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
-.m-equip__navitem[aria-current='true'] {
-  background: var(--m-color-primary);
-  border-color: var(--m-color-primary);
-  color: var(--m-color-primary-text);
+.m-tab__icon {
+  display: inline-flex;
+  color: var(--m-color-primary);
 }
 
-.m-equip__navcount {
+.m-tab__count {
   min-width: 24px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--m-color-bg);
   color: var(--m-color-text);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.m-equip__navitem[aria-current='true'] .m-equip__navcount {
-  background: color-mix(in srgb, var(--m-color-primary-text) 25%, transparent);
-  color: var(--m-color-primary-text);
+.m-tab--on {
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  color: var(--m-selected-text);
+}
+
+.m-tab--on .m-tab__icon {
+  color: var(--m-selected-text);
+}
+
+.m-tab--on .m-tab__count {
+  background: color-mix(in srgb, var(--m-selected-text) 25%, transparent);
+  color: var(--m-selected-text);
+}
+
+.m-equip__group,
+.m-equip__results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.m-equip__results {
+  gap: 12px;
+}
+
+.m-equip__results-title {
+  margin: 0;
+  font-weight: 600;
 }
 
 .m-equip__search {
@@ -928,31 +1028,6 @@ fieldset.m-fieldset legend {
   color: var(--m-color-muted);
   font-weight: 600;
   font-size: 0.875rem;
-}
-
-/* Barra inferior fija del movil: contador y Continuar siempre a mano */
-.m-equip__bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 -16px;
-  padding: 12px 16px;
-  background: color-mix(in srgb, var(--m-color-surface) 92%, transparent);
-  border-top: 1px solid var(--m-color-border);
-  backdrop-filter: blur(8px);
-}
-
-.m-equip__bar-count {
-  margin: 0;
-  font-weight: 700;
-}
-
-.m-equip__aside-actions {
-  display: none;
 }
 
 /* Seleccion rapida */
@@ -1049,13 +1124,13 @@ fieldset.m-fieldset legend {
 }
 
 .m-tile--on {
-  background: var(--m-color-primary);
-  border-color: var(--m-color-primary);
-  color: var(--m-color-primary-text);
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  color: var(--m-selected-text);
 }
 
 .m-tile--on .m-tile__icon {
-  color: var(--m-color-primary-text);
+  color: var(--m-selected-text);
   animation: m-pop 320ms var(--m-ease-pop);
 }
 
@@ -1095,16 +1170,21 @@ fieldset.m-fieldset legend {
   .m-tile:not(:disabled):hover,
   .m-chip:not(:disabled):hover,
   .m-swatch:not(:disabled):hover,
-  .m-equip__navitem:hover {
+  .m-tab:hover {
     transform: translateY(-2px);
     box-shadow: var(--m-shadow-raise);
   }
 }
 
 /* Tarjetas de estado declarado (marchamo, RTV) */
+/*
+ * Tarjetas de estado (design D20): selector de tres opciones. La activa tiene contraste evidente: verde para «Al dia»
+ * (blanco sobre #067647, 5.6:1; en oscuro, texto oscuro sobre #47cd89) y neutro oscuro para «No al dia» y «Sin
+ * declarar» (fondo del color de texto y texto del color de superficie, mas de 12:1 en claro y en oscuro).
+ */
 .m-status-card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
@@ -1127,24 +1207,8 @@ fieldset.m-fieldset legend {
   font-weight: 700;
 }
 
-.m-status-card__state {
-  font-weight: 700;
-  color: var(--m-color-muted);
-}
-
 .m-status-card__note {
   color: var(--m-color-muted);
-  font-size: 0.8125rem;
-}
-
-.m-status-card__controls {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.m-status-card__clear {
   font-size: 0.8125rem;
 }
 
@@ -1154,31 +1218,81 @@ fieldset.m-fieldset legend {
   background: var(--m-color-success-soft);
 }
 
-.m-status-card--yes .m-status-card__icon,
-.m-status-card--yes .m-status-card__state {
+.m-status-card--yes .m-status-card__icon {
   color: var(--m-color-success);
 }
 
 .m-status-card--no {
   border-style: solid;
-  border-color: var(--m-color-danger);
-  background: var(--m-color-danger-soft);
+  border-color: var(--m-color-text);
 }
 
-.m-status-card--no .m-status-card__state {
-  color: var(--m-color-danger);
+.m-status-card--no .m-status-card__icon {
+  color: var(--m-color-text);
 }
 
+.m-seg {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--m-radius);
+  border: 1px solid var(--m-color-border);
+  background: var(--m-color-bg);
+}
+
+.m-seg__option {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.m-seg__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.m-seg__option[aria-checked='true'] {
+  background: var(--m-color-text);
+  border-color: var(--m-color-text);
+  color: var(--m-color-surface);
+  font-weight: 700;
+}
+
+.m-seg__option--yes[aria-checked='true'] {
+  background: var(--m-color-success);
+  border-color: var(--m-color-success);
+  color: var(--m-color-primary-text);
+}
+
+/* Interruptor estandar. Apagado en gris medio (--m-color-muted, 5.9:1 sobre blanco) para que se distinga del fondo. */
 .m-switch {
   position: relative;
+  flex: none;
   width: 56px;
   height: 32px;
   min-width: 56px;
   border-radius: 999px;
   border: 0;
-  background: var(--m-color-border);
+  background: var(--m-color-muted);
   cursor: pointer;
   transition: background 200ms ease;
+}
+
+.m-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .m-switch::before {
@@ -1207,8 +1321,41 @@ fieldset.m-fieldset legend {
   transform: translateX(24px);
 }
 
-.m-status-card--no .m-switch {
-  background: var(--m-color-danger);
+/* Caracteristica como interruptor (design D21): «Equipo de frio funcionando» */
+.m-feature-switch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--m-radius-lg);
+  border: 1px solid var(--m-color-border);
+  background: var(--m-color-surface);
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.m-feature-switch__icon {
+  display: inline-flex;
+  color: var(--m-color-primary);
+}
+
+.m-feature-switch__label {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.m-feature-switch__state {
+  font-weight: 700;
+  color: var(--m-color-muted);
+}
+
+.m-feature-switch--on {
+  border-color: var(--m-color-success);
+  background: var(--m-color-success-soft);
+}
+
+.m-feature-switch--on .m-feature-switch__state {
+  color: var(--m-color-success);
 }
 
 /* Opcion unica en chips */
@@ -1270,13 +1417,13 @@ fieldset.m-choice {
 }
 
 .m-chip--on {
-  background: var(--m-color-primary);
-  border-color: var(--m-color-primary);
-  color: var(--m-color-primary-text);
+  background: var(--m-selected-bg);
+  border-color: var(--m-selected-border);
+  color: var(--m-selected-text);
 }
 
 .m-chip--on .m-chip__icon {
-  color: var(--m-color-primary-text);
+  color: var(--m-selected-text);
   animation: m-pop 320ms var(--m-ease-pop);
 }
 
@@ -1306,6 +1453,13 @@ fieldset.m-choice {
   background: var(--m-color-surface);
   color: var(--m-color-text);
   cursor: pointer;
+}
+
+/* Numero declarado: mismo color de seleccion que las demas opciones (design D20) */
+.m-stepper-field--set .m-stepper-input__value {
+  border-color: var(--m-selected-border);
+  box-shadow: inset 0 0 0 1px var(--m-selected-border);
+  font-weight: 700;
 }
 
 .m-stepper-input__btn:disabled {
@@ -1355,13 +1509,14 @@ fieldset.m-choice {
 }
 
 .m-swatch--on {
-  border: 2px solid var(--m-color-primary);
-  background: var(--m-color-primary-soft);
+  border-color: var(--m-selected-border);
+  background: var(--m-selected-bg);
+  color: var(--m-selected-text);
 }
 
 .m-swatch--on .m-swatch__color {
   transform: scale(1.12);
-  box-shadow: 0 0 0 3px var(--m-color-surface), 0 0 0 5px var(--m-color-primary);
+  box-shadow: 0 0 0 2px var(--m-selected-text);
 }
 
 /* Bloques que aparecen cuando aplican */
@@ -1408,13 +1563,18 @@ fieldset.m-choice {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
   min-height: 112px;
   padding: 14px 8px;
   border-radius: var(--m-radius-lg);
   background: var(--m-color-primary-soft);
   color: var(--m-color-text);
+  font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .m-highlight .m-icon {
@@ -1468,14 +1628,41 @@ fieldset.m-choice {
   border: 1px solid color-mix(in srgb, var(--m-color-text) 25%, transparent);
 }
 
+/* Linea de metadatos del encabezado del detalle (design D24) */
+.m-listing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: -4px 0 16px;
+  padding: 0;
+  list-style: none;
+  color: var(--m-color-muted);
+  font-weight: 600;
+}
+
+.m-listing-meta li + li::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* Tarjetas de categoria de igual alto por fila (design D24) */
 .m-equip-cats {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .m-equip-cat {
+  height: 100%;
+  min-width: 0;
   border: 1px solid var(--m-color-border);
   border-radius: var(--m-radius);
   background: var(--m-color-surface);
@@ -1517,9 +1704,10 @@ fieldset.m-choice {
   font-size: 0.875rem;
 }
 
+/* Chips del equipamiento en 2 columnas sin desbordar: min-width 0 y corte de palabras largas (design D24) */
 .m-feature-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0 12px 12px;
@@ -1529,10 +1717,24 @@ fieldset.m-choice {
 .m-feature-list li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--m-radius);
+  background: var(--m-color-bg);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.m-feature-list li > span {
+  min-width: 0;
 }
 
 .m-feature-list .m-icon {
+  width: 18px;
+  height: 18px;
   color: var(--m-color-primary);
 }
 
@@ -1630,37 +1832,9 @@ fieldset.m-choice {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .m-equip__nav {
-    flex-direction: column;
+  .m-tabs {
+    flex-wrap: wrap;
     overflow: visible;
-    padding: 8px;
-    border-radius: var(--m-radius-lg);
-    border: 1px solid var(--m-color-border);
-    background: var(--m-color-surface);
-  }
-
-  .m-equip__navitem {
-    justify-content: flex-start;
-    border-radius: var(--m-radius);
-    border-color: transparent;
-  }
-
-  .m-equip__navcount {
-    margin-left: auto;
-  }
-
-  .m-equip__bar {
-    display: none;
-  }
-
-  .m-equip__aside-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .m-equip__aside-actions .m-btn {
-    width: 100%;
   }
 
   .m-tiles {
@@ -1722,7 +1896,10 @@ fieldset.m-choice {
   .m-switch__thumb,
   .m-tile__check,
   .m-meter__fill,
-  .m-equip__navitem,
+  .m-tab,
+  .m-seg__option,
+  .m-stepper__btn,
+  .m-feature-switch,
   .m-status-card,
   .m-equip-cat > summary::after {
     transition: none;
@@ -1737,7 +1914,7 @@ fieldset.m-choice {
   .m-tile:not(:disabled):hover,
   .m-chip:not(:disabled):hover,
   .m-swatch:not(:disabled):hover,
-  .m-equip__navitem:hover {
+  .m-tab:hover {
     transform: none;
   }
 }

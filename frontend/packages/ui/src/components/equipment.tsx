@@ -149,15 +149,40 @@ export interface StatusToggleCardProps {
   value: boolean | null;
   onChange: (value: boolean | null) => void;
   stateLabels: { yes: string; no: string; unset: string };
-  note: string;
-  clearLabel: string;
+  /** Nota opcional bajo el titulo (la aclaracion legal va una sola vez en el panel del paso). */
+  note?: string;
   disabled?: boolean;
 }
 
-/** Tarjeta grande de estado declarado (marchamo, RTV) con interruptor y un tercer estado «sin declarar». */
-export function StatusToggleCard({ icon, title, value, onChange, stateLabels, note, clearLabel, disabled }: StatusToggleCardProps) {
+type StatusKey = 'yes' | 'no' | 'unset';
+
+const STATUS_OPTIONS: { key: StatusKey; value: boolean | null }[] = [
+  { key: 'yes', value: true },
+  { key: 'no', value: false },
+  { key: 'unset', value: null },
+];
+
+/**
+ * Tarjeta de estado declarado (marchamo, RTV) con selector de tres opciones: «Al dia», «No al dia» y «Sin declarar»
+ * (design D20). Patron ARIA radiogroup: un solo Tab entra al grupo y las flechas, Inicio y Fin cambian la opcion. La
+ * activa se marca con contraste evidente: verde para «Al dia» y neutro oscuro para las otras dos.
+ */
+export function StatusToggleCard({ icon, title, value, onChange, stateLabels, note, disabled }: StatusToggleCardProps) {
   const id = useId();
-  const state = value === true ? 'yes' : value === false ? 'no' : 'unset';
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const state: StatusKey = value === true ? 'yes' : value === false ? 'no' : 'unset';
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = STATUS_OPTIONS.length - 1;
+    let next = -1;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    if (next < 0) return;
+    event.preventDefault();
+    refs.current[next]?.focus();
+    onChange(STATUS_OPTIONS[next].value);
+  };
   return (
     <div className={'m-status-card m-status-card--' + state}>
       <span className="m-status-card__icon">{icon}</span>
@@ -165,31 +190,173 @@ export function StatusToggleCard({ icon, title, value, onChange, stateLabels, no
         <p className="m-status-card__title" id={id}>
           {title}
         </p>
-        <p className="m-status-card__state" aria-live="polite">
-          {stateLabels[state]}
-        </p>
-        <p className="m-status-card__note">{note}</p>
+        {note ? <p className="m-status-card__note">{note}</p> : null}
       </div>
-      <div className="m-status-card__controls">
-        <button
-          type="button"
-          role="switch"
-          className="m-switch"
-          aria-checked={value === true}
-          aria-labelledby={id}
-          disabled={disabled}
-          onClick={() => onChange(value !== true)}
-        >
-          <span className="m-switch__thumb" />
-        </button>
-        {value !== null ? (
-          <button type="button" className="m-btn m-btn--link m-status-card__clear" disabled={disabled} onClick={() => onChange(null)}>
-            {clearLabel}
-          </button>
-        ) : null}
+      <div className="m-seg" role="radiogroup" aria-labelledby={id}>
+        {STATUS_OPTIONS.map((option, index) => {
+          const checked = option.key === state;
+          return (
+            <button
+              key={option.key}
+              ref={(element) => {
+                refs.current[index] = element;
+              }}
+              type="button"
+              role="radio"
+              className={'m-seg__option m-seg__option--' + option.key}
+              aria-checked={checked}
+              tabIndex={checked ? 0 : -1}
+              disabled={disabled}
+              onClick={() => onChange(option.value)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+            >
+              {stateLabels[option.key]}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
+}
+
+export interface FeatureSwitchProps {
+  feature: VehicleFeature;
+  label: string;
+  checked: boolean;
+  /** Texto visible del estado: { on: «Si», off: «No» }. */
+  stateLabels: { on: string; off: string };
+  disabled?: boolean;
+  onToggle: (feature: VehicleFeature) => void;
+}
+
+/**
+ * Una caracteristica como interruptor estandar (role="switch", aria-checked) en lugar de baldosa (design D21). Misma
+ * semantica de datos que FeatureTile: encendido = el codigo esta en features. Se usa para «Equipo de frio funcionando».
+ */
+export function FeatureSwitch({ feature, label, checked, stateLabels, disabled, onToggle }: FeatureSwitchProps) {
+  const id = useId();
+  return (
+    <div className={checked ? 'm-feature-switch m-feature-switch--on' : 'm-feature-switch'}>
+      <span className="m-feature-switch__icon">
+        <FeatureIcon feature={feature} size={32} />
+      </span>
+      <span className="m-feature-switch__label" id={id}>
+        {label}
+      </span>
+      <span className="m-feature-switch__state" aria-hidden="true">
+        {checked ? stateLabels.on : stateLabels.off}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        className="m-switch"
+        aria-checked={checked}
+        aria-labelledby={id}
+        disabled={disabled}
+        onClick={() => onToggle(feature)}
+      >
+        <span className="m-switch__thumb" />
+      </button>
+    </div>
+  );
+}
+
+export interface CategoryTab<T extends string> {
+  value: T;
+  label: string;
+  /** Seleccionadas en la categoria (visible). */
+  count: number;
+  /** Texto accesible del contador, por ejemplo «3 seleccionadas». */
+  countLabel: string;
+  icon?: ReactNode;
+}
+
+export interface CategoryTabsProps<T extends string> {
+  label: string;
+  tabs: CategoryTab<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /** Prefijo de los id: la pestana es PREFIJO-tab-VALOR y su panel PREFIJO-panel-VALOR (ver categoryTabIds). */
+  idPrefix: string;
+}
+
+/** Id de la pestana y de su panel, para que el panel (role="tabpanel") lo arme quien usa CategoryTabs. */
+export function categoryTabIds(idPrefix: string, value: string): { tab: string; panel: string } {
+  return { tab: idPrefix + '-tab-' + value, panel: idPrefix + '-panel-' + value };
+}
+
+/**
+ * Pestanas horizontales de categorias (design D19), patron ARIA tablist y tab con activacion automatica: un Tab entra a
+ * la pestana activa, las flechas izquierda y derecha (o Inicio y Fin) cambian de pestana. Desplazables en el celular,
+ * objetivos de 44 px.
+ */
+export function CategoryTabs<T extends string>({ label, tabs, value, onChange, idPrefix }: CategoryTabsProps<T>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const focusTab = (next: T) => {
+    const element = ref.current?.querySelector<HTMLButtonElement>('[data-tab="' + next + '"]');
+    element?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = tabs.length - 1;
+    let next = -1;
+    if (event.key === 'ArrowRight') next = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowLeft') next = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    if (next < 0) return;
+    event.preventDefault();
+    onChange(tabs[next].value);
+    focusTab(tabs[next].value);
+  };
+  return (
+    <div ref={ref} className="m-tabs" role="tablist" aria-label={label}>
+      {tabs.map((tab, index) => {
+        const selected = tab.value === value;
+        const ids = categoryTabIds(idPrefix, tab.value);
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            id={ids.tab}
+            data-tab={tab.value}
+            className={selected ? 'm-tab m-tab--on' : 'm-tab'}
+            aria-selected={selected}
+            aria-controls={ids.panel}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.value)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            {tab.icon ? <span className="m-tab__icon">{tab.icon}</span> : null}
+            <span className="m-tab__label">{tab.label}</span>
+            <span className="m-tab__count" aria-hidden="true">
+              {tab.count}
+            </span>
+            <span className="m-visually-hidden">{tab.countLabel}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Estado de una media query con matchMedia. El valor inicial se lee al montar (sin parpadeo en el portal, que se
+ * renderiza en el navegador); sin window (pruebas o SSR) devuelve fallback.
+ */
+export function useMediaQuery(query: string, fallback = false): boolean {
+  const [matches, setMatches] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : fallback,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const list = window.matchMedia(query);
+    setMatches(list.matches);
+    const listener = (event: MediaQueryListEvent) => setMatches(event.matches);
+    list.addEventListener('change', listener);
+    return () => list.removeEventListener('change', listener);
+  }, [query]);
+  return matches;
 }
 
 export interface ChoiceOption<T extends string> {
@@ -274,7 +441,7 @@ export function NumberStepper({
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const describedBy = [hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={'m-field m-stepper-field' + (error ? ' m-field--error' : '')}>
+    <div className={'m-field m-stepper-field' + (value !== null ? ' m-stepper-field--set' : '') + (error ? ' m-field--error' : '')}>
       <label className="m-field__label" htmlFor={id}>
         {label}
       </label>

@@ -107,6 +107,18 @@ class VehicleFeatureCatalogTest {
     }
 
     @Test
+    void accessoriesShouldGroupTheInstalledExtrasBeforeTheHistory() {
+        for (VehicleFeature feature : List.of(VehicleFeature.SNORKEL, VehicleFeature.WINCH, VehicleFeature.AMPLIFIER,
+                VehicleFeature.SUBWOOFER, VehicleFeature.SIDE_STEPS, VehicleFeature.TOW_HITCH, VehicleFeature.BEDLINER,
+                VehicleFeature.BED_COVER)) {
+            assertEquals(VehicleFeatureCategory.ACCESSORIES, feature.getCategory(), feature.name());
+        }
+        List<VehicleFeatureCategory> categories = Arrays.asList(VehicleFeatureCategory.values());
+        assertEquals(categories.indexOf(VehicleFeatureCategory.HISTORY) - 1,
+                categories.indexOf(VehicleFeatureCategory.ACCESSORIES));
+    }
+
+    @Test
     void theCatalogShouldNotOfferTheNoAccidentsClaim() {
         Set<String> codes = Arrays.stream(VehicleFeature.values()).map(Enum::name).collect(Collectors.toSet());
         assertTrue(codes.stream().noneMatch(code -> code.contains("ACCIDENT") || code.contains("CRASH")));

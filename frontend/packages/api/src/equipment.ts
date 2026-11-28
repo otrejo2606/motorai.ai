@@ -16,6 +16,7 @@ export const VEHICLE_FEATURE_CATEGORIES = [
   'MECHANICAL',
   'COMMERCIAL',
   'ELECTRIC',
+  'ACCESSORIES',
   'HISTORY',
 ] as const;
 export type VehicleFeatureCategory = (typeof VEHICLE_FEATURE_CATEGORIES)[number];
@@ -88,10 +89,6 @@ export const VEHICLE_FEATURE_CATALOG = {
   FOG_LIGHTS: 'EXTERIOR',
   TINTED_WINDOWS: 'EXTERIOR',
   ROOF_RAILS: 'EXTERIOR',
-  SIDE_STEPS: 'EXTERIOR',
-  TOW_HITCH: 'EXTERIOR',
-  BEDLINER: 'EXTERIOR',
-  BED_COVER: 'EXTERIOR',
   SPOILER: 'EXTERIOR',
   SPARE_TIRE: 'EXTERIOR',
   DIFFERENTIAL_LOCK: 'MECHANICAL',
@@ -108,6 +105,44 @@ export const VEHICLE_FEATURE_CATALOG = {
   DC_FAST_CHARGING: 'ELECTRIC',
   HOME_CHARGER_INCLUDED: 'ELECTRIC',
   BATTERY_WARRANTY: 'ELECTRIC',
+  // Extras y accesorios instalados (design D25): todoterreno, sonido, estetica y desempeno, seguridad y otros.
+  SNORKEL: 'ACCESSORIES',
+  WINCH: 'ACCESSORIES',
+  LIFT_KIT: 'ACCESSORIES',
+  ALL_TERRAIN_TIRES: 'ACCESSORIES',
+  REINFORCED_BUMPER: 'ACCESSORIES',
+  BULL_BAR: 'ACCESSORIES',
+  SKID_PLATES: 'ACCESSORIES',
+  SIDE_STEPS: 'ACCESSORIES',
+  ROOF_RACK: 'ACCESSORIES',
+  LED_LIGHT_BAR: 'ACCESSORIES',
+  AUXILIARY_LIGHTS: 'ACCESSORIES',
+  ONBOARD_AIR_COMPRESSOR: 'ACCESSORIES',
+  AUXILIARY_FUEL_TANK: 'ACCESSORIES',
+  SIDE_AWNING: 'ACCESSORIES',
+  ROOFTOP_TENT: 'ACCESSORIES',
+  ROLL_BAR: 'ACCESSORIES',
+  FENDER_FLARES: 'ACCESSORIES',
+  TOW_HITCH: 'ACCESSORIES',
+  BIKE_RACK: 'ACCESSORIES',
+  BEDLINER: 'ACCESSORIES',
+  BED_COVER: 'ACCESSORIES',
+  AMPLIFIER: 'ACCESSORIES',
+  SUBWOOFER: 'ACCESSORIES',
+  SPEAKER_BOX: 'ACCESSORIES',
+  UPGRADED_SPEAKERS: 'ACCESSORIES',
+  SOUND_PROCESSOR: 'ACCESSORIES',
+  PERFORMANCE_EXHAUST: 'ACCESSORIES',
+  COLD_AIR_INTAKE: 'ACCESSORIES',
+  ECU_TUNE: 'ACCESSORIES',
+  BODY_KIT: 'ACCESSORIES',
+  PAINT_PROTECTION_FILM: 'ACCESSORIES',
+  CERAMIC_COATING: 'ACCESSORIES',
+  SECURITY_FILM: 'ACCESSORIES',
+  DASHCAM: 'ACCESSORIES',
+  GPS_TRACKER: 'ACCESSORIES',
+  SEAT_COVERS: 'ACCESSORIES',
+  RUBBER_FLOOR_MATS: 'ACCESSORIES',
   SINGLE_OWNER: 'HISTORY',
   DEALER_MAINTENANCE: 'HISTORY',
   FACTORY_WARRANTY: 'HISTORY',
@@ -280,12 +315,19 @@ export function electricApplies(fuel: Fuel | null | undefined): boolean {
   return fuel === 'ELECTRIC' || fuel === 'PLUG_IN_HYBRID';
 }
 
+/**
+ * Accesorios del cajon (ListingEquipmentPolicy.CARGO_BED_FEATURES, design D25): solo aplican con el bloque comercial,
+ * que abre una pickup. Los demas accesorios aplican a cualquier vehiculo.
+ */
+export const CARGO_BED_FEATURES: readonly VehicleFeature[] = ['BEDLINER', 'BED_COVER'];
+
 /** Mismas reglas que ListingEquipmentPolicy.applies del backend. */
 export function featureApplies(
   feature: VehicleFeature,
   context: { commercial: boolean; electric: boolean; cargoBodyType: CargoBodyType | null | undefined },
 ): boolean {
   if (feature === 'REFRIGERATION_UNIT_WORKING') return context.commercial && context.cargoBodyType === 'REFRIGERATED';
+  if (CARGO_BED_FEATURES.includes(feature)) return context.commercial;
   const category = featureCategory(feature);
   if (category === 'COMMERCIAL') return context.commercial;
   if (category === 'ELECTRIC') return context.electric;
@@ -320,6 +362,10 @@ export const FEATURE_HIGHLIGHT_PRIORITY: readonly VehicleFeature[] = [
   'CURTAIN_AIRBAGS',
   'STABILITY_CONTROL',
   'DIFFERENTIAL_LOCK',
+  'SNORKEL',
+  'WINCH',
+  'LIFT_KIT',
+  'AMPLIFIER',
   'TOUCHSCREEN',
   'GPS_NAVIGATION',
   'ALLOY_WHEELS',

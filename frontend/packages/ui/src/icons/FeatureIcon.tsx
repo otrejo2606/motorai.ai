@@ -452,6 +452,173 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
       <path d="M17 10h2v4h-2M6 12l2.5 2.5L13 10M21 5v.01M21 19v.01" />
     </>
   ),
+  // Extras y accesorios (design D25). SIDE_STEPS, TOW_HITCH, BEDLINER y BED_COVER se pasaron a esta categoria y
+  // conservan su glifo de arriba.
+  // Todoterreno
+  SNORKEL: (
+    <>
+      <path d="M4 17H2v-4l3-4h9l3 4h1v4h-2M8 17h6" />
+      <path d="M18 13V4h3v2" />
+      <circle cx="6" cy="17" r="2" />
+      <circle cx="16" cy="17" r="2" />
+    </>
+  ),
+  WINCH: (
+    <>
+      <rect x="3" y="8" width="10" height="8" rx="2" />
+      <path d="M6 8v8M10 8v8M13 12h6v3a2 2 0 1 1-3 1.7" />
+    </>
+  ),
+  LIFT_KIT: <path d="M7 20h10M8 17l8-2-8-2 8-2-8-2 8-2M12 2v4M10 4l2-2 2 2" />,
+  ALL_TERRAIN_TIRES: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    </>
+  ),
+  REINFORCED_BUMPER: (
+    <>
+      <path d="M2 10h20v5H2zM5 15v3M19 15v3M7 10V7h10v3" />
+      <circle cx="12" cy="12.5" r="1" />
+    </>
+  ),
+  BULL_BAR: <path d="M5 20V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v12M5 12h14M5 16h14M9 5v15M15 5v15" />,
+  SKID_PLATES: <path d="M4 12H2V9l3-4h11l4 4h2v3h-2M8 12h8M3 16h18l-2 4H5z" />,
+  ROOF_RACK: (
+    <>
+      <path d="M5 18H2v-3l3-4h11l4 4h2v3h-3M9 18h6M5 4h14v4H5zM9 4v4M14 4v4" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </>
+  ),
+  LED_LIGHT_BAR: (
+    <>
+      <rect x="2" y="9" width="20" height="6" rx="2" />
+      <path d="M7 9v6M12 9v6M17 9v6M5 5l1 2M12 4v2M19 5l-1 2" />
+    </>
+  ),
+  AUXILIARY_LIGHTS: (
+    <>
+      <circle cx="7" cy="11" r="4" />
+      <circle cx="17" cy="11" r="4" />
+      <path d="M7 15v4M17 15v4M5 19h14" />
+    </>
+  ),
+  ONBOARD_AIR_COMPRESSOR: (
+    <>
+      <circle cx="9" cy="11" r="6" />
+      <path d="M9 11l3-3M15 11h3a3 3 0 0 1 0 6h-2v3" />
+    </>
+  ),
+  AUXILIARY_FUEL_TANK: <path d="M6 5h9l4 4v11H6zM9 5V3h4M10 11l5 5M15 11l-5 5" />,
+  SIDE_AWNING: <path d="M3 18v-4l2-3h8l2 3v4M7 18h4M13 6h9l-2 4h-7zM20 10v10" />,
+  ROOFTOP_TENT: (
+    <>
+      <path d="M5 19H2v-3l3-4h11l4 4h2v3h-3M9 19h6M6 10l5-6 5 6zM11 4v6" />
+      <circle cx="7" cy="19" r="2" />
+      <circle cx="17" cy="19" r="2" />
+    </>
+  ),
+  ROLL_BAR: (
+    <>
+      <path d="M4 17H2v-4h20v4h-2M8 17h8M9 13V8a3 3 0 0 1 6 0v5" />
+      <circle cx="6" cy="17" r="2" />
+      <circle cx="18" cy="17" r="2" />
+    </>
+  ),
+  FENDER_FLARES: (
+    <>
+      <circle cx="12" cy="15" r="4" />
+      <path d="M4 15a8 8 0 0 1 16 0M2 15h3M19 15h3" />
+    </>
+  ),
+  BIKE_RACK: (
+    <>
+      <circle cx="6" cy="16" r="4" />
+      <circle cx="18" cy="16" r="4" />
+      <path d="M6 16l4-7h5l3 7M10 9l2 7H6M13 6h3" />
+    </>
+  ),
+  // Sonido (la planta es el amplificador)
+  AMPLIFIER: (
+    <>
+      <rect x="2" y="7" width="20" height="10" rx="2" />
+      <path d="M6 7v10M9 7v10M12 7v10" />
+      <circle cx="17" cy="12" r="2" />
+    </>
+  ),
+  SUBWOOFER: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.5" />
+    </>
+  ),
+  SPEAKER_BOX: (
+    <>
+      <path d="M3 6h18v13H3z" />
+      <circle cx="10" cy="12.5" r="4" />
+      <path d="M17 9v.01M17 16h1" />
+    </>
+  ),
+  UPGRADED_SPEAKERS: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2" />
+      <circle cx="12" cy="7" r="2" />
+      <circle cx="12" cy="15" r="4" />
+    </>
+  ),
+  SOUND_PROCESSOR: <path d="M5 3v18M12 3v18M19 3v18M3 14h4M10 8h4M17 16h4" />,
+  // Estetica y desempeno
+  PERFORMANCE_EXHAUST: (
+    <>
+      <path d="M2 10h12M2 15h12M20 7c1 1-1 2 0 3M20 13c1 1-1 2 0 3" />
+      <ellipse cx="16" cy="10" rx="2" ry="2.5" />
+      <ellipse cx="16" cy="15" rx="2" ry="2.5" />
+    </>
+  ),
+  COLD_AIR_INTAKE: <path d="M10 8l8-3v14l-8-3zM10 10H4M10 14H4M13 7v10M16 6v12" />,
+  ECU_TUNE: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4M13 8l-3 4h4l-3 4" />
+    </>
+  ),
+  BODY_KIT: (
+    <>
+      <path d="M5 15H2v-3l4-4h9l5 4h2v3h-3M9 15h6M2 19h20M4 17l1 2M20 17l-1 2" />
+      <circle cx="7" cy="15" r="2" />
+      <circle cx="17" cy="15" r="2" />
+    </>
+  ),
+  PAINT_PROTECTION_FILM: (
+    <path d="M3 14v-3l3-4h7l3 4M3 14h9M5 14v2M17 11l4 1.5v3c0 2.5-1.8 4.3-4 5-2.2-.7-4-2.5-4-5v-3z" />
+  ),
+  CERAMIC_COATING: <path d="M10 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11zM19 3v4M17 5h4M8 15a2 2 0 0 0 2 2" />,
+  SECURITY_FILM: <path d="M3 19V9l5-5h13v15zM12 8l-1 4 3 1-2 4M11 12l-4 1M14 13l4-2" />,
+  // Seguridad y otros
+  DASHCAM: (
+    <>
+      <rect x="4" y="9" width="12" height="9" rx="2" />
+      <circle cx="10" cy="13.5" r="2.5" />
+      <path d="M16 12l4-2v7l-4-2M10 9V4h8" />
+    </>
+  ),
+  GPS_TRACKER: (
+    <>
+      <rect x="4" y="9" width="10" height="12" rx="2" />
+      <circle cx="9" cy="15" r="2" />
+      <path d="M16 7a4 4 0 0 1 2 2M17 3a8 8 0 0 1 4 4" />
+    </>
+  ),
+  SEAT_COVERS: (
+    <>
+      {SEAT}
+      <path d="M5 2h7v12h6" />
+    </>
+  ),
+  RUBBER_FLOOR_MATS: <path d="M6 3h12l2 18H4zM9 7h6M8.6 11h6.8M8.2 15h7.6" />,
   // Historial y documentos
   SINGLE_OWNER: (
     <>
@@ -511,6 +678,13 @@ const CATEGORY_GLYPHS: Record<VehicleFeatureCategory, ReactNode> = {
     </>
   ),
   ELECTRIC: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  // Extras y accesorios: caja de herramientas.
+  ACCESSORIES: (
+    <>
+      <rect x="3" y="8" width="18" height="12" rx="2" />
+      <path d="M9 8V5h6v3M3 13h18M11 13v2h2v-2" />
+    </>
+  ),
   HISTORY: (
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7M3 3v4h4" />

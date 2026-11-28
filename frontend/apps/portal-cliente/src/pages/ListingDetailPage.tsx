@@ -47,6 +47,15 @@ export function ListingDetailPage() {
   const equipment = data.equipment ?? null;
   const photos = data.photos.filter((photo) => Boolean(photo.publicUrl));
   const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
+  // Linea de metadatos del encabezado (design D24): carroceria, transmision, combustible, ubicacion y kilometraje con
+  // el separador de miles del idioma (useFormat usa Intl.NumberFormat: «45 000 km» en es-CR, «45,000 km» en en-US).
+  const meta = [
+    equipment?.bodyType ? t('specs.bodyType.' + equipment.bodyType) : null,
+    data.transmission ? t('transmission.' + data.transmission) : null,
+    data.fuel ? t('fuel.' + data.fuel) : null,
+    data.province ? t('province.' + data.province) : null,
+    data.mileage !== null ? t('listing.mileageValue', { value: format.number(data.mileage) }) : null,
+  ].filter((item): item is string => Boolean(item));
 
   return (
     <article>
@@ -54,6 +63,13 @@ export function ListingDetailPage() {
         <Link to="/">{t('listing.backToSearch')}</Link>
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      {meta.length > 0 ? (
+        <ul className="m-listing-meta" aria-label={t('listing.summaryLabel')}>
+          {meta.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}

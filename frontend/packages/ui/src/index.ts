@@ -22,7 +22,7 @@ export {
   useDetailLabel,
   useErrorMessage,
 } from './components/feedback';
-export type { AlertProps, PaginationProps, StepperProps, Tone } from './components/feedback';
+export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
 export { AppShell, LanguageSwitcher, PageTitle } from './components/layout';
 export type { AppShellProps, NavItem } from './components/layout';
 export {
@@ -52,9 +52,11 @@ export {
 export type { SpecField } from './icons/SpecIcon';
 export {
   AnimatedCount,
+  CategoryTabs,
   ChoiceChips,
   ColorSwatches,
   EXTERIOR_COLOR_SWATCHES,
+  FeatureSwitch,
   FeatureTile,
   INTERIOR_COLOR_SWATCHES,
   Meter,
@@ -62,11 +64,16 @@ export {
   Reveal,
   StatusToggleCard,
   TileGrid,
+  categoryTabIds,
+  useMediaQuery,
 } from './components/equipment';
 export type {
+  CategoryTab,
+  CategoryTabsProps,
   ChoiceChipsProps,
   ChoiceOption,
   ColorSwatchesProps,
+  FeatureSwitchProps,
   FeatureTileProps,
   MeterProps,
   NumberStepperProps,

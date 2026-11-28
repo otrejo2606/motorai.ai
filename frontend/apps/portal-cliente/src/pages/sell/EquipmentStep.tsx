@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,6 +36,7 @@ import {
   Button,
   CabTypeIcon,
   CargoBodyIcon,
+  CategoryTabs,
   ChoiceChips,
   ColorSwatches,
   DeclaredStatusIcon,
@@ -43,6 +44,7 @@ import {
   ErrorAlert,
   EXTERIOR_COLOR_SWATCHES,
   FeatureCategoryIcon,
+  FeatureSwitch,
   FeatureTile,
   INTERIOR_COLOR_SWATCHES,
   Loading,
@@ -54,16 +56,26 @@ import {
   TextAreaField,
   TileGrid,
   UsageIcon,
+  categoryTabIds,
   useFieldError,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
-import type { WizardProps } from './wizard';
+import type { LeaveGuard, SellStep, WizardProps } from './wizard';
 import { QUICK_PICKS, bodyTypeFromRegistry, foldText } from './equipmentPresets';
 
-// Paso «Equipamiento» del asistente de venta (add-caracteristicas-vehiculo, design D11 a D13): estado declarado
-// (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos. Un solo componente; el layout de movil,
-// tableta y escritorio lo pone styles.css (m-equip*).
+// Paso «Equipamiento» del asistente de venta (add-caracteristicas-vehiculo, design D11 a D13 y D17 a D23): estado
+// declarado (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos en pestanas por categoria. Sin
+// botones propios de navegacion: se sale por el indicador de pasos, que antes llama a la guarda de este paso (guarda lo
+// pendiente con el PUT del bloque equipment). El layout de movil, tableta y escritorio lo pone styles.css (m-equip*).
+
+/** Caracteristicas que se muestran como interruptor y no como baldosa (design D21). */
+const SWITCH_FEATURES: readonly VehicleFeature[] = ['REFRIGERATION_UNIT_WORKING'];
+
+/** Texto seguro para el campo de extras: cualquier valor que no sea texto queda vacio (design D22). */
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
 
 const FEATURE_TUPLE = VEHICLE_FEATURES as [VehicleFeature, ...VehicleFeature[]];
 
@@ -123,7 +135,7 @@ function toFormValues(listing: ListingDetail): EquipmentValues {
   if (!equipment) return EMPTY_VALUES;
   return {
     features: equipment.features ?? [],
-    featuresExtra: equipment.featuresExtra ?? '',
+    featuresExtra: asText(equipment.featuresExtra),
     taxPaid: equipment.taxPaid,
     inspectionCurrent: equipment.inspectionCurrent,
     bodyType: equipment.bodyType,
@@ -147,7 +159,7 @@ function toFormValues(listing: ListingDetail): EquipmentValues {
 /** Lo que no aplica se limpia antes de enviar: el backend respondería 400 (design D10). */
 function toRequest(values: EquipmentValues, electric: boolean): ListingEquipmentRequest {
   const commercial = commercialApplies(values.bodyType, values.usage);
-  const extra = values.featuresExtra.trim();
+  const extra = asText(values.featuresExtra).trim();
   return {
     features: values.features.filter((feature) =>
       featureApplies(feature, { commercial, electric, cargoBodyType: values.cargoBodyType }),
@@ -172,7 +184,6 @@ function toRequest(values: EquipmentValues, electric: boolean): ListingEquipment
     electricRangeKm: electric ? values.electricRangeKm : null,
   };
 }
-
 
 const SPEC_KEYS = [
   'bodyType',
@@ -204,20 +215,20 @@ function sheetLevel(score: number): SheetLevel {
   return 'TOP';
 }
 
-type CategoryFilter = VehicleFeatureCategory | 'ALL';
-
-export function EquipmentStep({ listingId, go }: WizardProps) {
+export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps) {
   const { t } = useTranslation();
   const fieldError = useFieldError();
   const format = useFormat(appConfig.currency);
   const listing = useListing(listingId);
   const save = useSaveListing();
-  const [saved, setSaved] = useState(false);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<CategoryFilter>('ALL');
+  const [category, setCategory] = useState<VehicleFeatureCategory>('COMFORT');
   const [suggested, setSuggested] = useState<VehicleFeature[]>([]);
+  const [invalidOnLeave, setInvalidOnLeave] = useState(false);
+  // La guarda se rearma en cada render con los valores del momento; el indicador de pasos llama a la del ref.
+  const leaveRef = useRef<LeaveGuard>(() => Promise.resolve(true));
 
-  const { register, handleSubmit, formState, setValue, reset, watch } = useForm<EquipmentValues>({
+  const { handleSubmit, formState, setValue, reset, watch } = useForm<EquipmentValues>({
     resolver: zodResolver(equipmentSchema),
     defaultValues: EMPTY_VALUES,
   });
@@ -226,6 +237,12 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
   useEffect(() => {
     if (loaded) reset(toFormValues(loaded));
   }, [loaded, reset]);
+
+  useEffect(() => {
+    if (!registerLeaveGuard) return undefined;
+    registerLeaveGuard(() => leaveRef.current());
+    return () => registerLeaveGuard(null);
+  }, [registerLeaveGuard]);
 
   const values = watch();
   const electric = electricApplies(loaded?.fuel);
@@ -243,11 +260,11 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
 
   const editable = loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
   const missingData = loaded.mileage === null || !loaded.province || !loaded.transmission || !loaded.vehicleId;
+  const disabled = !editable;
 
   // La firma generica ya ata el valor a su campo; el cast evita que TypeScript tenga que reducir PathValue<..., K>.
   const set = <K extends keyof EquipmentValues>(key: K, value: EquipmentValues[K]) => {
     setValue(key, value as never, { shouldDirty: true, shouldValidate: formState.isSubmitted });
-    setSaved(false);
   };
 
   const toggleFeature = (feature: VehicleFeature) => {
@@ -262,7 +279,10 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
 
   const applyQuickPicks = () => {
     if (!quickList) return;
-    const added = quickList.filter((feature) => featureApplies(feature, context) && !selected.has(feature));
+    // Los accesorios nunca se sugieren (design D25).
+    const added = quickList.filter(
+      (feature) => featureCategory(feature) !== 'ACCESSORIES' && featureApplies(feature, context) && !selected.has(feature),
+    );
     set('features', [...values.features, ...added]);
     setSuggested([...suggested, ...added]);
   };
@@ -275,22 +295,27 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
     setSuggested([]);
   };
 
+  // Busqueda global (design D19): con texto se buscan todas las categorias que aplican, agrupadas, sin mirar la
+  // pestana activa; sin texto se vuelve a la pestana. Sin tildes ni mayusculas (foldText).
   const folded = foldText(query.trim());
+  const searching = folded !== '';
   const matches = (feature: VehicleFeature) =>
-    folded === '' || foldText(t('features.' + feature)).includes(folded) || feature.toLowerCase().includes(folded);
+    foldText(t('features.' + feature)).includes(folded) || feature.toLowerCase().includes(folded);
   const visibleCategories = VEHICLE_FEATURE_CATEGORIES.filter((item) => applicable.some((feature) => featureCategory(feature) === item));
-  const shownCategories = folded !== '' || category === 'ALL' ? visibleCategories : visibleCategories.filter((item) => item === category);
-  const groups = shownCategories
-    .map((item) => ({ category: item, features: applicable.filter((feature) => featureCategory(feature) === item && matches(feature)) }))
-    .filter((group) => group.features.length > 0);
-  const countIn = (item: VehicleFeatureCategory) =>
-    applicable.filter((feature) => featureCategory(feature) === item && selected.has(feature)).length;
+  const activeCategory = visibleCategories.includes(category) ? category : visibleCategories[0];
+  const inCategory = (item: VehicleFeatureCategory) => applicable.filter((feature) => featureCategory(feature) === item);
+  const searchGroups = searching
+    ? visibleCategories
+        .map((item) => ({ category: item, features: inCategory(item).filter(matches) }))
+        .filter((group) => group.features.length > 0)
+    : [];
+  const countIn = (item: VehicleFeatureCategory) => inCategory(item).filter((feature) => selected.has(feature)).length;
 
-  const persist = (formValues: EquipmentValues, next: boolean) => {
-    if (missingData || !loaded.vehicleId || !loaded.province || !loaded.transmission || loaded.mileage === null) return;
-    setSaved(false);
-    save.mutate(
-      {
+  /** PUT con el bloque equipment completo, como el antiguo «Guardar y continuar». true si se guardo. */
+  const persist = async (formValues: EquipmentValues): Promise<boolean> => {
+    if (!loaded.vehicleId || !loaded.province || !loaded.transmission || loaded.mileage === null) return false;
+    try {
+      await save.mutateAsync({
         id: loaded.id,
         body: {
           vehicleId: loaded.vehicleId,
@@ -305,14 +330,70 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
           description: loaded.description ?? '',
           equipment: toRequest(formValues, electric),
         },
-      },
-      {
-        onSuccess: () => {
-          setSaved(true);
-          setSuggested([]);
-          if (next) go('photos');
+      });
+      setSuggested([]);
+      return true;
+    } catch {
+      // El error queda en save.error y se muestra arriba del paso; el asistente no cambia de paso.
+      return false;
+    }
+  };
+
+  // Guarda de salida (design D17): si el anuncio no se puede editar o faltan sus datos, no hay nada que guardar y se
+  // sale sin mas; si no, se valida con zod y se guarda. Con error de validacion o de guardado, el asistente se queda.
+  leaveRef.current = () => {
+    if (!editable || missingData) return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => {
+      void handleSubmit(
+        async (formValues) => {
+          setInvalidOnLeave(false);
+          resolve(await persist(formValues));
         },
-      },
+        () => {
+          setInvalidOnLeave(true);
+          resolve(false);
+        },
+      )();
+    });
+  };
+
+  const leaveTo = async (step: SellStep) => {
+    if (await leaveRef.current()) go(step);
+  };
+
+  const renderFeatures = (item: VehicleFeatureCategory, features: VehicleFeature[]) => {
+    const switches = features.filter((feature) => SWITCH_FEATURES.includes(feature));
+    const tiles = features.filter((feature) => !SWITCH_FEATURES.includes(feature));
+    return (
+      <>
+        {switches.map((feature) => (
+          <FeatureSwitch
+            key={feature}
+            feature={feature}
+            label={t('features.' + feature)}
+            checked={selected.has(feature)}
+            stateLabels={{ on: t('common.yes'), off: t('common.no') }}
+            disabled={disabled}
+            onToggle={toggleFeature}
+          />
+        ))}
+        {tiles.length > 0 ? (
+          <TileGrid label={t('sell.equipment.tilesLabel', { category: t('featureCategories.' + item) })}>
+            {tiles.map((feature) => (
+              <FeatureTile
+                key={feature}
+                feature={feature}
+                label={t('features.' + feature)}
+                pressed={selected.has(feature)}
+                suggested={suggested.includes(feature)}
+                suggestedLabel={t('sell.equipment.suggested')}
+                disabled={disabled}
+                onToggle={toggleFeature}
+              />
+            ))}
+          </TileGrid>
+        ) : null}
+      </>
     );
   };
 
@@ -327,18 +408,17 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
       min: format.number(EQUIPMENT_LIMITS[field].min),
       max: format.number(EQUIPMENT_LIMITS[field].max),
     });
-  const disabled = !editable;
-  const extraLength = (values.featuresExtra ?? '').length;
-
-  const saveAndContinue = (
-    <Button type="submit" loading={save.isPending} disabled={disabled || missingData}>
-      {t('sell.equipment.saveAndContinue')}
-    </Button>
-  );
+  const extraText = asText(values.featuresExtra);
+  const extraLength = extraText.length;
 
   return (
-    <form className="m-form" noValidate onSubmit={handleSubmit((formValues) => persist(formValues, true))}>
+    // Sin boton de envio: se sale por el indicador de pasos (design D17); Enter en un campo no envia el formulario.
+    <form className="m-form" noValidate onSubmit={(event) => event.preventDefault()}>
       <ErrorAlert error={listing.error} />
+      <ErrorAlert error={save.error} />
+      {invalidOnLeave && Object.keys(formState.errors).length > 0 ? (
+        <Alert tone="error" title={t('sell.equipment.invalidBeforeLeave')} />
+      ) : null}
       {!editable ? <Alert tone="info" title={t('sell.equipment.notEditable', { status: t('listingStatus.' + loaded.status) })} /> : null}
       {missingData ? (
         <Alert tone="warning" title={t('sell.equipment.missingData')}>
@@ -382,8 +462,6 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
               value={values.taxPaid}
               onChange={(value) => set('taxPaid', value)}
               stateLabels={{ yes: t('declaredStatus.yes'), no: t('declaredStatus.no'), unset: t('declaredStatus.unset') }}
-              note={t('declaredStatus.declaredByYou')}
-              clearLabel={t('declaredStatus.clear')}
               disabled={disabled}
             />
             <StatusToggleCard
@@ -392,46 +470,11 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
               value={values.inspectionCurrent}
               onChange={(value) => set('inspectionCurrent', value)}
               stateLabels={{ yes: t('declaredStatus.yes'), no: t('declaredStatus.no'), unset: t('declaredStatus.unset') }}
-              note={t('declaredStatus.declaredByYou')}
-              clearLabel={t('declaredStatus.clear')}
               disabled={disabled}
             />
           </section>
 
-          <nav className="m-equip__nav" aria-label={t('sell.equipment.categoriesNav')}>
-            <button
-              type="button"
-              className="m-equip__navitem"
-              aria-current={category === 'ALL' ? 'true' : undefined}
-              onClick={() => setCategory('ALL')}
-            >
-              <span>{t('sell.equipment.allCategories')}</span>
-              <span className="m-equip__navcount">{declaredCount}</span>
-            </button>
-            {visibleCategories.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="m-equip__navitem"
-                aria-current={category === item ? 'true' : undefined}
-                onClick={() => setCategory(item)}
-              >
-                <FeatureCategoryIcon category={item} size={20} />
-                <span>{t('featureCategories.' + item)}</span>
-                <span className="m-equip__navcount">{countIn(item)}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="m-equip__aside-actions">
-            {saveAndContinue}
-            <Button variant="secondary" loading={save.isPending} disabled={disabled || missingData} onClick={handleSubmit((formValues) => persist(formValues, false))}>
-              {t('sell.equipment.saveDraft')}
-            </Button>
-            <Button variant="secondary" onClick={() => go('data')}>
-              {t('common.back')}
-            </Button>
-          </div>
+          <p className="m-equip__legal">{t('sell.equipment.legalNote')}</p>
         </aside>
 
         <div className="m-equip__main">
@@ -458,7 +501,7 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
                   {loaded.transmission ? t('transmission.' + loaded.transmission) : t('sell.equipment.notDeclared')}
                   <span className="m-field__hint">
                     {' · '}
-                    <Button variant="link" onClick={() => go('data')}>
+                    <Button variant="link" loading={save.isPending} onClick={() => void leaveTo('data')}>
                       {t('sell.equipment.changeInData')}
                     </Button>
                   </span>
@@ -473,7 +516,7 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
                     : t('sell.equipment.notDeclared')}
                   <span className="m-field__hint">
                     {' · '}
-                    <Button variant="link" onClick={() => go('data')}>
+                    <Button variant="link" loading={save.isPending} onClick={() => void leaveTo('data')}>
                       {t('sell.equipment.changeInData')}
                     </Button>
                   </span>
@@ -733,61 +776,73 @@ export function EquipmentStep({ listingId, go }: WizardProps) {
               />
             </div>
 
-            {groups.length === 0 ? (
-              <p className="m-empty">
-                {t('sell.equipment.noResults', { query: query.trim() })}{' '}
-                <Button variant="link" onClick={() => setQuery('')}>
-                  {t('sell.equipment.clearSearch')}
-                </Button>
-              </p>
-            ) : null}
-
-            {groups.map((group) => (
-              <div key={group.category}>
-                <h4 className="m-equip__group-title">
-                  <FeatureCategoryIcon category={group.category} size={20} />
-                  {t('featureCategories.' + group.category)}
-                  <span className="m-equip__group-count">· {countIn(group.category)}</span>
-                </h4>
-                <TileGrid label={t('sell.equipment.tilesLabel', { category: t('featureCategories.' + group.category) })}>
-                  {group.features.map((feature) => (
-                    <FeatureTile
-                      key={feature}
-                      feature={feature}
-                      label={t('features.' + feature)}
-                      pressed={selected.has(feature)}
-                      suggested={suggested.includes(feature)}
-                      suggestedLabel={t('sell.equipment.suggested')}
-                      disabled={disabled}
-                      onToggle={toggleFeature}
-                    />
-                  ))}
-                </TileGrid>
+            {searching ? (
+              <div className="m-equip__results" aria-labelledby="equip-results-title">
+                <p className="m-equip__results-title" id="equip-results-title" aria-live="polite">
+                  {searchGroups.length > 0
+                    ? t('sell.equipment.searchResults', {
+                        count: searchGroups.reduce((total, group) => total + group.features.length, 0),
+                      })
+                    : t('sell.equipment.noResults', { query: query.trim() })}{' '}
+                  <Button variant="link" onClick={() => setQuery('')}>
+                    {t('sell.equipment.clearSearch')}
+                  </Button>
+                </p>
+                {searchGroups.map((group) => (
+                  <div key={group.category} className="m-equip__group">
+                    <h4 className="m-equip__group-title">
+                      <FeatureCategoryIcon category={group.category} size={20} />
+                      {t('featureCategories.' + group.category)}
+                      <span className="m-equip__group-count">· {countIn(group.category)}</span>
+                    </h4>
+                    {renderFeatures(group.category, group.features)}
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              <>
+                <CategoryTabs
+                  label={t('sell.equipment.tabsLabel')}
+                  idPrefix="equip-cat"
+                  value={activeCategory}
+                  onChange={setCategory}
+                  tabs={visibleCategories.map((item) => ({
+                    value: item,
+                    label: t('featureCategories.' + item),
+                    count: countIn(item),
+                    countLabel: t('sell.equipment.tabCount', { count: countIn(item) }),
+                    icon: <FeatureCategoryIcon category={item} size={20} />,
+                  }))}
+                />
+                <div
+                  className="m-equip__group m-equip__tabpanel"
+                  role="tabpanel"
+                  id={categoryTabIds('equip-cat', activeCategory).panel}
+                  aria-labelledby={categoryTabIds('equip-cat', activeCategory).tab}
+                >
+                  {renderFeatures(activeCategory, inCategory(activeCategory))}
+                </div>
+              </>
+            )}
 
+            {/* Campo controlado como el resto de la ficha (design D22): el valor siempre es texto, nunca un objeto. */}
             <TextAreaField
+              name="featuresExtra"
               label={t('sell.equipment.extraLabel')}
               hint={t('sell.equipment.extraHint')}
+              placeholder={t('sell.equipment.extraPlaceholder')}
               maxLength={FEATURES_EXTRA_MAX_LENGTH}
               rows={3}
               disabled={disabled}
               error={fieldError(formState.errors.featuresExtra)}
-              {...register('featuresExtra')}
+              value={extraText}
+              onChange={(event) => set('featuresExtra', event.target.value)}
             />
             <p className={extraLength > FEATURES_EXTRA_MAX_LENGTH * 0.9 ? 'm-char-count m-char-count--near' : 'm-char-count'} aria-live="polite">
               {t('sell.equipment.extraCount', { count: extraLength, max: FEATURES_EXTRA_MAX_LENGTH })}
             </p>
           </section>
-
-          <ErrorAlert error={save.error} />
-          {saved ? <Alert tone="success" title={t('sell.equipment.saved')} /> : null}
         </div>
-      </div>
-
-      <div className="m-equip__bar">
-        <p className="m-equip__bar-count">{counterText}</p>
-        {saveAndContinue}
       </div>
     </form>
   );

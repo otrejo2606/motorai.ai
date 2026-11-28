@@ -19,6 +19,13 @@ class EquipmentLabelsTest {
     }
 
     @Test
+    void accessoryLabelsShouldBeReadable() {
+        assertEquals(List.of("snorkel", "sound amplifier", "subwoofer", "LED light bar"),
+                EquipmentLabels.featureLabels(List.of(VehicleFeature.SNORKEL, VehicleFeature.AMPLIFIER,
+                        VehicleFeature.SUBWOOFER, VehicleFeature.LED_LIGHT_BAR)));
+    }
+
+    @Test
     void everyFeatureShouldHaveALabelWithoutUnderscores() {
         for (VehicleFeature feature : VehicleFeature.values()) {
             String label = EquipmentLabels.label(feature);

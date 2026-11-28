@@ -4,6 +4,9 @@ import type { BodyType, VehicleAttributeView, VehicleFeature } from '@motoria/ap
  * «Seleccion rapida» del paso de equipamiento (add-caracteristicas-vehiculo, design D13): lo tipico de cada carroceria.
  * Es solo un atajo de interfaz, sin IA: marca sugerencias que el vendedor confirma o quita. Sin carroceria conocida no
  * se ofrece. Las caracteristicas que no aplican al vehiculo (comerciales, electricas) se descartan al aplicar.
+ * Nunca sugiere «Extras y accesorios» (design D25): son de posventa y dependen de cada vehiculo, asi que no hay un
+ * «tipico» que marcar; por eso la pickup ya no sugiere estribos, tiro ni protector de cajon, y EquipmentStep descarta
+ * cualquier accesorio al aplicar.
  */
 export const QUICK_PICKS: Partial<Record<BodyType, readonly VehicleFeature[]>> = {
   SEDAN: [
@@ -71,9 +74,6 @@ export const QUICK_PICKS: Partial<Record<BodyType, readonly VehicleFeature[]>> =
     'BLUETOOTH',
     'FRONT_AIRBAGS',
     'ABS_BRAKES',
-    'BEDLINER',
-    'TOW_HITCH',
-    'SIDE_STEPS',
     'POWER_STEERING',
     'SPARE_TIRE',
   ],

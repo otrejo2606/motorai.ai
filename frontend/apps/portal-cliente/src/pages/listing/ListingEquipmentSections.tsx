@@ -17,13 +17,15 @@ import {
   INTERIOR_COLOR_SWATCHES,
   SpecFieldIcon,
   useFormat,
+  useMediaQuery,
   type DeclaredStatusKind,
   type SpecField,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 
-// Detalle del anuncio (add-caracteristicas-vehiculo, design D11 y D14): insignias de marchamo y RTV, «Lo mas destacado»,
-// ficha tecnica en grilla y equipamiento completo por categoria. Todo declarado por el vendedor, y asi se rotula.
+// Detalle del anuncio (add-caracteristicas-vehiculo, design D11, D14 y D24): insignias de marchamo y RTV, «Lo mas
+// destacado», ficha tecnica en grilla y equipamiento completo por categoria. Todo declarado por el vendedor, y asi se
+// rotula. Las categorias usan las mismas claves (featureCategories.*) que las pestanas del paso de equipamiento.
 
 function statusClass(value: boolean | null): string {
   if (value === true) return 'm-status-badge m-status-badge--yes';
@@ -184,8 +186,15 @@ export function TechnicalSheet({
   );
 }
 
+/**
+ * Desde este ancho las categorias van abiertas (design D24). Es el mismo corte de styles.css en el que .m-equip-cats
+ * pasa de una a dos columnas (min-width: 640px); por debajo es celular y solo se abre la primera.
+ */
+const WIDE_QUERY = '(min-width: 640px)';
+
 export function EquipmentByCategory({ equipment }: { equipment: ListingEquipment }) {
   const { t } = useTranslation();
+  const wide = useMediaQuery(WIDE_QUERY);
   const groups = VEHICLE_FEATURE_CATEGORIES.map((category) => ({
     category,
     features: equipment.features.filter((feature) => featureCategory(feature) === category),
@@ -197,7 +206,8 @@ export function EquipmentByCategory({ equipment }: { equipment: ListingEquipment
       {groups.length === 0 && !extra ? <p className="m-empty">{t('listing.equipment.none')}</p> : null}
       <div className="m-equip-cats">
         {groups.map((group, index) => (
-          <details key={group.category} className="m-equip-cat" open={index < 3}>
+          // open solo cambia el DOM cuando cambia el ancho: lo que el comprador abre o cierra a mano se respeta.
+          <details key={group.category} className="m-equip-cat" open={wide || index === 0}>
             <summary>
               <FeatureCategoryIcon category={group.category} size={20} />
               {t('featureCategories.' + group.category)}

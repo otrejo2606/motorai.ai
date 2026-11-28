@@ -120,6 +120,41 @@ class ListingEquipmentPolicyTest {
         assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.TWO_KEYS, TechnicalSpecs.EMPTY, null));
     }
 
+    @Test
+    void cargoBedAccessoriesShouldRequireTheCommercialBlock() {
+        TechnicalSpecs sedan = specs(BodyType.SEDAN, VehicleUsage.PRIVATE);
+        TechnicalSpecs pickup = specs(BodyType.PICKUP, null);
+
+        assertFalse(ListingEquipmentPolicy.applies(VehicleFeature.BEDLINER, sedan, Fuel.GASOLINE));
+        assertFalse(ListingEquipmentPolicy.applies(VehicleFeature.BED_COVER, sedan, Fuel.GASOLINE));
+        assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.BEDLINER, pickup, Fuel.DIESEL));
+        assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.BED_COVER, pickup, Fuel.DIESEL));
+    }
+
+    @Test
+    void otherAccessoriesShouldApplyToAnyVehicle() {
+        TechnicalSpecs suv = specs(BodyType.SUV, VehicleUsage.PRIVATE);
+        DeclaredEquipment equipment = new DeclaredEquipment(
+                List.of(VehicleFeature.SNORKEL, VehicleFeature.WINCH, VehicleFeature.AMPLIFIER, VehicleFeature.SUBWOOFER,
+                        VehicleFeature.TOW_HITCH, VehicleFeature.SIDE_STEPS),
+                null, null, null, suv);
+
+        assertDoesNotThrow(() -> ListingEquipmentPolicy.check(equipment, Fuel.GASOLINE));
+        assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.DASHCAM, TechnicalSpecs.EMPTY, null));
+    }
+
+    @Test
+    void aBedlinerOnAPrivateSedanShouldBeRejectedWithTheCode() {
+        DeclaredEquipment equipment = new DeclaredEquipment(List.of(VehicleFeature.SNORKEL, VehicleFeature.BEDLINER),
+                null, null, null, specs(BodyType.SEDAN, VehicleUsage.PRIVATE));
+
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class,
+                () -> ListingEquipmentPolicy.check(equipment, Fuel.GASOLINE));
+
+        assertEquals(ListingErrorCodes.LISTING_FEATURE_NOT_APPLICABLE, exception.getCode());
+        assertEquals(List.of("BEDLINER"), exception.getDetails());
+    }
+
     private static TechnicalSpecs specs(BodyType bodyType, VehicleUsage usage) {
         return new TechnicalSpecs(bodyType, null, usage, null, null, null, null, null, null, null, null, null, null,
                 null, null);

@@ -4,7 +4,7 @@
 
 `VehicleFeature` (paquete `listing.domain`) es un enum con su `VehicleFeatureCategory`. Los códigos van en inglés y en mayúsculas, como `Fuel`, `Transmission` y `Province`. El orden de declaración es el orden estable de la respuesta y del portal; cada categoría es un bloque contiguo (lo comprueba `VehicleFeatureCatalogTest`).
 
-92 códigos en 9 categorías:
+125 códigos en 10 categorías (eran 92 en 9 hasta D25, que agregó `ACCESSORIES` con 33 códigos nuevos y 4 movidos desde `EXTERIOR`):
 
 | Categoría | Códigos |
 | --- | --- |
@@ -12,13 +12,14 @@
 | `TECHNOLOGY` | 13: radio, pantalla táctil, Apple CarPlay, Android Auto, Bluetooth, USB, GPS, sonido premium, cargador inalámbrico, tablero digital, head-up display, wifi, pantallas traseras |
 | `SAFETY` | 11: bolsas frontales, laterales y de cortina, ABS, control de estabilidad y de tracción, arranque en pendiente, alarma, inmovilizador, ISOFIX, presión de llantas |
 | `DRIVER_ASSISTANCE` | 14: cámara de retroceso y 360, sensores traseros y delanteros, punto ciego, alerta y asistente de carril, frenado autónomo, tráfico cruzado, estacionamiento automático, crucero adaptativo, luces altas automáticas, sensor de lluvia, luces automáticas |
-| `EXTERIOR` | 12: aros de lujo, LED, xenón, neblineros, polarizado, rieles de techo, estribos, tiro, protector y tapa de cajón, spoiler, llanta de repuesto |
+| `EXTERIOR` | 8: aros de lujo, LED, xenón, neblineros, polarizado, rieles de techo, spoiler, llanta de repuesto (estribos, tiro, protector y tapa de cajón pasaron a `ACCESSORIES`, D25) |
 | `MECHANICAL` | 6: bloqueo de diferencial, modos de manejo, cambios al volante, suspensión deportiva, turbo, dirección asistida |
 | `COMMERCIAL` | 5: equipo de frío funcionando, rampa o plataforma hidráulica, tacógrafo, lona, pintura lista para rotular |
 | `ELECTRIC` | 3: carga rápida DC, cargador doméstico incluido, batería con garantía |
+| `ACCESSORIES` | 37: extras y accesorios instalados (todoterreno, sonido, estética y desempeño, seguridad y otros); detalle en D25 |
 | `HISTORY` | 6: único dueño, mantenimiento en agencia, garantía de fábrica, dos llaves, manuales, factura de compra |
 
-Lo que no está en el catálogo va en **Extras** (`featuresExtra`, texto libre de hasta 500 caracteres, saneado como el resto del texto del anuncio).
+Lo que no está en el catálogo va en **Otros extras** (antes «Extras») (`featuresExtra`, texto libre de hasta 500 caracteres, saneado como el resto del texto del anuncio).
 
 Retirar un código no rompe anuncios viejos: `VehicleFeatureCatalog.fromStored` ignora al leer los códigos que ya no existen.
 
@@ -107,10 +108,10 @@ Lo que no aplica se **rechaza con 400** (`LISTING_SPEC_NOT_APPLICABLE` con los c
 ## D11. Experiencia del paso de equipamiento
 
 - **Encabezado** con contador vivo y animado («18 características declaradas»), barra suave y nivel de la ficha (por empezar, básica, buena, muy completa, excelente). El puntaje suma características, datos de la ficha y estado declarado, con tope en 40.
-- **Marchamo y RTV**: tarjetas grandes con ícono, interruptor (`role="switch"`), color de éxito al activar, rojo si se declara «no al día», borde punteado y «sin declarar» cuando es `null`, y «Quitar declaración» para volver a `null`.
+- **Marchamo y RTV**: tarjetas grandes con ícono, interruptor (`role="switch"`), color de éxito al activar, rojo si se declara «no al día», borde punteado y «sin declarar» cuando es `null`, y «Quitar declaración» para volver a `null`. *Reemplazado por D20: selector de tres opciones.*
 - **Ficha técnica** antes del catálogo: chips grandes con silueta para carrocería, esquema de chasis para tracción, ícono para uso, cajón (refrigerado con copo y caja, volteo inclinado, plataforma, cisterna) y cabina; steppers de 44 px para puertas, asientos, ejes y cilindros; campos con unidad para cc, kg y km; colores como muestras con nombre. Pulsar la opción elegida la quita.
 - **Bloques comercial y eléctrico** con transición suave (`Reveal`), solo cuando aplican.
-- **Catálogo**: navegación por categorías con ícono y conteo, buscador instantáneo que filtra en todas las categorías (sin tildes ni mayúsculas) y baldosas con ícono grande, etiqueta y check. Al activarla se rellena con el color de marca y el ícono rebota (`m-pop`). `aria-pressed`, foco visible del sistema.
+- **Catálogo**: navegación por categorías con ícono y conteo, buscador instantáneo que filtra en todas las categorías (sin tildes ni mayúsculas) y baldosas con ícono grande, etiqueta y check. Al activarla se rellena con el color de marca y el ícono rebota (`m-pop`). `aria-pressed`, foco visible del sistema. *La navegación por categorías pasa a pestañas y la búsqueda agrupa por categoría (D19).*
 - **Extras** con contador de caracteres (aviso al 90 %).
 - `prefers-reduced-motion` apaga animaciones y transiciones; el modo oscuro llega por los tokens de `styles.css` (los nuevos se derivan de ellos con `color-mix`). Los colores de las muestras son datos (el color del vehículo), no tokens.
 
@@ -134,15 +135,15 @@ Lo que no aplica se **rechaza con 400** (`LISTING_SPEC_NOT_APPLICABLE` con los c
 - insignias de marchamo y RTV («al día», «no al día», «no declarado») con la leyenda «Declarado por el vendedor»;
 - «Lo más destacado» en baldosas grandes;
 - la ficha técnica en grilla de datos clave con ícono, etiqueta y valor, incluidos combustible y transmisión, y el bloque comercial si aplica;
-- el equipamiento por categoría en `<details>` (colapsable sin JavaScript; las tres primeras abiertas) y los extras.
+- el equipamiento por categoría en `<details>` (colapsable sin JavaScript; las tres primeras abiertas) y los extras. *Apertura por ancho de pantalla en D24.*
 
 ## D15. Layout responsivo
 
 Un solo componente (`EquipmentStep`) y el layout por CSS (`m-equip*` en `styles.css`), sin duplicar lógica:
 
-- **Celular (menos de 640 px)**: una columna, baldosas en 3 columnas, navegación de categorías como chips desplazables y **barra inferior fija** (`position: sticky; bottom: 0`) con el contador y «Guardar y continuar».
+- **Celular (menos de 640 px)**: una columna, baldosas en 3 columnas, navegación de categorías como chips desplazables y **barra inferior fija** (`position: sticky; bottom: 0`) con el contador y «Guardar y continuar». *Reemplazado por D17 a D19: sin barra inferior; pestañas desplazables.*
 - **De 640 a 1023 px**: una columna, 4 columnas de baldosas, marchamo y RTV lado a lado.
-- **Desde 1024 px**: dos columnas. A la izquierda, un panel de 320 a 340 px con `position: sticky; top: 16px` (nunca `100vh`) con el contador, la barra, el nivel, las tarjetas de marchamo y RTV, la navegación vertical de categorías (la activa resaltada con `aria-current`) y los botones. A la derecha, la ficha técnica y el catálogo con buscador arriba, baldosas de 5 columnas (6 desde 1280 px), al menos 120 px de alto e ícono de 40 px, y los extras al final. La barra inferior se oculta. Todo dentro de `--m-max-width`.
+- **Desde 1024 px**: dos columnas. A la izquierda, un panel de 320 a 340 px con `position: sticky; top: 16px` (nunca `100vh`) con el contador, la barra, el nivel, las tarjetas de marchamo y RTV, la navegación vertical de categorías (la activa resaltada con `aria-current`) y los botones. A la derecha, la ficha técnica y el catálogo con buscador arriba, baldosas de 5 columnas (6 desde 1280 px), al menos 120 px de alto e ícono de 40 px, y los extras al final. La barra inferior se oculta. Todo dentro de `--m-max-width`. *Desde D18 el panel solo tiene el avance, marchamo, RTV y la aclaración legal; las categorías van en pestañas sobre las baldosas.*
 - **Teclado**: todo es botón nativo (Tab, Espacio y Enter). En la grilla de baldosas las flechas recorren (izquierda y derecha), saltan una fila (arriba y abajo) y van al inicio o al fin (`TileGrid`, que mide las columnas en pantalla).
 - **Mouse**: elevación sutil al pasar (`@media (hover: hover)`), y `title` nativo en las etiquetas largas.
 - **Detalle**: «Lo más destacado» en 2, 3 y 6 columnas; ficha técnica en 2, 3 y 4; equipamiento por categoría en 1, 2 y 3.
@@ -150,3 +151,76 @@ Un solo componente (`EquipmentStep`) y el layout por CSS (`m-equip*` en `styles.
 ## D16. Migración V11
 
 `V11__listing_vehicle_features.sql`, en el rango de F1 (V1 a V19). V10 es la última de `master` (`add-captura-guiada-fotos`); F2 usa V20 a V39. Revisado el 2026-11-27: ninguna rama remota ni worktree de `D:/motor.ai` tiene V11. `D:/build/oci-envio/ramas.conf` solo registra ramas de OMNIA y NEXUS, así que no se agregó esta rama ahí.
+
+---
+
+Pulido de UX pedido por el dueño el 2026-11-28 (segundo commit de la rama). D17 a D24 son solo frontend: no cambian el contrato, el backend ni la migración. El mismo commit lleva D25 (catálogo de extras), que sí toca el backend (`VehicleFeature`, `VehicleFeatureCategory`, `ListingEquipmentPolicy`, `EquipmentLabels`) y el orden de `features` en la respuesta, sin migración. Donde estas decisiones contradicen D11, D14 o D15, mandan estas.
+
+## D17. Indicador de pasos clicable y único
+
+- El `Stepper` de `@motoria/ui` es **el único indicador de progreso** del asistente y la navegación del paso «Equipamiento»: `nav` con `aria-label` («Pasos para vender su vehículo»), lista ordenada y, con `onSelect`, cada paso es un botón nativo (Tab y Enter) con `aria-current="step"` en el actual. El medidor del panel de equipamiento (D18) no es de pasos: es el avance de la ficha.
+- **Reglas** (`stepBlock` en `wizard.ts`): se puede abrir cualquier paso ya visitado y el siguiente del actual, si cumple sus requisitos (vehículo creado por la placa para todo menos «Placa»; borrador del anuncio para «Equipamiento», «Fotos», «Registro Nacional» y «Enviar», las mismas condiciones de `resolveStep`). Los demás quedan **enfocables** con `aria-disabled="true"`, la razón en `title` (tooltip) y en un texto oculto unido por `aria-describedby` (`sell.stepper.blocked.needsVehicle`, `needsDraft` y `notReached`).
+- **Pasos visitados**: el más avanzado del flujo se guarda en `sessionStorage` (`motoria.sell.furthest.` más el `listingId` o el `vehicleId`) dentro de `try/catch`, con copia en memoria si el navegador no deja. No es estado de negocio: solo decide qué pasos se abren.
+- **Guarda de salida** (`LeaveGuard`, registrada con `WizardProps.registerLeaveGuard`): el paso actual puede registrar una función que corre antes de cambiar de paso por el indicador. «Equipamiento» la usa para validar con zod y hacer el mismo `PUT /listings/{id}` con el bloque `equipment` que hacía «Guardar y continuar». Si la validación o el guardado fallan, **no se navega**: arriba del paso aparece el error del backend (`ErrorAlert`) o «Revise los campos marcados antes de cambiar de paso». Mientras guarda, el indicador queda `aria-busy` y no responde, y un `role="status"` oculto anuncia «Guardando antes de cambiar de paso…». Si el anuncio no se puede editar o le faltan datos, no hay nada que guardar y se sale sin más. Los enlaces «Cambiar en Datos del anuncio» del paso pasan por la misma guarda.
+- **Los demás pasos no cambian**: conservan sus botones; reciben `registerLeaveGuard` y no lo usan.
+- **Celular**: la lista se desplaza en horizontal (`overflow-x: auto`, `scroll-snap`), cada paso mide al menos 44 × 44 px, solo el actual muestra su nombre (los otros lo tienen oculto a la vista pero no a los lectores de pantalla, para que cada botón tenga nombre accesible) y el actual se lleva a la vista con `scrollIntoView` si existe.
+- **Número de pasos**: el asistente tiene 9 pasos (`SELL_STEPS`: placa, datos, equipamiento, fotos, Registro Nacional, informe registral, revisión del informe, ficha del vehículo y enviar); el pedido hablaba de «paso 4 de 6». No se cambió el orden ni la cantidad de pasos: si se agrupan los de contingencia del registro lo decide el dueño.
+
+## D18. Paso «Equipamiento» sin botones propios y panel lateral mínimo
+
+- Se quitan «Guardar y continuar», «Guardar borrador» y «Volver» del panel, la barra inferior fija del celular (`m-equip__bar`) y el aviso «Equipamiento guardado». No se agregan botones al pie. Enter en un campo no envía el formulario.
+- El panel lateral deja solo: (1) la tarjeta del avance («X características declaradas», barra y nivel), (2) las tarjetas de marchamo y RTV y (3) una única aclaración legal (`sell.equipment.legalNote`), que reemplaza la nota repetida en cada tarjeta. Se retiran `declaredStatus.declaredByYou`, `declaredStatus.clear`, `sell.equipment.saveDraft`, `saveAndContinue`, `saved`, `categoriesNav` y `allCategories`.
+- La navegación de categorías sale del panel (D19).
+
+## D19. Pestañas de categorías y búsqueda global
+
+- Las categorías van en **pestañas horizontales** (`CategoryTabs` de `@motoria/ui`) justo encima de las baldosas, con ícono y contador de seleccionadas (visible, y como texto accesible «3 seleccionadas»). Patrón ARIA `tablist`, `tab` con `aria-selected` y `aria-controls`, y `tabpanel` con `aria-labelledby`; activación automática con las flechas izquierda y derecha, Inicio y Fin, y un solo Tab para entrar. Se desplazan en horizontal en el celular y se envuelven en filas desde 1024 px.
+- Solo aparecen las categorías que aplican (Comercial y Eléctrico con las reglas de D10); si la pestaña activa deja de aplicar, se muestra la primera. Ya no hay pestaña «Todas».
+- **Búsqueda global**: con texto, se ocultan las pestañas y se muestran los resultados de **todas** las categorías que aplican, agrupados con el título de su categoría y el total («5 resultados en todas las categorías»), sin mirar la pestaña activa; al borrar el texto (o con «Limpiar la búsqueda») se vuelve a la pestaña que estaba activa. Sigue sin tildes ni mayúsculas (`foldText`).
+
+## D20. Un solo estilo de selección y selector de tres opciones para marchamo y RTV
+
+- Tokens `--m-selected-bg`, `--m-selected-border` y `--m-selected-text` (marca sobre texto de marca: 6.6:1 en claro y 7.6:1 en oscuro). Los usan baldosas, chips, muestras de color (antes solo borde), pestañas, el paso actual del indicador y los números declarados de los steppers (borde de marca).
+- Marchamo y RTV pasan del interruptor más «Quitar declaración» a un **selector de tres opciones** («Al día», «No al día», «Sin declarar») con patrón ARIA `radiogroup` y `radio`, flechas, Inicio y Fin. La opción activa tiene contraste evidente: **verde** para «Al día» (blanco sobre `#067647`, 5.6:1; en oscuro, texto oscuro sobre `#47cd89`) y **neutro oscuro** para «No al día» y «Sin declarar» (fondo del color de texto y texto del color de superficie, más de 12:1 en ambos temas). «No al día» deja de usar rojo. La semántica de datos no cambia (`true`, `false`, `null`).
+
+## D21. «Equipo de frío funcionando» como interruptor
+
+`REFRIGERATION_UNIT_WORKING` se muestra con `FeatureSwitch` (`role="switch"`, `aria-checked`, estado visible «Sí» o «No», fondo verde suave cuando está encendido) en lugar de baldosa, en su pestaña y en la búsqueda. Misma semántica: encendido = el código está en `features`; sigue apareciendo solo si el uso es comercial y el cajón es refrigerado (D10). El interruptor apagado pasa de gris claro (`--m-color-border`, bajo contraste) a `--m-color-muted` (5.9:1 sobre blanco).
+
+## D22. Extras: campo controlado y siempre texto
+
+- **Diagnóstico de `[object Object]`**: leyendo el código no aparece una ruta que meta un objeto en el campo: el backend lo manda como `String` (`ListingEquipmentResponse.featuresExtra`), `toFormValues` usaba `?? ''` y `TextAreaField` reenvía la ref. Lo único distinto es que era el único campo de la ficha que dependía de `register` (no controlado: react-hook-form escribe el valor en el DOM al registrar y en cada `reset`), mientras los demás usan `setValue`. Se elimina esa diferencia: el campo pasa a ser controlado (`value` y `onChange` con `set('featuresExtra', ...)`) y todo valor que no sea texto se normaliza a `''` (`asText`) al cargar, al contar caracteres y al enviar. Hay que confirmarlo en el navegador con el anuncio que mostró el error (tarea 0.6).
+- Placeholder «Escriba aquí cualquier extra adicional…» / «Write any additional extra here…» (`sell.equipment.extraPlaceholder`), de usted como el resto del paso. *Texto reemplazado por D25: el campo pasa a «Otros extras» con «Escriba aquí los extras que no encuentre en la lista…» / «Write any extras you can’t find in the list here…».*
+
+## D23. Color exterior «Otro» y trato de usted
+
+- `EXTERIOR_COLORS` ya trae 15 colores, el último `OTHER`, y el paso los muestra todos (8 por fila desde 1024 px, así que «Otro» queda en la segunda fila); al elegirlo se envía `OTHER`. El backend (`VehicleColor.OTHER`) ya lo acepta: no se tocó.
+- Los textos del paso y de las secciones del detalle ya estaban de usted (revisados `sell.equipment.*`, `declaredStatus.*` y `listing.equipment.*`); las insignias del detalle dicen «Declarado por el vendedor». Los textos nuevos siguen esa regla.
+
+## D24. Detalle del anuncio
+
+- **Encabezado**: línea de metadatos bajo el título con carrocería, transmisión, combustible, provincia y kilometraje (`listing.mileageValue` con `useFormat(...).number`, que usa `Intl.NumberFormat`: «45 000 km» en `es-CR`, «45,000 km» en `en-US`). Lista con `aria-label` «Resumen del vehículo»; los separadores son puntos dibujados por CSS, no texto.
+- **Equipamiento completo**: grilla con `align-items: stretch` y tarjetas de categoría con `height: 100%`, así las de una fila tienen el mismo alto.
+- **Chips**: la lista interna pasa a 2 columnas (`minmax(0, 1fr)`) con `min-width: 0`, `overflow-wrap: anywhere` y `word-break: break-word`, letra de 0.8125 rem e ícono de 18 px; «Lo más destacado» también corta palabras largas.
+- **Acordeones**: abiertos todos desde 640 px y solo el primero por debajo (`useMediaQuery('(min-width: 640px)')`, el corte en el que `m-equip-cats` pasa a dos columnas). El valor inicial se lee de `matchMedia` al montar, así no parpadea; sin `window` (pruebas; el portal no usa SSR) solo se abre el primero. Lo que el comprador abre o cierra a mano se respeta hasta que cambia el ancho.
+- **Taxonomía**: las categorías del detalle usan las mismas claves `featureCategories.*` que las pestañas del paso.
+
+## D25. Catálogo de extras y accesorios
+
+Pedido del dueño (2026-11-28): «Extras» no debe ser solo texto libre; los accesorios instalados (snorkel, planta, subwoofer…) van en un catálogo con ícono.
+
+- **Categoría nueva** `ACCESSORIES` («Extras y accesorios» / «Extras and accessories»), con ícono de caja de herramientas. Va **antes de `HISTORY`**: las pestañas siguen el orden físico del vehículo (equipo de fábrica, bloques comercial y eléctrico, lo instalado después) y terminan con la de papeles («Historial y documentos»), que no es equipo. Así las pestañas quedan: Confort, Tecnología, Seguridad, Asistencia, Exterior, Mecánica, (Comercial), (Eléctrico), Extras y accesorios, Historial y documentos.
+- **33 códigos nuevos**, cada uno con glifo SVG propio (`FEATURE_GLYPHS`) y etiqueta en es y en:
+  - Todoterreno: `SNORKEL`, `WINCH` (winche), `LIFT_KIT`, `ALL_TERRAIN_TIRES` (AT o MT), `REINFORCED_BUMPER`, `BULL_BAR` (tumbaburros), `SKID_PLATES` (protector de cárter y bajos), `ROOF_RACK` (rack o canasta), `LED_LIGHT_BAR`, `AUXILIARY_LIGHTS`, `ONBOARD_AIR_COMPRESSOR`, `AUXILIARY_FUEL_TANK`, `SIDE_AWNING`, `ROOFTOP_TENT`, `ROLL_BAR`, `FENDER_FLARES`, `BIKE_RACK`.
+  - Sonido: `AMPLIFIER` («Planta (amplificador)»: en Costa Rica la planta es el amplificador), `SUBWOOFER`, `SPEAKER_BOX` (cajón acústico), `UPGRADED_SPEAKERS`, `SOUND_PROCESSOR` (DSP).
+  - Estética y desempeño: `PERFORMANCE_EXHAUST`, `COLD_AIR_INTAKE`, `ECU_TUNE` (reprogramación o chip), `BODY_KIT`, `PAINT_PROTECTION_FILM` (PPF), `CERAMIC_COATING`, `SECURITY_FILM` (película de seguridad en vidrios, distinta del polarizado).
+  - Seguridad y otros: `DASHCAM`, `GPS_TRACKER`, `SEAT_COVERS`, `RUBBER_FLOOR_MATS`.
+- **Movidos desde `EXTERIOR`**, con el mismo código (los anuncios guardados no cambian): `SIDE_STEPS` (estribos), `TOW_HITCH` (tiro), `BEDLINER` (protector de cajón) y `BED_COVER` (tapa de cajón, ahora «Tapa de cajón (tonneau)»). Son accesorios típicos de posventa; dejarlos en «Exterior» los duplicaría en la práctica con la categoría nueva. Cambia su posición en el orden del catálogo (el orden de la respuesta), no su código.
+- **No se duplicó** lo que ya existía: aros (`ALLOY_WHEELS`, «Aros de lujo»), luces LED y xenón (`LED_LIGHTS`, `XENON_HEADLIGHTS`), neblineros (`FOG_LIGHTS`), polarizado (`TINTED_WINDOWS`), alerón (`SPOILER`), suspensión deportiva o coilovers (`SPORT_SUSPENSION`), alarma (`ALARM`), sensores de retroceso (`REAR_PARKING_SENSORS`), radio y pantalla (`RADIO`, `TOUCHSCREEN`), sonido premium (`PREMIUM_SOUND`), rieles de techo (`ROOF_RAILS`; el rack o canasta sí es nuevo). Esos siguen en su categoría: el vendedor los marca ahí aunque sean de posventa.
+- **Aplicación**: los accesorios del cajón (`CARGO_BED_FEATURES`: `BEDLINER` y `BED_COVER`) solo aplican con el bloque comercial, que abre una pickup (como en D10); antes aplicaban siempre. El resto se muestra siempre (un SUV o un sedán pueden llevar snorkel, planta o dashcam). Mismas reglas en `ListingEquipmentPolicy.applies` y en `featureApplies`; fuera de lugar, el backend responde 400 `LISTING_FEATURE_NOT_APPLICABLE` y el portal los limpia al enviar (`toRequest`). Esa limpieza es la pérdida que D10 quiere evitar, y aquí se acepta: los códigos de F1 que migra V11 no incluyen `BEDLINER` ni `BED_COVER`, y la versión que los permitía sin bloque comercial (35d0056) solo existe en esta rama, sin desplegar; el caso solo aparecería si esa rama se hubiera desplegado con datos.
+- **Selección rápida**: nunca sugiere accesorios (son de cada vehículo, no «lo típico» de una carrocería). La pickup deja de sugerir estribos, tiro y protector de cajón, y `EquipmentStep` descarta cualquier accesorio al aplicar.
+- **Destacados**: `SNORKEL`, `WINCH`, `LIFT_KIT` y `AMPLIFIER` entran en `FEATURE_HIGHLIGHT_PRIORITY` después del bloqueo de diferencial; los demás accesorios quedan con el orden de catálogo.
+- **IA de redacción**: recibe las etiquetas en inglés como el resto (`EquipmentLabels`, con nombres fijos para AT/MT, barra LED, planta como «sound amplifier», DSP, ECU, PPF y rastreador GPS).
+- **Texto libre**: se conserva para lo que no está en el catálogo, renombrado «Otros extras» / «Other extras» (`sell.equipment.extraLabel`, `fields.featuresExtra`, `listing.equipment.extraTitle`), con placeholder y ayuda de usted que remiten a «Extras y accesorios».
+- **Búsqueda y detalle**: no necesitan código nuevo. La búsqueda global (D19) cubre la categoría nueva y encuentra «snorkel», «planta» y «sub» sin tildes ni mayúsculas; el detalle agrupa por `VEHICLE_FEATURE_CATEGORIES`, con la misma clave `featureCategories.ACCESSORIES` que la pestaña.
+- **Base de datos**: V11 no restringe los códigos de `vehicle_features` (solo comprueba que sea un arreglo JSON, `listing_vehicle_features_array_ck`), así que no hace falta una migración nueva ni se tocó V11.
