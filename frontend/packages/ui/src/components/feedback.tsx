@@ -37,7 +37,8 @@ export function useErrorMessage() {
 
 /**
  * Traduce un codigo de details: primero como error (errors.CODIGO) y si no, como toma de foto
- * (photoProtocol.slots.CODIGO.label). Devuelve null si no hay traduccion.
+ * (photoProtocol.slots.CODIGO.label). Los errores del equipamiento (add-caracteristicas-vehiculo) traen codigos de
+ * caracteristica (features.CODIGO) o nombres de campo de la ficha (fields.NOMBRE). Devuelve null si no hay traduccion.
  */
 export function useDetailLabel() {
   const { t, i18n } = useTranslation();
@@ -46,6 +47,8 @@ export function useDetailLabel() {
     if (i18n.exists('photoProtocol.slots.' + code + '.label')) {
       return t('errors.missingSlot', { slot: t('photoProtocol.slots.' + code + '.label') });
     }
+    if (i18n.exists('features.' + code)) return t('features.' + code);
+    if (i18n.exists('fields.' + code)) return t('fields.' + code);
     return null;
   };
 }

@@ -1,4 +1,5 @@
 export * from './types';
+export * from './equipment';
 export { ApiClient, ApiError, buildQuery, seg } from './client';
 export type { ApiClientConfig, QueryValue } from './client';
 export { ApiProvider, useApiClient, useUploadLimits } from './context';

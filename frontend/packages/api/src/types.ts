@@ -1,6 +1,8 @@
 // Tipos del contrato de API de F1 (design D9, D9.1 y D10 de add-mvp-placa-publicacion),
 // alineados con los DTO de backend/src/main/java/ai/motoria/*/dto.
 
+import type { ListingEquipment, ListingEquipmentRequest } from './equipment';
+
 export type Uuid = string;
 export type IsoDateTime = string;
 /** Fecha sin hora (LocalDate), por ejemplo 2026-11-21. */
@@ -59,22 +61,8 @@ export type Transmission = (typeof TRANSMISSIONS)[number];
 export const CURRENCIES = ['CRC', 'USD'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-/** Codigos de equipo que ofrece el formulario; el backend los guarda como texto libre (hasta 80 caracteres). */
-export const EQUIPMENT_CODES = [
-  'AIR_CONDITIONING',
-  'POWER_STEERING',
-  'POWER_WINDOWS',
-  'ABS',
-  'AIRBAGS',
-  'ALLOY_WHEELS',
-  'BACKUP_CAMERA',
-  'BLUETOOTH',
-  'CRUISE_CONTROL',
-  'LEATHER_SEATS',
-  'SUNROOF',
-  'NAVIGATION',
-] as const;
-export type EquipmentCode = (typeof EQUIPMENT_CODES)[number];
+// El equipo de F1 (EQUIPMENT_CODES, texto libre) lo reemplaza el catalogo cerrado de equipment.ts
+// (add-caracteristicas-vehiculo); V11 copio los codigos guardados al catalogo nuevo.
 
 export const VEHICLE_STATUSES = ['REGISTRY_PENDING', 'REGISTRY_IN_REVIEW', 'REGISTRY_VERIFIED', 'REGISTRY_REJECTED'] as const;
 export type VehicleStatus = (typeof VEHICLE_STATUSES)[number];
@@ -316,8 +304,9 @@ export interface ListingDetail {
   transmission: Transmission | null;
   trustLevel: TrustLevel;
   negotiable: boolean;
-  declaredEquipment: string[];
   maintenanceHistory: string | null;
+  /** Equipamiento, marchamo, RTV y ficha tecnica declarados por el vendedor (add-caracteristicas-vehiculo). */
+  equipment: ListingEquipment;
   vehicle: ListingVehicle | null;
   photos: ListingPhoto[];
   publishedAt: IsoDateTime | null;
@@ -325,7 +314,10 @@ export interface ListingDetail {
   updatedAt: IsoDateTime;
 }
 
-/** Cuerpo de POST /listings y PUT /listings/{id}; title y description pueden ir vacios en DRAFT. */
+/**
+ * Cuerpo de POST /listings y PUT /listings/{id}; title y description pueden ir vacios en DRAFT.
+ * equipment es opcional: si se omite, el backend conserva el equipamiento guardado; si va, lo reemplaza completo.
+ */
 export interface ListingUpsertRequest {
   vehicleId: Uuid;
   price: number;
@@ -333,11 +325,11 @@ export interface ListingUpsertRequest {
   mileage: number;
   province: Province;
   transmission: Transmission;
-  declaredEquipment: string[];
   maintenanceHistory: string;
   negotiable: boolean;
   title: string;
   description: string;
+  equipment?: ListingEquipmentRequest;
 }
 
 export interface CopySuggestion {

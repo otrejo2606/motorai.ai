@@ -1,0 +1,336 @@
+// Catalogos cerrados del equipamiento y la ficha tecnica (add-caracteristicas-vehiculo, design D6).
+// Son copia de los enums del backend (listing/domain): VehicleFeature, VehicleFeatureCategory, BodyType, Drivetrain,
+// VehicleUsage, CargoBodyType, CabType, VehicleColor, InteriorColor y VehicleOrigin, y de los limites de
+// ListingEquipmentPolicy. La prueba FrontendEquipmentCatalogSyncTest del backend lee este archivo y falla si los codigos,
+// el orden, las categorias o los limites no coinciden. No cambie el formato de los bloques sin revisar esa prueba.
+// Etiquetas: features.CODIGO, featureCategories.CODIGO y specs.* en @motoria/i18n. Iconos: FeatureIcon y SpecIcon de @motoria/ui.
+
+import type { Fuel } from './types';
+
+export const VEHICLE_FEATURE_CATEGORIES = [
+  'COMFORT',
+  'TECHNOLOGY',
+  'SAFETY',
+  'DRIVER_ASSISTANCE',
+  'EXTERIOR',
+  'MECHANICAL',
+  'COMMERCIAL',
+  'ELECTRIC',
+  'HISTORY',
+] as const;
+export type VehicleFeatureCategory = (typeof VEHICLE_FEATURE_CATEGORIES)[number];
+
+/** Codigo de cada caracteristica y su categoria, en el orden del catalogo del backend. */
+export const VEHICLE_FEATURE_CATALOG = {
+  AIR_CONDITIONING: 'COMFORT',
+  AUTOMATIC_CLIMATE_CONTROL: 'COMFORT',
+  DUAL_ZONE_CLIMATE_CONTROL: 'COMFORT',
+  POWER_WINDOWS: 'COMFORT',
+  POWER_MIRRORS: 'COMFORT',
+  POWER_FOLDING_MIRRORS: 'COMFORT',
+  CENTRAL_LOCKING: 'COMFORT',
+  KEYLESS_ENTRY: 'COMFORT',
+  PUSH_BUTTON_START: 'COMFORT',
+  REMOTE_START: 'COMFORT',
+  CRUISE_CONTROL: 'COMFORT',
+  MULTIFUNCTION_STEERING_WHEEL: 'COMFORT',
+  ADJUSTABLE_STEERING_WHEEL: 'COMFORT',
+  POWER_SEATS: 'COMFORT',
+  HEATED_SEATS: 'COMFORT',
+  VENTILATED_SEATS: 'COMFORT',
+  MEMORY_SEATS: 'COMFORT',
+  LEATHER_UPHOLSTERY: 'COMFORT',
+  SUNROOF: 'COMFORT',
+  PANORAMIC_ROOF: 'COMFORT',
+  POWER_TAILGATE: 'COMFORT',
+  SUN_SHADES: 'COMFORT',
+  RADIO: 'TECHNOLOGY',
+  TOUCHSCREEN: 'TECHNOLOGY',
+  APPLE_CARPLAY: 'TECHNOLOGY',
+  ANDROID_AUTO: 'TECHNOLOGY',
+  BLUETOOTH: 'TECHNOLOGY',
+  USB_PORTS: 'TECHNOLOGY',
+  GPS_NAVIGATION: 'TECHNOLOGY',
+  PREMIUM_SOUND: 'TECHNOLOGY',
+  WIRELESS_CHARGER: 'TECHNOLOGY',
+  DIGITAL_CLUSTER: 'TECHNOLOGY',
+  HEAD_UP_DISPLAY: 'TECHNOLOGY',
+  ONBOARD_WIFI: 'TECHNOLOGY',
+  REAR_SCREENS: 'TECHNOLOGY',
+  FRONT_AIRBAGS: 'SAFETY',
+  SIDE_AIRBAGS: 'SAFETY',
+  CURTAIN_AIRBAGS: 'SAFETY',
+  ABS_BRAKES: 'SAFETY',
+  STABILITY_CONTROL: 'SAFETY',
+  TRACTION_CONTROL: 'SAFETY',
+  HILL_START_ASSIST: 'SAFETY',
+  ALARM: 'SAFETY',
+  IMMOBILIZER: 'SAFETY',
+  ISOFIX: 'SAFETY',
+  TIRE_PRESSURE_MONITOR: 'SAFETY',
+  REAR_CAMERA: 'DRIVER_ASSISTANCE',
+  CAMERA_360: 'DRIVER_ASSISTANCE',
+  REAR_PARKING_SENSORS: 'DRIVER_ASSISTANCE',
+  FRONT_PARKING_SENSORS: 'DRIVER_ASSISTANCE',
+  BLIND_SPOT_MONITOR: 'DRIVER_ASSISTANCE',
+  LANE_DEPARTURE_WARNING: 'DRIVER_ASSISTANCE',
+  LANE_KEEP_ASSIST: 'DRIVER_ASSISTANCE',
+  AUTOMATIC_EMERGENCY_BRAKING: 'DRIVER_ASSISTANCE',
+  REAR_CROSS_TRAFFIC_ALERT: 'DRIVER_ASSISTANCE',
+  PARK_ASSIST: 'DRIVER_ASSISTANCE',
+  ADAPTIVE_CRUISE_CONTROL: 'DRIVER_ASSISTANCE',
+  AUTO_HIGH_BEAMS: 'DRIVER_ASSISTANCE',
+  RAIN_SENSOR: 'DRIVER_ASSISTANCE',
+  AUTO_HEADLIGHTS: 'DRIVER_ASSISTANCE',
+  ALLOY_WHEELS: 'EXTERIOR',
+  LED_LIGHTS: 'EXTERIOR',
+  XENON_HEADLIGHTS: 'EXTERIOR',
+  FOG_LIGHTS: 'EXTERIOR',
+  TINTED_WINDOWS: 'EXTERIOR',
+  ROOF_RAILS: 'EXTERIOR',
+  SIDE_STEPS: 'EXTERIOR',
+  TOW_HITCH: 'EXTERIOR',
+  BEDLINER: 'EXTERIOR',
+  BED_COVER: 'EXTERIOR',
+  SPOILER: 'EXTERIOR',
+  SPARE_TIRE: 'EXTERIOR',
+  DIFFERENTIAL_LOCK: 'MECHANICAL',
+  DRIVE_MODES: 'MECHANICAL',
+  PADDLE_SHIFTERS: 'MECHANICAL',
+  SPORT_SUSPENSION: 'MECHANICAL',
+  TURBO: 'MECHANICAL',
+  POWER_STEERING: 'MECHANICAL',
+  REFRIGERATION_UNIT_WORKING: 'COMMERCIAL',
+  HYDRAULIC_LIFTGATE: 'COMMERCIAL',
+  TACHOGRAPH: 'COMMERCIAL',
+  CARGO_TARP: 'COMMERCIAL',
+  BRANDING_READY: 'COMMERCIAL',
+  DC_FAST_CHARGING: 'ELECTRIC',
+  HOME_CHARGER_INCLUDED: 'ELECTRIC',
+  BATTERY_WARRANTY: 'ELECTRIC',
+  SINGLE_OWNER: 'HISTORY',
+  DEALER_MAINTENANCE: 'HISTORY',
+  FACTORY_WARRANTY: 'HISTORY',
+  TWO_KEYS: 'HISTORY',
+  OWNER_MANUALS: 'HISTORY',
+  PURCHASE_INVOICE: 'HISTORY',
+} as const satisfies Record<string, VehicleFeatureCategory>;
+
+export type VehicleFeature = keyof typeof VEHICLE_FEATURE_CATALOG;
+
+/** Codigos en el orden del catalogo (el orden de insercion de las claves). */
+export const VEHICLE_FEATURES = Object.keys(VEHICLE_FEATURE_CATALOG) as VehicleFeature[];
+
+export function featureCategory(feature: VehicleFeature): VehicleFeatureCategory {
+  return VEHICLE_FEATURE_CATALOG[feature];
+}
+
+export function isVehicleFeature(value: string): value is VehicleFeature {
+  return Object.prototype.hasOwnProperty.call(VEHICLE_FEATURE_CATALOG, value);
+}
+
+export const BODY_TYPES = [
+  'SEDAN',
+  'HATCHBACK',
+  'SUV',
+  'CROSSOVER',
+  'PICKUP',
+  'COUPE',
+  'CONVERTIBLE',
+  'WAGON',
+  'VAN',
+  'MINIVAN',
+  'MICROBUS',
+  'TRUCK',
+  'MOTORCYCLE',
+  'OTHER',
+] as const;
+export type BodyType = (typeof BODY_TYPES)[number];
+
+export const DRIVETRAINS = ['FWD', 'RWD', 'AWD', 'FOUR_WD', 'FOUR_WD_NO_LOW'] as const;
+export type Drivetrain = (typeof DRIVETRAINS)[number];
+
+export const VEHICLE_USAGES = [
+  'PRIVATE',
+  'COMMERCIAL_LIGHT_CARGO',
+  'COMMERCIAL_HEAVY_CARGO',
+  'PASSENGER_TRANSPORT',
+  'RENTAL',
+] as const;
+export type VehicleUsage = (typeof VEHICLE_USAGES)[number];
+
+export const CARGO_BODY_TYPES = [
+  'OPEN_BED',
+  'CLOSED_BOX',
+  'REFRIGERATED',
+  'INSULATED',
+  'FLATBED',
+  'DUMP',
+  'TANKER',
+  'TOW',
+  'CRANE',
+  'CHASSIS_CAB',
+  'NONE',
+] as const;
+export type CargoBodyType = (typeof CARGO_BODY_TYPES)[number];
+
+export const CAB_TYPES = ['SINGLE', 'EXTENDED', 'DOUBLE'] as const;
+export type CabType = (typeof CAB_TYPES)[number];
+
+export const EXTERIOR_COLORS = [
+  'WHITE',
+  'BLACK',
+  'SILVER',
+  'GRAY',
+  'RED',
+  'BURGUNDY',
+  'BLUE',
+  'LIGHT_BLUE',
+  'GREEN',
+  'BEIGE',
+  'BROWN',
+  'YELLOW',
+  'ORANGE',
+  'GOLD',
+  'OTHER',
+] as const;
+export type ExteriorColor = (typeof EXTERIOR_COLORS)[number];
+
+export const INTERIOR_COLORS = ['BLACK', 'GRAY', 'BEIGE', 'BROWN', 'RED', 'WHITE', 'OTHER'] as const;
+export type InteriorColor = (typeof INTERIOR_COLORS)[number];
+
+export const VEHICLE_ORIGINS = ['AGENCY', 'IMPORTED_USED'] as const;
+export type VehicleOrigin = (typeof VEHICLE_ORIGINS)[number];
+
+/** Limites inclusivos de los numeros de la ficha tecnica (ListingEquipmentPolicy). */
+export const EQUIPMENT_LIMITS = {
+  cargoCapacityKg: { min: 1, max: 60000 },
+  axles: { min: 2, max: 5 },
+  doors: { min: 2, max: 5 },
+  seats: { min: 1, max: 60 },
+  engineDisplacementCc: { min: 50, max: 16000 },
+  cylinders: { min: 1, max: 16 },
+  electricRangeKm: { min: 1, max: 1500 },
+} as const;
+export type EquipmentNumberField = keyof typeof EQUIPMENT_LIMITS;
+
+export const FEATURES_EXTRA_MAX_LENGTH = 500;
+
+/** Nivel de la ficha que muestra el paso de equipamiento (sell.equipment.level.NIVEL en i18n). */
+export const SHEET_LEVELS = ['EMPTY', 'BASIC', 'GOOD', 'GREAT', 'TOP'] as const;
+export type SheetLevel = (typeof SHEET_LEVELS)[number];
+
+/** Equipamiento declarado del anuncio (ListingEquipmentResponse). Todo es declarado por el vendedor; null = no declarado. */
+export interface ListingEquipment {
+  features: VehicleFeature[];
+  featuresExtra: string | null;
+  taxPaid: boolean | null;
+  inspectionCurrent: boolean | null;
+  bodyType: BodyType | null;
+  drivetrain: Drivetrain | null;
+  usage: VehicleUsage | null;
+  cargoBodyType: CargoBodyType | null;
+  cargoCapacityKg: number | null;
+  axles: number | null;
+  cabType: CabType | null;
+  doors: number | null;
+  seats: number | null;
+  exteriorColor: ExteriorColor | null;
+  interiorColor: InteriorColor | null;
+  engineDisplacementCc: number | null;
+  cylinders: number | null;
+  origin: VehicleOrigin | null;
+  electricRangeKm: number | null;
+  commercialApplies: boolean;
+  electricApplies: boolean;
+}
+
+/** Bloque equipment de POST y PUT /listings: viaja completo; si se omite, el backend conserva el guardado. */
+export interface ListingEquipmentRequest {
+  features: VehicleFeature[];
+  featuresExtra: string | null;
+  taxPaid: boolean | null;
+  inspectionCurrent: boolean | null;
+  bodyType: BodyType | null;
+  drivetrain: Drivetrain | null;
+  usage: VehicleUsage | null;
+  cargoBodyType: CargoBodyType | null;
+  cargoCapacityKg: number | null;
+  axles: number | null;
+  cabType: CabType | null;
+  doors: number | null;
+  seats: number | null;
+  exteriorColor: ExteriorColor | null;
+  interiorColor: InteriorColor | null;
+  engineDisplacementCc: number | null;
+  cylinders: number | null;
+  origin: VehicleOrigin | null;
+  electricRangeKm: number | null;
+}
+
+const COMMERCIAL_BODY_TYPES: readonly BodyType[] = ['PICKUP', 'TRUCK', 'VAN', 'MICROBUS'];
+
+/** Mismas reglas que TechnicalSpecs.commercialApplies del backend. */
+export function commercialApplies(bodyType: BodyType | null | undefined, usage: VehicleUsage | null | undefined): boolean {
+  return (usage != null && usage !== 'PRIVATE') || (bodyType != null && COMMERCIAL_BODY_TYPES.includes(bodyType));
+}
+
+/** Mismas reglas que TechnicalSpecs.electricApplies del backend. */
+export function electricApplies(fuel: Fuel | null | undefined): boolean {
+  return fuel === 'ELECTRIC' || fuel === 'PLUG_IN_HYBRID';
+}
+
+/** Mismas reglas que ListingEquipmentPolicy.applies del backend. */
+export function featureApplies(
+  feature: VehicleFeature,
+  context: { commercial: boolean; electric: boolean; cargoBodyType: CargoBodyType | null | undefined },
+): boolean {
+  if (feature === 'REFRIGERATION_UNIT_WORKING') return context.commercial && context.cargoBodyType === 'REFRIGERATED';
+  const category = featureCategory(feature);
+  if (category === 'COMMERCIAL') return context.commercial;
+  if (category === 'ELECTRIC') return context.electric;
+  return true;
+}
+
+/**
+ * Prioridad fija para «Lo más destacado» del detalle del anuncio: las primeras 6 declaradas en este orden.
+ * Va de lo que mas pesa en la decision de compra a lo menos.
+ */
+export const FEATURE_HIGHLIGHT_PRIORITY: readonly VehicleFeature[] = [
+  'SINGLE_OWNER',
+  'FACTORY_WARRANTY',
+  'DEALER_MAINTENANCE',
+  'AUTOMATIC_EMERGENCY_BRAKING',
+  'ADAPTIVE_CRUISE_CONTROL',
+  'CAMERA_360',
+  'PANORAMIC_ROOF',
+  'LEATHER_UPHOLSTERY',
+  'APPLE_CARPLAY',
+  'ANDROID_AUTO',
+  'BLIND_SPOT_MONITOR',
+  'LANE_KEEP_ASSIST',
+  'REFRIGERATION_UNIT_WORKING',
+  'DC_FAST_CHARGING',
+  'BATTERY_WARRANTY',
+  'SUNROOF',
+  'REAR_CAMERA',
+  'AUTOMATIC_CLIMATE_CONTROL',
+  'KEYLESS_ENTRY',
+  'PUSH_BUTTON_START',
+  'CURTAIN_AIRBAGS',
+  'STABILITY_CONTROL',
+  'DIFFERENTIAL_LOCK',
+  'TOUCHSCREEN',
+  'GPS_NAVIGATION',
+  'ALLOY_WHEELS',
+  'LED_LIGHTS',
+  'AIR_CONDITIONING',
+];
+
+/** Las caracteristicas declaradas mas valiosas: primero las de la lista de prioridad, luego el resto en orden de catalogo. */
+export function featureHighlights(declared: readonly VehicleFeature[], count = 6): VehicleFeature[] {
+  const set = new Set(declared);
+  const prioritized = FEATURE_HIGHLIGHT_PRIORITY.filter((feature) => set.has(feature));
+  const rest = VEHICLE_FEATURES.filter((feature) => set.has(feature) && !prioritized.includes(feature));
+  return [...prioritized, ...rest].slice(0, count);
+}

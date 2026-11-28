@@ -3,10 +3,15 @@ package ai.motoria.listing.rest;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.ForbiddenOperationException;
+import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.TrustLevel;
+import ai.motoria.listing.domain.VehicleFeature;
+import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingNotFoundException;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
@@ -27,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
@@ -130,6 +136,102 @@ class ListingResourceTest {
                 .body("violations.field", hasItem("price"))
                 .body("violations.field", hasItem("vehicleId"))
                 .body("violations.field", everyItem(not(containsString("."))));
+    }
+
+    @Test
+    @TestSecurity(user = "seller-1", roles = "SELLER")
+    void createShouldRejectExtraEquipmentTextLongerThan500() {
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "vehicleId": "%s",
+                          "price": 21000,
+                          "mileage": 15000,
+                          "province": "SAN_JOSE",
+                          "transmission": "MANUAL",
+                          "equipment": {
+                            "features": ["RADIO"],
+                            "featuresExtra": "%s"
+                          }
+                        }
+                        """.formatted(UUID.randomUUID(), "x".repeat(501)))
+                .when()
+                .post("/listings")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"))
+                .body("violations.field", hasItem("featuresExtra"));
+    }
+
+    @Test
+    @TestSecurity(user = "seller-1", roles = "SELLER")
+    void createShouldRejectTechnicalSheetNumbersOutOfRange() {
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "vehicleId": "%s",
+                          "price": 21000,
+                          "mileage": 15000,
+                          "province": "SAN_JOSE",
+                          "transmission": "MANUAL",
+                          "equipment": {
+                            "features": [],
+                            "doors": 9,
+                            "engineDisplacementCc": 20
+                          }
+                        }
+                        """.formatted(UUID.randomUUID()))
+                .when()
+                .post("/listings")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"))
+                .body("violations.field", hasItem("doors"))
+                .body("violations.field", hasItem("engineDisplacementCc"));
+    }
+
+    @Test
+    @TestSecurity(user = "seller-1", roles = "SELLER")
+    void updateShouldReturnBadRequestForUnknownFeatureCode() {
+        when(listingService.update(any(), any())).thenThrow(new InvalidRequestException(
+                ListingErrorCodes.LISTING_FEATURE_UNKNOWN, "Unknown vehicle feature code", List.of("WARP_DRIVE")));
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "price": 21000,
+                          "mileage": 15000,
+                          "province": "SAN_JOSE",
+                          "transmission": "MANUAL",
+                          "equipment": { "features": ["RADIO", "WARP_DRIVE"] }
+                        }
+                        """)
+                .when()
+                .put("/listings/%s".formatted(UUID.randomUUID()))
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("LISTING_FEATURE_UNKNOWN"))
+                .body("details", hasItem("WARP_DRIVE"));
+    }
+
+    @Test
+    void getByIdShouldReturnTheDeclaredEquipment() {
+        ListingResponse response = listingResponse(List.of(VehicleFeature.RADIO, VehicleFeature.ALARM), true);
+        when(listingService.getById(response.id())).thenReturn(response);
+
+        given()
+                .when()
+                .get("/listings/%s".formatted(response.id()))
+                .then()
+                .statusCode(200)
+                .body("equipment.features", contains("RADIO", "ALARM"))
+                .body("equipment.featuresExtra", equalTo("Winch"))
+                .body("equipment.taxPaid", equalTo(true))
+                .body("equipment.bodyType", equalTo("PICKUP"))
+                .body("equipment.commercialApplies", equalTo(true));
     }
 
     @Test
@@ -299,16 +401,31 @@ class ListingResourceTest {
                   "mileage": 15000,
                   "province": "SAN_JOSE",
                   "transmission": "MANUAL",
-                  "declaredEquipment": ["Sunroof"],
                   "maintenanceHistory": "Agency service",
                   "negotiable": true,
                   "title": "Honda Civic",
-                  "description": "Single owner"
+                  "description": "Single owner",
+                  "equipment": {
+                    "features": ["SUNROOF", "ALLOY_WHEELS"],
+                    "taxPaid": true,
+                    "inspectionCurrent": false,
+                    "bodyType": "SEDAN",
+                    "doors": 4
+                  }
                 }
                 """.formatted(UUID.randomUUID());
     }
 
     private ListingResponse listingResponse() {
+        return listingResponse(null);
+    }
+
+    private ListingResponse listingResponse(List<VehicleFeature> features, Boolean taxPaid) {
+        return listingResponse(new ListingEquipmentResponse(features, "Winch", taxPaid, null, BodyType.PICKUP, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, true, false));
+    }
+
+    private ListingResponse listingResponse(ListingEquipmentResponse equipment) {
         return new ListingResponse(
                 UUID.randomUUID(),
                 ListingStatus.DRAFT,
@@ -330,8 +447,8 @@ class ListingResourceTest {
                 null,
                 TrustLevel.NONE,
                 false,
-                List.of(),
                 null,
+                equipment,
                 null,
                 List.of(),
                 null,

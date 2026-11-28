@@ -5,12 +5,14 @@ import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
+import ai.motoria.listing.domain.DeclaredEquipment;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.PriceRange;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.dto.CreateListingRequest;
+import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.UpdateListingRequest;
 import ai.motoria.listing.event.ListingEventProducer;
@@ -74,6 +76,7 @@ class ListingPersistenceService {
                 parseYear(vehicle.attribute("YEAR").orElse(null)),
                 Fuel.fromRegistry(vehicle.attribute("FUEL").orElse(null)),
                 vehicle.isRegistryVerified() ? TrustLevel.REGISTRY_VERIFIED : TrustLevel.NONE);
+        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
         listing.updateDeclaredData(
                 request.title(),
                 request.description(),
@@ -82,9 +85,11 @@ class ListingPersistenceService {
                 request.mileage(),
                 request.province(),
                 request.transmission(),
-                request.declaredEquipment(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        if (equipment != null) {
+            listing.updateEquipment(equipment);
+        }
         listing.applyRecommendedPriceRange(priceRange);
         try {
             listingRepository.persistAndFlush(listing);
@@ -106,6 +111,7 @@ class ListingPersistenceService {
         if (!listing.isEditable()) {
             throw new ListingInvalidStateException("Only DRAFT listings can be updated");
         }
+        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
         listing.updateDeclaredData(
                 request.title(),
                 request.description(),
@@ -114,12 +120,23 @@ class ListingPersistenceService {
                 request.mileage(),
                 request.province(),
                 request.transmission(),
-                request.declaredEquipment(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        if (equipment != null) {
+            listing.updateEquipment(equipment);
+        }
         listing.applyRecommendedPriceRange(priceRange);
         listingEventProducer.listingUpdated(listing);
         return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+    }
+
+    /**
+     * Equipment block (add-caracteristicas-vehiculo, design D4): absent leaves the stored block as it is (the declared
+     * data step does not send it); present is resolved and checked before anything changes, so an invalid block
+     * (HTTP 400) leaves the listing untouched.
+     */
+    static DeclaredEquipment resolveEquipment(ListingEquipmentRequest request, Fuel fuel) {
+        return request == null ? null : ListingEquipmentResolver.resolve(request, fuel);
     }
 
     private String currencyOf(String requested) {

@@ -14,10 +14,16 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
+import {
+  DeclaredStatusBadges,
+  EquipmentByCategory,
+  EquipmentHighlights,
+  TechnicalSheet,
+} from './listing/ListingEquipmentSections';
 
 export function ListingDetailPage() {
   const { id } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
@@ -37,7 +43,8 @@ export function ListingDetailPage() {
   const attributes = vehicle?.attributes ?? [];
   const verified = attributes.filter((attribute) => attribute.verified);
   const declaredAttributes = attributes.filter((attribute) => !attribute.verified);
-  const equipment = data.declaredEquipment ?? [];
+  // Puede faltar si el backend todavia no tiene V11 (despliegue escalonado); entonces no se muestran las secciones.
+  const equipment = data.equipment ?? null;
   const photos = data.photos.filter((photo) => Boolean(photo.publicUrl));
   const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
 
@@ -65,6 +72,13 @@ export function ListingDetailPage() {
           </Alert>
         ) : null}
       </Card>
+
+      {equipment ? (
+        <>
+          <DeclaredStatusBadges equipment={equipment} />
+          <EquipmentHighlights equipment={equipment} />
+        </>
+      ) : null}
 
       {photos.length > 0 ? (
         <section aria-label={t('listing.photos')}>
@@ -127,16 +141,6 @@ export function ListingDetailPage() {
             </div>
           </dl>
           {declaredAttributes.length > 0 ? <AttributeList attributes={declaredAttributes} hideOwner /> : null}
-          {equipment.length > 0 ? (
-            <>
-              <h3>{t('listing.equipment')}</h3>
-              <ul>
-                {equipment.map((code) => (
-                  <li key={code}>{i18n.exists('equipment.' + code) ? t('equipment.' + code) : code}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
           {data.maintenanceHistory ? (
             <>
               <h3>{t('listing.maintenanceHistory')}</h3>
@@ -145,6 +149,18 @@ export function ListingDetailPage() {
           ) : null}
         </Card>
       </div>
+
+      {equipment ? (
+        <>
+          <TechnicalSheet
+            equipment={equipment}
+            fuel={data.fuel}
+            transmission={data.transmission}
+            mileage={data.mileage}
+          />
+          <EquipmentByCategory equipment={equipment} />
+        </>
+      ) : null}
 
       {data.description ? (
         <Card title={t('listing.description')}>

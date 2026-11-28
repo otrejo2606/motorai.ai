@@ -3,6 +3,8 @@ package ai.motoria.listing.mapper;
 import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingPhoto;
+import ai.motoria.listing.domain.TechnicalSpecs;
+import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -74,8 +76,8 @@ public interface ListingMapper {
                 listing.getTransmission(),
                 listing.getTrustLevel(),
                 listing.isNegotiable(),
-                List.copyOf(listing.getDeclaredEquipment()),
                 listing.getMaintenanceHistory(),
+                toEquipmentResponse(listing),
                 vehicle == null ? null : toVehicleResponse(vehicle, privileged),
                 listing.getPhotos().stream()
                         .sorted(Comparator.comparing(ListingPhoto::getSlot))
@@ -84,6 +86,35 @@ public interface ListingMapper {
                 listing.getPublishedAt(),
                 listing.getCreatedAt(),
                 listing.getUpdatedAt());
+    }
+
+    /**
+     * Declared equipment (add-caracteristicas-vehiculo): public, features in catalog order.
+     */
+    default ListingEquipmentResponse toEquipmentResponse(Listing listing) {
+        TechnicalSpecs specs = listing.getTechnicalSpecs();
+        return new ListingEquipmentResponse(
+                listing.getFeatures(),
+                listing.getFeaturesExtra(),
+                listing.getTaxPaid(),
+                listing.getInspectionCurrent(),
+                specs.bodyType(),
+                specs.drivetrain(),
+                specs.usage(),
+                specs.cargoBodyType(),
+                specs.cargoCapacityKg(),
+                specs.axles(),
+                specs.cabType(),
+                specs.doors(),
+                specs.seats(),
+                specs.exteriorColor(),
+                specs.interiorColor(),
+                specs.engineDisplacementCc(),
+                specs.cylinders(),
+                specs.origin(),
+                specs.electricRangeKm(),
+                specs.commercialApplies(),
+                TechnicalSpecs.electricApplies(listing.getFuel()));
     }
 
     /**

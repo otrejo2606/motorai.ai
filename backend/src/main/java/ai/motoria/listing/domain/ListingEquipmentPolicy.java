@@ -1,0 +1,115 @@
+package ai.motoria.listing.domain;
+
+import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.listing.exception.ListingErrorCodes;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Ranges and coherence of the declared equipment (add-caracteristicas-vehiculo, design D10). The limits are also the
+ * bean validation limits of {@code ListingEquipmentRequest} and the limits of the portal form.
+ * <ul>
+ *     <li>a number out of range gives {@code LISTING_SPEC_OUT_OF_RANGE} with the field names as details;</li>
+ *     <li>commercial data (cargo body, capacity, axles, cab) when the commercial block does not apply, or an electric
+ *     range when the fuel is not electric or plug-in hybrid, gives {@code LISTING_SPEC_NOT_APPLICABLE};</li>
+ *     <li>a COMMERCIAL or ELECTRIC toggle outside its block, or REFRIGERATION_UNIT_WORKING without a REFRIGERATED
+ *     body, gives {@code LISTING_FEATURE_NOT_APPLICABLE} with the codes as details.</li>
+ * </ul>
+ * Nothing is cleaned silently: the portal hides and clears what does not apply before sending.
+ */
+public final class ListingEquipmentPolicy {
+
+    public static final int CARGO_CAPACITY_MIN = 1;
+    public static final int CARGO_CAPACITY_MAX = 60000;
+    public static final int AXLES_MIN = 2;
+    public static final int AXLES_MAX = 5;
+    public static final int DOORS_MIN = 2;
+    public static final int DOORS_MAX = 5;
+    public static final int SEATS_MIN = 1;
+    public static final int SEATS_MAX = 60;
+    public static final int DISPLACEMENT_MIN = 50;
+    public static final int DISPLACEMENT_MAX = 16000;
+    public static final int CYLINDERS_MIN = 1;
+    public static final int CYLINDERS_MAX = 16;
+    public static final int ELECTRIC_RANGE_MIN = 1;
+    public static final int ELECTRIC_RANGE_MAX = 1500;
+
+    private ListingEquipmentPolicy() {
+    }
+
+    public static void check(DeclaredEquipment equipment, Fuel fuel) {
+        TechnicalSpecs specs = equipment.specs();
+        checkRanges(specs);
+        checkSpecsApply(specs, fuel);
+        checkFeaturesApply(equipment.features(), specs, fuel);
+    }
+
+    static void checkRanges(TechnicalSpecs specs) {
+        List<String> outOfRange = new ArrayList<>();
+        outside(outOfRange, "cargoCapacityKg", specs.cargoCapacityKg(), CARGO_CAPACITY_MIN, CARGO_CAPACITY_MAX);
+        outside(outOfRange, "axles", specs.axles(), AXLES_MIN, AXLES_MAX);
+        outside(outOfRange, "doors", specs.doors(), DOORS_MIN, DOORS_MAX);
+        outside(outOfRange, "seats", specs.seats(), SEATS_MIN, SEATS_MAX);
+        outside(outOfRange, "engineDisplacementCc", specs.engineDisplacementCc(), DISPLACEMENT_MIN, DISPLACEMENT_MAX);
+        outside(outOfRange, "cylinders", specs.cylinders(), CYLINDERS_MIN, CYLINDERS_MAX);
+        outside(outOfRange, "electricRangeKm", specs.electricRangeKm(), ELECTRIC_RANGE_MIN, ELECTRIC_RANGE_MAX);
+        if (!outOfRange.isEmpty()) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_SPEC_OUT_OF_RANGE,
+                    "A technical sheet value is out of range", outOfRange);
+        }
+    }
+
+    static void checkSpecsApply(TechnicalSpecs specs, Fuel fuel) {
+        List<String> notApplicable = new ArrayList<>();
+        if (!specs.commercialApplies()) {
+            present(notApplicable, "cargoBodyType", specs.cargoBodyType());
+            present(notApplicable, "cargoCapacityKg", specs.cargoCapacityKg());
+            present(notApplicable, "axles", specs.axles());
+            present(notApplicable, "cabType", specs.cabType());
+        }
+        if (!TechnicalSpecs.electricApplies(fuel)) {
+            present(notApplicable, "electricRangeKm", specs.electricRangeKm());
+        }
+        if (!notApplicable.isEmpty()) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_SPEC_NOT_APPLICABLE,
+                    "A technical sheet value does not apply to this vehicle", notApplicable);
+        }
+    }
+
+    static void checkFeaturesApply(List<VehicleFeature> features, TechnicalSpecs specs, Fuel fuel) {
+        List<String> notApplicable = new ArrayList<>();
+        for (VehicleFeature feature : features) {
+            if (!applies(feature, specs, fuel)) {
+                notApplicable.add(feature.name());
+            }
+        }
+        if (!notApplicable.isEmpty()) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_FEATURE_NOT_APPLICABLE,
+                    "A vehicle feature does not apply to this vehicle", notApplicable);
+        }
+    }
+
+    public static boolean applies(VehicleFeature feature, TechnicalSpecs specs, Fuel fuel) {
+        if (feature == VehicleFeature.REFRIGERATION_UNIT_WORKING) {
+            return specs.commercialApplies() && specs.cargoBodyType() == CargoBodyType.REFRIGERATED;
+        }
+        return switch (feature.getCategory()) {
+            case COMMERCIAL -> specs.commercialApplies();
+            case ELECTRIC -> TechnicalSpecs.electricApplies(fuel);
+            default -> true;
+        };
+    }
+
+    private static void outside(List<String> fields, String field, Integer value, int min, int max) {
+        if (value != null && (value < min || value > max)) {
+            fields.add(field);
+        }
+    }
+
+    private static void present(List<String> fields, String field, Object value) {
+        if (value != null) {
+            fields.add(field);
+        }
+    }
+}

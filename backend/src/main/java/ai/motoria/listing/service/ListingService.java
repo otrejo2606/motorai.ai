@@ -7,7 +7,9 @@ import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.PriceRange;
+import ai.motoria.listing.domain.VehicleFeatureCatalog;
 import ai.motoria.listing.dto.CreateListingRequest;
+import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.dto.UpdateListingRequest;
@@ -25,7 +27,6 @@ import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -181,11 +182,11 @@ public class ListingService {
                 request.mileage(),
                 request.province(),
                 request.transmission(),
-                sanitizeList(request.declaredEquipment()),
                 sanitizeText(request.maintenanceHistory()),
                 request.negotiable(),
                 sanitizeText(request.title()),
-                sanitizeText(request.description()));
+                sanitizeText(request.description()),
+                sanitize(request.equipment()));
     }
 
     private UpdateListingRequest sanitize(UpdateListingRequest request) {
@@ -195,23 +196,42 @@ public class ListingService {
                 request.mileage(),
                 request.province(),
                 request.transmission(),
-                sanitizeList(request.declaredEquipment()),
                 sanitizeText(request.maintenanceHistory()),
                 request.negotiable(),
                 sanitizeText(request.title()),
-                sanitizeText(request.description()));
+                sanitizeText(request.description()),
+                sanitize(request.equipment()));
     }
 
-    private List<String> sanitizeList(List<String> values) {
-        if (values == null) {
-            return List.of();
+    /**
+     * Only the extra text is free text: codes and single-choice values are checked against their catalogs when stored
+     * (HTTP 400 when unknown). Sanitizing can make the extra text longer (HTML entities), so its length is checked
+     * again afterwards. A null block keeps the meaning "leave the equipment as it is".
+     */
+    private ListingEquipmentRequest sanitize(ListingEquipmentRequest equipment) {
+        if (equipment == null) {
+            return null;
         }
-        return values.stream()
-                .filter(Objects::nonNull)
-                .map(this::sanitizeText)
-                .filter(value -> !value.isEmpty())
-                .distinct()
-                .toList();
+        return new ListingEquipmentRequest(
+                equipment.features(),
+                VehicleFeatureCatalog.checkExtra(sanitizeText(equipment.featuresExtra())),
+                equipment.taxPaid(),
+                equipment.inspectionCurrent(),
+                equipment.bodyType(),
+                equipment.drivetrain(),
+                equipment.usage(),
+                equipment.cargoBodyType(),
+                equipment.cargoCapacityKg(),
+                equipment.axles(),
+                equipment.cabType(),
+                equipment.doors(),
+                equipment.seats(),
+                equipment.exteriorColor(),
+                equipment.interiorColor(),
+                equipment.engineDisplacementCc(),
+                equipment.cylinders(),
+                equipment.origin(),
+                equipment.electricRangeKm());
     }
 
     private String sanitizeText(String input) {

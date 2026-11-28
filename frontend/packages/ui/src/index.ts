@@ -39,3 +39,36 @@ export type { OidcSettings } from './auth';
 export { useFormat } from './format';
 export { AttributeList, useBlockedReason, useEnumOptions, useFieldError } from './helpers';
 export type { AttributeListProps } from './helpers';
+export { FeatureCategoryIcon, FeatureIcon, DeclaredStatusIcon } from './icons/FeatureIcon';
+export type { DeclaredStatusKind, FeatureCategoryIconProps, FeatureIconProps } from './icons/FeatureIcon';
+export {
+  BodyTypeIcon,
+  CabTypeIcon,
+  CargoBodyIcon,
+  DrivetrainIcon,
+  SpecFieldIcon,
+  UsageIcon,
+} from './icons/SpecIcon';
+export type { SpecField } from './icons/SpecIcon';
+export {
+  AnimatedCount,
+  ChoiceChips,
+  ColorSwatches,
+  EXTERIOR_COLOR_SWATCHES,
+  FeatureTile,
+  INTERIOR_COLOR_SWATCHES,
+  Meter,
+  NumberStepper,
+  Reveal,
+  StatusToggleCard,
+  TileGrid,
+} from './components/equipment';
+export type {
+  ChoiceChipsProps,
+  ChoiceOption,
+  ColorSwatchesProps,
+  FeatureTileProps,
+  MeterProps,
+  NumberStepperProps,
+  StatusToggleCardProps,
+} from './components/equipment';

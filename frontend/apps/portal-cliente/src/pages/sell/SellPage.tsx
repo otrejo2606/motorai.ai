@@ -10,13 +10,19 @@ import { RegistryStep } from './RegistryStep';
 import { RegistryStatusStep } from './RegistryStatusStep';
 import { VehicleReviewStep } from './VehicleReviewStep';
 import { DeclaredDataStep } from './DeclaredDataStep';
+import { EquipmentStep } from './EquipmentStep';
 import { PhotosStep } from './PhotosStep';
 import { SubmitStep } from './SubmitStep';
 
 function resolveStep(requested: SellStep, ids: WizardIds): SellStep {
   if (requested !== 'plate' && !ids.vehicleId) return 'plate';
-  // Las fotos, la consulta al registro y el envio necesitan el borrador del anuncio (datos declarados).
-  if ((requested === 'photos' || requested === 'lookup' || requested === 'submit') && !ids.listingId) return 'data';
+  // El equipamiento, las fotos, la consulta al registro y el envio necesitan el borrador del anuncio (datos declarados).
+  if (
+    (requested === 'equipment' || requested === 'photos' || requested === 'lookup' || requested === 'submit') &&
+    !ids.listingId
+  ) {
+    return 'data';
+  }
   return requested;
 }
 
@@ -61,6 +67,7 @@ export function SellPage() {
       ) : null}
       {step === 'plate' ? <PlateStep {...wizard} /> : null}
       {step === 'data' ? <DeclaredDataStep {...wizard} /> : null}
+      {step === 'equipment' ? <EquipmentStep {...wizard} /> : null}
       {step === 'photos' ? <PhotosStep {...wizard} /> : null}
       {step === 'lookup' ? <RegistryLookupStep {...wizard} /> : null}
       {step === 'registry' ? <RegistryStep {...wizard} /> : null}

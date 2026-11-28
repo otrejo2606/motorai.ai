@@ -112,9 +112,15 @@ public class ListingCopyService implements ListingCopyPort {
         }
         seller.put("transmission", request.transmission());
         seller.put("province", request.province());
-        ArrayNode equipment = seller.putArray("declaredEquipment");
-        if (request.declaredEquipment() != null) {
-            request.declaredEquipment().forEach(equipment::add);
+        ArrayNode equipment = seller.putArray("equipment");
+        if (request.features() != null) {
+            request.features().forEach(equipment::add);
+        }
+        ObjectNode specs = seller.putObject("technicalSpecs");
+        if (request.technicalSpecs() != null) {
+            for (Map.Entry<String, String> entry : request.technicalSpecs().entrySet()) {
+                specs.put(entry.getKey(), entry.getValue());
+            }
         }
         seller.put("maintenanceHistory", request.maintenanceHistory());
         seller.put("negotiable", request.negotiable());

@@ -7,6 +7,7 @@ import ai.motoria.common.port.ListingCopySuggestion;
 import ai.motoria.common.port.VehicleAttributeSnapshot;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
+import ai.motoria.listing.domain.EquipmentLabels;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.dto.CopySuggestionResponse;
 import ai.motoria.listing.mapper.ListingMapper;
@@ -20,6 +21,8 @@ import java.util.UUID;
 /**
  * Title and description assistant (task 4.4): only verified public registry data and the seller's declared data are
  * sent to the model. The result is a suggestion; nothing is written to the listing.
+ * The declared equipment goes as readable labels of the catalog toggles and of the technical sheet
+ * (add-caracteristicas-vehiculo, design D8); the free extra text, marchamo and RTV are not sent.
  */
 @ApplicationScoped
 public class ListingCopyAssistService {
@@ -54,7 +57,8 @@ public class ListingCopyAssistService {
                 listing.getMileage(),
                 listing.getTransmission() == null ? null : listing.getTransmission().name(),
                 listing.getProvince() == null ? null : listing.getProvince().name(),
-                listing.getDeclaredEquipment(),
+                EquipmentLabels.featureLabels(listing.getFeatures()),
+                EquipmentLabels.specLabels(listing.getTechnicalSpecs()),
                 listing.getMaintenanceHistory(),
                 listing.isNegotiable(),
                 listing.getPrice()));
