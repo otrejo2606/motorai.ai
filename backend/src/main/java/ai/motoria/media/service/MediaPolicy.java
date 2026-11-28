@@ -29,6 +29,9 @@ public class MediaPolicy {
     @ConfigProperty(name = "motoria.media.max-size.listing-photo", defaultValue = "15728640")
     long maxListingPhoto;
 
+    @ConfigProperty(name = "motoria.media.max-size.notary-document", defaultValue = "10485760")
+    long maxNotaryDocument;
+
     @ConfigProperty(name = "motoria.media.photo.min-width", defaultValue = "1024")
     int minPhotoWidth;
 
@@ -41,6 +44,7 @@ public class MediaPolicy {
             case LISTING_PHOTO -> Set.of(JPEG, PNG);
             case IDENTITY_DOCUMENT -> Set.of(JPEG, PNG, HEIC);
             case REGISTRY_PAGE_IMAGE -> Set.of(PNG);
+            case NOTARY_DOCUMENT -> Set.of(PDF, JPEG, PNG);
         };
     }
 
@@ -50,6 +54,7 @@ public class MediaPolicy {
             case LISTING_PHOTO -> maxListingPhoto;
             case IDENTITY_DOCUMENT -> maxIdentityDocument;
             case REGISTRY_PAGE_IMAGE -> PAGE_IMAGE_MAX;
+            case NOTARY_DOCUMENT -> maxNotaryDocument;
         };
     }
 

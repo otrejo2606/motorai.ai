@@ -14,6 +14,9 @@ interface ImportMetaEnv {
   readonly VITE_MAX_DOCUMENT_MB?: string;
   readonly VITE_MAX_PHOTO_MB?: string;
   readonly VITE_CONFIDENCE_WARNING?: string;
+  readonly VITE_DNN_LOOKUP_URL?: string;
+  readonly VITE_BAR_LOOKUP_URL?: string;
+  readonly VITE_SIGNATURE_LOOKUP_URL?: string;
 }
 
 interface ImportMeta {

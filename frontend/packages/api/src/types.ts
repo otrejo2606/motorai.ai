@@ -123,7 +123,8 @@ export type AttributeSource = (typeof ATTRIBUTE_SOURCES)[number];
 export const ENCUMBRANCE_TYPES = ['PLEDGE', 'SEIZURE', 'ANNOTATION', 'COLLISION', 'OTHER'] as const;
 export type EncumbranceType = (typeof ENCUMBRANCE_TYPES)[number];
 
-export const MEDIA_KINDS = ['REGISTRY_DOCUMENT', 'LISTING_PHOTO', 'IDENTITY_DOCUMENT'] as const;
+/** NOTARY_DOCUMENT: documento privado de la solicitud de notario aliado (PDF, JPEG o PNG; add-inscripcion-notarios). */
+export const MEDIA_KINDS = ['REGISTRY_DOCUMENT', 'LISTING_PHOTO', 'IDENTITY_DOCUMENT', 'NOTARY_DOCUMENT'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 export const MEDIA_STATUSES = ['PENDING_UPLOAD', 'CONFIRMED', 'REJECTED'] as const;

@@ -10,6 +10,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ConsentsPage } from './pages/ConsentsPage';
 import { IdentityPage } from './pages/IdentityPage';
 import { SellPage } from './pages/sell/SellPage';
+import { NotaryApplicationPage } from './pages/notary/NotaryApplicationPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -27,6 +28,7 @@ export function App() {
       { to: '/profile', label: t('nav.profile') },
       { to: '/identity', label: t('nav.identity') },
       { to: '/consents', label: t('nav.consents') },
+      { to: '/notary', label: t('notary.nav.portal') },
     );
   }
 
@@ -86,6 +88,14 @@ export function App() {
           element={
             <RequireAuth>
               <ConsentsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notary"
+          element={
+            <RequireAuth>
+              <NotaryApplicationPage />
             </RequireAuth>
           }
         />

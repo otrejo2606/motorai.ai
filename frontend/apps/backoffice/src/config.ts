@@ -34,5 +34,26 @@ export const appConfig = {
   confidenceWarning: Number.isFinite(threshold) && threshold > 0 && threshold <= 1 ? threshold : 0.85,
 };
 
+function httpsUrl(value: string | undefined, fallback: string): string {
+  try {
+    const url = new URL(value ?? fallback);
+    return url.protocol === 'https:' ? url.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Consultas publicas con las que el administrador verifica a mano a cada notario (add-inscripcion-notarios, design D3):
+ * Direccion Nacional de Notariado, Colegio de Abogados y Abogadas de Costa Rica y la consulta publica de certificados
+ * de firma digital (BCCR, Soporte Firma Digital). Las direcciones exactas de la consulta estan por confirmar por el
+ * dueno (tasks 0.1); se configuran con VITE_DNN_LOOKUP_URL, VITE_BAR_LOOKUP_URL y VITE_SIGNATURE_LOOKUP_URL.
+ */
+export const notaryLookups = {
+  dnn: httpsUrl(env.VITE_DNN_LOOKUP_URL, 'https://www.dnn.go.cr/'),
+  bar: httpsUrl(env.VITE_BAR_LOOKUP_URL, 'https://www.abogados.or.cr/'),
+  digitalSignature: httpsUrl(env.VITE_SIGNATURE_LOOKUP_URL, 'https://www.soportefirmadigital.com/'),
+};
+
 export const STAFF_ROLES = ['BACKOFFICE', 'ADMIN'];
 export const ADMIN_ROLES = ['ADMIN'];

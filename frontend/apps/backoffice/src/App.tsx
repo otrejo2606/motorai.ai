@@ -12,6 +12,8 @@ import { PersonRegistryPage } from './pages/PersonRegistryPage';
 import { ListingsQueuePage } from './pages/ListingsQueuePage';
 import { PhotoProtocolPage } from './pages/PhotoProtocolPage';
 import { PhotoReviewsPage } from './pages/PhotoReviewsPage';
+import { NotariesPage } from './pages/NotariesPage';
+import { NotaryDetailPage } from './pages/NotaryDetailPage';
 
 function Staff({ children }: { children: ReactNode }) {
   return (
@@ -39,7 +41,10 @@ export function App() {
     );
   }
   if (isAdmin) {
-    nav.push({ to: '/photo-protocol', label: t('backoffice.nav.photoProtocol') });
+    nav.push(
+      { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol') },
+      { to: '/notaries', label: t('notary.nav.backoffice') },
+    );
   }
 
   return (
@@ -72,6 +77,22 @@ export function App() {
           element={
             <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
               <PhotoProtocolPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/notaries"
+          element={
+            <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <NotariesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/notaries/:applicationId"
+          element={
+            <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <NotaryDetailPage />
             </RequireRole>
           }
         />

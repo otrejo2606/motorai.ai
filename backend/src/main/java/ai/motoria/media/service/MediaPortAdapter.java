@@ -102,15 +102,18 @@ public class MediaPortAdapter implements MediaPort {
             return existing.stream().map(MediaObject::getId).toList();
         }
         MediaObject source = findConfirmed(pdfMediaId);
-        if (source.getKind() != MediaKind.REGISTRY_DOCUMENT || !MediaPolicy.PDF.equals(source.getContentType())) {
-            throw new BusinessRuleException(MediaErrorCodes.MEDIA_NOT_A_PDF, "The file is not a registry PDF");
+        // Registry PDFs and notary application PDFs (add-inscripcion-notarios) are shown to the analyst as page images.
+        boolean renderable = source.getKind() == MediaKind.REGISTRY_DOCUMENT || source.getKind() == MediaKind.NOTARY_DOCUMENT;
+        if (!renderable || !MediaPolicy.PDF.equals(source.getContentType())) {
+            throw new BusinessRuleException(MediaErrorCodes.MEDIA_NOT_A_PDF, "The file is not a renderable PDF");
         }
         byte[] pdf = objectStorage.read(source.getStorageKey(), mediaPolicy.maxSize(source.getKind()));
         mediaAccessService.logAccess(source.getId(), "RENDER_PAGES");
         List<UUID> pageIds = new ArrayList<>();
         Instant now = Instant.now();
+        String pagePrefix = source.getKind() == MediaKind.NOTARY_DOCUMENT ? "notary-pages/" : "registry-pages/";
         for (RenderedPage page : pdfPageRenderer.render(pdf, maxPdfPages, renderDpi)) {
-            String key = "registry-pages/" + source.getId() + "/" + page.pageNumber() + ".png";
+            String key = pagePrefix + source.getId() + "/" + page.pageNumber() + ".png";
             objectStorage.putPrivate(key, page.png(), MediaPolicy.PNG);
             MediaObject pageImage = MediaObject.pageImage(source, page.pageNumber(), key, page.png().length,
                     MediaUploadService.sha256(page.png()), page.width(), page.height(), now);

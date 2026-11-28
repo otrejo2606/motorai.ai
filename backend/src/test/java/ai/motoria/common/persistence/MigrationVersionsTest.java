@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19 and F2
- * in V20 to V39, and the columns of V11 that the listing entity maps.
+ * in V20 to V39, the columns of V11 that the listing entity maps and the notary tables of V12 (add-inscripcion-notarios).
  */
 class MigrationVersionsTest {
 
@@ -43,6 +43,37 @@ class MigrationVersionsTest {
         assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 39),
                 "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39): " + versions);
         assertTrue(unique.contains(11), "V11 (add-caracteristicas-vehiculo) is missing");
+        assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");
+    }
+
+    @Test
+    void v12ShouldCreateTheNotaryTablesWithAuditAndStatusChecks() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V12__notary.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.contains("CREATE SCHEMA IF NOT EXISTS notary;"), "V12 must create its own schema");
+        assertFalse(sql.contains("partner."), "V12 must not use the F2 partner schema");
+        for (String table : List.of("notary.notary_application", "notary.notary_document", "notary.notary_status_change")) {
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, "V12 must create " + table);
+            int end = sql.indexOf(");", start);
+            String body = sql.substring(start, end);
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(body.contains(column + " "), table + " needs the audit column " + column);
+            }
+        }
+        for (String status : List.of("'DRAFT'", "'PENDING'", "'CHANGES_REQUESTED'", "'ACTIVE'", "'REJECTED'", "'SUSPENDED'")) {
+            assertTrue(sql.contains(status), "the status check must list " + status);
+        }
+        for (String column : List.of("policy_insurer", "policy_number", "policy_amount", "policy_currency",
+                "policy_valid_from", "policy_valid_until", "policy_verified_by", "policy_verified_at",
+                "data_consent_revoked_at", "data_consent_revoked_version", "data_consent_revoked_by",
+                "terms_revoked_at", "terms_revoked_version", "terms_revoked_by")) {
+            assertTrue(sql.contains(column + " "), "V12 must add " + column);
+        }
+        assertTrue(sql.contains("notary_application_status_ck"), "V12 needs the status check");
+        assertTrue(sql.contains("notary_application_consent_revoked_ck"), "V12 needs the consent withdrawal check");
+        assertTrue(sql.contains("ux_notary_application_bar_card"), "V12 needs the unique bar card index");
+        assertTrue(sql.contains("ux_notary_application_dnn_code"), "V12 needs the unique DNN code index");
+        assertFalse(sql.contains("id_number "), "the identity number must never be stored in clear");
     }
 
     @Test
