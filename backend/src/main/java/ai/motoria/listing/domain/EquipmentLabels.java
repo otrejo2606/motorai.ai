@@ -33,6 +33,7 @@ public final class EquipmentLabels {
             Map.entry("PAINT_PROTECTION_FILM", "paint protection film (PPF)"),
             Map.entry("SECURITY_FILM", "window security film"),
             Map.entry("GPS_TRACKER", "GPS tracker"),
+            Map.entry("WEIGHT_CARD_CURRENT", "weights and dimensions card up to date"),
             Map.entry("FWD", "front-wheel drive (4x2)"),
             Map.entry("RWD", "rear-wheel drive (4x2)"),
             Map.entry("AWD", "all-wheel drive"),

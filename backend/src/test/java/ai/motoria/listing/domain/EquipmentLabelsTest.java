@@ -26,6 +26,14 @@ class EquipmentLabelsTest {
     }
 
     @Test
+    void theFeaturesAddedForTheSearchShouldHaveReadableLabels() {
+        assertEquals(List.of("rear defroster", "trip computer", "hill descent control",
+                        "weights and dimensions card up to date"),
+                EquipmentLabels.featureLabels(List.of(VehicleFeature.REAR_DEFROSTER, VehicleFeature.TRIP_COMPUTER,
+                        VehicleFeature.HILL_DESCENT_CONTROL, VehicleFeature.WEIGHT_CARD_CURRENT)));
+    }
+
+    @Test
     void everyFeatureShouldHaveALabelWithoutUnderscores() {
         for (VehicleFeature feature : VehicleFeature.values()) {
             String label = EquipmentLabels.label(feature);

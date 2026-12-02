@@ -4,6 +4,7 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.AttachPhotoRequest;
 import ai.motoria.listing.dto.CopySuggestionResponse;
 import ai.motoria.listing.dto.CreateListingRequest;
+import ai.motoria.listing.dto.ListingFacetsResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -64,6 +65,16 @@ public class ListingResource {
     @PermitAll
     public PageResponse<ListingSummaryResponse> search(@BeanParam ListingSearchRequest request) {
         return listingSearchService.search(request);
+    }
+
+    /**
+     * Live counts of the public search with the same filters (add-busqueda-dinamica, design D2).
+     */
+    @GET
+    @Path("/facets")
+    @PermitAll
+    public ListingFacetsResponse facets(@BeanParam ListingSearchRequest request) {
+        return listingSearchService.facets(request);
     }
 
     @GET

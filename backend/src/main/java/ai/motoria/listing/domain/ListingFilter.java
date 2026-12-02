@@ -1,23 +1,106 @@
 package ai.motoria.listing.domain;
 
-import ai.motoria.common.domain.ListingStatus;
-
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.TreeSet;
 
+/**
+ * Validated public search filters (add-busqueda-dinamica, design D1 to D3). Built by {@code ListingSearchParser} from
+ * the query string; only PUBLISHED listings are ever searched. Every list is distinct and sorted (enums by declaration
+ * order), so two equal searches give equal filters: the filter is also the key of the facet cache.
+ * <ul>
+ *     <li>{@code brands}: brands chosen without a model (lower case): every model of the brand matches;</li>
+ *     <li>{@code brandModels}: chosen models as {@code brand:model} (lower case); their brand matches only with those
+ *     models;</li>
+ *     <li>{@code looseModels}: models sent without a brand (former single {@code model} parameter), any brand;</li>
+ *     <li>multi-value groups match any of their values (OR); {@code features} must all be declared (AND);</li>
+ *     <li>boolean flags only filter when true (a buyer never asks for "marchamo not paid");</li>
+ *     <li>{@code currency} applies to {@code minPrice} and {@code maxPrice}: there is no exchange rate in the project,
+ *     so a price range only matches listings published in that currency (design D5);</li>
+ *     <li>{@code textTokens}: words of the free text, without accents and in lower case; every word must appear in
+ *     the brand, the model or the title.</li>
+ * </ul>
+ */
 public record ListingFilter(
-        ListingStatus status,
-        String brand,
-        String model,
-        Integer yearFrom,
-        Integer yearTo,
+        List<String> brands,
+        List<String> brandModels,
+        List<String> looseModels,
+        List<Province> provinces,
+        List<Fuel> fuels,
+        List<Transmission> transmissions,
+        List<Drivetrain> drivetrains,
+        List<BodyType> bodyTypes,
+        List<VehicleUsage> usages,
+        List<CargoBodyType> cargoBodyTypes,
+        List<VehicleColor> exteriorColors,
+        List<VehicleCondition> conditions,
+        List<Integer> plateLastDigits,
+        List<VehicleFeature> features,
+        String currency,
         BigDecimal minPrice,
         BigDecimal maxPrice,
+        Integer yearFrom,
+        Integer yearTo,
+        Integer minMileage,
         Integer maxMileage,
-        Province province,
-        Fuel fuel,
-        Transmission transmission,
+        Integer minDisplacement,
+        Integer maxDisplacement,
+        Integer minSeats,
+        Integer minCargoCapacityKg,
+        boolean taxPaid,
+        boolean inspectionCurrent,
+        boolean singleOwner,
+        boolean acceptsTradeIn,
+        boolean negotiable,
+        boolean certified,
         TrustLevel trustLevel,
-        ListingSort sort,
-        int page,
-        int size) {
+        List<String> textTokens) {
+
+    /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
+    public static final String MODEL_SEPARATOR = ":";
+
+    public ListingFilter {
+        brands = List.copyOf(brands);
+        brandModels = List.copyOf(brandModels);
+        looseModels = List.copyOf(looseModels);
+        provinces = List.copyOf(provinces);
+        fuels = List.copyOf(fuels);
+        transmissions = List.copyOf(transmissions);
+        drivetrains = List.copyOf(drivetrains);
+        bodyTypes = List.copyOf(bodyTypes);
+        usages = List.copyOf(usages);
+        cargoBodyTypes = List.copyOf(cargoBodyTypes);
+        exteriorColors = List.copyOf(exteriorColors);
+        conditions = List.copyOf(conditions);
+        plateLastDigits = List.copyOf(plateLastDigits);
+        features = List.copyOf(features);
+        textTokens = List.copyOf(textTokens);
+    }
+
+    /** No filter at all: every published listing. */
+    public static ListingFilter none() {
+        return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
+                null, null, null, null, null, false, false, false, false, false, false, null, List.of());
+    }
+
+    /** Brands chosen alone or through one of their models (lower case, sorted): the brands of the model facet. */
+    public List<String> selectedBrands() {
+        TreeSet<String> all = new TreeSet<>(brands);
+        for (String pair : brandModels) {
+            int separator = pair.indexOf(MODEL_SEPARATOR);
+            if (separator > 0) {
+                all.add(pair.substring(0, separator));
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    public boolean hasBrandOrModel() {
+        return !brands.isEmpty() || !brandModels.isEmpty() || !looseModels.isEmpty();
+    }
+
+    public boolean hasPriceRange() {
+        return minPrice != null || maxPrice != null;
+    }
 }

@@ -123,4 +123,14 @@ class VehicleFeatureCatalogTest {
         Set<String> codes = Arrays.stream(VehicleFeature.values()).map(Enum::name).collect(Collectors.toSet());
         assertTrue(codes.stream().noneMatch(code -> code.contains("ACCIDENT") || code.contains("CRASH")));
     }
+
+    @Test
+    void theCatalogShouldHaveTheFeaturesAddedForTheSearch() {
+        // add-busqueda-dinamica: 125 + 4 codes, each in its category.
+        assertEquals(129, VehicleFeature.values().length);
+        assertEquals(VehicleFeatureCategory.COMFORT, VehicleFeature.REAR_DEFROSTER.getCategory());
+        assertEquals(VehicleFeatureCategory.TECHNOLOGY, VehicleFeature.TRIP_COMPUTER.getCategory());
+        assertEquals(VehicleFeatureCategory.SAFETY, VehicleFeature.HILL_DESCENT_CONTROL.getCategory());
+        assertEquals(VehicleFeatureCategory.HISTORY, VehicleFeature.WEIGHT_CARD_CURRENT.getCategory());
+    }
 }

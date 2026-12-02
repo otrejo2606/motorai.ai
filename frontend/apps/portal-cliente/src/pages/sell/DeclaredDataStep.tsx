@@ -7,6 +7,7 @@ import {
   CURRENCIES,
   PROVINCES,
   TRANSMISSIONS,
+  VEHICLE_CONDITIONS,
   useCopySuggestion,
   useListing,
   useSaveListing,
@@ -40,14 +41,25 @@ const dataSchema = z.object({
   transmission: z.enum(TRANSMISSIONS, { errorMap: () => ({ message: 'validation.required' }) }),
   maintenanceHistory: z.string().trim().max(2000, 'validation.tooLong'),
   negotiable: z.boolean(),
+  // Condiciones de venta declaradas (add-busqueda-dinamica): vacio = no declarado.
+  acceptsTradeIn: z.enum(['', 'YES', 'NO']),
+  condition: z.union([z.enum(VEHICLE_CONDITIONS), z.literal('')]),
   title: z.string().trim().max(120, 'validation.tooLong'),
   description: z.string().trim().max(1024, 'validation.tooLong'),
 });
 
 type DataValues = z.infer<typeof dataSchema>;
 
+function tradeInValue(value: boolean | null | undefined): DataValues['acceptsTradeIn'] {
+  if (value === true) return 'YES';
+  if (value === false) return 'NO';
+  return '';
+}
+
 function toFormValues(listing: ListingDetail): Partial<DataValues> {
   return {
+    acceptsTradeIn: tradeInValue(listing.acceptsTradeIn),
+    condition: listing.condition ?? '',
     price: listing.price,
     currency: listing.currency === 'USD' ? 'USD' : 'CRC',
     mileage: listing.mileage ?? undefined,
@@ -72,6 +84,11 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
   const provinceOptions = useEnumOptions(PROVINCES, 'province');
   const transmissionOptions = useEnumOptions(TRANSMISSIONS, 'transmission');
   const currencyOptions = useEnumOptions(CURRENCIES, 'currency');
+  const conditionOptions = useEnumOptions(VEHICLE_CONDITIONS, 'condition');
+  const tradeInOptions = [
+    { value: 'YES', label: t('common.yes') },
+    { value: 'NO', label: t('common.no') },
+  ];
 
   const { register, handleSubmit, formState, setValue, reset } = useForm<DataValues>({
     resolver: zodResolver(dataSchema),
@@ -79,6 +96,8 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
       currency: appConfig.currency,
       maintenanceHistory: '',
       negotiable: false,
+      acceptsTradeIn: '',
+      condition: '',
       title: '',
       description: '',
     },
@@ -97,10 +116,20 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
   const editable = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
 
   // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
+  // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).
   const persist = (values: DataValues, next: boolean) => {
     setSaved(false);
+    const { acceptsTradeIn, condition, ...rest } = values;
     save.mutate(
-      { id: listingId, body: { ...values, vehicleId } },
+      {
+        id: listingId,
+        body: {
+          ...rest,
+          vehicleId,
+          acceptsTradeIn: acceptsTradeIn === '' ? null : acceptsTradeIn === 'YES',
+          condition: condition === '' ? null : condition,
+        },
+      },
       {
         onSuccess: (detail) => {
           setSaved(true);
@@ -177,6 +206,24 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
           />
         </div>
         <CheckboxField label={t('sell.data.negotiable')} {...register('negotiable')} />
+        <div className="m-form-grid">
+          <SelectField
+            label={t('fields.acceptsTradeIn')}
+            placeholder={t('declaredStatus.notDeclared')}
+            hint={t('sell.data.tradeInHint')}
+            options={tradeInOptions}
+            error={fieldError(formState.errors.acceptsTradeIn)}
+            {...register('acceptsTradeIn')}
+          />
+          <SelectField
+            label={t('fields.condition')}
+            placeholder={t('declaredStatus.notDeclared')}
+            hint={t('sell.data.conditionHint')}
+            options={conditionOptions}
+            error={fieldError(formState.errors.condition)}
+            {...register('condition')}
+          />
+        </div>
       </Card>
 
       <Card title={t('sell.data.maintenanceTitle')}>

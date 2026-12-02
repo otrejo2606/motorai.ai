@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
 import { SELLER_ROLES, oidcSettings } from './config';
-import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/search/SearchPage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { MyListingsPage } from './pages/MyListingsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -35,7 +35,7 @@ export function App() {
   return (
     <AppShell brand={t('app.portalName')} nav={nav} actions={<AuthButtons allowSignUp />}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route
           path="/callback"

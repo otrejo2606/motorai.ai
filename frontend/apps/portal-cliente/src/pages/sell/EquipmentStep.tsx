@@ -62,7 +62,7 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import type { LeaveGuard, SellStep, WizardProps } from './wizard';
-import { QUICK_PICKS, bodyTypeFromRegistry, foldText } from './equipmentPresets';
+import { QUICK_PICKS, bodyTypeFromRegistry, featureMatches, foldText } from './equipmentPresets';
 
 // Paso «Equipamiento» del asistente de venta (add-caracteristicas-vehiculo, design D11 a D13 y D17 a D23): estado
 // declarado (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos en pestanas por categoria. Sin
@@ -216,7 +216,7 @@ function sheetLevel(score: number): SheetLevel {
 }
 
 export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fieldError = useFieldError();
   const format = useFormat(appConfig.currency);
   const listing = useListing(listingId);
@@ -296,11 +296,11 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
   };
 
   // Busqueda global (design D19): con texto se buscan todas las categorias que aplican, agrupadas, sin mirar la
-  // pestana activa; sin texto se vuelve a la pestana. Sin tildes ni mayusculas (foldText).
+  // pestana activa; sin texto se vuelve a la pestana. Sin tildes ni mayusculas (foldText). Tambien encuentra los
+  // sinonimos de featureKeywords (add-busqueda-dinamica): «halogenos» encuentra los faros antiniebla.
   const folded = foldText(query.trim());
   const searching = folded !== '';
-  const matches = (feature: VehicleFeature) =>
-    foldText(t('features.' + feature)).includes(folded) || feature.toLowerCase().includes(folded);
+  const matches = (feature: VehicleFeature) => featureMatches(feature, folded, t('features.' + feature), i18n.language);
   const visibleCategories = VEHICLE_FEATURE_CATEGORIES.filter((item) => applicable.some((feature) => featureCategory(feature) === item));
   const activeCategory = visibleCategories.includes(category) ? category : visibleCategories[0];
   const inCategory = (item: VehicleFeatureCategory) => applicable.filter((feature) => featureCategory(feature) === item);
@@ -329,6 +329,9 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
           title: loaded.title ?? '',
           description: loaded.description ?? '',
           equipment: toRequest(formValues, electric),
+          // El PUT reemplaza las condiciones de venta (add-busqueda-dinamica): se reenvian las guardadas.
+          acceptsTradeIn: loaded.acceptsTradeIn ?? null,
+          condition: loaded.condition ?? null,
         },
       });
       setSuggested([]);

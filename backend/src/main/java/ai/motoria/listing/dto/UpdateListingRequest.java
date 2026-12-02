@@ -15,6 +15,9 @@ import java.math.BigDecimal;
 /**
  * {@code equipment} (add-caracteristicas-vehiculo): absent keeps the declared equipment as it is (the declared data
  * step does not send it); present replaces the whole block.
+ * <p>
+ * {@code acceptsTradeIn} and {@code condition} (add-busqueda-dinamica) belong to the listing data and are replaced on
+ * every update, like {@code negotiable}: null means "not declared", so every client sends the stored values back.
  */
 public record UpdateListingRequest(
         @NotNull @DecimalMin(value = "0.0", inclusive = false) BigDecimal price,
@@ -26,5 +29,7 @@ public record UpdateListingRequest(
         Boolean negotiable,
         @Size(max = 120) String title,
         @Size(max = 1024) String description,
-        @Valid ListingEquipmentRequest equipment) {
+        @Valid ListingEquipmentRequest equipment,
+        Boolean acceptsTradeIn,
+        @Size(max = 20) String condition) {
 }

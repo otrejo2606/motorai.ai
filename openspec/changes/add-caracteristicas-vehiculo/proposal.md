@@ -17,7 +17,7 @@ Implementa el requirement «Prellenado y datos declarados» de `publicacion-anun
 
 ## What Changes
 
-- **Catálogo cerrado** `VehicleFeature` (125 códigos) en 10 categorías (`VehicleFeatureCategory`): Confort, Tecnología, Seguridad, Asistencia a la conducción, Exterior, Mecánica, Comercial, Eléctrico, Extras y accesorios, Historial y documentos. Más **Otros extras** en texto libre (máx. 500).
+- **Catálogo cerrado** `VehicleFeature` (129 códigos; 125 hasta que `add-busqueda-dinamica` agregó 4) en 10 categorías (`VehicleFeatureCategory`): Confort, Tecnología, Seguridad, Asistencia a la conducción, Exterior, Mecánica, Comercial, Eléctrico, Extras y accesorios, Historial y documentos. Más **Otros extras** en texto libre (máx. 500).
 - **Estado declarado**: `taxPaid` (marchamo) e `inspectionCurrent` (RTV), `null` = no declarado. Siempre se rotulan «declarado por el vendedor»; Motoria no los verifica.
 - **Ficha técnica** (`TechnicalSpecs`): `bodyType`, `drivetrain`, `usage`, bloque comercial (`cargoBodyType`, `cargoCapacityKg`, `axles`, `cabType`), `doors`, `seats`, `exteriorColor`, `interiorColor`, `engineDisplacementCc`, `cylinders`, `origin` y, para eléctricos e híbridos enchufables, `electricRangeKm`. Los toggles de 4x4, AWD y reductora salen del catálogo: la tracción es de opción única.
 - **API**: bloque anidado `equipment` en `POST /listings` y `PUT /listings/{id}` (ausente = se conserva; presente = reemplaza todo) y en `ListingDetail`. Errores 400 con código estable: `LISTING_FEATURE_UNKNOWN`, `LISTING_FEATURE_DUPLICATED`, `LISTING_FEATURE_NOT_APPLICABLE`, `LISTING_FEATURES_EXTRA_TOO_LONG`, `LISTING_SPEC_VALUE_UNKNOWN`, `LISTING_SPEC_OUT_OF_RANGE`, `LISTING_SPEC_NOT_APPLICABLE`, además de `VALIDATION_ERROR` de los límites de bean validation.

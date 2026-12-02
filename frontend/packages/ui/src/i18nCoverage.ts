@@ -5,7 +5,9 @@ import type {
   Drivetrain,
   ExteriorColor,
   InteriorColor,
+  ListingSort,
   SheetLevel,
+  VehicleCondition,
   VehicleFeature,
   VehicleFeatureCategory,
   VehicleOrigin,
@@ -39,6 +41,11 @@ export const I18N_CATALOG_COVERAGE: {
   sheetLevel: Same<keyof Messages['sell']['equipment']['level'], SheetLevel>;
   /** Cada dato de la ficha tecnica (SpecFieldIcon) tiene su etiqueta fields.CAMPO. */
   specFieldLabels: Subset<SpecField, keyof Messages['fields']>;
+  /** add-busqueda-dinamica: sinonimos solo de codigos que existen; uno por cada traccion; estado y ordenes completos. */
+  featureKeywords: Subset<keyof Messages['featureKeywords'], VehicleFeature>;
+  drivetrainKeywords: Same<keyof Messages['drivetrainKeywords'], Drivetrain>;
+  condition: Same<keyof Messages['condition'], VehicleCondition>;
+  sort: Same<keyof Messages['sort'], ListingSort>;
 } = {
   features: true,
   categories: true,
@@ -53,4 +60,8 @@ export const I18N_CATALOG_COVERAGE: {
   declaredStatusShort: true,
   sheetLevel: true,
   specFieldLabels: true,
+  featureKeywords: true,
+  drivetrainKeywords: true,
+  condition: true,
+  sort: true,
 };

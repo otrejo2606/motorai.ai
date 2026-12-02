@@ -94,7 +94,9 @@ class ListingServiceTest {
                 true,
                 "<b>Fast Car</b>",
                 "<script>alert('x')</script>Clean description",
-                equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"));
+                equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"),
+                true,
+                "VERY_GOOD");
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
         ListingResponse expected = listingResponse(sellerId);
 
@@ -114,6 +116,8 @@ class ListingServiceTest {
         assertEquals(Boolean.TRUE, captor.getValue().equipment().taxPaid());
         assertNull(captor.getValue().equipment().inspectionCurrent());
         assertEquals("PICKUP", captor.getValue().equipment().bodyType());
+        assertEquals(Boolean.TRUE, captor.getValue().acceptsTradeIn());
+        assertEquals("VERY_GOOD", captor.getValue().condition());
         assertSame(expected, actual);
     }
 
@@ -132,7 +136,9 @@ class ListingServiceTest {
                 false,
                 null,
                 null,
-                equipment(List.of("RADIO"), extra));
+                equipment(List.of("RADIO"), extra),
+                null,
+                null);
 
         InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
 
@@ -154,6 +160,8 @@ class ListingServiceTest {
                 false,
                 "Title",
                 "Description",
+                null,
+                null,
                 null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
@@ -180,7 +188,9 @@ class ListingServiceTest {
                 false,
                 "<i>Updated title</i>",
                 "<div>Updated description</div>",
-                null);
+                null,
+                false,
+                "FAIR");
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         ListingResponse expected = listingResponse(UUID.randomUUID());
 
@@ -193,6 +203,8 @@ class ListingServiceTest {
         verify(listingPersistenceService).applyUpdate(eq(listingId), captor.capture(), eq(priceRange));
         assertEquals("Updated title", captor.getValue().title());
         assertEquals("Updated description", captor.getValue().description());
+        assertEquals(Boolean.FALSE, captor.getValue().acceptsTradeIn());
+        assertEquals("FAIR", captor.getValue().condition());
         assertSame(expected, actual);
     }
 
@@ -307,7 +319,10 @@ class ListingServiceTest {
                 List.of(),
                 null,
                 Instant.now(),
-                Instant.now());
+                Instant.now(),
+                null,
+                null,
+                null);
     }
 
     private ListingEquipmentRequest equipment(List<String> features, String extra) {

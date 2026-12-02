@@ -1,0 +1,856 @@
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  BODY_TYPES,
+  CARGO_BODY_TYPES,
+  CURRENCIES,
+  DRIVETRAINS,
+  EXTERIOR_COLORS,
+  FUELS,
+  PLATE_DIGITS,
+  PROVINCES,
+  TRANSMISSIONS,
+  VEHICLE_CONDITIONS,
+  VEHICLE_FEATURES,
+  VEHICLE_USAGES,
+  type Currency,
+  type Drivetrain,
+  type FacetCount,
+  type ListingFacets,
+  type RangeStats,
+  type VehicleFeature,
+} from '@motoria/api';
+import {
+  BodyTypeIcon,
+  CargoBodyIcon,
+  DrivetrainIcon,
+  EXTERIOR_COLOR_SWATCHES,
+  FeatureIcon,
+  UsageIcon,
+  useFormat,
+} from '@motoria/ui';
+import { drivetrainMatches, featureMatches, foldText } from '../sell/equipmentPresets';
+import { RangeSlider } from './RangeSlider';
+import {
+  FLAG_KEYS,
+  SEARCH_LIMITS,
+  brandOfModel,
+  sameName,
+  toggle,
+  type FlagKey,
+  type SearchState,
+} from './searchState';
+
+// Panel de filtros de la busqueda (add-busqueda-dinamica, design D9 a D12). Cada grupo es un fieldset con su legend;
+// los conteos llegan de GET /listings/facets (cada grupo contado sin su propio filtro) y las opciones que darian 0
+// resultados se atenuan y no se pueden marcar. Los cambios se aplican al momento: la pagina los envia con 300 ms de
+// espera, sin boton «Aplicar».
+
+export type SearchPatch = Partial<SearchState>;
+
+export interface SearchFiltersProps {
+  state: SearchState;
+  facets: ListingFacets | undefined;
+  onChange: (patch: SearchPatch) => void;
+}
+
+/** Las 12 caracteristicas mas buscadas, como atajo del filtro de equipamiento. */
+export const TOP_SEARCH_FEATURES: readonly VehicleFeature[] = [
+  'AIR_CONDITIONING',
+  'AUTOMATIC_CLIMATE_CONTROL',
+  'REAR_CAMERA',
+  'APPLE_CARPLAY',
+  'ANDROID_AUTO',
+  'KEYLESS_ENTRY',
+  'PUSH_BUTTON_START',
+  'SUNROOF',
+  'LEATHER_UPHOLSTERY',
+  'CRUISE_CONTROL',
+  'ALLOY_WHEELS',
+  'FOG_LIGHTS',
+];
+
+const BRANDS_SHOWN = 8;
+const FEATURE_MATCHES_SHOWN = 24;
+const SEAT_OPTIONS = [2, 5, 7, 8, 12] as const;
+const FOUR_BY_FOUR = ['FOUR_WD', 'FOUR_WD_NO_LOW'] as const;
+const AUTOMATIC = ['AUTOMATIC', 'CVT', 'DUAL_CLUTCH'] as const;
+/** Mismas carrocerias que commercialApplies de @motoria/api: abren el bloque comercial. */
+const COMMERCIAL_BODY_TYPES = ['PICKUP', 'TRUCK', 'VAN', 'MICROBUS'] as const;
+
+function countMap(counts: readonly FacetCount[] | undefined): Map<string, number> | null {
+  if (!counts) return null;
+  return new Map(counts.map((item) => [item.value.toLowerCase(), item.count]));
+}
+
+function countOf(map: Map<string, number> | null, value: string): number | null {
+  if (!map) return null;
+  return map.get(value.toLowerCase()) ?? 0;
+}
+
+/** Cambio de una sola bandera, tipado sin propiedades calculadas. */
+export function flagPatch(key: FlagKey, value: boolean): SearchPatch {
+  const patch: SearchPatch = {};
+  patch[key] = value;
+  return patch;
+}
+
+function hasAll<T>(values: readonly T[], wanted: readonly T[]): boolean {
+  return wanted.every((value) => values.includes(value));
+}
+
+/** Paso del control deslizante: unas 100 posiciones redondeadas a 1, 2 o 5 por potencia de 10. */
+function niceStep(span: number): number {
+  if (span <= 100) return 1;
+  const raw = span / 100;
+  const power = Math.pow(10, Math.floor(Math.log10(raw)));
+  const unit = raw / power;
+  return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
+}
+
+function bounds(stats: RangeStats | undefined, fallbackMin: number, fallbackMax: number): { min: number; max: number } {
+  const min = stats?.min ?? fallbackMin;
+  const max = stats?.max ?? fallbackMax;
+  return { min: Math.min(min, max), max: Math.max(min, max) };
+}
+
+interface ChipOption<T> {
+  value: T;
+  label: string;
+  icon?: ReactNode;
+  count: number | null;
+}
+
+/** Varias opciones como chips (aria-pressed), con el conteo de cada una. */
+function MultiChips<T extends string | number>({
+  legend,
+  hint,
+  options,
+  selected,
+  onToggle,
+}: {
+  legend: string;
+  hint?: string;
+  options: ChipOption<T>[];
+  selected: readonly T[];
+  onToggle: (value: T) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="m-choice m-search-group">
+      <legend className="m-choice__legend">{legend}</legend>
+      {hint ? <p className="m-field__hint">{hint}</p> : null}
+      <div className="m-choice__list m-choice__list--compact">
+        {options.map((option) => {
+          const on = selected.includes(option.value);
+          const empty = !on && option.count === 0;
+          return (
+            <button
+              key={String(option.value)}
+              type="button"
+              className={'m-chip' + (on ? ' m-chip--on' : '') + (empty ? ' m-search-empty' : '')}
+              aria-pressed={on}
+              disabled={empty}
+              onClick={() => onToggle(option.value)}
+            >
+              {option.icon ? <span className="m-chip__icon">{option.icon}</span> : null}
+              <span className="m-chip__label">{option.label}</span>
+              {option.count !== null ? (
+                <>
+                  <span className="m-search-count" aria-hidden="true">
+                    {option.count}
+                  </span>
+                  <span className="m-visually-hidden">{t('search.optionCount', { count: option.count })}</span>
+                </>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Lista de casillas con conteo (marcas y modelos). */
+function CheckList({
+  items,
+  selected,
+  onToggle,
+  label,
+}: {
+  items: { value: string; label: string; count: number | null }[];
+  selected: (value: string) => boolean;
+  onToggle: (value: string) => void;
+  label: string;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <ul className="m-search-checklist" aria-label={label}>
+      {items.map((item, index) => {
+        const on = selected(item.value);
+        const empty = !on && item.count === 0;
+        return (
+          <li key={item.value}>
+            <input
+              id={id + index}
+              type="checkbox"
+              className="m-search-checklist__input"
+              checked={on}
+              disabled={empty}
+              onChange={() => onToggle(item.value)}
+            />
+            <label htmlFor={id + index} className={'m-search-checklist__label' + (empty ? ' m-search-empty' : '')}>
+              <span>{item.label}</span>
+              {item.count !== null ? (
+                <>
+                  <span className="m-search-count" aria-hidden="true">
+                    {item.count}
+                  </span>
+                  <span className="m-visually-hidden">{t('search.optionCount', { count: item.count })}</span>
+                </>
+              ) : null}
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const id = useId();
+
+  // Las mas publicadas primero (asi llegan del backend); las elegidas que no tengan anuncios se agregan con 0.
+  const brands = useMemo(() => {
+    const list = (facets?.brands ?? []).map((item) => ({ value: item.value, label: item.value, count: item.count as number | null }));
+    for (const brand of state.brands) {
+      if (!list.some((item) => sameName(item.value, brand))) list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
+    }
+    for (const model of state.models) {
+      const brand = brandOfModel(model);
+      if (brand !== '' && !list.some((item) => sameName(item.value, brand))) {
+        list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
+      }
+    }
+    return list;
+  }, [facets, state.brands, state.models]);
+
+  const isSelected = (brand: string) =>
+    state.brands.some((item) => sameName(item, brand)) || state.models.some((model) => sameName(brandOfModel(model), brand));
+
+  const folded = foldText(query.trim());
+  const filtered = folded === '' ? brands : brands.filter((item) => foldText(item.label).includes(folded));
+  const visible = folded !== '' || showAll ? filtered : filtered.slice(0, BRANDS_SHOWN);
+
+  const onToggle = (brand: string) => {
+    if (isSelected(brand)) {
+      // Quitar la marca quita tambien sus modelos.
+      onChange({
+        brands: state.brands.filter((item) => !sameName(item, brand)),
+        models: state.models.filter((model) => !sameName(brandOfModel(model), brand)),
+      });
+    } else if (state.brands.length < SEARCH_LIMITS.brands) {
+      onChange({ brands: [...state.brands, brand] });
+    }
+  };
+
+  return (
+    <fieldset className="m-search-group">
+      <legend className="m-choice__legend">{t('search.brands')}</legend>
+      <label className="m-visually-hidden" htmlFor={id}>
+        {t('search.brandSearch')}
+      </label>
+      <input
+        id={id}
+        type="search"
+        className="m-input m-search-filter-input"
+        placeholder={t('search.brandSearch')}
+        autoComplete="off"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {visible.length > 0 ? (
+        <CheckList items={visible} selected={isSelected} onToggle={onToggle} label={t('search.brands')} />
+      ) : (
+        <p className="m-field__hint">{t('search.noBrands')}</p>
+      )}
+      {folded === '' && filtered.length > BRANDS_SHOWN ? (
+        <button type="button" className="m-search-link" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? t('search.brandsFewer') : t('search.brandsAll', { count: filtered.length })}
+        </button>
+      ) : null}
+    </fieldset>
+  );
+}
+
+function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  const models = facets?.models ?? [];
+  const chosenBrands = Array.from(
+    new Set([...state.brands, ...state.models.map(brandOfModel)].filter((brand) => brand !== '').map((brand) => brand.toLowerCase())),
+  );
+  if (chosenBrands.length === 0) {
+    return (
+      <fieldset className="m-search-group">
+        <legend className="m-choice__legend">{t('search.models')}</legend>
+        <p className="m-field__hint">{t('search.modelsHint')}</p>
+      </fieldset>
+    );
+  }
+  const isSelected = (value: string) => state.models.some((model) => sameName(model, value));
+  const onToggle = (value: string) => {
+    if (isSelected(value)) {
+      onChange({ models: state.models.filter((model) => !sameName(model, value)) });
+    } else if (state.models.length < SEARCH_LIMITS.models) {
+      onChange({ models: [...state.models, value] });
+    }
+  };
+  return (
+    <fieldset className="m-search-group">
+      <legend className="m-choice__legend">{t('search.models')}</legend>
+      {chosenBrands.map((brandKey) => {
+        const ofBrand = models.filter((item) => item.brand.toLowerCase() === brandKey);
+        const brandLabel = ofBrand[0]?.brand ?? state.brands.find((brand) => brand.toLowerCase() === brandKey) ?? brandKey;
+        const chosenHere = state.models.filter((model) => brandOfModel(model).toLowerCase() === brandKey);
+        const items = ofBrand.map((item) => ({ value: item.value, label: item.model, count: item.count as number | null }));
+        for (const model of chosenHere) {
+          if (!items.some((item) => sameName(item.value, model))) {
+            items.unshift({ value: model, label: model.slice(model.indexOf(':') + 1), count: facets ? 0 : null });
+          }
+        }
+        return (
+          <div key={brandKey} className="m-search-model-group">
+            <p className="m-search-model-group__title">{t('search.modelsOfBrand', { brand: brandLabel })}</p>
+            {items.length > 0 ? (
+              <CheckList
+                items={items}
+                selected={isSelected}
+                onToggle={onToggle}
+                label={t('search.modelsOfBrand', { brand: brandLabel })}
+              />
+            ) : (
+              <p className="m-field__hint">{t('search.noModels')}</p>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function FeatureFilter({ state, onChange }: Pick<SearchFiltersProps, 'state' | 'onChange'>) {
+  const { t, i18n } = useTranslation();
+  const [query, setQuery] = useState('');
+  const id = useId();
+  const folded = foldText(query.trim());
+  const shown: VehicleFeature[] =
+    folded === ''
+      ? Array.from(new Set([...state.features, ...TOP_SEARCH_FEATURES]))
+      : VEHICLE_FEATURES.filter((feature) => featureMatches(feature, folded, t('features.' + feature), i18n.language)).slice(
+          0,
+          FEATURE_MATCHES_SHOWN,
+        );
+  // «dual» o «reductora» tambien encuentran la traccion (drivetrainKeywords): se ofrece como chip aqui mismo.
+  const drivetrains: Drivetrain[] =
+    folded === ''
+      ? []
+      : DRIVETRAINS.filter((value) => drivetrainMatches(value, folded, t('specs.drivetrain.' + value), i18n.language));
+  const onToggle = (feature: VehicleFeature) => {
+    if (state.features.includes(feature) || state.features.length < SEARCH_LIMITS.features) {
+      onChange({ features: toggle(state.features, feature) });
+    }
+  };
+  return (
+    <fieldset className="m-search-group">
+      <legend className="m-choice__legend">{t('search.equipment')}</legend>
+      <p className="m-field__hint">{t('search.equipmentHint')}</p>
+      <label className="m-visually-hidden" htmlFor={id}>
+        {t('search.equipmentSearch')}
+      </label>
+      <input
+        id={id}
+        type="search"
+        className="m-input m-search-filter-input"
+        placeholder={t('search.equipmentPlaceholder')}
+        autoComplete="off"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {folded === '' ? <p className="m-search-model-group__title">{t('search.equipmentTop')}</p> : null}
+      {drivetrains.length > 0 ? (
+        <div className="m-choice__list m-choice__list--compact" role="group" aria-label={t('search.drivetrain')}>
+          {drivetrains.map((value) => {
+            const on = state.drivetrains.includes(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                className={on ? 'm-chip m-chip--on' : 'm-chip'}
+                aria-pressed={on}
+                onClick={() => onChange({ drivetrains: toggle(state.drivetrains, value) })}
+              >
+                <span className="m-chip__icon">
+                  <DrivetrainIcon value={value} size={18} />
+                </span>
+                <span className="m-chip__label">{t('specs.drivetrain.' + value)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {shown.length > 0 ? (
+        <div className="m-choice__list m-choice__list--compact" role="group" aria-label={t('search.equipment')}>
+          {shown.map((feature) => {
+            const on = state.features.includes(feature);
+            return (
+              <button
+                key={feature}
+                type="button"
+                className={on ? 'm-chip m-chip--on' : 'm-chip'}
+                aria-pressed={on}
+                onClick={() => onToggle(feature)}
+              >
+                <span className="m-chip__icon">
+                  <FeatureIcon feature={feature} size={18} />
+                </span>
+                <span className="m-chip__label">{t('features.' + feature)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : drivetrains.length === 0 ? (
+        <p className="m-field__hint">{t('search.equipmentNoMatch')}</p>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** Atajos de un toque: combinan varias opciones de un grupo o una bandera. */
+export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state' | 'onChange'>) {
+  const { t } = useTranslation();
+  const fourByFour = hasAll(state.drivetrains, FOUR_BY_FOUR);
+  const automatic = hasAll(state.transmissions, AUTOMATIC);
+  const chips: { key: string; label: string; on: boolean; apply: () => void }[] = [
+    {
+      key: 'fourByFour',
+      label: t('search.quick.fourByFour'),
+      on: fourByFour,
+      apply: () =>
+        onChange({
+          drivetrains: fourByFour
+            ? state.drivetrains.filter((item) => !(FOUR_BY_FOUR as readonly string[]).includes(item))
+            : Array.from(new Set([...state.drivetrains, ...FOUR_BY_FOUR])),
+        }),
+    },
+    {
+      key: 'diesel',
+      label: t('search.quick.diesel'),
+      on: state.fuels.includes('DIESEL'),
+      apply: () => onChange({ fuels: toggle(state.fuels, 'DIESEL') }),
+    },
+    {
+      key: 'automatic',
+      label: t('search.quick.automatic'),
+      on: automatic,
+      apply: () =>
+        onChange({
+          transmissions: automatic
+            ? state.transmissions.filter((item) => !(AUTOMATIC as readonly string[]).includes(item))
+            : Array.from(new Set([...state.transmissions, ...AUTOMATIC])),
+        }),
+    },
+    ...(['taxPaid', 'inspectionCurrent', 'singleOwner', 'acceptsTradeIn', 'negotiable', 'certified'] as const).map((key) => ({
+      key,
+      label: t('search.quick.' + key),
+      on: state[key],
+      apply: () => onChange(flagPatch(key, !state[key])),
+    })),
+  ];
+  return (
+    <div className="m-search-quick" role="group" aria-label={t('search.quick.label')}>
+      {chips.map((chip) => (
+        <button
+          key={chip.key}
+          type="button"
+          className={chip.on ? 'm-chip m-chip--on' : 'm-chip'}
+          aria-pressed={chip.on}
+          onClick={chip.apply}
+        >
+          <span className="m-chip__label">{chip.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function hasMoreFilters(state: SearchState): boolean {
+  return (
+    state.provinces.length > 0 ||
+    state.plateDigits.length > 0 ||
+    state.exteriorColors.length > 0 ||
+    state.minSeats !== null ||
+    state.conditions.length > 0 ||
+    state.features.length > 0 ||
+    state.usages.length > 0 ||
+    state.cargoBodyTypes.length > 0 ||
+    state.minCargoCapacityKg !== null ||
+    FLAG_KEYS.some((key) => state[key])
+  );
+}
+
+export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  const format = useFormat(state.currency);
+  const [moreOpen, setMoreOpen] = useState(() => hasMoreFilters(state));
+
+  const counts = useMemo(
+    () => ({
+      provinces: countMap(facets?.provinces),
+      fuels: countMap(facets?.fuels),
+      transmissions: countMap(facets?.transmissions),
+      drivetrains: countMap(facets?.drivetrains),
+      bodyTypes: countMap(facets?.bodyTypes),
+      usages: countMap(facets?.usages),
+      cargoBodyTypes: countMap(facets?.cargoBodyTypes),
+      exteriorColors: countMap(facets?.exteriorColors),
+      conditions: countMap(facets?.conditions),
+      plateDigits: countMap(facets?.plateLastDigits),
+    }),
+    [facets],
+  );
+
+  const priceStats = facets?.prices.find((item) => item.currency === state.currency);
+  const price = bounds(priceStats ? { min: priceStats.min, max: priceStats.max } : undefined, 0, 0);
+  const thisYear = new Date().getFullYear();
+  const year = bounds(facets?.year, thisYear - 30, thisYear + 1);
+  const mileage = bounds(facets?.mileage ? { min: 0, max: facets.mileage.max } : undefined, 0, 0);
+  const displacement = bounds(facets?.displacement, 0, 0);
+  // El bloque comercial aparece cuando la carroceria o el uso lo justifican, o si ya tiene un filtro puesto.
+  const commercialOpen =
+    state.bodyTypes.some((value) => (COMMERCIAL_BODY_TYPES as readonly string[]).includes(value)) ||
+    state.usages.some((value) => value !== 'PRIVATE') ||
+    state.cargoBodyTypes.length > 0 ||
+    state.minCargoCapacityKg !== null;
+
+  const flagCount = (key: FlagKey): number | null => (facets ? facets.flags[key] : null);
+
+  return (
+    <div className="m-search-filters">
+      <BrandFilter state={state} facets={facets} onChange={onChange} />
+      <ModelFilter state={state} facets={facets} onChange={onChange} />
+
+      <fieldset className="m-search-group">
+        <legend className="m-choice__legend">{t('search.priceCurrency')}</legend>
+        <div className="m-choice__list m-choice__list--compact">
+          {CURRENCIES.map((currency: Currency) => (
+            <button
+              key={currency}
+              type="button"
+              className={state.currency === currency ? 'm-chip m-chip--on' : 'm-chip'}
+              aria-pressed={state.currency === currency}
+              onClick={() => onChange({ currency, minPrice: null, maxPrice: null })}
+            >
+              <span className="m-chip__label">{t('currency.' + currency)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <RangeSlider
+        legend={t('search.price')}
+        hint={t('search.priceHint', { currency: state.currency })}
+        min={price.min}
+        max={price.max}
+        step={niceStep(price.max - price.min)}
+        low={state.minPrice}
+        high={state.maxPrice}
+        onChange={(low, high) => onChange({ minPrice: low, maxPrice: high })}
+        format={(value) => format.price(value, state.currency)}
+        formatField={format.number}
+        lowLabel={t('search.min')}
+        highLabel={t('search.max')}
+        anyLabel={t('search.any')}
+      />
+      <RangeSlider
+        legend={t('search.year')}
+        min={year.min}
+        max={year.max}
+        step={1}
+        low={state.yearFrom}
+        high={state.yearTo}
+        onChange={(low, high) => onChange({ yearFrom: low, yearTo: high })}
+        format={(value) => String(value)}
+        formatField={(value) => String(value)}
+        lowLabel={t('search.from')}
+        highLabel={t('search.to')}
+        anyLabel={t('search.any')}
+      />
+      <RangeSlider
+        legend={t('search.mileage')}
+        min={mileage.min}
+        max={mileage.max}
+        step={niceStep(mileage.max - mileage.min)}
+        low={state.minMileage}
+        high={state.maxMileage}
+        onChange={(low, high) => onChange({ minMileage: low, maxMileage: high })}
+        format={(value) => t('listing.mileageValue', { value: format.number(value) })}
+        formatField={format.number}
+        lowLabel={t('search.min')}
+        highLabel={t('search.max')}
+        anyLabel={t('search.any')}
+      />
+      <RangeSlider
+        legend={t('search.displacement')}
+        min={displacement.min}
+        max={displacement.max}
+        step={niceStep(displacement.max - displacement.min)}
+        low={state.minDisplacement}
+        high={state.maxDisplacement}
+        onChange={(low, high) => onChange({ minDisplacement: low, maxDisplacement: high })}
+        format={(value) => t('specs.value.cc', { value: format.number(value) })}
+        formatField={format.number}
+        lowLabel={t('search.min')}
+        highLabel={t('search.max')}
+        anyLabel={t('search.any')}
+      />
+
+      <MultiChips
+        legend={t('search.bodyType')}
+        options={BODY_TYPES.map((value) => ({
+          value,
+          label: t('specs.bodyType.' + value),
+          icon: <BodyTypeIcon value={value} size={22} />,
+          count: countOf(counts.bodyTypes, value),
+        }))}
+        selected={state.bodyTypes}
+        onToggle={(value) => onChange({ bodyTypes: toggle(state.bodyTypes, value) })}
+      />
+      <MultiChips
+        legend={t('search.drivetrain')}
+        options={DRIVETRAINS.map((value) => ({
+          value,
+          label: t('specs.drivetrain.' + value),
+          icon: <DrivetrainIcon value={value} size={22} />,
+          count: countOf(counts.drivetrains, value),
+        }))}
+        selected={state.drivetrains}
+        onToggle={(value) => onChange({ drivetrains: toggle(state.drivetrains, value) })}
+      />
+      <MultiChips
+        legend={t('search.fuel')}
+        options={FUELS.map((value) => ({ value, label: t('fuel.' + value), count: countOf(counts.fuels, value) }))}
+        selected={state.fuels}
+        onToggle={(value) => onChange({ fuels: toggle(state.fuels, value) })}
+      />
+      <MultiChips
+        legend={t('search.transmission')}
+        options={TRANSMISSIONS.map((value) => ({
+          value,
+          label: t('transmission.' + value),
+          count: countOf(counts.transmissions, value),
+        }))}
+        selected={state.transmissions}
+        onToggle={(value) => onChange({ transmissions: toggle(state.transmissions, value) })}
+      />
+
+      <details className="m-search-more" open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
+        <summary className="m-search-more__summary">{t('search.moreFilters')}</summary>
+        <div className="m-search-more__body">
+          <MultiChips
+            legend={t('search.provinces')}
+            options={PROVINCES.map((value) => ({
+              value,
+              label: t('province.' + value),
+              count: countOf(counts.provinces, value),
+            }))}
+            selected={state.provinces}
+            onToggle={(value) => onChange({ provinces: toggle(state.provinces, value) })}
+          />
+          <MultiChips
+            legend={t('search.plateDigit')}
+            hint={t('search.plateDigitHint')}
+            options={PLATE_DIGITS.map((value) => ({
+              value: value as number,
+              label: String(value),
+              count: countOf(counts.plateDigits, String(value)),
+            }))}
+            selected={state.plateDigits}
+            onToggle={(value) => onChange({ plateDigits: toggle(state.plateDigits, value).sort((a, b) => a - b) })}
+          />
+          <fieldset className="m-choice m-search-group">
+            <legend className="m-choice__legend">{t('search.colors')}</legend>
+            <div className="m-swatches">
+              {EXTERIOR_COLORS.map((value) => {
+                const on = state.exteriorColors.includes(value);
+                const count = countOf(counts.exteriorColors, value);
+                const empty = !on && count === 0;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={'m-swatch' + (on ? ' m-swatch--on' : '') + (empty ? ' m-search-empty' : '')}
+                    aria-pressed={on}
+                    disabled={empty}
+                    onClick={() => onChange({ exteriorColors: toggle(state.exteriorColors, value) })}
+                  >
+                    <span className="m-swatch__color" style={{ background: EXTERIOR_COLOR_SWATCHES[value] }} aria-hidden="true" />
+                    <span className="m-swatch__label">{t('specs.exteriorColor.' + value)}</span>
+                    {count !== null ? <span className="m-visually-hidden">{t('search.optionCount', { count })}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset className="m-choice m-search-group">
+            <legend className="m-choice__legend">{t('search.seats')}</legend>
+            <div className="m-choice__list m-choice__list--compact">
+              {SEAT_OPTIONS.map((value) => {
+                const on = state.minSeats === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={on ? 'm-chip m-chip--on' : 'm-chip'}
+                    aria-pressed={on}
+                    onClick={() => onChange({ minSeats: on ? null : value })}
+                  >
+                    <span className="m-chip__label">{t('search.seatsOption', { value })}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <MultiChips
+            legend={t('search.condition')}
+            hint={t('declaredStatus.declaredBySeller')}
+            options={VEHICLE_CONDITIONS.map((value) => ({
+              value,
+              label: t('condition.' + value),
+              count: countOf(counts.conditions, value),
+            }))}
+            selected={state.conditions}
+            onToggle={(value) => onChange({ conditions: toggle(state.conditions, value) })}
+          />
+          <FeatureFilter state={state} onChange={onChange} />
+
+          <fieldset className="m-search-group">
+            <legend className="m-choice__legend">{t('search.saleTerms')}</legend>
+            <ul className="m-search-checklist">
+              {FLAG_KEYS.map((key) => {
+                const count = flagCount(key);
+                const on = state[key];
+                const empty = !on && count === 0;
+                const inputId = 'search-flag-' + key;
+                return (
+                  <li key={key}>
+                    <input
+                      id={inputId}
+                      type="checkbox"
+                      className="m-search-checklist__input"
+                      checked={on}
+                      disabled={empty}
+                      onChange={() => onChange(flagPatch(key, !on))}
+                    />
+                    <label htmlFor={inputId} className={'m-search-checklist__label' + (empty ? ' m-search-empty' : '')}>
+                      <span>{t('search.flags.' + key)}</span>
+                      {count !== null ? (
+                        <>
+                          <span className="m-search-count" aria-hidden="true">
+                            {count}
+                          </span>
+                          <span className="m-visually-hidden">{t('search.optionCount', { count })}</span>
+                        </>
+                      ) : null}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+
+          <MultiChips
+            legend={t('search.usage')}
+            options={VEHICLE_USAGES.map((value) => ({
+              value,
+              label: t('specs.usage.' + value),
+              icon: <UsageIcon value={value} size={22} />,
+              count: countOf(counts.usages, value),
+            }))}
+            selected={state.usages}
+            onToggle={(value) => onChange({ usages: toggle(state.usages, value) })}
+          />
+          {commercialOpen ? (
+            <fieldset className="m-search-group m-search-commercial">
+              <legend className="m-choice__legend">{t('search.commercial')}</legend>
+              <MultiChips
+                legend={t('search.cargoBodyType')}
+                options={CARGO_BODY_TYPES.map((value) => ({
+                  value,
+                  label: t('specs.cargoBodyType.' + value),
+                  icon: <CargoBodyIcon value={value} size={22} />,
+                  count: countOf(counts.cargoBodyTypes, value),
+                }))}
+                selected={state.cargoBodyTypes}
+                onToggle={(value) => onChange({ cargoBodyTypes: toggle(state.cargoBodyTypes, value) })}
+              />
+              <MinimumField
+                label={t('search.minCargoCapacity')}
+                value={state.minCargoCapacityKg}
+                onChange={(value) => onChange({ minCargoCapacityKg: value })}
+              />
+            </fieldset>
+          ) : (
+            <p className="m-field__hint">{t('search.commercialHint')}</p>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Campo numerico de un minimo; se aplica al salir del campo o con Enter. */
+function MinimumField({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
+  const id = useId();
+  const [text, setText] = useState(value === null ? '' : String(value));
+  const [lastValue, setLastValue] = useState(value);
+  if (lastValue !== value) {
+    setLastValue(value);
+    setText(value === null ? '' : String(value));
+  }
+  const commit = () => {
+    const trimmed = text.trim();
+    if (trimmed === '') {
+      onChange(null);
+      return;
+    }
+    for (const char of trimmed) {
+      if (char < '0' || char > '9') return;
+    }
+    onChange(Number(trimmed));
+  };
+  return (
+    <div className="m-field">
+      <label className="m-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className="m-input"
+        inputMode="numeric"
+        autoComplete="off"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            commit();
+          }
+        }}
+      />
+    </div>
+  );
+}

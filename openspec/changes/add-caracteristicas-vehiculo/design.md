@@ -4,20 +4,20 @@
 
 `VehicleFeature` (paquete `listing.domain`) es un enum con su `VehicleFeatureCategory`. Los códigos van en inglés y en mayúsculas, como `Fuel`, `Transmission` y `Province`. El orden de declaración es el orden estable de la respuesta y del portal; cada categoría es un bloque contiguo (lo comprueba `VehicleFeatureCatalogTest`).
 
-125 códigos en 10 categorías (eran 92 en 9 hasta D25, que agregó `ACCESSORIES` con 33 códigos nuevos y 4 movidos desde `EXTERIOR`):
+129 códigos en 10 categorías (eran 92 en 9 hasta D25, que agregó `ACCESSORIES` con 33 códigos nuevos y 4 movidos desde `EXTERIOR`; eran 125 hasta `add-busqueda-dinamica`, que agregó desempañador trasero, computadora de viaje, control de descenso y tarjeta de pesos y dimensiones al día; ver su design D7):
 
 | Categoría | Códigos |
 | --- | --- |
-| `COMFORT` | 22: aire acondicionado, climatizador automático y bizona, vidrios, espejos y espejos abatibles eléctricos, cierre central, entrada sin llave, arranque por botón y remoto, control crucero, volante multifunción y ajustable, asientos eléctricos, con calefacción, ventilados y con memoria, cuero, techo solar, techo panorámico, compuerta eléctrica, cortinas parasol |
-| `TECHNOLOGY` | 13: radio, pantalla táctil, Apple CarPlay, Android Auto, Bluetooth, USB, GPS, sonido premium, cargador inalámbrico, tablero digital, head-up display, wifi, pantallas traseras |
-| `SAFETY` | 11: bolsas frontales, laterales y de cortina, ABS, control de estabilidad y de tracción, arranque en pendiente, alarma, inmovilizador, ISOFIX, presión de llantas |
+| `COMFORT` | 23: aire acondicionado, climatizador automático y bizona, vidrios, espejos y espejos abatibles eléctricos, cierre central, entrada sin llave, arranque por botón y remoto, control crucero, volante multifunción y ajustable, asientos eléctricos, con calefacción, ventilados y con memoria, cuero, techo solar, techo panorámico, compuerta eléctrica, cortinas parasol, desempañador trasero |
+| `TECHNOLOGY` | 14: radio, pantalla táctil, Apple CarPlay, Android Auto, Bluetooth, USB, GPS, sonido premium, cargador inalámbrico, tablero digital, head-up display, wifi, pantallas traseras, computadora de viaje |
+| `SAFETY` | 12: bolsas frontales, laterales y de cortina, ABS, control de estabilidad y de tracción, arranque en pendiente, control de descenso, alarma, inmovilizador, ISOFIX, presión de llantas |
 | `DRIVER_ASSISTANCE` | 14: cámara de retroceso y 360, sensores traseros y delanteros, punto ciego, alerta y asistente de carril, frenado autónomo, tráfico cruzado, estacionamiento automático, crucero adaptativo, luces altas automáticas, sensor de lluvia, luces automáticas |
 | `EXTERIOR` | 8: aros de lujo, LED, xenón, neblineros, polarizado, rieles de techo, spoiler, llanta de repuesto (estribos, tiro, protector y tapa de cajón pasaron a `ACCESSORIES`, D25) |
 | `MECHANICAL` | 6: bloqueo de diferencial, modos de manejo, cambios al volante, suspensión deportiva, turbo, dirección asistida |
 | `COMMERCIAL` | 5: equipo de frío funcionando, rampa o plataforma hidráulica, tacógrafo, lona, pintura lista para rotular |
 | `ELECTRIC` | 3: carga rápida DC, cargador doméstico incluido, batería con garantía |
 | `ACCESSORIES` | 37: extras y accesorios instalados (todoterreno, sonido, estética y desempeño, seguridad y otros); detalle en D25 |
-| `HISTORY` | 6: único dueño, mantenimiento en agencia, garantía de fábrica, dos llaves, manuales, factura de compra |
+| `HISTORY` | 7: único dueño, mantenimiento en agencia, garantía de fábrica, dos llaves, manuales, factura de compra, tarjeta de pesos y dimensiones al día (solo con el bloque comercial, como los accesorios del cajón) |
 
 Lo que no está en el catálogo va en **Otros extras** (antes «Extras») (`featuresExtra`, texto libre de hasta 500 caracteres, saneado como el resto del texto del anuncio).
 

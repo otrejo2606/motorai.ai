@@ -155,6 +155,32 @@ class ListingEquipmentPolicyTest {
         assertEquals(List.of("BEDLINER"), exception.getDetails());
     }
 
+    @Test
+    void theWeightCardShouldRequireTheCommercialBlock() {
+        assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.WEIGHT_CARD_CURRENT, specs(BodyType.TRUCK, null), Fuel.DIESEL));
+        assertTrue(ListingEquipmentPolicy.applies(VehicleFeature.WEIGHT_CARD_CURRENT,
+                specs(BodyType.SEDAN, VehicleUsage.RENTAL), Fuel.GASOLINE));
+        assertFalse(ListingEquipmentPolicy.applies(VehicleFeature.WEIGHT_CARD_CURRENT,
+                specs(BodyType.SEDAN, VehicleUsage.PRIVATE), Fuel.GASOLINE));
+
+        DeclaredEquipment equipment = new DeclaredEquipment(
+                List.of(VehicleFeature.SINGLE_OWNER, VehicleFeature.WEIGHT_CARD_CURRENT),
+                null, null, null, specs(BodyType.SUV, VehicleUsage.PRIVATE));
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class,
+                () -> ListingEquipmentPolicy.check(equipment, Fuel.GASOLINE));
+        assertEquals(ListingErrorCodes.LISTING_FEATURE_NOT_APPLICABLE, exception.getCode());
+        assertEquals(List.of("WEIGHT_CARD_CURRENT"), exception.getDetails());
+    }
+
+    @Test
+    void theOtherNewFeaturesShouldApplyToAnyVehicle() {
+        for (VehicleFeature feature : List.of(VehicleFeature.REAR_DEFROSTER, VehicleFeature.HILL_DESCENT_CONTROL,
+                VehicleFeature.TRIP_COMPUTER)) {
+            assertTrue(ListingEquipmentPolicy.applies(feature, specs(BodyType.SEDAN, VehicleUsage.PRIVATE), Fuel.GASOLINE),
+                    feature.name());
+        }
+    }
+
     private static TechnicalSpecs specs(BodyType bodyType, VehicleUsage usage) {
         return new TechnicalSpecs(bodyType, null, usage, null, null, null, null, null, null, null, null, null, null,
                 null, null);

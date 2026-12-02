@@ -1,56 +1,124 @@
 package ai.motoria.listing.dto;
 
-import ai.motoria.listing.domain.Fuel;
-import ai.motoria.listing.domain.ListingSort;
-import ai.motoria.listing.domain.Province;
-import ai.motoria.listing.domain.Transmission;
-import ai.motoria.listing.domain.TrustLevel;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
 
-import java.math.BigDecimal;
+import java.util.List;
 
 /**
- * Public search filters (design D9). Only PUBLISHED listings are searched.
+ * Public search filters (design D9 of add-mvp-placa-publicacion, extended by add-busqueda-dinamica design D1). Only
+ * PUBLISHED listings are searched. Every value arrives as text and is checked by {@code ListingSearchParser}, so an
+ * unknown or invalid value gives a stable {@code LISTING_SEARCH_*} code instead of a generic error.
+ * <p>
+ * Multi-value parameters are repeated ({@code ?brand=Toyota&brand=Nissan}); the former single-value use of
+ * {@code brand}, {@code model}, {@code province}, {@code fuel} and {@code transmission} keeps working. A {@code model}
+ * value is {@code brand:model} (the model of that brand) or, as before, a model alone (any brand). {@code feature}
+ * values must all be declared. Boolean parameters only filter when true.
  */
 public class ListingSearchRequest {
 
     @QueryParam("brand")
-    public String brand;
+    public List<String> brand;
 
     @QueryParam("model")
-    public String model;
-
-    @QueryParam("yearFrom")
-    public Integer yearFrom;
-
-    @QueryParam("yearTo")
-    public Integer yearTo;
-
-    @QueryParam("minPrice")
-    public BigDecimal minPrice;
-
-    @QueryParam("maxPrice")
-    public BigDecimal maxPrice;
-
-    @QueryParam("maxMileage")
-    public Integer maxMileage;
+    public List<String> model;
 
     @QueryParam("province")
-    public Province province;
+    public List<String> province;
 
     @QueryParam("fuel")
-    public Fuel fuel;
+    public List<String> fuel;
 
     @QueryParam("transmission")
-    public Transmission transmission;
+    public List<String> transmission;
+
+    @QueryParam("drivetrain")
+    public List<String> drivetrain;
+
+    @QueryParam("bodyType")
+    public List<String> bodyType;
+
+    @QueryParam("usage")
+    public List<String> usage;
+
+    @QueryParam("cargoBodyType")
+    public List<String> cargoBodyType;
+
+    @QueryParam("exteriorColor")
+    public List<String> exteriorColor;
+
+    @QueryParam("condition")
+    public List<String> condition;
+
+    @QueryParam("plateLastDigit")
+    public List<String> plateLastDigit;
+
+    @QueryParam("feature")
+    public List<String> feature;
+
+    /** CRC or USD: currency of minPrice and maxPrice (default from motoria.listing.default-currency). */
+    @QueryParam("currency")
+    public String currency;
+
+    @QueryParam("minPrice")
+    public String minPrice;
+
+    @QueryParam("maxPrice")
+    public String maxPrice;
+
+    @QueryParam("yearFrom")
+    public String yearFrom;
+
+    @QueryParam("yearTo")
+    public String yearTo;
+
+    @QueryParam("minMileage")
+    public String minMileage;
+
+    @QueryParam("maxMileage")
+    public String maxMileage;
+
+    @QueryParam("minDisplacement")
+    public String minDisplacement;
+
+    @QueryParam("maxDisplacement")
+    public String maxDisplacement;
+
+    @QueryParam("minSeats")
+    public String minSeats;
+
+    @QueryParam("minCargoCapacityKg")
+    public String minCargoCapacityKg;
+
+    @QueryParam("taxPaid")
+    public String taxPaid;
+
+    @QueryParam("inspectionCurrent")
+    public String inspectionCurrent;
+
+    @QueryParam("singleOwner")
+    public String singleOwner;
+
+    @QueryParam("acceptsTradeIn")
+    public String acceptsTradeIn;
+
+    @QueryParam("negotiable")
+    public String negotiable;
+
+    /** "Certificado Motoria": the highest trust level available today (REGISTRY_VERIFIED, design D8). */
+    @QueryParam("certified")
+    public String certified;
 
     @QueryParam("trustLevel")
-    public TrustLevel trustLevel;
+    public String trustLevel;
+
+    /** Free text on brand, model and title. */
+    @QueryParam("q")
+    public String q;
 
     @QueryParam("sort")
     @DefaultValue("RELEVANCE")
-    public ListingSort sort;
+    public String sort;
 
     @QueryParam("page")
     @DefaultValue("0")

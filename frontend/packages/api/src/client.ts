@@ -25,6 +25,8 @@ export class ApiError extends Error {
 }
 
 export type QueryValue = string | number | boolean | null | undefined;
+/** Un valor o una lista; las listas viajan como parametro repetido (?brand=A&brand=B, add-busqueda-dinamica). */
+export type QueryParam = QueryValue | readonly QueryValue[];
 
 export interface ApiClientConfig {
   /** URL base del backend, desde VITE_API_BASE_URL. */
@@ -34,7 +36,7 @@ export interface ApiClientConfig {
 }
 
 interface RequestOptions {
-  query?: Record<string, QueryValue>;
+  query?: Record<string, QueryParam>;
   body?: unknown;
 }
 
@@ -55,12 +57,15 @@ export function seg(value: string | number): string {
   return encodeURIComponent(String(value));
 }
 
-export function buildQuery(query: Record<string, QueryValue> | undefined): string {
+export function buildQuery(query: Record<string, QueryParam> | undefined): string {
   if (!query) return '';
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value === undefined || value === null || value === '') continue;
-    params.append(key, String(value));
+  for (const [key, raw] of Object.entries(query)) {
+    const values: readonly QueryValue[] = Array.isArray(raw) ? raw : [raw as QueryValue];
+    for (const value of values) {
+      if (value === undefined || value === null || value === '') continue;
+      params.append(key, String(value));
+    }
   }
   const text = params.toString();
   return text ? '?' + text : '';
@@ -75,7 +80,7 @@ export class ApiClient {
     this.getAccessToken = config.getAccessToken;
   }
 
-  get<T>(path: string, query?: Record<string, QueryValue>): Promise<T> {
+  get<T>(path: string, query?: Record<string, QueryParam>): Promise<T> {
     return this.request<T>('GET', path, { query });
   }
 

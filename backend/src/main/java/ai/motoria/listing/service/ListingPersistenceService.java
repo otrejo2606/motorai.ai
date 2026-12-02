@@ -9,8 +9,10 @@ import ai.motoria.listing.domain.DeclaredEquipment;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingCategory;
+import ai.motoria.listing.domain.PlateDigit;
 import ai.motoria.listing.domain.PriceRange;
 import ai.motoria.listing.domain.TrustLevel;
+import ai.motoria.listing.domain.VehicleCondition;
 import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
@@ -77,6 +79,7 @@ class ListingPersistenceService {
                 Fuel.fromRegistry(vehicle.attribute("FUEL").orElse(null)),
                 vehicle.isRegistryVerified() ? TrustLevel.REGISTRY_VERIFIED : TrustLevel.NONE);
         DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
+        VehicleCondition condition = VehicleCondition.parse(request.condition());
         listing.updateDeclaredData(
                 request.title(),
                 request.description(),
@@ -87,6 +90,8 @@ class ListingPersistenceService {
                 request.transmission(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));
         if (equipment != null) {
             listing.updateEquipment(equipment);
         }
@@ -112,6 +117,8 @@ class ListingPersistenceService {
             throw new ListingInvalidStateException("Only DRAFT listings can be updated");
         }
         DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
+        VehicleCondition condition = VehicleCondition.parse(request.condition());
+        VehicleSnapshot vehicle = vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null);
         listing.updateDeclaredData(
                 request.title(),
                 request.description(),
@@ -122,12 +129,17 @@ class ListingPersistenceService {
                 request.transmission(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        if (vehicle != null) {
+            // Refreshed on every update, so listings created before V13 get their digit when the seller saves them.
+            listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));
+        }
         if (equipment != null) {
             listing.updateEquipment(equipment);
         }
         listing.applyRecommendedPriceRange(priceRange);
         listingEventProducer.listingUpdated(listing);
-        return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, vehicle, true);
     }
 
     /**

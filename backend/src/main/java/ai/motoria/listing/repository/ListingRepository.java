@@ -9,71 +9,66 @@ import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.Query;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Persistence only. Queries are built from fixed fragments with named parameters (no user text in the query).
+ * Persistence only. Queries are built from fixed fragments with named parameters (no user text in the query). The
+ * public search and its facets (add-busqueda-dinamica) run the native statements of {@link ListingSearchSql}.
  */
 @ApplicationScoped
 public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
 
-    public PanacheQuery<Listing> search(ListingFilter filter) {
-        StringBuilder query = new StringBuilder("status = :status");
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("status", filter.status());
+    private static final List<ListingStatus> ACTIVE_STATUSES =
+            List.of(ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW, ListingStatus.PUBLISHED);
 
-        if (filter.brand() != null && !filter.brand().isBlank()) {
-            query.append(" and lower(brand) = :brand");
-            parameters.put("brand", filter.brand().trim().toLowerCase(Locale.ROOT));
+    /**
+     * Ids of the published listings that match, in the requested order, for one page (pages from 0).
+     */
+    public List<UUID> searchIds(ListingFilter filter, ListingSort sort, int page, int size) {
+        Query query = nativeQuery(ListingSearchSql.searchIds(filter, sort));
+        query.setFirstResult(page * size);
+        query.setMaxResults(size);
+        return rows(query).stream().map(ListingRepository::toUuid).toList();
+    }
+
+    public long countMatching(ListingFilter filter) {
+        return toLong(nativeQuery(ListingSearchSql.count(filter)).getSingleResult());
+    }
+
+    /**
+     * Listings with these ids, in the order of {@code ids} (the photos are loaded in batches by the entity mapping).
+     */
+    public List<Listing> findByIds(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
         }
-        if (filter.model() != null && !filter.model().isBlank()) {
-            query.append(" and lower(model) = :model");
-            parameters.put("model", filter.model().trim().toLowerCase(Locale.ROOT));
+        Map<UUID, Integer> position = new HashMap<>();
+        for (int index = 0; index < ids.size(); index++) {
+            position.put(ids.get(index), index);
         }
-        if (filter.yearFrom() != null) {
-            query.append(" and modelYear >= :yearFrom");
-            parameters.put("yearFrom", filter.yearFrom());
-        }
-        if (filter.yearTo() != null) {
-            query.append(" and modelYear <= :yearTo");
-            parameters.put("yearTo", filter.yearTo());
-        }
-        if (filter.minPrice() != null) {
-            query.append(" and price >= :minPrice");
-            parameters.put("minPrice", filter.minPrice());
-        }
-        if (filter.maxPrice() != null) {
-            query.append(" and price <= :maxPrice");
-            parameters.put("maxPrice", filter.maxPrice());
-        }
-        if (filter.maxMileage() != null) {
-            query.append(" and mileage <= :maxMileage");
-            parameters.put("maxMileage", filter.maxMileage());
-        }
-        if (filter.province() != null) {
-            query.append(" and province = :province");
-            parameters.put("province", filter.province());
-        }
-        if (filter.fuel() != null) {
-            query.append(" and fuel = :fuel");
-            parameters.put("fuel", filter.fuel());
-        }
-        if (filter.transmission() != null) {
-            query.append(" and transmission = :transmission");
-            parameters.put("transmission", filter.transmission());
-        }
-        if (filter.trustLevel() != null) {
-            query.append(" and trustLevel = :trustLevel");
-            parameters.put("trustLevel", filter.trustLevel());
-        }
-        return find(query.toString(), sortOf(filter.sort()), parameters)
-                .page(filter.page(), filter.size());
+        return list("id in ?1", ids).stream()
+                .sorted(Comparator.comparingInt(listing -> position.getOrDefault(listing.getId(), Integer.MAX_VALUE)))
+                .toList();
+    }
+
+    /** Rows of a facet statement (several columns per row). */
+    public List<Object[]> facetRows(ListingSearchSql.Statement statement) {
+        return rows(nativeQuery(statement)).stream()
+                .map(row -> row instanceof Object[] columns ? columns : new Object[] {row})
+                .toList();
+    }
+
+    /** The single row of an aggregate statement without GROUP BY. */
+    public Object[] singleRow(ListingSearchSql.Statement statement) {
+        Object row = nativeQuery(statement).getSingleResult();
+        return row instanceof Object[] columns ? columns : new Object[] {row};
     }
 
     public PanacheQuery<Listing> findBySeller(UUID sellerId, int page, int size) {
@@ -85,8 +80,7 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
     }
 
     public List<Listing> listActiveBySellerAndVehicle(UUID sellerId, UUID vehicleId) {
-        return list("sellerId = ?1 and vehicleId = ?2 and status in ?3", sellerId, vehicleId,
-                List.of(ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW, ListingStatus.PUBLISHED));
+        return list("sellerId = ?1 and vehicleId = ?2 and status in ?3", sellerId, vehicleId, ACTIVE_STATUSES);
     }
 
     public int markVehicleVerified(UUID vehicleId, String updatedBy) {
@@ -94,13 +88,46 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
                 TrustLevel.REGISTRY_VERIFIED, Instant.now(), updatedBy, vehicleId);
     }
 
-    private Sort sortOf(ListingSort sort) {
-        ListingSort effective = sort == null ? ListingSort.RELEVANCE : sort;
-        return switch (effective) {
-            case PRICE_ASC -> Sort.ascending("price");
-            case PRICE_DESC -> Sort.descending("price");
-            case YEAR_DESC -> Sort.descending("modelYear");
-            case RELEVANCE -> Sort.descending("trustLevel").and("publishedAt", Sort.Direction.Descending);
-        };
+    /**
+     * Active listings without the plate digit, by id after {@code afterId} (null for the first page): the backfill of
+     * V13 (add-busqueda-dinamica, design D6).
+     */
+    public List<Listing> listWithoutPlateDigit(UUID afterId, int limit) {
+        if (afterId == null) {
+            return find("plateLastDigit is null and status in ?1", Sort.ascending("id"), ACTIVE_STATUSES)
+                    .page(0, limit).list();
+        }
+        return find("plateLastDigit is null and status in ?1 and id > ?2", Sort.ascending("id"), ACTIVE_STATUSES, afterId)
+                .page(0, limit).list();
+    }
+
+    /**
+     * Writes the derived plate digit without touching the audit columns: it is not an edit of the seller.
+     */
+    public int updatePlateDigit(UUID listingId, Integer digit) {
+        return update("plateLastDigit = ?1 where id = ?2", digit, listingId);
+    }
+
+    private Query nativeQuery(ListingSearchSql.Statement statement) {
+        // The SQL text only has the fixed fragments of ListingSearchSql; request values travel as named parameters.
+        // nosemgrep: java.lang.security.audit.formatted-sql-string.formatted-sql-string
+        Query query = getEntityManager().createNativeQuery(statement.sql());
+        for (Map.Entry<String, Object> parameter : statement.parameters().entrySet()) {
+            query.setParameter(parameter.getKey(), parameter.getValue());
+        }
+        return query;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> rows(Query query) {
+        return query.getResultList();
+    }
+
+    private static UUID toUuid(Object value) {
+        return value instanceof UUID uuid ? uuid : UUID.fromString(String.valueOf(value));
+    }
+
+    static long toLong(Object value) {
+        return value instanceof Number number ? number.longValue() : 0L;
     }
 }
