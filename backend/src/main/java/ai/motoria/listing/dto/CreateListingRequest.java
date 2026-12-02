@@ -20,6 +20,9 @@ import java.util.UUID;
  * <p>
  * {@code equipment} (add-caracteristicas-vehiculo) replaces the former free list {@code declaredEquipment}: catalog
  * toggles, extra text, marchamo, RTV and technical sheet. Optional; absent means "nothing declared yet".
+ * <p>
+ * {@code acceptsTradeIn} and {@code condition} (add-busqueda-dinamica) are declared with the listing data; null means
+ * "not declared". {@code condition} is a {@code VehicleCondition} code (unknown gives {@code LISTING_CONDITION_UNKNOWN}).
  */
 public record CreateListingRequest(
         @NotNull UUID vehicleId,
@@ -32,5 +35,7 @@ public record CreateListingRequest(
         Boolean negotiable,
         @Size(max = 120) String title,
         @Size(max = 1024) String description,
-        @Valid ListingEquipmentRequest equipment) {
+        @Valid ListingEquipmentRequest equipment,
+        Boolean acceptsTradeIn,
+        @Size(max = 20) String condition) {
 }

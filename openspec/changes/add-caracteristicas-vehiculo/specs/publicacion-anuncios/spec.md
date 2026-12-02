@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Equipamiento declarado con catálogo cerrado
-El sistema DEBE (SHALL) permitir al vendedor declarar el equipamiento de su vehículo con los códigos del catálogo cerrado `VehicleFeature` (125 códigos en 10 categorías, entre ellas «Extras y accesorios» con los accesorios instalados) más un texto libre de «Otros extras» de hasta 500 caracteres para lo que no esté en el catálogo, y devolverlo en el detalle del anuncio en el orden del catálogo. NO DEBE (MUST NOT) aceptar códigos fuera del catálogo ni repetidos, ni ofrecer la afirmación «sin choques».
+El sistema DEBE (SHALL) permitir al vendedor declarar el equipamiento de su vehículo con los códigos del catálogo cerrado `VehicleFeature` (129 códigos en 10 categorías desde `add-busqueda-dinamica`, entre ellas «Extras y accesorios» con los accesorios instalados) más un texto libre de «Otros extras» de hasta 500 caracteres para lo que no esté en el catálogo, y devolverlo en el detalle del anuncio en el orden del catálogo. NO DEBE (MUST NOT) aceptar códigos fuera del catálogo ni repetidos, ni ofrecer la afirmación «sin choques».
 
 #### Scenario: Declarar características
 - **WHEN** el dueño de un anuncio en `DRAFT` envía `equipment.features` con `["ALARM", "AIR_CONDITIONING", "RADIO"]`

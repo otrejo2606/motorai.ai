@@ -1,7 +1,16 @@
 // Tipos del contrato de API de F1 (design D9, D9.1 y D10 de add-mvp-placa-publicacion),
 // alineados con los DTO de backend/src/main/java/ai/motoria/*/dto.
 
-import type { ListingEquipment, ListingEquipmentRequest } from './equipment';
+import type {
+  BodyType,
+  CargoBodyType,
+  Drivetrain,
+  ExteriorColor,
+  ListingEquipment,
+  ListingEquipmentRequest,
+  VehicleFeature,
+  VehicleUsage,
+} from './equipment';
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -46,8 +55,24 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export const TRUST_LEVELS = ['NONE', 'REGISTRY_VERIFIED'] as const;
 export type TrustLevel = (typeof TRUST_LEVELS)[number];
 
-export const LISTING_SORTS = ['RELEVANCE', 'PRICE_ASC', 'PRICE_DESC', 'YEAR_DESC'] as const;
+/** Ordenes de la busqueda publica (ListingSort del backend, add-busqueda-dinamica). */
+export const LISTING_SORTS = [
+  'RELEVANCE',
+  'NEWEST',
+  'PRICE_ASC',
+  'PRICE_DESC',
+  'YEAR_DESC',
+  'YEAR_ASC',
+  'MILEAGE_ASC',
+] as const;
 export type ListingSort = (typeof LISTING_SORTS)[number];
+
+/** Estado general declarado por el vendedor (VehicleCondition del backend, add-busqueda-dinamica). */
+export const VEHICLE_CONDITIONS = ['EXCELLENT', 'VERY_GOOD', 'GOOD', 'FAIR', 'FOR_REPAIR'] as const;
+export type VehicleCondition = (typeof VEHICLE_CONDITIONS)[number];
+
+/** Ultimo digito de la placa (0 a 9), util por la restriccion vehicular. */
+export const PLATE_DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export const PROVINCES = ['SAN_JOSE', 'ALAJUELA', 'CARTAGO', 'HEREDIA', 'GUANACASTE', 'PUNTARENAS', 'LIMON'] as const;
 export type Province = (typeof PROVINCES)[number];
@@ -210,22 +235,48 @@ export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
 
 // ---------- Anuncios ----------
 
+/**
+ * Filtros de GET /listings y GET /listings/facets (add-busqueda-dinamica, design D1). Las listas viajan como parametro
+ * repetido (?brand=Toyota&brand=Nissan). model admite "Marca:Modelo" (par) o solo el modelo. Las banderas solo filtran
+ * cuando son true. El rango de precio aplica a los anuncios de la moneda currency (no hay tipo de cambio, design D5).
+ */
 export interface ListingSearchParams extends PageParams {
-  brand?: string;
-  model?: string;
-  yearFrom?: number;
-  yearTo?: number;
+  brand?: string[];
+  model?: string[];
+  province?: Province[];
+  fuel?: Fuel[];
+  transmission?: Transmission[];
+  drivetrain?: Drivetrain[];
+  bodyType?: BodyType[];
+  usage?: VehicleUsage[];
+  cargoBodyType?: CargoBodyType[];
+  exteriorColor?: ExteriorColor[];
+  condition?: VehicleCondition[];
+  plateLastDigit?: number[];
+  feature?: VehicleFeature[];
+  currency?: Currency;
   minPrice?: number;
   maxPrice?: number;
+  yearFrom?: number;
+  yearTo?: number;
+  minMileage?: number;
   maxMileage?: number;
-  province?: Province;
-  fuel?: Fuel;
-  transmission?: Transmission;
+  minDisplacement?: number;
+  maxDisplacement?: number;
+  minSeats?: number;
+  minCargoCapacityKg?: number;
+  taxPaid?: boolean;
+  inspectionCurrent?: boolean;
+  singleOwner?: boolean;
+  acceptsTradeIn?: boolean;
+  negotiable?: boolean;
+  certified?: boolean;
   trustLevel?: TrustLevel;
+  q?: string;
   sort?: ListingSort;
 }
 
-/** ListingSummary (D9.1 punto 4). */
+/** ListingSummary (D9.1 punto 4; add-busqueda-dinamica agrega los datos de la tarjeta de resultados). */
 export interface ListingSummary {
   id: Uuid;
   status: ListingStatus;
@@ -240,6 +291,78 @@ export interface ListingSummary {
   trustLevel: TrustLevel;
   coverPhotoUrl: string | null;
   vehicleId: Uuid | null;
+  fuel: Fuel | null;
+  transmission: Transmission | null;
+  drivetrain: Drivetrain | null;
+  bodyType: BodyType | null;
+  taxPaid: boolean | null;
+  inspectionCurrent: boolean | null;
+  acceptsTradeIn: boolean | null;
+  negotiable: boolean;
+  condition: VehicleCondition | null;
+  publishedAt: IsoDateTime | null;
+}
+
+/** Conteo de un valor de una faceta (ListingFacetsResponse.FacetCount). */
+export interface FacetCount {
+  value: string;
+  count: number;
+}
+
+/** Modelo de una marca elegida; value es "Marca:Modelo", el valor del parametro model. */
+export interface ModelFacetCount {
+  brand: string;
+  model: string;
+  value: string;
+  count: number;
+}
+
+/** Cuantos anuncios habria si se sumara cada filtro de un toque a los demas. */
+export interface FlagCounts {
+  taxPaid: number;
+  inspectionCurrent: number;
+  singleOwner: number;
+  acceptsTradeIn: number;
+  negotiable: number;
+  certified: number;
+}
+
+export interface PriceStats {
+  currency: string;
+  min: number | null;
+  max: number | null;
+  count: number;
+}
+
+export interface RangeStats {
+  min: number | null;
+  max: number | null;
+}
+
+/**
+ * GET /listings/facets (add-busqueda-dinamica, design D3): cada grupo se cuenta con todos los filtros menos el suyo.
+ * Las marcas llegan todas (las mas publicadas primero, con 0 si los demas filtros las dejan sin anuncios); los
+ * catalogos solo traen los valores con anuncios y el portal muestra el resto con 0.
+ */
+export interface ListingFacets {
+  total: number;
+  brands: FacetCount[];
+  models: ModelFacetCount[];
+  provinces: FacetCount[];
+  fuels: FacetCount[];
+  transmissions: FacetCount[];
+  drivetrains: FacetCount[];
+  bodyTypes: FacetCount[];
+  usages: FacetCount[];
+  cargoBodyTypes: FacetCount[];
+  exteriorColors: FacetCount[];
+  conditions: FacetCount[];
+  plateLastDigits: FacetCount[];
+  flags: FlagCounts;
+  prices: PriceStats[];
+  year: RangeStats;
+  mileage: RangeStats;
+  displacement: RangeStats;
 }
 
 export interface VehicleAttributeView {
@@ -313,6 +436,11 @@ export interface ListingDetail {
   publishedAt: IsoDateTime | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+  /** Declarado por el vendedor (add-busqueda-dinamica); null = no declarado. */
+  acceptsTradeIn: boolean | null;
+  condition: VehicleCondition | null;
+  /** Ultimo digito de la placa; la placa completa nunca se expone. */
+  plateLastDigit: number | null;
 }
 
 /**
@@ -331,6 +459,9 @@ export interface ListingUpsertRequest {
   title: string;
   description: string;
   equipment?: ListingEquipmentRequest;
+  /** Se recibe vehiculo como parte de pago; null = no declarado (add-busqueda-dinamica). */
+  acceptsTradeIn?: boolean | null;
+  condition?: VehicleCondition | null;
 }
 
 export interface CopySuggestion {

@@ -6,6 +6,7 @@ import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
+import ai.motoria.listing.domain.VehicleCondition;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,7 +17,8 @@ import java.util.UUID;
  * ListingDetail (design D9, D9.1). Used by GET /listings/{id} and by every seller and backoffice operation.
  * {@code sellerId}, {@code recommendedPriceMin} and {@code recommendedPriceMax} are null for public viewers.
  * {@code equipment} (add-caracteristicas-vehiculo) replaces the former {@code declaredEquipment}; it is public and
- * declared by the seller.
+ * declared by the seller. {@code acceptsTradeIn} and {@code condition} (add-busqueda-dinamica) are declared by the seller;
+ * {@code plateLastDigit} is the only part of the plate that is public ("Placa termina en 7").
  */
 public record ListingResponse(
         UUID id,
@@ -45,5 +47,8 @@ public record ListingResponse(
         List<ListingPhotoResponse> photos,
         Instant publishedAt,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Boolean acceptsTradeIn,
+        VehicleCondition condition,
+        Integer plateLastDigit) {
 }

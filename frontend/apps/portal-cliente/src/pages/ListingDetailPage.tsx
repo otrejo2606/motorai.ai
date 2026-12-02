@@ -70,6 +70,25 @@ export function ListingDetailPage() {
           ))}
         </ul>
       ) : null}
+      {data.negotiable || data.acceptsTradeIn === true || typeof data.plateLastDigit === 'number' ? (
+        <ul className="m-listing-badges" aria-label={t('listing.saleTermsLabel')}>
+          {data.negotiable ? (
+            <li>
+              <Badge tone="info">{t('listing.negotiableBadge')}</Badge>
+            </li>
+          ) : null}
+          {data.acceptsTradeIn === true ? (
+            <li>
+              <Badge tone="info">{t('listing.tradeInBadge')}</Badge>
+            </li>
+          ) : null}
+          {typeof data.plateLastDigit === 'number' ? (
+            <li>
+              <Badge tone="neutral">{t('listing.plateEndsIn', { digit: data.plateLastDigit })}</Badge>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}
@@ -155,6 +174,27 @@ export function ListingDetailPage() {
               <dt>{t('listing.negotiable')}</dt>
               <dd>{data.negotiable ? t('common.yes') : t('common.no')}</dd>
             </div>
+            {typeof data.acceptsTradeIn === 'boolean' ? (
+              <div className="m-dl__row">
+                <dt>{t('fields.acceptsTradeIn')}</dt>
+                <dd>{data.acceptsTradeIn ? t('common.yes') : t('common.no')}</dd>
+              </div>
+            ) : null}
+            {data.condition ? (
+              <div className="m-dl__row">
+                <dt>{t('fields.condition')}</dt>
+                <dd>
+                  {t('condition.' + data.condition)}{' '}
+                  <span className="m-text-muted">({t('declaredStatus.declaredBySeller')})</span>
+                </dd>
+              </div>
+            ) : null}
+            {typeof data.plateLastDigit === 'number' ? (
+              <div className="m-dl__row">
+                <dt>{t('fields.plateLastDigit')}</dt>
+                <dd>{t('listing.plateEndsIn', { digit: data.plateLastDigit })}</dd>
+              </div>
+            ) : null}
           </dl>
           {declaredAttributes.length > 0 ? <AttributeList attributes={declaredAttributes} hideOwner /> : null}
           {data.maintenanceHistory ? (

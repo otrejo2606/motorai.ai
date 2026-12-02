@@ -17,7 +17,8 @@ import java.util.Set;
  *     <li>commercial data (cargo body, capacity, axles, cab) when the commercial block does not apply, or an electric
  *     range when the fuel is not electric or plug-in hybrid, gives {@code LISTING_SPEC_NOT_APPLICABLE};</li>
  *     <li>a COMMERCIAL or ELECTRIC toggle outside its block, a cargo bed accessory ({@link #CARGO_BED_FEATURES})
- *     outside the commercial block, or REFRIGERATION_UNIT_WORKING without a REFRIGERATED body, gives
+ *     outside the commercial block, the weights and dimensions card ({@link #COMMERCIAL_DOCUMENT_FEATURES}) outside the
+ *     commercial block, or REFRIGERATION_UNIT_WORKING without a REFRIGERATED body, gives
  *     {@code LISTING_FEATURE_NOT_APPLICABLE} with the codes as details.</li>
  * </ul>
  * Nothing is cleaned silently: the portal hides and clears what does not apply before sending.
@@ -30,6 +31,13 @@ public final class ListingEquipmentPolicy {
      */
     public static final Set<VehicleFeature> CARGO_BED_FEATURES =
             Collections.unmodifiableSet(EnumSet.of(VehicleFeature.BEDLINER, VehicleFeature.BED_COVER));
+
+    /**
+     * Paperwork of a commercial vehicle (add-busqueda-dinamica): the weights and dimensions card only applies when the
+     * commercial block applies, although it belongs to the HISTORY category.
+     */
+    public static final Set<VehicleFeature> COMMERCIAL_DOCUMENT_FEATURES =
+            Collections.unmodifiableSet(EnumSet.of(VehicleFeature.WEIGHT_CARD_CURRENT));
 
     public static final int CARGO_CAPACITY_MIN = 1;
     public static final int CARGO_CAPACITY_MAX = 60000;
@@ -105,7 +113,7 @@ public final class ListingEquipmentPolicy {
         if (feature == VehicleFeature.REFRIGERATION_UNIT_WORKING) {
             return specs.commercialApplies() && specs.cargoBodyType() == CargoBodyType.REFRIGERATED;
         }
-        if (CARGO_BED_FEATURES.contains(feature)) {
+        if (CARGO_BED_FEATURES.contains(feature) || COMMERCIAL_DOCUMENT_FEATURES.contains(feature)) {
             return specs.commercialApplies();
         }
         return switch (feature.getCategory()) {

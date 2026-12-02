@@ -9,7 +9,9 @@ import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleFeature;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
+import ai.motoria.listing.dto.ListingFacetsResponse;
 import ai.motoria.listing.dto.ListingResponse;
+import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingNotFoundException;
@@ -25,6 +27,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -32,6 +35,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -43,6 +47,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -276,7 +281,7 @@ class ListingResourceTest {
     void searchShouldBePublicAndReturnAPage() {
         ListingSummaryResponse summary = new ListingSummaryResponse(UUID.randomUUID(), ListingStatus.PUBLISHED, "Toyota",
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
-                null, UUID.randomUUID());
+                null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null);
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()
@@ -286,7 +291,66 @@ class ListingResourceTest {
                 .statusCode(200)
                 .body("total", equalTo(1))
                 .body("page", equalTo(0))
-                .body("items[0].brand", equalTo("TOYOTA"));
+                .body("items[0].brand", equalTo("TOYOTA"))
+                .body("items[0].taxPaid", equalTo(true));
+    }
+
+    @Test
+    void searchShouldPassRepeatedParametersAsLists() {
+        when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(), 0, 20, 0));
+
+        given()
+                .when()
+                .get("/listings?brand=Toyota&brand=Nissan&fuel=DIESEL&drivetrain=FOUR_WD&taxPaid=true")
+                .then()
+                .statusCode(200);
+
+        ArgumentCaptor<ListingSearchRequest> captor = ArgumentCaptor.forClass(ListingSearchRequest.class);
+        verify(listingSearchService).search(captor.capture());
+        assertEquals(List.of("Toyota", "Nissan"), captor.getValue().brand);
+        assertEquals(List.of("DIESEL"), captor.getValue().fuel);
+        assertEquals(List.of("FOUR_WD"), captor.getValue().drivetrain);
+        assertEquals("true", captor.getValue().taxPaid);
+    }
+
+    @Test
+    void searchShouldAnswerTheStableCodeOfAnUnknownValue() {
+        when(listingSearchService.search(any())).thenThrow(new InvalidRequestException(
+                ListingErrorCodes.LISTING_SEARCH_VALUE_UNKNOWN, "Unknown search value", List.of("fuel=STEAM")));
+
+        given()
+                .when()
+                .get("/listings?fuel=STEAM")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("LISTING_SEARCH_VALUE_UNKNOWN"))
+                .body("details", hasItem("fuel=STEAM"));
+    }
+
+    @Test
+    void facetsShouldBePublicAndReturnTheCounts() {
+        ListingFacetsResponse facets = new ListingFacetsResponse(3,
+                List.of(new ListingFacetsResponse.FacetCount("Toyota", 2), new ListingFacetsResponse.FacetCount("Nissan", 1)),
+                List.of(), List.of(), List.of(new ListingFacetsResponse.FacetCount("DIESEL", 3)), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+                new ListingFacetsResponse.FlagCounts(1, 0, 0, 2, 1, 3),
+                List.of(new ListingFacetsResponse.PriceStats("CRC", BigDecimal.valueOf(5000000),
+                        BigDecimal.valueOf(9000000), 3)),
+                new ListingFacetsResponse.RangeStats(2015, 2022),
+                new ListingFacetsResponse.RangeStats(10000, 90000),
+                new ListingFacetsResponse.RangeStats(null, null));
+        when(listingSearchService.facets(any())).thenReturn(facets);
+
+        given()
+                .when()
+                .get("/listings/facets?brand=Toyota&brand=Nissan")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(3))
+                .body("brands[0].value", equalTo("Toyota"))
+                .body("brands[1].count", equalTo(1))
+                .body("flags.acceptsTradeIn", equalTo(2))
+                .body("year.min", equalTo(2015));
     }
 
     @Test
@@ -453,6 +517,9 @@ class ListingResourceTest {
                 List.of(),
                 null,
                 Instant.now(),
-                Instant.now());
+                Instant.now(),
+                null,
+                null,
+                null);
     }
 }

@@ -12,6 +12,7 @@ import type {
   IdentityVerification,
   IdentityVerificationSubmit,
   ListingDetail,
+  ListingFacets,
   ListingSearchParams,
   ListingStatus,
   ListingSummary,
@@ -40,6 +41,7 @@ export const DEFAULT_PAGE_SIZE = 20;
 
 export const queryKeys = {
   listings: (params: ListingSearchParams) => ['listings', params] as const,
+  listingFacets: (params: ListingSearchParams) => ['listings', 'facets', params] as const,
   listing: (id: Uuid) => ['listing', id] as const,
   myListings: (page: number) => ['me', 'listings', page] as const,
   photoProtocol: (country: string) => ['photo-protocol', country] as const,
@@ -65,6 +67,24 @@ export function useListings(params: ListingSearchParams) {
     queryKey: queryKeys.listings(params),
     queryFn: () => client.get<Page<ListingSummary>>('/listings', { ...params }),
     placeholderData: (previous) => previous,
+  });
+}
+
+/**
+ * Conteos en vivo de los filtros (add-busqueda-dinamica, design D3). Sin page, size ni sort: no cambian los conteos.
+ * Mientras llega la respuesta nueva se conservan los conteos anteriores; el backend los guarda unos segundos.
+ */
+export function useListingFacets(params: ListingSearchParams) {
+  const client = useApiClient();
+  const filters: ListingSearchParams = { ...params };
+  delete filters.page;
+  delete filters.size;
+  delete filters.sort;
+  return useQuery({
+    queryKey: queryKeys.listingFacets(filters),
+    queryFn: () => client.get<ListingFacets>('/listings/facets', { ...filters }),
+    placeholderData: (previous) => previous,
+    staleTime: 30_000,
   });
 }
 

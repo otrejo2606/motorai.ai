@@ -1628,6 +1628,21 @@ fieldset.m-choice {
   border: 1px solid color-mix(in srgb, var(--m-color-text) 25%, transparent);
 }
 
+/* Condiciones de venta del detalle: negociable, recibe vehiculo, digito de placa (add-busqueda-dinamica) */
+.m-listing-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-text-muted {
+  color: var(--m-color-muted);
+  font-weight: 400;
+}
+
 /* Linea de metadatos del encabezado del detalle (design D24) */
 .m-listing-meta {
   display: flex;

@@ -178,6 +178,23 @@ public class Listing {
     @Column(name = "electric_range_km")
     private Integer electricRangeKm;
 
+    // Sale terms and plate digit (add-busqueda-dinamica, V13).
+    /** "Se recibe vehiculo como parte de pago", declared by the seller; null = not declared. */
+    @Column(name = "accepts_trade_in")
+    private Boolean acceptsTradeIn;
+
+    /** General condition declared by the seller; null = not declared. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vehicle_condition", length = 20)
+    private VehicleCondition condition;
+
+    /**
+     * Last digit of the vehicle plate (0 to 9), copied from the vehicle when the listing is created or updated; null
+     * when the plate does not end in a digit or was not read yet. The full plate is never stored here.
+     */
+    @Column(name = "plate_last_digit", columnDefinition = "smallint")
+    private Integer plateLastDigit;
+
     @Column(name = "published_at")
     private Instant publishedAt;
 
@@ -264,6 +281,27 @@ public class Listing {
         this.maintenanceHistory = maintenanceHistory;
         this.negotiable = negotiable;
         touch();
+    }
+
+    /**
+     * Sale terms declared with the listing data (add-busqueda-dinamica, design D7): trade-in and condition. Null means
+     * "not declared".
+     */
+    public void updateSaleTerms(Boolean acceptsTradeIn, VehicleCondition condition) {
+        this.acceptsTradeIn = acceptsTradeIn;
+        this.condition = condition;
+        touch();
+    }
+
+    /**
+     * Last digit of the plate (add-busqueda-dinamica, design D6), derived from the vehicle plate with
+     * {@link PlateDigit#lastDigit(String)}. Derived data: it does not touch the update time.
+     */
+    public void applyPlateLastDigit(Integer digit) {
+        if (digit != null && (digit < 0 || digit > 9)) {
+            throw new IllegalArgumentException("The plate digit must be between 0 and 9");
+        }
+        this.plateLastDigit = digit;
     }
 
     /**
@@ -501,6 +539,18 @@ public class Listing {
     public TechnicalSpecs getTechnicalSpecs() {
         return new TechnicalSpecs(bodyType, drivetrain, usage, cargoBodyType, cargoCapacityKg, axles, cabType, doors,
                 seats, exteriorColor, interiorColor, engineDisplacementCc, cylinders, origin, electricRangeKm);
+    }
+
+    public Boolean getAcceptsTradeIn() {
+        return acceptsTradeIn;
+    }
+
+    public VehicleCondition getCondition() {
+        return condition;
+    }
+
+    public Integer getPlateLastDigit() {
+        return plateLastDigit;
     }
 
     public Instant getPublishedAt() {

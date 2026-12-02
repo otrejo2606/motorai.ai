@@ -28,6 +28,17 @@ public final class ListingErrorCodes {
     public static final String LISTING_SPEC_VALUE_UNKNOWN = "LISTING_SPEC_VALUE_UNKNOWN";
     public static final String LISTING_SPEC_OUT_OF_RANGE = "LISTING_SPEC_OUT_OF_RANGE";
     public static final String LISTING_SPEC_NOT_APPLICABLE = "LISTING_SPEC_NOT_APPLICABLE";
+    /** Declared condition (add-busqueda-dinamica): HTTP 400, details carry the unknown code. */
+    public static final String LISTING_CONDITION_UNKNOWN = "LISTING_CONDITION_UNKNOWN";
+    /**
+     * Public search (add-busqueda-dinamica): HTTP 400. Details carry {@code parameter=value} for unknown and invalid
+     * values, the parameter name when a list is too long and the range name (price, year, mileage, displacement) when
+     * a range is inverted.
+     */
+    public static final String LISTING_SEARCH_VALUE_UNKNOWN = "LISTING_SEARCH_VALUE_UNKNOWN";
+    public static final String LISTING_SEARCH_VALUE_INVALID = "LISTING_SEARCH_VALUE_INVALID";
+    public static final String LISTING_SEARCH_TOO_MANY_VALUES = "LISTING_SEARCH_TOO_MANY_VALUES";
+    public static final String LISTING_SEARCH_RANGE_INVALID = "LISTING_SEARCH_RANGE_INVALID";
 
     private ListingErrorCodes() {
     }

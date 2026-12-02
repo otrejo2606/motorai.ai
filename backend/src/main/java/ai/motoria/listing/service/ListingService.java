@@ -186,7 +186,9 @@ public class ListingService {
                 request.negotiable(),
                 sanitizeText(request.title()),
                 sanitizeText(request.description()),
-                sanitize(request.equipment()));
+                sanitize(request.equipment()),
+                request.acceptsTradeIn(),
+                request.condition());
     }
 
     private UpdateListingRequest sanitize(UpdateListingRequest request) {
@@ -200,7 +202,9 @@ public class ListingService {
                 request.negotiable(),
                 sanitizeText(request.title()),
                 sanitizeText(request.description()),
-                sanitize(request.equipment()));
+                sanitize(request.equipment()),
+                request.acceptsTradeIn(),
+                request.condition());
     }
 
     /**

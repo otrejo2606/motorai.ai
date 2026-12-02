@@ -1,0 +1,36 @@
+package ai.motoria.listing.domain;
+
+/**
+ * Groups of filters of the public search (add-busqueda-dinamica, design D2). The count of a facet is computed with
+ * every filter except the ones of its own group, so a multi-select keeps showing the other options of the group.
+ * BRAND covers brands and models (the model facet lists the models of the chosen brands).
+ */
+public enum ListingFacetGroup {
+    BRAND,
+    MODEL,
+    PROVINCE,
+    FUEL,
+    TRANSMISSION,
+    DRIVETRAIN,
+    BODY_TYPE,
+    USAGE,
+    CARGO_BODY_TYPE,
+    EXTERIOR_COLOR,
+    CONDITION,
+    PLATE_DIGIT,
+    FEATURE,
+    PRICE,
+    YEAR,
+    MILEAGE,
+    DISPLACEMENT,
+    SEATS,
+    CARGO_CAPACITY,
+    TAX_PAID,
+    INSPECTION_CURRENT,
+    SINGLE_OWNER,
+    ACCEPTS_TRADE_IN,
+    NEGOTIABLE,
+    CERTIFIED,
+    TRUST_LEVEL,
+    TEXT
+}

@@ -1,14 +1,22 @@
 package ai.motoria.listing.dto;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.listing.domain.BodyType;
+import ai.motoria.listing.domain.Drivetrain;
+import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.Province;
+import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
+import ai.motoria.listing.domain.VehicleCondition;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
- * ListingSummary (design D9.1 item 4).
+ * ListingSummary (design D9.1 item 4). add-busqueda-dinamica adds what the result card shows: fuel, transmission,
+ * drivetrain, body type, the declared marchamo and RTV, trade-in, negotiable price, condition and publication date.
+ * Declared values are null when the seller did not declare them.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -23,5 +31,15 @@ public record ListingSummaryResponse(
         Province province,
         TrustLevel trustLevel,
         String coverPhotoUrl,
-        UUID vehicleId) {
+        UUID vehicleId,
+        Fuel fuel,
+        Transmission transmission,
+        Drivetrain drivetrain,
+        BodyType bodyType,
+        Boolean taxPaid,
+        Boolean inspectionCurrent,
+        Boolean acceptsTradeIn,
+        boolean negotiable,
+        VehicleCondition condition,
+        Instant publishedAt) {
 }

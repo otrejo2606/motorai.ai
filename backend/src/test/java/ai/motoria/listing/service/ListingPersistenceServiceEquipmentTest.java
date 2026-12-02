@@ -2,6 +2,7 @@ package ai.motoria.listing.service;
 
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.port.VehicleRegistryPort;
+import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.DeclaredEquipment;
 import ai.motoria.listing.domain.Listing;
@@ -9,6 +10,7 @@ import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.TechnicalSpecs;
 import ai.motoria.listing.domain.Transmission;
+import ai.motoria.listing.domain.VehicleCondition;
 import ai.motoria.listing.domain.VehicleFeature;
 import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.UpdateListingRequest;
@@ -29,6 +31,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -116,8 +119,36 @@ class ListingPersistenceServiceEquipmentTest {
         verify(listingEventProducer, never()).listingUpdated(any());
     }
 
+    @Test
+    void anUpdateShouldStoreTheSaleTermsAndThePlateDigit() {
+        when(vehicleRegistryPort.findVehicle(listing.getVehicleId())).thenReturn(Optional.of(new VehicleSnapshot(
+                listing.getVehicleId(), "CR", "BCD127", "REGISTRY_VERIFIED", false, null, null, List.of())));
+
+        service.applyUpdate(listing.getId(), update(null, true, "VERY_GOOD"), null);
+
+        assertEquals(Boolean.TRUE, listing.getAcceptsTradeIn());
+        assertEquals(VehicleCondition.VERY_GOOD, listing.getCondition());
+        assertEquals(7, listing.getPlateLastDigit());
+    }
+
+    @Test
+    void anUnknownConditionShouldLeaveTheListingUntouched() {
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class,
+                () -> service.applyUpdate(listing.getId(), update(null, true, "LIKE_NEW"), null));
+
+        assertEquals(ListingErrorCodes.LISTING_CONDITION_UNKNOWN, exception.getCode());
+        assertEquals(List.of("LIKE_NEW"), exception.getDetails());
+        assertEquals("Title", listing.getTitle());
+        assertNull(listing.getAcceptsTradeIn());
+        verify(listingEventProducer, never()).listingUpdated(any());
+    }
+
     private static UpdateListingRequest update(ListingEquipmentRequest equipment) {
+        return update(equipment, null, null);
+    }
+
+    private static UpdateListingRequest update(ListingEquipmentRequest equipment, Boolean acceptsTradeIn, String condition) {
         return new UpdateListingRequest(BigDecimal.valueOf(12000), "CRC", 16000, Province.HEREDIA, Transmission.MANUAL,
-                null, false, "New title", "New description", equipment);
+                null, false, "New title", "New description", equipment, acceptsTradeIn, condition);
     }
 }

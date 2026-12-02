@@ -34,6 +34,8 @@ public enum VehicleFeature {
     PANORAMIC_ROOF(VehicleFeatureCategory.COMFORT),
     POWER_TAILGATE(VehicleFeatureCategory.COMFORT),
     SUN_SHADES(VehicleFeatureCategory.COMFORT),
+    // Added by add-busqueda-dinamica (gaps found in real listings of the local competition)
+    REAR_DEFROSTER(VehicleFeatureCategory.COMFORT),
     // Technology and infotainment
     RADIO(VehicleFeatureCategory.TECHNOLOGY),
     TOUCHSCREEN(VehicleFeatureCategory.TECHNOLOGY),
@@ -48,6 +50,7 @@ public enum VehicleFeature {
     HEAD_UP_DISPLAY(VehicleFeatureCategory.TECHNOLOGY),
     ONBOARD_WIFI(VehicleFeatureCategory.TECHNOLOGY),
     REAR_SCREENS(VehicleFeatureCategory.TECHNOLOGY),
+    TRIP_COMPUTER(VehicleFeatureCategory.TECHNOLOGY),
     // Safety
     FRONT_AIRBAGS(VehicleFeatureCategory.SAFETY),
     SIDE_AIRBAGS(VehicleFeatureCategory.SAFETY),
@@ -56,6 +59,7 @@ public enum VehicleFeature {
     STABILITY_CONTROL(VehicleFeatureCategory.SAFETY),
     TRACTION_CONTROL(VehicleFeatureCategory.SAFETY),
     HILL_START_ASSIST(VehicleFeatureCategory.SAFETY),
+    HILL_DESCENT_CONTROL(VehicleFeatureCategory.SAFETY),
     ALARM(VehicleFeatureCategory.SAFETY),
     IMMOBILIZER(VehicleFeatureCategory.SAFETY),
     ISOFIX(VehicleFeatureCategory.SAFETY),
@@ -145,13 +149,15 @@ public enum VehicleFeature {
     GPS_TRACKER(VehicleFeatureCategory.ACCESSORIES),
     SEAT_COVERS(VehicleFeatureCategory.ACCESSORIES),
     RUBBER_FLOOR_MATS(VehicleFeatureCategory.ACCESSORIES),
-    // History and documents (declared by the seller; "no accidents" is intentionally not offered, design D12)
+    // History and documents (declared by the seller; "no accidents" is intentionally not offered, design D12).
+    // WEIGHT_CARD_CURRENT (weights and dimensions card) only applies when the commercial block applies.
     SINGLE_OWNER(VehicleFeatureCategory.HISTORY),
     DEALER_MAINTENANCE(VehicleFeatureCategory.HISTORY),
     FACTORY_WARRANTY(VehicleFeatureCategory.HISTORY),
     TWO_KEYS(VehicleFeatureCategory.HISTORY),
     OWNER_MANUALS(VehicleFeatureCategory.HISTORY),
-    PURCHASE_INVOICE(VehicleFeatureCategory.HISTORY);
+    PURCHASE_INVOICE(VehicleFeatureCategory.HISTORY),
+    WEIGHT_CARD_CURRENT(VehicleFeatureCategory.HISTORY);
 
     private final VehicleFeatureCategory category;
 

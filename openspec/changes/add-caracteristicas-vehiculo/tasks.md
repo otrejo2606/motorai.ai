@@ -18,7 +18,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 
 ## 1. Backend: dominio
 
-- [x] 1.1 (A) Catálogo cerrado de 125 características en 10 categorías (92 en 9 antes de D25) (design D1, D9, D12 y D25). Evidencia: `listing/domain/VehicleFeature.java`, `listing/domain/VehicleFeatureCategory.java`.
+- [x] 1.1 (A) Catálogo cerrado de 129 características en 10 categorías (92 en 9 antes de D25; 125 antes de `add-busqueda-dinamica`, design D7, que agregó 4) (design D1, D9, D12 y D25). Evidencia: `listing/domain/VehicleFeature.java`, `listing/domain/VehicleFeatureCategory.java`.
 - [x] 1.2 (A) Resolución en orden de catálogo, códigos desconocidos y repetidos, lectura tolerante y límite de extras (design D1 y D4). Evidencia: `listing/domain/VehicleFeatureCatalog.java` (`resolve`, `fromStored`, `checkExtra`, `EXTRA_MAX_LENGTH`).
 - [x] 1.3 (A) Ficha técnica y sus catálogos (design D9). Evidencia: `listing/domain/BodyType.java` (`opensCommercialBlock`), `Drivetrain.java`, `VehicleUsage.java` (`isCommercial`), `CargoBodyType.java`, `CabType.java`, `VehicleColor.java`, `InteriorColor.java`, `VehicleOrigin.java`, `TechnicalSpecs.java` (`EMPTY`, `commercialApplies`, `electricApplies`).
 - [x] 1.4 (A) Rangos y coherencia (design D10). Evidencia: `listing/domain/ListingEquipmentPolicy.java` (`check`, `applies`, constantes de límites).

@@ -121,6 +121,13 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
       <circle cx="12" cy="18" r=".6" />
     </>
   ),
+  // Desempanador trasero: luneta con las lineas de la resistencia y tres ondas de calor.
+  REAR_DEFROSTER: (
+    <>
+      <path d="M3 13l2-6h14l2 6z" />
+      <path d="M6.5 9.5h11M5.5 11.5h13M8 16c1 1 1 2 0 3M12 16c1 1 1 2 0 3M16 16c1 1 1 2 0 3" />
+    </>
+  ),
   // Tecnologia
   RADIO: (
     <>
@@ -195,6 +202,13 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
       <path d="M9 15v6M15 15v6" />
     </>
   ),
+  // Computadora de viaje: pantalla pequena con una barra de consumo y un marcador de distancia.
+  TRIP_COMPUTER: (
+    <>
+      <rect x="3" y="5" width="18" height="12" rx="2" />
+      <path d="M6 13h5M6 10h3M14 9h4v5h-4zM9 20h6M12 17v3" />
+    </>
+  ),
   // Seguridad
   FRONT_AIRBAGS: (
     <>
@@ -243,6 +257,13 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
       <path d="M7 13.5l8-4.8v-2.4l-2-.6-6 3.6z" />
       <circle cx="8.5" cy="15" r="1.3" />
       <circle cx="14.5" cy="11.4" r="1.3" />
+    </>
+  ),
+  // Control de descenso: pendiente que baja hacia la derecha y flecha de velocidad contenida.
+  HILL_DESCENT_CONTROL: (
+    <>
+      <path d="M2 8l20 12H2z" />
+      <path d="M14 5h6M17 5v5M15 8l2 2 2-2" />
     </>
   ),
   ALARM: <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M3 6l2 1.5M21 6l-2 1.5M12 2v1" />,
@@ -639,6 +660,13 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
   ),
   OWNER_MANUALS: <path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z" />,
   PURCHASE_INVOICE: <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h4" />,
+  // Tarjeta de pesos y dimensiones al dia: tarjeta con una pesa y una marca de verificacion.
+  WEIGHT_CARD_CURRENT: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M6 15l1.5-5h3L12 15zM8 10V8.5M15 12l1.5 1.5L19 10" />
+    </>
+  ),
 };
 
 const CATEGORY_GLYPHS: Record<VehicleFeatureCategory, ReactNode> = {

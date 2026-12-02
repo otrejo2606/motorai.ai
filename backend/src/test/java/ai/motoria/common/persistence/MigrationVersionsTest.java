@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19 and F2
- * in V20 to V39, the columns of V11 that the listing entity maps and the notary tables of V12 (add-inscripcion-notarios).
+ * in V20 to V39, the columns of V11 that the listing entity maps, the notary tables of V12 (add-inscripcion-notarios) and
+ * the search columns and indexes of V13 (add-busqueda-dinamica).
  */
 class MigrationVersionsTest {
 
@@ -44,6 +45,31 @@ class MigrationVersionsTest {
                 "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39): " + versions);
         assertTrue(unique.contains(11), "V11 (add-caracteristicas-vehiculo) is missing");
         assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");
+        assertTrue(unique.contains(13), "V13 (add-busqueda-dinamica) is missing");
+    }
+
+    @Test
+    void v13ShouldAddTheSearchColumnsAndIndexesWithAuditUntouched() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V13__listing_search.sql"), StandardCharsets.UTF_8);
+        for (String column : List.of("accepts_trade_in", "vehicle_condition", "plate_last_digit")) {
+            assertTrue(sql.contains("ADD COLUMN " + column + " "), "V13 must add " + column);
+        }
+        assertTrue(sql.contains("plate_last_digit  smallint"), "the plate digit must be a smallint");
+        assertTrue(sql.contains("plate_last_digit BETWEEN 0 AND 9"), "the plate digit needs its 0 to 9 check");
+        for (String condition : List.of("'EXCELLENT'", "'VERY_GOOD'", "'GOOD'", "'FAIR'", "'FOR_REPAIR'")) {
+            assertTrue(sql.contains(condition), "the condition check must list " + condition);
+        }
+        assertTrue(sql.contains("USING gin (vehicle_features jsonb_path_ops)"), "V13 needs the GIN index of the features");
+        for (String index : List.of("ix_listing_status_published_at", "ix_listing_published_relevance",
+                "ix_listing_published_price",
+                "ix_listing_published_year", "ix_listing_published_mileage", "ix_listing_published_brand_model",
+                "ix_listing_published_province")) {
+            assertTrue(sql.contains("CREATE INDEX " + index + " "), "V13 must create " + index);
+        }
+        assertFalse(sql.contains("DROP "), "V13 must not drop anything");
+        assertFalse(sql.contains("UPDATE "), "V13 must not rewrite rows");
+        assertFalse(sql.contains("updated_by ="), "V13 must not rewrite the audit columns");
+        assertFalse(sql.contains("vehicle.vehicle"), "V13 must not read the vehicle schema");
     }
 
     @Test

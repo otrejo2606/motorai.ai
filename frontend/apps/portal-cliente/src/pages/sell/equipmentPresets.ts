@@ -1,4 +1,5 @@
-import type { BodyType, VehicleAttributeView, VehicleFeature } from '@motoria/api';
+import type { BodyType, Drivetrain, VehicleAttributeView, VehicleFeature } from '@motoria/api';
+import { en, es } from '@motoria/i18n';
 
 /**
  * «Seleccion rapida» del paso de equipamiento (add-caracteristicas-vehiculo, design D13): lo tipico de cada carroceria.
@@ -162,6 +163,36 @@ export function foldText(value: string): string {
     })
     .join('')
     .toLowerCase();
+}
+
+/**
+ * Sinonimos de una caracteristica en el idioma activo (featureKeywords de i18n, add-busqueda-dinamica, design D8):
+ * palabras que la gente usa y que no estan en el nombre, como «halogenos» para los faros antiniebla. Se leen del mapa
+ * tipado y no con t(), para que un codigo sin sinonimos no devuelva la clave como texto.
+ */
+export function featureKeywords(language: string, feature: VehicleFeature): string {
+  const map: Partial<Record<VehicleFeature, string>> = language.startsWith('en') ? en.featureKeywords : es.featureKeywords;
+  return map[feature] ?? '';
+}
+
+/** true si el texto buscado (ya pasado por foldText) aparece en el nombre o en los sinonimos de una traccion. */
+export function drivetrainMatches(drivetrain: Drivetrain, folded: string, label: string, language: string): boolean {
+  if (folded === '') return false;
+  const keywords = language.startsWith('en') ? en.drivetrainKeywords : es.drivetrainKeywords;
+  return foldText(label).includes(folded) || foldText(keywords[drivetrain]).includes(folded);
+}
+
+/**
+ * true si el texto buscado (ya pasado por foldText) aparece en el nombre, en los sinonimos o en el codigo de la
+ * caracteristica. La usan el paso de equipamiento del vendedor y el filtro de equipamiento de la busqueda.
+ */
+export function featureMatches(feature: VehicleFeature, folded: string, label: string, language: string): boolean {
+  if (folded === '') return true;
+  return (
+    foldText(label).includes(folded) ||
+    foldText(featureKeywords(language, feature)).includes(folded) ||
+    feature.toLowerCase().includes(folded)
+  );
 }
 
 /**

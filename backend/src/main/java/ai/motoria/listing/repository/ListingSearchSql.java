@@ -1,0 +1,372 @@
+package ai.motoria.listing.repository;
+
+import ai.motoria.listing.domain.ListingFacetGroup;
+import ai.motoria.listing.domain.ListingFilter;
+import ai.motoria.listing.domain.ListingSort;
+import ai.motoria.listing.domain.TrustLevel;
+import ai.motoria.listing.domain.VehicleFeature;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * SQL of the public search and its facets (add-busqueda-dinamica, design D2 and D3). Pure: it only builds text, the
+ * repository runs it. Every statement is assembled from the fixed fragments of this class; the values of the filter
+ * only travel as named parameters (never inside the SQL text), and column names come from constants chosen by a
+ * switch, never from the request.
+ * <p>
+ * Native SQL instead of JPQL because the "all these features" filter uses the jsonb containment operator (served by the
+ * GIN index of V13) and the facets use {@code count(*) FILTER (WHERE ...)}. Only PUBLISHED listings are ever read.
+ */
+public final class ListingSearchSql {
+
+    /** SQL text and its named parameters. */
+    public record Statement(String sql, Map<String, Object> parameters) {
+    }
+
+    static final String FROM_PUBLISHED = " FROM listing.listing l WHERE l.status = 'PUBLISHED'";
+
+    /** Brand, model and title without accents and in lower case, for the free text. */
+    static final String SEARCHABLE_TEXT =
+            "translate(lower(coalesce(l.brand, '') || ' ' || coalesce(l.model, '') || ' ' || coalesce(l.title, '')), "
+                    + ":accentFrom, :accentTo)";
+
+    /** One fixed fragment per word of the free text: at most {@link #MAX_TEXT_TOKENS} words. */
+    static final String[] TEXT_FRAGMENTS = {
+            " AND " + SEARCHABLE_TEXT + " LIKE :text0",
+            " AND " + SEARCHABLE_TEXT + " LIKE :text1",
+            " AND " + SEARCHABLE_TEXT + " LIKE :text2",
+            " AND " + SEARCHABLE_TEXT + " LIKE :text3",
+            " AND " + SEARCHABLE_TEXT + " LIKE :text4"};
+
+    static final String[] TEXT_PARAMETERS = {"text0", "text1", "text2", "text3", "text4"};
+
+    public static final int MAX_TEXT_TOKENS = TEXT_FRAGMENTS.length;
+
+    /** Accented lower-case letters and their plain letter, as SQL parameters (no literal in the SQL text). */
+    static final String ACCENT_FROM = new String(
+            new int[] {0xE1, 0xE9, 0xED, 0xF3, 0xFA, 0xFC, 0xF1, 0xE0, 0xE8, 0xEC, 0xF2, 0xF9}, 0, 12);
+    static final String ACCENT_TO = "aeiouunaeiou";
+
+    static final String SINGLE_OWNER_JSON = jsonArray(List.of(VehicleFeature.SINGLE_OWNER.name()));
+
+    private ListingSearchSql() {
+    }
+
+    // ---------- Search ----------
+
+    public static Statement searchIds(ListingFilter filter, ListingSort sort) {
+        Statement where = where(filter, Set.of());
+        return new Statement("SELECT l.id" + FROM_PUBLISHED + where.sql() + " ORDER BY " + orderBy(sort),
+                where.parameters());
+    }
+
+    public static Statement count(ListingFilter filter) {
+        Statement where = where(filter, Set.of());
+        return new Statement("SELECT count(*)" + FROM_PUBLISHED + where.sql(), where.parameters());
+    }
+
+    static String orderBy(ListingSort sort) {
+        ListingSort effective = sort == null ? ListingSort.RELEVANCE : sort;
+        return switch (effective) {
+            case RELEVANCE -> "l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
+            case NEWEST -> "l.published_at DESC NULLS LAST, l.id";
+            case PRICE_ASC -> "l.price ASC, l.id";
+            case PRICE_DESC -> "l.price DESC, l.id";
+            case YEAR_DESC -> "l.model_year DESC NULLS LAST, l.id";
+            case YEAR_ASC -> "l.model_year ASC NULLS LAST, l.id";
+            case MILEAGE_ASC -> "l.mileage ASC, l.id";
+        };
+    }
+
+    // ---------- Facets ----------
+
+    /**
+     * Count per value of a catalog group, with every filter except the group's own. Only values with listings come
+     * back; the portal knows the whole catalog and shows the rest with 0.
+     */
+    public static Statement catalogFacet(ListingFacetGroup group, ListingFilter filter) {
+        String column = facetColumn(group);
+        Statement where = where(filter, Set.of(group));
+        return new Statement("SELECT " + column + ", count(*)" + FROM_PUBLISHED + where.sql()
+                + " AND " + column + " IS NOT NULL GROUP BY " + column + " ORDER BY count(*) DESC, " + column,
+                where.parameters());
+    }
+
+    /**
+     * Every brand with published listings, most published first: the count follows the other filters (without brand
+     * and model) and can be 0, so a brand never disappears from the list while the buyer keeps filtering.
+     */
+    public static Statement brandFacet(ListingFilter filter) {
+        Statement where = where(filter, Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL));
+        return new Statement("SELECT min(l.brand), count(*) FILTER (WHERE TRUE" + where.sql() + ")" + FROM_PUBLISHED
+                + " AND l.brand IS NOT NULL GROUP BY lower(l.brand) ORDER BY 2 DESC, 1", where.parameters());
+    }
+
+    /**
+     * Models of the chosen brands (alone or through one of their models), grouped by brand, with the count under the
+     * other filters (can be 0). Null when no brand is chosen: there is nothing to list.
+     */
+    public static Statement modelFacet(ListingFilter filter) {
+        List<String> brands = filter.selectedBrands();
+        if (brands.isEmpty()) {
+            return null;
+        }
+        Statement where = where(filter, Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL));
+        Map<String, Object> parameters = new HashMap<>(where.parameters());
+        parameters.put("facetBrands", brands);
+        return new Statement("SELECT min(l.brand), min(l.model), count(*) FILTER (WHERE TRUE" + where.sql() + ")"
+                + FROM_PUBLISHED + " AND lower(l.brand) IN (:facetBrands) AND l.model IS NOT NULL"
+                + " GROUP BY lower(l.brand), lower(l.model) ORDER BY 1, 3 DESC, 2", parameters);
+    }
+
+    /**
+     * One-tap filters (marchamo, RTV, single owner, trade-in, negotiable, certified): how many listings would match if
+     * each one were added to the other filters. One row with six counts.
+     */
+    public static Statement flagFacets(ListingFilter filter) {
+        Map<String, Object> parameters = new HashMap<>();
+        StringBuilder sql = new StringBuilder("SELECT ");
+        sql.append(flagCount(filter, ListingFacetGroup.TAX_PAID, " AND l.tax_paid = TRUE", parameters)).append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.INSPECTION_CURRENT, " AND l.inspection_current = TRUE", parameters))
+                .append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.SINGLE_OWNER,
+                " AND l.vehicle_features @> CAST(:singleOwnerFeature AS jsonb)", parameters)).append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.ACCEPTS_TRADE_IN, " AND l.accepts_trade_in = TRUE", parameters))
+                .append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.NEGOTIABLE, " AND l.negotiable = TRUE", parameters)).append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.CERTIFIED, " AND l.trust_level = :certifiedLevel", parameters));
+        parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
+        parameters.put("certifiedLevel", TrustLevel.REGISTRY_VERIFIED.name());
+        sql.append(FROM_PUBLISHED);
+        return new Statement(sql.toString(), parameters);
+    }
+
+    /** Minimum and maximum price per currency, without the price filter. Rows: currency, min, max, count. */
+    public static Statement priceStats(ListingFilter filter) {
+        Statement where = where(filter, Set.of(ListingFacetGroup.PRICE));
+        return new Statement("SELECT l.currency, min(l.price), max(l.price), count(*)" + FROM_PUBLISHED + where.sql()
+                + " GROUP BY l.currency ORDER BY l.currency", where.parameters());
+    }
+
+    /**
+     * Minimum and maximum year, mileage and displacement, each one without its own range. One row with six values.
+     */
+    public static Statement rangeStats(ListingFilter filter) {
+        Map<String, Object> parameters = new HashMap<>();
+        String year = filtered(filter, ListingFacetGroup.YEAR, parameters);
+        String mileage = filtered(filter, ListingFacetGroup.MILEAGE, parameters);
+        String displacement = filtered(filter, ListingFacetGroup.DISPLACEMENT, parameters);
+        String sql = "SELECT min(l.model_year)" + year + ", max(l.model_year)" + year
+                + ", min(l.mileage)" + mileage + ", max(l.mileage)" + mileage
+                + ", min(l.engine_displacement_cc)" + displacement + ", max(l.engine_displacement_cc)" + displacement
+                + FROM_PUBLISHED;
+        return new Statement(sql, parameters);
+    }
+
+    private static String flagCount(ListingFilter filter, ListingFacetGroup group, String condition,
+                                    Map<String, Object> parameters) {
+        Statement where = where(filter, Set.of(group));
+        parameters.putAll(where.parameters());
+        return "count(*) FILTER (WHERE TRUE" + where.sql() + condition + ")";
+    }
+
+    private static String filtered(ListingFilter filter, ListingFacetGroup group, Map<String, Object> parameters) {
+        Statement where = where(filter, Set.of(group));
+        parameters.putAll(where.parameters());
+        return " FILTER (WHERE TRUE" + where.sql() + ")";
+    }
+
+    static String facetColumn(ListingFacetGroup group) {
+        return switch (group) {
+            case PROVINCE -> "l.province";
+            case FUEL -> "l.fuel";
+            case TRANSMISSION -> "l.transmission";
+            case DRIVETRAIN -> "l.drivetrain";
+            case BODY_TYPE -> "l.body_type";
+            case USAGE -> "l.vehicle_usage";
+            case CARGO_BODY_TYPE -> "l.cargo_body_type";
+            case EXTERIOR_COLOR -> "l.exterior_color";
+            case CONDITION -> "l.vehicle_condition";
+            case PLATE_DIGIT -> "l.plate_last_digit";
+            default -> throw new IllegalArgumentException("Not a catalog facet: " + group);
+        };
+    }
+
+    // ---------- Conditions ----------
+
+    /**
+     * Conditions of the filter as {@code " AND ..."} fragments, leaving out the groups in {@code excluded}. Each named
+     * parameter belongs to a single group and always carries the same value, so statements built with different
+     * exclusions can share one parameter map.
+     */
+    public static Statement where(ListingFilter filter, Set<ListingFacetGroup> excluded) {
+        StringBuilder sql = new StringBuilder();
+        Map<String, Object> parameters = new HashMap<>();
+
+        brandAndModel(filter, excluded, sql, parameters);
+        in(filter.provinces(), excluded, ListingFacetGroup.PROVINCE, " AND l.province IN (:provinces)", "provinces",
+                sql, parameters);
+        in(filter.fuels(), excluded, ListingFacetGroup.FUEL, " AND l.fuel IN (:fuels)", "fuels", sql, parameters);
+        in(filter.transmissions(), excluded, ListingFacetGroup.TRANSMISSION, " AND l.transmission IN (:transmissions)",
+                "transmissions", sql, parameters);
+        in(filter.drivetrains(), excluded, ListingFacetGroup.DRIVETRAIN, " AND l.drivetrain IN (:drivetrains)",
+                "drivetrains", sql, parameters);
+        in(filter.bodyTypes(), excluded, ListingFacetGroup.BODY_TYPE, " AND l.body_type IN (:bodyTypes)", "bodyTypes",
+                sql, parameters);
+        in(filter.usages(), excluded, ListingFacetGroup.USAGE, " AND l.vehicle_usage IN (:usages)", "usages", sql,
+                parameters);
+        in(filter.cargoBodyTypes(), excluded, ListingFacetGroup.CARGO_BODY_TYPE,
+                " AND l.cargo_body_type IN (:cargoBodyTypes)", "cargoBodyTypes", sql, parameters);
+        in(filter.exteriorColors(), excluded, ListingFacetGroup.EXTERIOR_COLOR,
+                " AND l.exterior_color IN (:exteriorColors)", "exteriorColors", sql, parameters);
+        in(filter.conditions(), excluded, ListingFacetGroup.CONDITION, " AND l.vehicle_condition IN (:conditions)",
+                "conditions", sql, parameters);
+        if (!filter.plateLastDigits().isEmpty() && !excluded.contains(ListingFacetGroup.PLATE_DIGIT)) {
+            sql.append(" AND l.plate_last_digit IN (:plateDigits)");
+            parameters.put("plateDigits", new ArrayList<>(filter.plateLastDigits()));
+        }
+        if (!filter.features().isEmpty() && !excluded.contains(ListingFacetGroup.FEATURE)) {
+            sql.append(" AND l.vehicle_features @> CAST(:features AS jsonb)");
+            parameters.put("features", jsonArray(filter.features().stream().map(Enum::name).toList()));
+        }
+        if (filter.singleOwner() && !excluded.contains(ListingFacetGroup.SINGLE_OWNER)) {
+            sql.append(" AND l.vehicle_features @> CAST(:singleOwnerFeature AS jsonb)");
+            parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
+        }
+        if (filter.hasPriceRange() && !excluded.contains(ListingFacetGroup.PRICE)) {
+            sql.append(" AND l.currency = :priceCurrency");
+            parameters.put("priceCurrency", filter.currency());
+            if (filter.minPrice() != null) {
+                sql.append(" AND l.price >= :minPrice");
+                parameters.put("minPrice", filter.minPrice());
+            }
+            if (filter.maxPrice() != null) {
+                sql.append(" AND l.price <= :maxPrice");
+                parameters.put("maxPrice", filter.maxPrice());
+            }
+        }
+        if (!excluded.contains(ListingFacetGroup.YEAR)) {
+            bound(filter.yearFrom(), " AND l.model_year >= :yearFrom", "yearFrom", sql, parameters);
+            bound(filter.yearTo(), " AND l.model_year <= :yearTo", "yearTo", sql, parameters);
+        }
+        if (!excluded.contains(ListingFacetGroup.MILEAGE)) {
+            bound(filter.minMileage(), " AND l.mileage >= :minMileage", "minMileage", sql, parameters);
+            bound(filter.maxMileage(), " AND l.mileage <= :maxMileage", "maxMileage", sql, parameters);
+        }
+        if (!excluded.contains(ListingFacetGroup.DISPLACEMENT)) {
+            bound(filter.minDisplacement(), " AND l.engine_displacement_cc >= :minDisplacement", "minDisplacement",
+                    sql, parameters);
+            bound(filter.maxDisplacement(), " AND l.engine_displacement_cc <= :maxDisplacement", "maxDisplacement",
+                    sql, parameters);
+        }
+        if (!excluded.contains(ListingFacetGroup.SEATS)) {
+            bound(filter.minSeats(), " AND l.seats >= :minSeats", "minSeats", sql, parameters);
+        }
+        if (!excluded.contains(ListingFacetGroup.CARGO_CAPACITY)) {
+            bound(filter.minCargoCapacityKg(), " AND l.cargo_capacity_kg >= :minCargoCapacityKg",
+                    "minCargoCapacityKg", sql, parameters);
+        }
+        flag(filter.taxPaid(), excluded, ListingFacetGroup.TAX_PAID, " AND l.tax_paid = TRUE", sql);
+        flag(filter.inspectionCurrent(), excluded, ListingFacetGroup.INSPECTION_CURRENT,
+                " AND l.inspection_current = TRUE", sql);
+        flag(filter.acceptsTradeIn(), excluded, ListingFacetGroup.ACCEPTS_TRADE_IN, " AND l.accepts_trade_in = TRUE",
+                sql);
+        flag(filter.negotiable(), excluded, ListingFacetGroup.NEGOTIABLE, " AND l.negotiable = TRUE", sql);
+        if (filter.certified() && !excluded.contains(ListingFacetGroup.CERTIFIED)) {
+            sql.append(" AND l.trust_level = :certifiedLevel");
+            parameters.put("certifiedLevel", TrustLevel.REGISTRY_VERIFIED.name());
+        }
+        if (filter.trustLevel() != null && !excluded.contains(ListingFacetGroup.TRUST_LEVEL)) {
+            sql.append(" AND l.trust_level = :trustLevel");
+            parameters.put("trustLevel", filter.trustLevel().name());
+        }
+        if (!filter.textTokens().isEmpty() && !excluded.contains(ListingFacetGroup.TEXT)) {
+            int tokens = Math.min(filter.textTokens().size(), MAX_TEXT_TOKENS);
+            for (int index = 0; index < tokens; index++) {
+                sql.append(TEXT_FRAGMENTS[index]);
+                parameters.put(TEXT_PARAMETERS[index], "%" + filter.textTokens().get(index) + "%");
+            }
+            parameters.put("accentFrom", ACCENT_FROM);
+            parameters.put("accentTo", ACCENT_TO);
+        }
+        return new Statement(sql.toString(), parameters);
+    }
+
+    /**
+     * Brand and model as one hierarchical group (design D1): a listing matches when its brand was chosen alone, when
+     * its brand and model were chosen as a pair, or when its model was chosen without a brand. With MODEL excluded
+     * (model facet) only the chosen brands remain.
+     */
+    private static void brandAndModel(ListingFilter filter, Set<ListingFacetGroup> excluded, StringBuilder sql,
+                                      Map<String, Object> parameters) {
+        if (excluded.contains(ListingFacetGroup.BRAND) || !filter.hasBrandOrModel()) {
+            return;
+        }
+        List<String> alternatives = new ArrayList<>();
+        if (excluded.contains(ListingFacetGroup.MODEL)) {
+            List<String> selected = filter.selectedBrands();
+            if (selected.isEmpty()) {
+                return;
+            }
+            alternatives.add("lower(l.brand) IN (:selectedBrands)");
+            parameters.put("selectedBrands", selected);
+        } else {
+            if (!filter.brands().isEmpty()) {
+                alternatives.add("lower(l.brand) IN (:brands)");
+                parameters.put("brands", filter.brands());
+            }
+            if (!filter.brandModels().isEmpty()) {
+                alternatives.add("(lower(l.brand) || ':' || lower(l.model)) IN (:brandModels)");
+                parameters.put("brandModels", filter.brandModels());
+            }
+            if (!filter.looseModels().isEmpty()) {
+                alternatives.add("lower(l.model) IN (:looseModels)");
+                parameters.put("looseModels", filter.looseModels());
+            }
+        }
+        sql.append(" AND (").append(String.join(" OR ", alternatives)).append(')');
+    }
+
+    private static void in(Collection<? extends Enum<?>> values, Set<ListingFacetGroup> excluded,
+                           ListingFacetGroup group, String fragment, String parameter, StringBuilder sql,
+                           Map<String, Object> parameters) {
+        if (values.isEmpty() || excluded.contains(group)) {
+            return;
+        }
+        sql.append(fragment);
+        parameters.put(parameter, values.stream().map(Enum::name).toList());
+    }
+
+    private static void bound(Object value, String fragment, String parameter, StringBuilder sql,
+                                Map<String, Object> parameters) {
+        if (value == null) {
+            return;
+        }
+        sql.append(fragment);
+        parameters.put(parameter, value);
+    }
+
+    private static void flag(boolean active, Set<ListingFacetGroup> excluded, ListingFacetGroup group, String fragment,
+                             StringBuilder sql) {
+        if (active && !excluded.contains(group)) {
+            sql.append(fragment);
+        }
+    }
+
+    /** JSON array of catalog codes (enum names: letters, digits and underscores only, never request text). */
+    static String jsonArray(List<String> codes) {
+        StringBuilder json = new StringBuilder("[");
+        for (int index = 0; index < codes.size(); index++) {
+            if (index > 0) {
+                json.append(',');
+            }
+            json.append('"').append(codes.get(index)).append('"');
+        }
+        return json.append(']').toString();
+    }
+}

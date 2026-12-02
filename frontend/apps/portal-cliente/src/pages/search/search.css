@@ -1,0 +1,555 @@
+/* Busqueda publica (add-busqueda-dinamica, design D9 a D13). Usa los tokens de @motoria/ui (styles.css): el modo
+   oscuro llega con prefers-color-scheme por los tokens y prefers-reduced-motion apaga transiciones al final. Los
+   objetivos tactiles miden al menos 44 px. */
+
+.m-search-bar {
+  margin: 0 0 16px;
+}
+
+.m-search-bar .m-input {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.m-search-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .m-search-layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+
+/* Panel lateral fijo del escritorio: se desplaza por dentro, los resultados quedan a la vista. */
+.m-search-aside {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-color-surface);
+}
+
+.m-search-aside__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.m-search-aside__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.m-search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.m-search-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.m-search-filter-input {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 8px;
+}
+
+.m-search-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--m-color-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Conteo de cada opcion */
+.m-search-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--m-color-primary-soft);
+  color: var(--m-color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.m-chip--on .m-search-count {
+  background: color-mix(in srgb, var(--m-selected-text) 22%, transparent);
+  color: var(--m-selected-text);
+}
+
+/* Opciones que darian 0 resultados: atenuadas y sin marcar. */
+.m-search-empty,
+.m-chip.m-search-empty,
+.m-swatch.m-search-empty {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Marcas y modelos: casillas con conteo, filas de 44 px */
+.m-search-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-search-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.m-search-checklist__input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--m-color-primary);
+}
+
+.m-search-checklist__label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.m-search-model-group + .m-search-model-group {
+  margin-top: 12px;
+}
+
+.m-search-model-group__title {
+  margin: 8px 0 4px;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Atajos */
+.m-search-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.m-search-quick .m-chip {
+  flex-direction: row;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+/* Rango con dos controles */
+.m-range {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.m-range__legend {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.m-range__summary {
+  color: var(--m-color-muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.m-range__track {
+  position: relative;
+  height: 44px;
+  margin: 4px 10px 0;
+}
+
+.m-range__rail,
+.m-range__fill {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 999px;
+}
+
+.m-range__rail {
+  left: 0;
+  right: 0;
+  background: var(--m-color-border);
+}
+
+.m-range__fill {
+  background: var(--m-color-primary);
+}
+
+/* Los dos input range ocupan la misma pista; solo los controles reciben el puntero. */
+.m-range__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.m-range__input::-webkit-slider-runnable-track {
+  background: transparent;
+}
+
+.m-range__input::-moz-range-track {
+  background: transparent;
+}
+
+.m-range__input::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--m-color-surface);
+  border-radius: 50%;
+  background: var(--m-color-primary);
+  box-shadow: var(--m-shadow-raise);
+  pointer-events: auto;
+  cursor: grab;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.m-range__input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--m-color-surface);
+  border-radius: 50%;
+  background: var(--m-color-primary);
+  box-shadow: var(--m-shadow-raise);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.m-range__input:focus-visible {
+  outline: none;
+}
+
+.m-range__input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-range__input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-range__input:disabled::-webkit-slider-thumb {
+  background: var(--m-color-muted);
+  cursor: not-allowed;
+}
+
+.m-range__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.m-range__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  color: var(--m-color-muted);
+}
+
+.m-range__field .m-input {
+  min-height: 44px;
+}
+
+/* «Mas filtros» */
+.m-search-more {
+  border-top: 1px solid var(--m-color-border);
+  padding-top: 8px;
+}
+
+.m-search-more__summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.m-search-more__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.m-search-commercial {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Resultados */
+.m-search-results {
+  min-width: 0;
+}
+
+.m-search-results__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.m-search-results__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.m-search-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.m-search-sort .m-input {
+  min-height: 44px;
+  width: auto;
+}
+
+.m-search-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-search-active__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--m-selected-border);
+  border-radius: 999px;
+  background: var(--m-color-primary-soft);
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-search-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  transition: opacity 160ms ease;
+}
+
+@media (min-width: 640px) {
+  .m-search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .m-search-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Resultados anteriores visibles mientras llega la respuesta nueva */
+.m-search-grid--updating {
+  opacity: 0.6;
+}
+
+.m-search-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+
+.m-search-card__photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.m-search-card__photo--empty {
+  background: var(--m-color-primary-soft);
+}
+
+.m-search-card__body {
+  padding: 12px 16px 16px;
+}
+
+.m-search-card__price {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.m-search-card__facts {
+  margin: 0 0 8px;
+  color: var(--m-color-muted);
+}
+
+.m-search-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Movil: barra con «Filtros (n)» y atajos; hoja inferior */
+.m-search-mobile-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.m-search-open {
+  min-height: 44px;
+  align-self: flex-start;
+}
+
+.m-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.m-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+
+.m-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  border-radius: var(--m-radius-lg) var(--m-radius-lg) 0 0;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  animation: m-sheet-in 220ms ease-out;
+}
+
+.m-sheet__panel:focus {
+  outline: none;
+}
+
+.m-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-sheet__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.m-sheet__close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--m-color-text);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.m-sheet__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+
+/* Botones fijos al pie de la hoja */
+.m-sheet__footer {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--m-color-border);
+  background: var(--m-color-surface);
+}
+
+.m-sheet__footer .m-btn {
+  min-height: 48px;
+}
+
+.m-sheet__submit {
+  flex: 1 1 auto;
+}
+
+@keyframes m-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-sheet__panel {
+    animation: none;
+  }
+
+  .m-search-grid {
+    transition: none;
+  }
+}

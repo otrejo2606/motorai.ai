@@ -85,7 +85,10 @@ public interface ListingMapper {
                         .toList(),
                 listing.getPublishedAt(),
                 listing.getCreatedAt(),
-                listing.getUpdatedAt());
+                listing.getUpdatedAt(),
+                listing.getAcceptsTradeIn(),
+                listing.getCondition(),
+                listing.getPlateLastDigit());
     }
 
     /**
@@ -178,6 +181,16 @@ public interface ListingMapper {
                 listing.getProvince(),
                 listing.getTrustLevel(),
                 cover,
-                listing.getVehicleId());
+                listing.getVehicleId(),
+                listing.getFuel(),
+                listing.getTransmission(),
+                listing.getTechnicalSpecs().drivetrain(),
+                listing.getTechnicalSpecs().bodyType(),
+                listing.getTaxPaid(),
+                listing.getInspectionCurrent(),
+                listing.getAcceptsTradeIn(),
+                listing.isNegotiable(),
+                listing.getCondition(),
+                listing.getPublishedAt());
     }
 }

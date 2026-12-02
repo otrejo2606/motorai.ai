@@ -45,6 +45,7 @@ export const VEHICLE_FEATURE_CATALOG = {
   PANORAMIC_ROOF: 'COMFORT',
   POWER_TAILGATE: 'COMFORT',
   SUN_SHADES: 'COMFORT',
+  REAR_DEFROSTER: 'COMFORT',
   RADIO: 'TECHNOLOGY',
   TOUCHSCREEN: 'TECHNOLOGY',
   APPLE_CARPLAY: 'TECHNOLOGY',
@@ -58,6 +59,7 @@ export const VEHICLE_FEATURE_CATALOG = {
   HEAD_UP_DISPLAY: 'TECHNOLOGY',
   ONBOARD_WIFI: 'TECHNOLOGY',
   REAR_SCREENS: 'TECHNOLOGY',
+  TRIP_COMPUTER: 'TECHNOLOGY',
   FRONT_AIRBAGS: 'SAFETY',
   SIDE_AIRBAGS: 'SAFETY',
   CURTAIN_AIRBAGS: 'SAFETY',
@@ -65,6 +67,7 @@ export const VEHICLE_FEATURE_CATALOG = {
   STABILITY_CONTROL: 'SAFETY',
   TRACTION_CONTROL: 'SAFETY',
   HILL_START_ASSIST: 'SAFETY',
+  HILL_DESCENT_CONTROL: 'SAFETY',
   ALARM: 'SAFETY',
   IMMOBILIZER: 'SAFETY',
   ISOFIX: 'SAFETY',
@@ -149,6 +152,8 @@ export const VEHICLE_FEATURE_CATALOG = {
   TWO_KEYS: 'HISTORY',
   OWNER_MANUALS: 'HISTORY',
   PURCHASE_INVOICE: 'HISTORY',
+  // Tarjeta de pesos y dimensiones al dia (add-busqueda-dinamica): solo con el bloque comercial.
+  WEIGHT_CARD_CURRENT: 'HISTORY',
 } as const satisfies Record<string, VehicleFeatureCategory>;
 
 export type VehicleFeature = keyof typeof VEHICLE_FEATURE_CATALOG;
@@ -321,13 +326,19 @@ export function electricApplies(fuel: Fuel | null | undefined): boolean {
  */
 export const CARGO_BED_FEATURES: readonly VehicleFeature[] = ['BEDLINER', 'BED_COVER'];
 
+/**
+ * Documentos del vehiculo comercial (ListingEquipmentPolicy.COMMERCIAL_DOCUMENT_FEATURES, add-busqueda-dinamica): la
+ * tarjeta de pesos y dimensiones solo aplica con el bloque comercial.
+ */
+export const COMMERCIAL_DOCUMENT_FEATURES: readonly VehicleFeature[] = ['WEIGHT_CARD_CURRENT'];
+
 /** Mismas reglas que ListingEquipmentPolicy.applies del backend. */
 export function featureApplies(
   feature: VehicleFeature,
   context: { commercial: boolean; electric: boolean; cargoBodyType: CargoBodyType | null | undefined },
 ): boolean {
   if (feature === 'REFRIGERATION_UNIT_WORKING') return context.commercial && context.cargoBodyType === 'REFRIGERATED';
-  if (CARGO_BED_FEATURES.includes(feature)) return context.commercial;
+  if (CARGO_BED_FEATURES.includes(feature) || COMMERCIAL_DOCUMENT_FEATURES.includes(feature)) return context.commercial;
   const category = featureCategory(feature);
   if (category === 'COMMERCIAL') return context.commercial;
   if (category === 'ELECTRIC') return context.electric;
