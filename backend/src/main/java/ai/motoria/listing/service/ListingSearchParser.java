@@ -132,6 +132,7 @@ public final class ListingSearchParser {
                 flag("acceptsTradeIn", request.acceptsTradeIn),
                 flag("negotiable", request.negotiable),
                 flag("certified", request.certified),
+                flag("notarialTransfer", request.notarialTransfer),
                 single("trustLevel", request.trustLevel, TrustLevel.class),
                 textTokens(request.q));
     }

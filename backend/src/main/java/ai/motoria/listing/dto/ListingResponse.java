@@ -1,6 +1,7 @@
 package ai.motoria.listing.dto;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.Province;
@@ -19,6 +20,8 @@ import java.util.UUID;
  * {@code equipment} (add-caracteristicas-vehiculo) replaces the former {@code declaredEquipment}; it is public and
  * declared by the seller. {@code acceptsTradeIn} and {@code condition} (add-busqueda-dinamica) are declared by the seller;
  * {@code plateLastDigit} is the only part of the plate that is public ("Placa termina en 7").
+ * {@code includesNotarialTransfer} and {@code transferCostPayer} (add-citas-y-compraventa) are public: the badge
+ * «Traspaso con notario aliado incluido» and who pays it; the payer is null when the transfer is not included.
  */
 public record ListingResponse(
         UUID id,
@@ -50,5 +53,7 @@ public record ListingResponse(
         Instant updatedAt,
         Boolean acceptsTradeIn,
         VehicleCondition condition,
-        Integer plateLastDigit) {
+        Integer plateLastDigit,
+        boolean includesNotarialTransfer,
+        TransferCostPayer transferCostPayer) {
 }

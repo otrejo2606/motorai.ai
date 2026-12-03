@@ -31,6 +31,8 @@ public enum ListingFacetGroup {
     ACCEPTS_TRADE_IN,
     NEGOTIABLE,
     CERTIFIED,
+    /** Listings that include the transfer with the allied notary (add-citas-y-compraventa). */
+    NOTARIAL_TRANSFER,
     TRUST_LEVEL,
     TEXT
 }

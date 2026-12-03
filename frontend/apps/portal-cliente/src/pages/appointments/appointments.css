@@ -1,0 +1,292 @@
+/*
+ * Citas en puntos seguros y traspaso con notario aliado (add-citas-y-compraventa). Usa los tokens de @motoria/ui
+ * (styles.css), que ya cambian en modo oscuro; movil primero; todo control mide al menos 44 px de alto.
+ */
+
+.m-appt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.m-appt-tab {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.m-appt-tab--on {
+  background: var(--m-color-primary);
+  border-color: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+}
+
+.m-appt-tab:focus-visible,
+.m-appt-option:focus-within,
+.m-appt-slot:focus-within,
+.m-appt-radio:focus-within,
+.m-appt-link:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-appt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--m-gap);
+}
+
+.m-appt-card {
+  display: grid;
+  gap: 8px;
+}
+
+.m-appt-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-appt-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.m-appt-section {
+  border-top: 1px solid var(--m-color-border);
+  padding-top: 12px;
+  margin-top: 4px;
+}
+
+.m-appt-dl {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.m-appt-dl dt {
+  font-weight: 600;
+  color: var(--m-color-muted);
+}
+
+.m-appt-dl dd {
+  margin: 0 0 6px;
+}
+
+.m-appt-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--m-color-primary);
+  word-break: break-word;
+}
+
+.m-appt-contact__title {
+  margin: 0 0 4px;
+}
+
+.m-appt-parties {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--m-gap);
+}
+
+.m-appt-booking {
+  margin: var(--m-gap) 0;
+}
+
+.m-appt-booking__open {
+  width: 100%;
+  min-height: 48px;
+}
+
+.m-appt-booking h2:focus {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-appt-booking__own,
+.m-appt-transfer-note {
+  margin: 8px 0;
+}
+
+.m-appt-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.m-appt-option,
+.m-appt-slot,
+.m-appt-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  cursor: pointer;
+}
+
+.m-appt-option input,
+.m-appt-slot input,
+.m-appt-radio input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--m-color-primary);
+}
+
+.m-appt-option--on,
+.m-appt-slot--on {
+  border-color: var(--m-color-primary);
+  box-shadow: inset 0 0 0 1px var(--m-color-primary);
+}
+
+.m-appt-option__hours {
+  display: block;
+  margin-top: 4px;
+  color: var(--m-color-muted);
+  font-size: 0.9rem;
+}
+
+.m-appt-radios {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.m-appt-day {
+  margin-top: 12px;
+}
+
+.m-appt-day__title {
+  margin: 0 0 6px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.m-appt-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.m-appt-slot {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* Paso «Venta y citas» del asistente de venta */
+
+.m-week {
+  display: grid;
+  gap: 8px;
+}
+
+.m-week__day {
+  padding: 8px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+}
+
+.m-week__day--on {
+  border-color: var(--m-color-primary);
+}
+
+.m-week__day .m-check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.m-week__times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.m-blocked__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.m-blocked__add .m-btn {
+  min-height: 44px;
+}
+
+.m-blocked__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m-blocked__list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 0 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+}
+
+.m-blocked__list .m-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (min-width: 640px) {
+  .m-appt-dl {
+    grid-template-columns: max-content 1fr;
+  }
+
+  .m-appt-slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .m-appt-booking__open {
+    width: auto;
+  }
+
+  .m-appt-parties {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .m-appt-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .m-appt-slots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-appt-tab,
+  .m-appt-option,
+  .m-appt-slot {
+    transition: none;
+  }
+}

@@ -109,6 +109,10 @@ public class ListingSearchRequest {
     @QueryParam("certified")
     public String certified;
 
+    /** «Traspaso con notario aliado incluido» (add-citas-y-compraventa). */
+    @QueryParam("notarialTransfer")
+    public String notarialTransfer;
+
     @QueryParam("trustLevel")
     public String trustLevel;
 

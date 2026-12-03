@@ -218,7 +218,7 @@ export function PhotosStep({ listingId, go }: WizardProps) {
         <Button onClick={() => go('lookup')} disabled={missing.length > 0 || toRepeat.length > 0}>
           {t('common.continue')}
         </Button>
-        <Button variant="secondary" onClick={() => go('equipment')}>
+        <Button variant="secondary" onClick={() => go('sale')}>
           {t('common.back')}
         </Button>
       </div>

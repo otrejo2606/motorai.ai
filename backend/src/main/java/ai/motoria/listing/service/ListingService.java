@@ -3,6 +3,7 @@ package ai.motoria.listing.service;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.Listing;
@@ -12,8 +13,10 @@ import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.dto.ListingTransferTermsRequest;
 import ai.motoria.listing.dto.UpdateListingRequest;
 import ai.motoria.listing.event.ListingEventProducer;
+import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingInvalidStateException;
 import ai.motoria.listing.exception.ListingNotFoundException;
 import ai.motoria.listing.integration.AiPriceIntegration;
@@ -136,6 +139,30 @@ public class ListingService {
             throw new ListingInvalidStateException(exception.getMessage());
         }
         listingEventProducer.listingSold(listing);
+        return view(listing, true);
+    }
+
+    /**
+     * Notarial transfer terms (add-citas-y-compraventa, design D9): only the owner (or an ADMIN), while the listing is
+     * active. Unlike the declared data it can change on a published listing, so the seller may offer the transfer
+     * later.
+     */
+    @Audited
+    @Transactional
+    public ListingResponse updateTransferTerms(UUID listingId, ListingTransferTermsRequest request) {
+        Listing listing = listingAccess.find(listingId);
+        listingAccess.assertOwner(listing);
+        boolean include = Boolean.TRUE.equals(request.includesNotarialTransfer());
+        if (include && request.transferCostPayer() == null) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_TRANSFER_PAYER_REQUIRED,
+                    "Who pays the notarial transfer is required");
+        }
+        try {
+            listing.updateNotarialTransfer(include, request.transferCostPayer());
+        } catch (IllegalStateException exception) {
+            throw new ListingInvalidStateException(exception.getMessage());
+        }
+        listingEventProducer.listingUpdated(listing);
         return view(listing, true);
     }
 

@@ -1,6 +1,7 @@
 package ai.motoria.listing.domain;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.domain.TransferCostPayer;
 
 import org.junit.jupiter.api.Test;
 
@@ -176,6 +177,34 @@ class ListingTest {
         assertEquals(second, listing.findPhoto("FRONT").orElseThrow().getMediaId());
         assertTrue(listing.removePhoto("FRONT"));
         assertFalse(listing.removePhoto("FRONT"));
+    }
+
+    @Test
+    void notarialTransferShouldStoreWhoPaysAndClearItWhenNotIncluded() {
+        Listing listing = newListing();
+        assertFalse(listing.isIncludesNotarialTransfer());
+        assertNull(listing.getTransferCostPayer());
+
+        listing.updateNotarialTransfer(true, TransferCostPayer.SPLIT);
+        assertTrue(listing.isIncludesNotarialTransfer());
+        assertEquals(TransferCostPayer.SPLIT, listing.getTransferCostPayer());
+
+        listing.updateNotarialTransfer(false, TransferCostPayer.BUYER);
+        assertFalse(listing.isIncludesNotarialTransfer());
+        assertNull(listing.getTransferCostPayer(), "without the transfer nobody pays it");
+    }
+
+    @Test
+    void notarialTransferShouldNeedThePayerAndAnActiveListing() {
+        Listing listing = newListing();
+        assertThrows(IllegalArgumentException.class, () -> listing.updateNotarialTransfer(true, null));
+
+        listing.submitForReview();
+        listing.publish();
+        listing.updateNotarialTransfer(true, TransferCostPayer.SELLER);
+        listing.markSold();
+        assertThrows(IllegalStateException.class, () -> listing.updateNotarialTransfer(false, null));
+        assertEquals(TransferCostPayer.SELLER, listing.getTransferCostPayer());
     }
 
     private Listing newListing() {

@@ -29,6 +29,13 @@ public enum EventType {
     NOTARY_SUSPENDED("notary.suspended"),
     NOTARY_REINSTATED("notary.reinstated"),
     NOTARY_CREDENTIALS_LAPSED("notary.credentials.lapsed"),
+    // add-citas-y-compraventa (design D10): no consumer yet; the notification module does not send e-mail today.
+    APPOINTMENT_REQUESTED("appointment.requested"),
+    APPOINTMENT_CONFIRMED("appointment.confirmed"),
+    APPOINTMENT_RESCHEDULE_PROPOSED("appointment.reschedule.proposed"),
+    APPOINTMENT_CANCELLED("appointment.cancelled"),
+    NOTARY_TRANSFER_REQUESTED("notary.transfer.requested"),
+    NOTARY_TRANSFER_ASSIGNED("notary.transfer.assigned"),
     NOTIFICATION_SEND("notification.send");
 
     private final String routingKey;

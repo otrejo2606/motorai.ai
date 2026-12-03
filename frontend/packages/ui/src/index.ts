@@ -36,7 +36,7 @@ export {
   useSignUp,
 } from './auth';
 export type { OidcSettings } from './auth';
-export { useFormat } from './format';
+export { COSTA_RICA_TIME_ZONE, costaRicaDateKey, costaRicaLocalToIso, useFormat } from './format';
 export { AttributeList, useBlockedReason, useEnumOptions, useFieldError } from './helpers';
 export type { AttributeListProps } from './helpers';
 export { FeatureCategoryIcon, FeatureIcon, DeclaredStatusIcon } from './icons/FeatureIcon';

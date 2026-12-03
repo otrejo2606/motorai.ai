@@ -50,7 +50,8 @@ public record ListingFacetsResponse(
             long singleOwner,
             long acceptsTradeIn,
             long negotiable,
-            long certified) {
+            long certified,
+            long notarialTransfer) {
     }
 
     public record PriceStats(String currency, BigDecimal min, BigDecimal max, long count) {

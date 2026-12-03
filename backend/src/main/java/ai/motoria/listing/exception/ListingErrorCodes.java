@@ -39,6 +39,8 @@ public final class ListingErrorCodes {
     public static final String LISTING_SEARCH_VALUE_INVALID = "LISTING_SEARCH_VALUE_INVALID";
     public static final String LISTING_SEARCH_TOO_MANY_VALUES = "LISTING_SEARCH_TOO_MANY_VALUES";
     public static final String LISTING_SEARCH_RANGE_INVALID = "LISTING_SEARCH_RANGE_INVALID";
+    /** Notarial transfer terms (add-citas-y-compraventa): HTTP 400 without the payer, 409 on an inactive listing. */
+    public static final String LISTING_TRANSFER_PAYER_REQUIRED = "LISTING_TRANSFER_PAYER_REQUIRED";
 
     private ListingErrorCodes() {
     }

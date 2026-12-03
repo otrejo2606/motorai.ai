@@ -4,6 +4,7 @@ import ai.motoria.common.event.DomainEventPublisher;
 import ai.motoria.common.event.EventType;
 import ai.motoria.notary.domain.NotaryApplication;
 import ai.motoria.notary.domain.NotaryCredential;
+import ai.motoria.notary.domain.TransferRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -52,6 +53,26 @@ public class NotaryEventProducer {
                 application.getId(),
                 new NotaryLapsedPayload(application.getId(), application.getUserId(),
                         credentials.stream().map(Enum::name).toList()));
+    }
+
+    /** A party asked for a transfer by an allied notary (add-citas-y-compraventa, design D10). */
+    public void transferRequested(TransferRequest transfer) {
+        publishTransfer(EventType.NOTARY_TRANSFER_REQUESTED, transfer);
+    }
+
+    /** The backoffice assigned (or reassigned) the notary of a transfer. */
+    public void transferAssigned(TransferRequest transfer) {
+        publishTransfer(EventType.NOTARY_TRANSFER_ASSIGNED, transfer);
+    }
+
+    private void publishTransfer(EventType type, TransferRequest transfer) {
+        eventPublisher.publish(
+                type,
+                MODULE,
+                transfer.getId(),
+                new TransferPayload(transfer.getId(), transfer.getListingId(), transfer.getBuyerId(),
+                        transfer.getSellerId(), transfer.getNotaryUserId(), transfer.getStatus(),
+                        transfer.getCostPayer()));
     }
 
     private void publishStatus(EventType type, NotaryApplication application) {

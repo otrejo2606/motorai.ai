@@ -322,6 +322,8 @@ class ListingServiceTest {
                 Instant.now(),
                 null,
                 null,
+                null,
+                false,
                 null);
     }
 

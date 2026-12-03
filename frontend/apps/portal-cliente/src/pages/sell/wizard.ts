@@ -2,9 +2,21 @@
  * Orden del asistente (add-consulta-credid-vehiculos): placa, datos declarados y fotos primero; luego la consulta al
  * Registro Nacional por convenio (Credid). Solo si el registro no pudo responder se pide el informe PDF (contingencia)
  * y se espera su revision; al final, la ficha verificada y el envio. El equipamiento, el marchamo, la RTV y la ficha
- * tecnica van despues de los datos declarados (add-caracteristicas-vehiculo).
+ * tecnica van despues de los datos declarados (add-caracteristicas-vehiculo). «Venta y citas» (traspaso con notario
+ * aliado, quien lo paga y el horario para mostrar el vehiculo) va despues del equipamiento (add-citas-y-compraventa).
  */
-export const SELL_STEPS = ['plate', 'data', 'equipment', 'photos', 'lookup', 'registry', 'status', 'vehicle', 'submit'] as const;
+export const SELL_STEPS = [
+  'plate',
+  'data',
+  'equipment',
+  'sale',
+  'photos',
+  'lookup',
+  'registry',
+  'status',
+  'vehicle',
+  'submit',
+] as const;
 export type SellStep = (typeof SELL_STEPS)[number];
 
 export interface WizardIds {
@@ -32,7 +44,7 @@ export function isSellStep(value: string | null): value is SellStep {
 }
 
 /** Pasos que necesitan el borrador del anuncio (lo crea «Datos del anuncio»). */
-const NEEDS_DRAFT: readonly SellStep[] = ['equipment', 'photos', 'lookup', 'submit'];
+const NEEDS_DRAFT: readonly SellStep[] = ['equipment', 'sale', 'photos', 'lookup', 'submit'];
 
 /** Motivo por el que un paso del indicador aun no se puede abrir (sell.stepper.blocked.MOTIVO en i18n). */
 export type StepBlock = 'needsVehicle' | 'needsDraft' | 'notReached';

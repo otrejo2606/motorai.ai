@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   NOTARY_ID_TYPES,
@@ -98,6 +99,11 @@ function StatusPanel({ application }: { application: NotaryApplication }) {
               ))}
           </ul>
           <p className="m-field__hint">{t('notary.portal.renewalHint', { count: application.expiryWarningDays })}</p>
+          <p>
+            <Link className="m-appt-link" to="/notary/transfers">
+              {t('transfers.notary.link')}
+            </Link>
+          </p>
         </Card>
       ) : null}
       <NotaryConsentPanel application={application} />

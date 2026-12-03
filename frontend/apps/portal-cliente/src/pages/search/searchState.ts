@@ -66,6 +66,7 @@ export interface SearchState {
   acceptsTradeIn: boolean;
   negotiable: boolean;
   certified: boolean;
+  notarialTransfer: boolean;
   q: string;
   sort: ListingSort;
   page: number;
@@ -86,7 +87,14 @@ export type ListKey =
   | 'plateDigits'
   | 'features';
 
-export type FlagKey = 'taxPaid' | 'inspectionCurrent' | 'singleOwner' | 'acceptsTradeIn' | 'negotiable' | 'certified';
+export type FlagKey =
+  | 'taxPaid'
+  | 'inspectionCurrent'
+  | 'singleOwner'
+  | 'acceptsTradeIn'
+  | 'negotiable'
+  | 'certified'
+  | 'notarialTransfer';
 export const FLAG_KEYS: readonly FlagKey[] = [
   'taxPaid',
   'inspectionCurrent',
@@ -94,6 +102,7 @@ export const FLAG_KEYS: readonly FlagKey[] = [
   'acceptsTradeIn',
   'negotiable',
   'certified',
+  'notarialTransfer',
 ];
 
 export type NumberKey =
@@ -169,6 +178,7 @@ export function emptySearch(currency: Currency): SearchState {
     acceptsTradeIn: false,
     negotiable: false,
     certified: false,
+    notarialTransfer: false,
     q: '',
     sort: 'RELEVANCE',
     page: 0,
@@ -328,6 +338,7 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
     acceptsTradeIn: flagOrUndefined(state.acceptsTradeIn),
     negotiable: flagOrUndefined(state.negotiable),
     certified: flagOrUndefined(state.certified),
+    notarialTransfer: flagOrUndefined(state.notarialTransfer),
     q: state.q.trim() === '' ? undefined : state.q.trim(),
     sort: state.sort,
     page: state.page,

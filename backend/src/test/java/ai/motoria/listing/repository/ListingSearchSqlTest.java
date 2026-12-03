@@ -154,11 +154,31 @@ class ListingSearchSqlTest {
 
         ListingSearchSql.Statement flags = ListingSearchSql.flagFacets(ListingSearchParser.parse(request, "CRC"));
 
-        // Six counts; the marchamo count keeps the negotiable filter and the negotiable count keeps the marchamo one.
-        assertEquals(6, flags.sql().split("count[(][*][)] FILTER").length - 1);
+        // Seven counts (add-citas-y-compraventa adds the notarial transfer); the marchamo count keeps the negotiable
+        // filter and the negotiable count keeps the marchamo one.
+        assertEquals(7, flags.sql().split("count[(][*][)] FILTER").length - 1);
         assertTrue(flags.sql().contains("FILTER (WHERE TRUE AND l.negotiable = TRUE AND l.tax_paid = TRUE)"));
         assertTrue(flags.sql().contains("FILTER (WHERE TRUE AND l.tax_paid = TRUE AND l.negotiable = TRUE)"));
+        assertTrue(flags.sql().contains(
+                "FILTER (WHERE TRUE AND l.tax_paid = TRUE AND l.negotiable = TRUE AND l.includes_notarial_transfer = TRUE)"));
         assertEquals("REGISTRY_VERIFIED", flags.parameters().get("certifiedLevel"));
+    }
+
+    @Test
+    void theNotarialTransferFlagShouldOnlyFilterWhenTrue() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.notarialTransfer = "true";
+
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+        ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
+
+        assertTrue(filter.notarialTransfer());
+        assertEquals(" AND l.includes_notarial_transfer = TRUE", where.sql());
+        assertTrue(where.parameters().isEmpty());
+        assertEquals("", ListingSearchSql.where(filter, Set.of(ListingFacetGroup.NOTARIAL_TRANSFER)).sql());
+
+        request.notarialTransfer = "false";
+        assertFalse(ListingSearchParser.parse(request, "CRC").notarialTransfer());
     }
 
     @Test
