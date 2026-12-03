@@ -14,7 +14,8 @@ import java.util.TreeSet;
  *     models;</li>
  *     <li>{@code looseModels}: models sent without a brand (former single {@code model} parameter), any brand;</li>
  *     <li>multi-value groups match any of their values (OR); {@code features} must all be declared (AND);</li>
- *     <li>boolean flags only filter when true (a buyer never asks for "marchamo not paid");</li>
+ *     <li>boolean flags only filter when true (a buyer never asks for "marchamo not paid"); {@code notarialTransfer}
+ *     (add-citas-y-compraventa) keeps the listings that include the transfer with the allied notary;</li>
  *     <li>{@code currency} applies to {@code minPrice} and {@code maxPrice}: there is no exchange rate in the project,
  *     so a price range only matches listings published in that currency (design D5);</li>
  *     <li>{@code textTokens}: words of the free text, without accents and in lower case; every word must appear in
@@ -53,6 +54,7 @@ public record ListingFilter(
         boolean acceptsTradeIn,
         boolean negotiable,
         boolean certified,
+        boolean notarialTransfer,
         TrustLevel trustLevel,
         List<String> textTokens) {
 
@@ -81,7 +83,7 @@ public record ListingFilter(
     public static ListingFilter none() {
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
-                null, null, null, null, null, false, false, false, false, false, false, null, List.of());
+                null, null, null, null, null, false, false, false, false, false, false, false, null, List.of());
     }
 
     /** Brands chosen alone or through one of their models (lower case, sorted): the brands of the model facet. */

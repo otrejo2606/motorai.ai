@@ -8,6 +8,7 @@ import ai.motoria.listing.dto.ListingFacetsResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.dto.ListingTransferTermsRequest;
 import ai.motoria.listing.dto.UpdateListingRequest;
 import ai.motoria.listing.service.ListingCopyAssistService;
 import ai.motoria.listing.service.ListingPhotoService;
@@ -17,6 +18,7 @@ import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -89,6 +91,17 @@ public class ListingResource {
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public ListingResponse update(@PathParam("listingId") UUID listingId, @Valid UpdateListingRequest request) {
         return listingService.update(listingId, request);
+    }
+
+    /**
+     * «Incluir la compraventa y el traspaso con el notario aliado de Motoria» and who pays it (add-citas-y-compraventa).
+     */
+    @PUT
+    @Path("/{listingId}/notarial-transfer")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse updateTransferTerms(@PathParam("listingId") UUID listingId,
+                                               @Valid @NotNull ListingTransferTermsRequest request) {
+        return listingService.updateTransferTerms(listingId, request);
     }
 
     @PUT

@@ -22,6 +22,10 @@ public class NotarySettings {
     @ConfigProperty(name = "motoria.notary.terms-version", defaultValue = "2026-11")
     String termsVersion;
 
+    /** Version of the consent text to share a party's data with the transfer notary (add-citas-y-compraventa, D8). */
+    @ConfigProperty(name = "motoria.notary.transfer-consent-version", defaultValue = "2026-12")
+    String transferConsentVersion;
+
     @ConfigProperty(name = "motoria.notary.expiry-warning-days", defaultValue = "30")
     int expiryWarningDays;
 
@@ -38,6 +42,10 @@ public class NotarySettings {
 
     public String termsVersion() {
         return termsVersion;
+    }
+
+    public String transferConsentVersion() {
+        return transferConsentVersion;
     }
 
     public int expiryWarningDays() {

@@ -125,8 +125,9 @@ public final class ListingSearchSql {
     }
 
     /**
-     * One-tap filters (marchamo, RTV, single owner, trade-in, negotiable, certified): how many listings would match if
-     * each one were added to the other filters. One row with six counts.
+     * One-tap filters (marchamo, RTV, single owner, trade-in, negotiable, certified and, since add-citas-y-compraventa,
+     * notarial transfer included): how many listings would match if each one were added to the other filters. One row
+     * with seven counts.
      */
     public static Statement flagFacets(ListingFilter filter) {
         Map<String, Object> parameters = new HashMap<>();
@@ -139,7 +140,10 @@ public final class ListingSearchSql {
         sql.append(flagCount(filter, ListingFacetGroup.ACCEPTS_TRADE_IN, " AND l.accepts_trade_in = TRUE", parameters))
                 .append(", ");
         sql.append(flagCount(filter, ListingFacetGroup.NEGOTIABLE, " AND l.negotiable = TRUE", parameters)).append(", ");
-        sql.append(flagCount(filter, ListingFacetGroup.CERTIFIED, " AND l.trust_level = :certifiedLevel", parameters));
+        sql.append(flagCount(filter, ListingFacetGroup.CERTIFIED, " AND l.trust_level = :certifiedLevel", parameters))
+                .append(", ");
+        sql.append(flagCount(filter, ListingFacetGroup.NOTARIAL_TRANSFER, " AND l.includes_notarial_transfer = TRUE",
+                parameters));
         parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
         parameters.put("certifiedLevel", TrustLevel.REGISTRY_VERIFIED.name());
         sql.append(FROM_PUBLISHED);
@@ -277,6 +281,8 @@ public final class ListingSearchSql {
         flag(filter.acceptsTradeIn(), excluded, ListingFacetGroup.ACCEPTS_TRADE_IN, " AND l.accepts_trade_in = TRUE",
                 sql);
         flag(filter.negotiable(), excluded, ListingFacetGroup.NEGOTIABLE, " AND l.negotiable = TRUE", sql);
+        flag(filter.notarialTransfer(), excluded, ListingFacetGroup.NOTARIAL_TRANSFER,
+                " AND l.includes_notarial_transfer = TRUE", sql);
         if (filter.certified() && !excluded.contains(ListingFacetGroup.CERTIFIED)) {
             sql.append(" AND l.trust_level = :certifiedLevel");
             parameters.put("certifiedLevel", TrustLevel.REGISTRY_VERIFIED.name());

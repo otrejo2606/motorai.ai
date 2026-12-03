@@ -271,6 +271,8 @@ export interface ListingSearchParams extends PageParams {
   acceptsTradeIn?: boolean;
   negotiable?: boolean;
   certified?: boolean;
+  /** Incluye el traspaso con notario aliado (add-citas-y-compraventa). */
+  notarialTransfer?: boolean;
   trustLevel?: TrustLevel;
   q?: string;
   sort?: ListingSort;
@@ -325,6 +327,7 @@ export interface FlagCounts {
   acceptsTradeIn: number;
   negotiable: number;
   certified: number;
+  notarialTransfer: number;
 }
 
 export interface PriceStats {
@@ -441,6 +444,10 @@ export interface ListingDetail {
   condition: VehicleCondition | null;
   /** Ultimo digito de la placa; la placa completa nunca se expone. */
   plateLastDigit: number | null;
+  /** El vendedor incluye el traspaso con un notario aliado (add-citas-y-compraventa). */
+  includesNotarialTransfer: boolean;
+  /** Quien paga los honorarios del traspaso; null sin traspaso incluido. */
+  transferCostPayer: 'SELLER' | 'BUYER' | 'SPLIT' | null;
 }
 
 /**

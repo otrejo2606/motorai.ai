@@ -88,7 +88,9 @@ public interface ListingMapper {
                 listing.getUpdatedAt(),
                 listing.getAcceptsTradeIn(),
                 listing.getCondition(),
-                listing.getPlateLastDigit());
+                listing.getPlateLastDigit(),
+                listing.isIncludesNotarialTransfer(),
+                listing.getTransferCostPayer());
     }
 
     /**

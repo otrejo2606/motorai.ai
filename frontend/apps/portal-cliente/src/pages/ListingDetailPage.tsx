@@ -14,6 +14,7 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
+import { BookingPanel } from './appointments/BookingPanel';
 import {
   DeclaredStatusBadges,
   EquipmentByCategory,
@@ -70,8 +71,16 @@ export function ListingDetailPage() {
           ))}
         </ul>
       ) : null}
-      {data.negotiable || data.acceptsTradeIn === true || typeof data.plateLastDigit === 'number' ? (
+      {data.negotiable ||
+      data.acceptsTradeIn === true ||
+      typeof data.plateLastDigit === 'number' ||
+      data.includesNotarialTransfer ? (
         <ul className="m-listing-badges" aria-label={t('listing.saleTermsLabel')}>
+          {data.includesNotarialTransfer ? (
+            <li>
+              <Badge tone="success">{t('listing.notarialTransferBadge')}</Badge>
+            </li>
+          ) : null}
           {data.negotiable ? (
             <li>
               <Badge tone="info">{t('listing.negotiableBadge')}</Badge>
@@ -92,6 +101,13 @@ export function ListingDetailPage() {
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}
+      {data.includesNotarialTransfer && data.transferCostPayer ? (
+        <p className="m-appt-transfer-note">
+          {t('listing.notarialTransferPayer', { payer: t('transfers.payer.' + data.transferCostPayer) })}{' '}
+          {t('listing.notarialTransferNote')}
+        </p>
+      ) : null}
+      {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
 
       <Card title={t('listing.trustTitle')}>
         <p>

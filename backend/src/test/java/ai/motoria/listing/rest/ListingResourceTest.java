@@ -333,7 +333,7 @@ class ListingResourceTest {
                 List.of(new ListingFacetsResponse.FacetCount("Toyota", 2), new ListingFacetsResponse.FacetCount("Nissan", 1)),
                 List.of(), List.of(), List.of(new ListingFacetsResponse.FacetCount("DIESEL", 3)), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-                new ListingFacetsResponse.FlagCounts(1, 0, 0, 2, 1, 3),
+                new ListingFacetsResponse.FlagCounts(1, 0, 0, 2, 1, 3, 2),
                 List.of(new ListingFacetsResponse.PriceStats("CRC", BigDecimal.valueOf(5000000),
                         BigDecimal.valueOf(9000000), 3)),
                 new ListingFacetsResponse.RangeStats(2015, 2022),
@@ -350,6 +350,7 @@ class ListingResourceTest {
                 .body("brands[0].value", equalTo("Toyota"))
                 .body("brands[1].count", equalTo(1))
                 .body("flags.acceptsTradeIn", equalTo(2))
+                .body("flags.notarialTransfer", equalTo(2))
                 .body("year.min", equalTo(2015));
     }
 
@@ -520,6 +521,8 @@ class ListingResourceTest {
                 Instant.now(),
                 null,
                 null,
+                null,
+                false,
                 null);
     }
 }

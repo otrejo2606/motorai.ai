@@ -1,6 +1,7 @@
 package ai.motoria.listing.domain;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.common.persistence.AuditSubject;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -195,6 +196,16 @@ public class Listing {
     @Column(name = "plate_last_digit", columnDefinition = "smallint")
     private Integer plateLastDigit;
 
+    // Sale coordinated by Motoria with an allied notary (add-citas-y-compraventa, V14).
+    /** «Incluir la compraventa y el traspaso con el notario aliado de Motoria», chosen by the seller. */
+    @Column(name = "includes_notarial_transfer", nullable = false)
+    private boolean includesNotarialTransfer;
+
+    /** Who pays the fees and costs of the transfer; null exactly when the transfer is not included. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transfer_cost_payer", length = 10)
+    private TransferCostPayer transferCostPayer;
+
     @Column(name = "published_at")
     private Instant publishedAt;
 
@@ -290,6 +301,26 @@ public class Listing {
     public void updateSaleTerms(Boolean acceptsTradeIn, VehicleCondition condition) {
         this.acceptsTradeIn = acceptsTradeIn;
         this.condition = condition;
+        touch();
+    }
+
+    /**
+     * Notarial transfer terms (add-citas-y-compraventa, design D9). With the transfer included the payer is required;
+     * without it the payer is cleared (the CHECK of V14 asks for both or neither). Allowed while the listing is active
+     * (draft, in review or published), so a published seller can still offer the transfer.
+     *
+     * @throws IllegalArgumentException when the transfer is included without a payer
+     * @throws IllegalStateException    when the listing is no longer active
+     */
+    public void updateNotarialTransfer(boolean include, TransferCostPayer payer) {
+        if (!isActive()) {
+            throw new IllegalStateException("The transfer terms of a listing in state " + status + " cannot change");
+        }
+        if (include && payer == null) {
+            throw new IllegalArgumentException("A listing with the notarial transfer needs who pays it");
+        }
+        this.includesNotarialTransfer = include;
+        this.transferCostPayer = include ? payer : null;
         touch();
     }
 
@@ -551,6 +582,14 @@ public class Listing {
 
     public Integer getPlateLastDigit() {
         return plateLastDigit;
+    }
+
+    public boolean isIncludesNotarialTransfer() {
+        return includesNotarialTransfer;
+    }
+
+    public TransferCostPayer getTransferCostPayer() {
+        return transferCostPayer;
     }
 
     public Instant getPublishedAt() {

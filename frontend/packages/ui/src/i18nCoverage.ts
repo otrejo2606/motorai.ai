@@ -1,5 +1,10 @@
 import type {
+  AppointmentStatus,
   BodyType,
+  TransferCostPayer,
+  TransferParty,
+  TransferStatus,
+  WeekDay,
   CabType,
   CargoBodyType,
   Drivetrain,
@@ -46,6 +51,12 @@ export const I18N_CATALOG_COVERAGE: {
   drivetrainKeywords: Same<keyof Messages['drivetrainKeywords'], Drivetrain>;
   condition: Same<keyof Messages['condition'], VehicleCondition>;
   sort: Same<keyof Messages['sort'], ListingSort>;
+  /** add-citas-y-compraventa: estados de cita y de traspaso, quien paga, partes y dias de la semana. */
+  appointmentStatus: Same<keyof Messages['appointments']['status'], AppointmentStatus>;
+  appointmentWeekday: Same<keyof Messages['appointments']['weekday'], WeekDay>;
+  transferStatus: Same<keyof Messages['transfers']['status'], TransferStatus>;
+  transferPayer: Same<keyof Messages['transfers']['payer'], TransferCostPayer>;
+  transferParty: Same<keyof Messages['transfers']['party'], TransferParty>;
 } = {
   features: true,
   categories: true,
@@ -64,4 +75,9 @@ export const I18N_CATALOG_COVERAGE: {
   drivetrainKeywords: true,
   condition: true,
   sort: true,
+  appointmentStatus: true,
+  appointmentWeekday: true,
+  transferStatus: true,
+  transferPayer: true,
+  transferParty: true,
 };

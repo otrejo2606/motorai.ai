@@ -14,6 +14,9 @@ import { PhotoProtocolPage } from './pages/PhotoProtocolPage';
 import { PhotoReviewsPage } from './pages/PhotoReviewsPage';
 import { NotariesPage } from './pages/NotariesPage';
 import { NotaryDetailPage } from './pages/NotaryDetailPage';
+import { SafePointsPage } from './pages/SafePointsPage';
+import { AppointmentsQueuePage } from './pages/AppointmentsQueuePage';
+import { TransfersQueuePage } from './pages/TransfersQueuePage';
 
 function Staff({ children }: { children: ReactNode }) {
   return (
@@ -38,6 +41,9 @@ export function App() {
       { to: '/person-registry', label: t('backoffice.nav.personRegistry') },
       { to: '/listings', label: t('backoffice.nav.listings') },
       { to: '/photo-reviews', label: t('backoffice.nav.photoReviews') },
+      { to: '/appointments', label: t('backoffice.nav.appointments') },
+      { to: '/transfers', label: t('backoffice.nav.transfers') },
+      { to: '/safe-points', label: t('backoffice.nav.safePoints') },
     );
   }
   if (isAdmin) {
@@ -72,6 +78,9 @@ export function App() {
         <Route path="/person-registry" element={<Staff><PersonRegistryPage /></Staff>} />
         <Route path="/listings" element={<Staff><ListingsQueuePage /></Staff>} />
         <Route path="/photo-reviews" element={<Staff><PhotoReviewsPage /></Staff>} />
+        <Route path="/appointments" element={<Staff><AppointmentsQueuePage /></Staff>} />
+        <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />
+        <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route
           path="/photo-protocol"
           element={

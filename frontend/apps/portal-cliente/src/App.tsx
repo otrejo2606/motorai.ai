@@ -11,6 +11,9 @@ import { ConsentsPage } from './pages/ConsentsPage';
 import { IdentityPage } from './pages/IdentityPage';
 import { SellPage } from './pages/sell/SellPage';
 import { NotaryApplicationPage } from './pages/notary/NotaryApplicationPage';
+import { NotaryTransfersPage } from './pages/notary/NotaryTransfersPage';
+import { MyAppointmentsPage } from './pages/appointments/MyAppointmentsPage';
+import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -25,6 +28,8 @@ export function App() {
   }
   if (auth.isAuthenticated) {
     nav.push(
+      { to: '/my-appointments', label: t('nav.myAppointments') },
+      { to: '/my-transfers', label: t('nav.myTransfers') },
       { to: '/profile', label: t('nav.profile') },
       { to: '/identity', label: t('nav.identity') },
       { to: '/consents', label: t('nav.consents') },
@@ -96,6 +101,30 @@ export function App() {
           element={
             <RequireAuth>
               <NotaryApplicationPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notary/transfers"
+          element={
+            <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
+              <NotaryTransfersPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/my-appointments"
+          element={
+            <RequireAuth>
+              <MyAppointmentsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/my-transfers"
+          element={
+            <RequireAuth>
+              <MyTransfersPage />
             </RequireAuth>
           }
         />
