@@ -30,7 +30,8 @@ Change de definición (F0): no lleva código. Marcas: (A) agente, (B) puerta del
 
 ## F3. Comparador y precio justo (módulo `ai`)
 
-- [ ] 3.1 (B) Fuente inicial de precios de mercado con permiso de uso, para el arranque en frío.
+- [ ] 3.1 (B) Fuente inicial de precios de mercado con permiso de uso, para el arranque en frío. Sigue abierta como puerta 0.2 de `add-comparador-precio`; mientras tanto el arranque en frío usa precios de referencia cargados por el `ADMIN` (decisión del dueño del 2026-12-05).
+- [x] 3.2 (A) Redactar el change `add-comparador-precio` (proposal, design, tasks y specs) e implementarlo en la rama `feat/comparador-precio` sobre master `fea8805` (2026-12-05): comparables, precio justo con confianza, comparativo de 2 a 4, asistente híbrido y trazabilidad en `ai_inference`, migración V40.
 
 ## F4. Seguros vía NEXUS (módulo `insurance`)
 

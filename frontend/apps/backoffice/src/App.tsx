@@ -22,6 +22,9 @@ import { InspectionReviewPage } from './pages/InspectionReviewPage';
 import { PartnersPage } from './pages/PartnersPage';
 import { PartnerDetailPage } from './pages/PartnerDetailPage';
 import { ChecklistPage } from './pages/ChecklistPage';
+import { PricingInferencesPage } from './pages/PricingInferencesPage';
+import { ReferencePricesPage } from './pages/ReferencePricesPage';
+import { RunningCostsPage } from './pages/RunningCostsPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -58,6 +61,7 @@ export function App() {
       { to: '/appointments', label: t('backoffice.nav.appointments') },
       { to: '/transfers', label: t('backoffice.nav.transfers') },
       { to: '/safe-points', label: t('backoffice.nav.safePoints') },
+      { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences') },
     );
   }
   if (isAdmin) {
@@ -66,6 +70,8 @@ export function App() {
       { to: '/notaries', label: t('notary.nav.backoffice') },
       { to: '/partners', label: t('backoffice.nav.partners') },
       { to: '/checklist', label: t('backoffice.nav.checklist') },
+      { to: '/pricing/reference-prices', label: t('backoffice.nav.referencePrices') },
+      { to: '/pricing/running-costs', label: t('backoffice.nav.runningCosts') },
     );
   }
 
@@ -112,6 +118,9 @@ export function App() {
         <Route path="/partners" element={<Admin><PartnersPage /></Admin>} />
         <Route path="/partners/:partnerId" element={<Admin><PartnerDetailPage /></Admin>} />
         <Route path="/checklist" element={<Admin><ChecklistPage /></Admin>} />
+        <Route path="/pricing/inferences" element={<Staff><PricingInferencesPage /></Staff>} />
+        <Route path="/pricing/reference-prices" element={<Admin><ReferencePricesPage /></Admin>} />
+        <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
         <Route path="*" element={<Navigate to="/registry-reviews" replace />} />
       </Routes>
     </AppShell>

@@ -43,6 +43,15 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
     }
 
     /**
+     * Ids of a market read of add-comparador-precio ({@link ListingMarketSql}), at most {@code limit}.
+     */
+    public List<UUID> marketIds(ListingSearchSql.Statement statement, int limit) {
+        Query query = nativeQuery(statement);
+        query.setMaxResults(limit);
+        return rows(query).stream().map(ListingRepository::toUuid).toList();
+    }
+
+    /**
      * Listings with these ids, in the order of {@code ids} (the photos are loaded in batches by the entity mapping).
      */
     public List<Listing> findByIds(List<UUID> ids) {

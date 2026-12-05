@@ -19,10 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19 and F2
- * in V20 to V39, the columns of V11 that the listing entity maps, the notary tables of V12 (add-inscripcion-notarios) and
- * the search columns and indexes of V13 (add-busqueda-dinamica), the appointment and transfer tables of V14
- * (add-citas-y-compraventa) and V20 to V25 of add-inspeccion-ia-certificacion.
+ * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19, F2 in
+ * V20 to V39 and F3 in V40 to V59, the columns of V11 that the listing entity maps, the notary tables of V12
+ * (add-inscripcion-notarios) and the search columns and indexes of V13 (add-busqueda-dinamica), the appointment and
+ * transfer tables of V14 (add-citas-y-compraventa), V20 to V25 of add-inspeccion-ia-certificacion and V40 of
+ * add-comparador-precio.
  */
 class MigrationVersionsTest {
 
@@ -42,8 +43,11 @@ class MigrationVersionsTest {
         }
         Set<Integer> unique = new HashSet<>(versions);
         assertEquals(versions.size(), unique.size(), "repeated migration version");
-        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 39),
-                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39): " + versions);
+        // F3 (add-comparador-precio) uses V40 to V59: F2 keeps V26 to V39 for its fixes, and Flyway applies in order, so
+        // every F3 migration comes after every F2 one.
+        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 59),
+                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39, F3 V40 to V59): "
+                        + versions);
         assertTrue(unique.contains(11), "V11 (add-caracteristicas-vehiculo) is missing");
         assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");
         assertTrue(unique.contains(13), "V13 (add-busqueda-dinamica) is missing");
@@ -51,6 +55,35 @@ class MigrationVersionsTest {
         for (int version = 20; version <= 25; version++) {
             assertTrue(unique.contains(version), "V" + version + " (add-inspeccion-ia-certificacion) is missing");
         }
+        assertTrue(unique.contains(40), "V40 (add-comparador-precio) is missing");
+    }
+
+    @Test
+    void v40ShouldCreateThePricingTablesInTheAiSchemaWithAuditChecksAndIndexes() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V40__comparador_precio.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V40 must be plain ASCII");
+        for (String table : List.of("ai.reference_price", "ai.running_cost")) {
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, "V40 must create " + table);
+            String body = sql.substring(start, sql.indexOf(");", start));
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(body.contains(column + " "), table + " needs the audit column " + column);
+            }
+        }
+        for (String constraint : List.of("reference_price_model_year_ck", "reference_price_price_ck",
+                "reference_price_currency_ck", "reference_price_mileage_ck", "reference_price_validity_ck",
+                "reference_price_deactivation_ck", "running_cost_years_ck", "running_cost_data_ck",
+                "running_cost_km_per_liter_ck", "running_cost_maintenance_ck", "running_cost_deactivation_ck")) {
+            assertTrue(sql.contains("CONSTRAINT " + constraint + " CHECK"), "V40 needs the check " + constraint);
+        }
+        assertTrue(sql.contains("CREATE INDEX ix_reference_price_lookup"), "V40 needs the reference price lookup index");
+        assertTrue(sql.contains("CREATE INDEX ix_running_cost_lookup"), "V40 needs the running cost lookup index");
+        assertTrue(sql.contains("ON listing.listing (lower(brand), lower(model), model_year)")
+                && sql.contains("WHERE status = 'SOLD';"), "V40 needs the index of the sold comparables");
+        assertFalse(sql.contains("UPDATE "), "V40 must not rewrite rows");
+        assertFalse(sql.contains("DROP "), "V40 must not drop anything");
+        assertFalse(sql.contains("CREATE SCHEMA"), "V40 uses the ai schema of V5");
+        assertFalse(sql.contains("REFERENCES "), "no FK between schemas");
     }
 
     @Test

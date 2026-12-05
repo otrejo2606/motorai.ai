@@ -1,0 +1,74 @@
+package ai.motoria.common.port;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What the comparator, the fair price and the buyer assistant read of a listing (add-comparador-precio, design D2). No
+ * personal data, never the plate nor the seller. Enumerations travel as their code (null when not declared).
+ *
+ * @param status             PUBLISHED or SOLD (the port never returns drafts or listings in review)
+ * @param features           codes of the declared equipment (VehicleFeature), in catalog order
+ * @param certificationLevel level of the certificate only while it is valid; null otherwise
+ * @param inspectionId       inspection of that valid certificate (to read its damages); null otherwise
+ * @param sponsored          paid or featured listing. Motoria has no paid placement yet (the promotion module is empty),
+ *                           so the listing adapter always sends false; the rules never rank by it (design D7)
+ * @param statusChangedAt    last change of the listing; for a SOLD listing, the approximate sale date
+ */
+public record MarketListing(
+        UUID id,
+        String status,
+        String countryCode,
+        String category,
+        String title,
+        String brand,
+        String model,
+        Integer modelYear,
+        Integer mileage,
+        BigDecimal price,
+        String currency,
+        String bodyType,
+        String fuel,
+        String transmission,
+        String drivetrain,
+        String usage,
+        String province,
+        Integer doors,
+        Integer seats,
+        Integer engineDisplacementCc,
+        String origin,
+        String condition,
+        Boolean taxPaid,
+        Boolean inspectionCurrent,
+        boolean negotiable,
+        String trustLevel,
+        List<String> features,
+        String certificationLevel,
+        int certificationRank,
+        UUID inspectionId,
+        boolean sponsored,
+        String coverPhotoUrl,
+        Instant publishedAt,
+        Instant statusChangedAt) {
+
+    public static final String PUBLISHED = "PUBLISHED";
+    public static final String SOLD = "SOLD";
+
+    public MarketListing {
+        features = features == null ? List.of() : List.copyOf(features);
+    }
+
+    public boolean isPublished() {
+        return PUBLISHED.equals(status);
+    }
+
+    public boolean isSold() {
+        return SOLD.equals(status);
+    }
+
+    public int featureCount() {
+        return features.size();
+    }
+}

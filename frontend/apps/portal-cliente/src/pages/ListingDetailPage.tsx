@@ -22,6 +22,9 @@ import {
   EquipmentHighlights,
   TechnicalSheet,
 } from './listing/ListingEquipmentSections';
+import { ComparablesPanel } from './pricing/ComparablesPanel';
+import { CompareToggle, CompareTray } from './pricing/CompareToggle';
+import { FairPricePanel } from './pricing/FairPricePanel';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -108,7 +111,13 @@ export function ListingDetailPage() {
           {t('listing.notarialTransferNote')}
         </p>
       ) : null}
+      {data.status === 'PUBLISHED' ? (
+        <p>
+          <CompareToggle listingId={data.id} name={name} />
+        </p>
+      ) : null}
       {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
+      {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
 
       <Card title={t('listing.trustTitle')}>
         <p>
@@ -257,6 +266,9 @@ export function ListingDetailPage() {
           <p className="m-pre">{data.description}</p>
         </Card>
       ) : null}
+
+      {data.status === 'PUBLISHED' ? <ComparablesPanel listingId={data.id} /> : null}
+      <CompareTray />
     </article>
   );
 }

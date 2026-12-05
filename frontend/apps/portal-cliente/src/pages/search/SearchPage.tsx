@@ -29,6 +29,7 @@ import {
   useMediaQuery,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { CompareToggle, CompareTray } from '../pricing/CompareToggle';
 import { QuickChips, SearchFilters, flagPatch, type SearchPatch } from './SearchFilters';
 import {
   FLAG_KEYS,
@@ -107,6 +108,7 @@ function ListingCard({ listing }: { listing: ListingSummary }) {
             </li>
           ) : null}
         </ul>
+        <CompareToggle listingId={listing.id} name={name} />
       </div>
     </article>
   );
@@ -501,6 +503,7 @@ export function SearchPage() {
           {listings.data && listings.data.items.length > 0 ? (
             <Pagination page={listings.data.page} size={listings.data.size} total={listings.data.total} onChange={changePage} />
           ) : null}
+          <CompareTray />
         </section>
       </div>
 

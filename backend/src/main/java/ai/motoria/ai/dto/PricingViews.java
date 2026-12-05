@@ -1,0 +1,238 @@
+package ai.motoria.ai.dto;
+
+import ai.motoria.ai.service.PricingParameters;
+import ai.motoria.ai.service.RecommendationParameters;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Responses of add-comparador-precio (design D10). Enumerations travel as their code; the portals translate them.
+ */
+public final class PricingViews {
+
+    private PricingViews() {
+    }
+
+    /**
+     * Fair price of a listing. {@code low}, {@code center}, {@code high}, {@code position} and {@code deviation} are null
+     * when {@code status} is INSUFFICIENT_DATA or NO_DATA; {@code confidence} and {@code confidenceLevel} are always
+     * present.
+     */
+    public record FairPrice(
+            UUID listingId,
+            UUID inferenceId,
+            String status,
+            String currency,
+            BigDecimal price,
+            BigDecimal low,
+            BigDecimal center,
+            BigDecimal high,
+            BigDecimal confidence,
+            String confidenceLevel,
+            String position,
+            BigDecimal deviation,
+            int ownComparables,
+            int soldComparables,
+            int referenceCount,
+            BigDecimal referenceWeight,
+            int minComparables,
+            List<Factor> factors,
+            String modelVersion,
+            Instant computedAt) {
+    }
+
+    /**
+     * @param impact       signed fraction (0.05 = 5 % more); null for descriptive factors
+     * @param marketValue  median of the comparables; for REFERENCE_PRICES, the weight of the reference prices
+     */
+    public record Factor(String code, BigDecimal impact, BigDecimal subjectValue, BigDecimal marketValue,
+                         Integer count) {
+    }
+
+    /** Card of a listing in the comparables, the comparator and the assistant. */
+    public record ListingCard(
+            UUID id,
+            String status,
+            String title,
+            String brand,
+            String model,
+            Integer modelYear,
+            Integer mileage,
+            BigDecimal price,
+            String currency,
+            String bodyType,
+            String fuel,
+            String transmission,
+            String province,
+            String trustLevel,
+            String certificationLevel,
+            String coverPhotoUrl,
+            boolean sponsored) {
+    }
+
+    /** Criteria used to pick the alternatives, shown to the buyer. */
+    public record Criteria(
+            String category,
+            String bodyType,
+            String currency,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Integer yearFrom,
+            Integer yearTo,
+            Integer minMileage,
+            Integer maxMileage,
+            int limit,
+            String rulesVersion) {
+    }
+
+    public record Comparables(UUID listingId, Criteria criteria, List<ListingCard> items) {
+    }
+
+    /** Damages of the inspection behind a valid certificate; absent (null) when the listing has none. */
+    public record Damages(int minor, int moderate, int severe, int structural, int total) {
+    }
+
+    /** Consumption and maintenance loaded by an ADMIN; absent (null) when there is no data. */
+    public record RunningCostData(BigDecimal kmPerLiter, BigDecimal maintenancePerYear, String currency,
+                                  String sourceName, LocalDate sourceDate) {
+    }
+
+    /**
+     * One column of the side-by-side comparison. Insurance and credit depend on F4 and F6: their status is
+     * NOT_AVAILABLE_YET and no figure is given.
+     */
+    public record ComparisonColumn(
+            ListingCard listing,
+            String drivetrain,
+            Integer doors,
+            Integer seats,
+            Integer engineDisplacementCc,
+            String origin,
+            String condition,
+            Boolean taxPaid,
+            Boolean inspectionCurrent,
+            boolean negotiable,
+            List<String> features,
+            Damages damages,
+            FairPrice fairPrice,
+            RunningCostData runningCost,
+            String insuranceStatus,
+            String creditStatus) {
+    }
+
+    public record Comparison(List<ComparisonColumn> columns) {
+    }
+
+    public record RecommendedItem(
+            int rank,
+            ListingCard listing,
+            List<String> pros,
+            List<String> cons,
+            String explanation,
+            String pricePosition,
+            String confidenceLevel,
+            BigDecimal fairLow,
+            BigDecimal fairHigh,
+            boolean sponsored) {
+    }
+
+    /**
+     * @param explanationSource MODEL when the language model's text passed validation, TEMPLATE otherwise
+     */
+    public record Recommendation(
+            UUID inferenceId,
+            String explanationSource,
+            String summary,
+            List<RecommendedItem> items,
+            int candidatesConsidered,
+            String rulesVersion) {
+    }
+
+    public record ReferencePriceView(
+            UUID id,
+            String countryCode,
+            String brand,
+            String model,
+            int modelYear,
+            String versionLabel,
+            Integer mileageMin,
+            Integer mileageMax,
+            BigDecimal price,
+            String currency,
+            String sourceName,
+            LocalDate sourceDate,
+            LocalDate validFrom,
+            LocalDate validUntil,
+            String notes,
+            boolean active,
+            Instant createdAt,
+            String createdBy,
+            Instant deactivatedAt,
+            String deactivatedBy) {
+    }
+
+    public record RunningCostView(
+            UUID id,
+            String countryCode,
+            String brand,
+            String model,
+            int yearFrom,
+            int yearTo,
+            BigDecimal kmPerLiter,
+            BigDecimal maintenancePerYear,
+            String currency,
+            String sourceName,
+            LocalDate sourceDate,
+            String notes,
+            boolean active,
+            Instant createdAt,
+            String createdBy,
+            Instant deactivatedAt,
+            String deactivatedBy) {
+    }
+
+    public record InferenceSummary(
+            UUID id,
+            String useCase,
+            String status,
+            String provider,
+            String model,
+            String promptVersion,
+            UUID subjectRef,
+            BigDecimal confidence,
+            String errorCode,
+            Instant createdAt,
+            String createdBy) {
+    }
+
+    /** Everything recorded for one inference, as delivered (inputs by reference, output and explanation). */
+    public record InferenceDetail(
+            UUID id,
+            String useCase,
+            String status,
+            String provider,
+            String model,
+            String promptVersion,
+            UUID subjectRef,
+            String inputRefs,
+            String outputJson,
+            BigDecimal confidence,
+            String explanation,
+            String errorCode,
+            Long latencyMs,
+            Integer inputTokens,
+            Integer outputTokens,
+            BigDecimal costUsd,
+            Instant createdAt,
+            String createdBy) {
+    }
+
+    /** Parameters in force, read only (owner gate 0.3 decides them in configuration). */
+    public record Parameters(String country, PricingParameters pricing, RecommendationParameters recommendation,
+                             String fairPriceModel, String comparableRules, String recommendationRules) {
+    }
+}

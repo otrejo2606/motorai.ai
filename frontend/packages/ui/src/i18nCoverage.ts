@@ -31,6 +31,14 @@ import type {
   VehicleFeatureCategory,
   VehicleOrigin,
   VehicleUsage,
+  BuyerPriority,
+  BuyerUsage,
+  ConfidenceLevel,
+  PriceEstimateStatus,
+  PriceFactorCode,
+  PricePosition,
+  PricingUseCase,
+  RecommendationReason,
 } from '@motoria/api';
 import type { Messages } from '@motoria/i18n';
 import type { DeclaredStatusKind } from './icons/FeatureIcon';
@@ -86,6 +94,15 @@ export const I18N_CATALOG_COVERAGE: {
   checklistOutcome: Same<keyof Messages['checklistOutcome'], ChecklistOutcome>;
   checklistCategory: Same<keyof Messages['checklistCategory'], ChecklistCategory>;
   failEffect: Same<keyof Messages['failEffect'], FailEffect>;
+  /** add-comparador-precio: estado, posicion, confianza, factores, uso, prioridades, razones y tipo de registro. */
+  estimateStatus: Same<keyof Messages['pricing']['estimateStatus'], PriceEstimateStatus>;
+  pricePosition: Same<keyof Messages['pricing']['position'], PricePosition>;
+  confidenceLevel: Same<keyof Messages['pricing']['confidenceLevel'], ConfidenceLevel>;
+  priceFactor: Same<keyof Messages['pricing']['factor'], PriceFactorCode>;
+  buyerUsage: Same<keyof Messages['pricing']['usage'], BuyerUsage>;
+  buyerPriority: Same<keyof Messages['pricing']['priority'], BuyerPriority>;
+  recommendationReason: Same<keyof Messages['pricing']['reason'], RecommendationReason>;
+  pricingUseCase: Same<keyof Messages['pricing']['useCase'], PricingUseCase>;
 } = {
   features: true,
   categories: true,
@@ -123,4 +140,12 @@ export const I18N_CATALOG_COVERAGE: {
   checklistOutcome: true,
   checklistCategory: true,
   failEffect: true,
+  estimateStatus: true,
+  pricePosition: true,
+  confidenceLevel: true,
+  priceFactor: true,
+  buyerUsage: true,
+  buyerPriority: true,
+  recommendationReason: true,
+  pricingUseCase: true,
 };

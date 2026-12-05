@@ -20,6 +20,8 @@ import { NotaryTransfersPage } from './pages/notary/NotaryTransfersPage';
 import { MyAppointmentsPage } from './pages/appointments/MyAppointmentsPage';
 import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { AssistantPage } from './pages/pricing/AssistantPage';
+import { ComparePage } from './pages/pricing/ComparePage';
 
 export function App() {
   const { t } = useTranslation();
@@ -28,7 +30,11 @@ export function App() {
   const isSeller = SELLER_ROLES.some((role) => roles.includes(role));
   const isPartner = PARTNER_ROLES.some((role) => roles.includes(role));
 
-  const nav: NavItem[] = [{ to: '/', label: t('nav.home'), end: true }];
+  const nav: NavItem[] = [
+    { to: '/', label: t('nav.home'), end: true },
+    { to: '/compare', label: t('nav.compare') },
+    { to: '/assistant', label: t('nav.assistant') },
+  ];
   if (isSeller) {
     nav.push({ to: '/sell', label: t('nav.sell') }, { to: '/my-listings', label: t('nav.myListings') });
   }
@@ -52,6 +58,15 @@ export function App() {
       <Routes>
         <Route path="/" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
+        <Route path="/compare" element={<ComparePage />} />
+        <Route
+          path="/assistant"
+          element={
+            <RequireAuth>
+              <AssistantPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/inspections/:id/report" element={<InspectionReportPage />} />
         <Route
           path="/listings/:listingId/certification"
