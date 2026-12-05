@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19 and F2
  * in V20 to V39, the columns of V11 that the listing entity maps, the notary tables of V12 (add-inscripcion-notarios) and
- * the search columns and indexes of V13 (add-busqueda-dinamica) and the appointment and transfer tables of V14
- * (add-citas-y-compraventa).
+ * the search columns and indexes of V13 (add-busqueda-dinamica), the appointment and transfer tables of V14
+ * (add-citas-y-compraventa) and V20 to V25 of add-inspeccion-ia-certificacion.
  */
 class MigrationVersionsTest {
 
@@ -48,6 +48,76 @@ class MigrationVersionsTest {
         assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");
         assertTrue(unique.contains(13), "V13 (add-busqueda-dinamica) is missing");
         assertTrue(unique.contains(14), "V14 (add-citas-y-compraventa) is missing");
+        for (int version = 20; version <= 25; version++) {
+            assertTrue(unique.contains(version), "V" + version + " (add-inspeccion-ia-certificacion) is missing");
+        }
+    }
+
+    @Test
+    void inspectionMigrationsShouldBeAsciiAndCreateTheirTablesWithAudit() throws IOException {
+        List<String> files = List.of("V20__media_huella.sql", "V21__vehicle_diferencia_fuente.sql", "V22__partner.sql",
+                "V23__inspection.sql", "V24__certification.sql", "V25__listing_certificacion.sql");
+        for (String file : files) {
+            byte[] content = Files.readAllBytes(MIGRATIONS.resolve(file));
+            for (byte value : content) {
+                assertTrue(value >= 0, file + " must be pure ASCII");
+            }
+        }
+        for (String table : List.of("partner.partner", "partner.partner_operator", "partner.appointment",
+                "inspection.inspection", "inspection.inspection_photo", "inspection.damage_finding",
+                "inspection.inspection_alert", "inspection.odometer_reading", "inspection.checklist_item",
+                "inspection.checklist_result", "inspection.obd_code", "certification.certification")) {
+            String schema = table.substring(0, table.indexOf('.'));
+            String file = switch (schema) {
+                case "partner" -> "V22__partner.sql";
+                case "inspection" -> "V23__inspection.sql";
+                default -> "V24__certification.sql";
+            };
+            String sql = Files.readString(MIGRATIONS.resolve(file), StandardCharsets.UTF_8);
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, file + " must create " + table);
+            String body = sql.substring(start, sql.indexOf(");", start));
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(body.contains(column + " "), table + " needs the audit column " + column);
+            }
+        }
+    }
+
+    @Test
+    void v22ShouldKeepTheInspectionAppointmentApartFromTheBuyerSellerAppointment() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V22__partner.sql"), StandardCharsets.UTF_8);
+        assertFalse(sql.contains("appointment.appointment"), "V22 must not touch the appointment schema of V14");
+        assertFalse(sql.contains("CONSTRAINT appointment_"), "partner.appointment constraints are prefixed partner_");
+        assertTrue(sql.contains("ux_partner_appointment_active_inspection"), "V22 needs one active appointment per inspection");
+    }
+
+    @Test
+    void v25ShouldAddTheCertificationAndReplaceTheRelevanceIndex() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V25__listing_certificacion.sql"), StandardCharsets.UTF_8);
+        for (String column : List.of("certification_id", "inspection_id", "certification_level", "certification_rank",
+                "certified_until")) {
+            assertTrue(sql.contains("ADD COLUMN IF NOT EXISTS " + column + " "), "V25 must add " + column);
+        }
+        assertTrue(sql.contains("certification_rank  integer NOT NULL DEFAULT 0"), "existing listings get rank 0");
+        assertTrue(sql.contains("DROP INDEX IF EXISTS listing.ix_listing_published_relevance;"),
+                "V25 must replace the relevance index of V13");
+        assertTrue(sql.contains("(certification_rank DESC, trust_level DESC, published_at DESC NULLS LAST, id)"),
+                "the relevance index must follow ListingSearchSql.orderBy(RELEVANCE)");
+        assertTrue(sql.contains("ix_listing_published_certification"), "V25 needs the certification filter index");
+        assertFalse(sql.contains("certification_rank > 0"),
+                "the certification index predicate must not depend on the rank, which the search binds as a parameter");
+        assertFalse(sql.contains("UPDATE "), "V25 must not rewrite rows");
+    }
+
+    @Test
+    void v21ShouldAddTheDiscrepancySourceWithoutRewritingRows() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V21__vehicle_diferencia_fuente.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.contains("source        varchar(30) NOT NULL DEFAULT 'SELLER_DECLARED'"),
+                "existing discrepancies get SELLER_DECLARED through the column default");
+        assertTrue(sql.contains("ALTER COLUMN source DROP DEFAULT"), "new rows must set their source");
+        assertTrue(sql.contains("CHECK (source IN ('SELLER_DECLARED', 'PHOTO_OBSERVED'))"),
+                "the check must match DiscrepancySource");
+        assertFalse(sql.contains("UPDATE "), "V21 must not rewrite rows");
     }
 
     @Test

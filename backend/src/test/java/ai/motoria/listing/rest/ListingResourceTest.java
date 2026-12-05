@@ -5,6 +5,7 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.listing.domain.BodyType;
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleFeature;
@@ -281,7 +282,8 @@ class ListingResourceTest {
     void searchShouldBePublicAndReturnAPage() {
         ListingSummaryResponse summary = new ListingSummaryResponse(UUID.randomUUID(), ListingStatus.PUBLISHED, "Toyota",
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
-                null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null);
+                null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null,
+                CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"));
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()
@@ -292,7 +294,24 @@ class ListingResourceTest {
                 .body("total", equalTo(1))
                 .body("page", equalTo(0))
                 .body("items[0].brand", equalTo("TOYOTA"))
-                .body("items[0].taxPaid", equalTo(true));
+                .body("items[0].taxPaid", equalTo(true))
+                .body("items[0].certificationLevel", equalTo("PARTNER_INSPECTED"));
+    }
+
+    @Test
+    void searchShouldPassTheCertificationLevelAsText() {
+        when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(), 0, 20, 0));
+
+        given()
+                .when()
+                .get("/listings?certification=PARTNER_INSPECTED&certified=true")
+                .then()
+                .statusCode(200);
+
+        ArgumentCaptor<ListingSearchRequest> captor = ArgumentCaptor.forClass(ListingSearchRequest.class);
+        verify(listingSearchService).search(captor.capture());
+        assertEquals("PARTNER_INSPECTED", captor.getValue().certification);
+        assertEquals("true", captor.getValue().certified);
     }
 
     @Test
@@ -338,7 +357,10 @@ class ListingResourceTest {
                         BigDecimal.valueOf(9000000), 3)),
                 new ListingFacetsResponse.RangeStats(2015, 2022),
                 new ListingFacetsResponse.RangeStats(10000, 90000),
-                new ListingFacetsResponse.RangeStats(null, null));
+                new ListingFacetsResponse.RangeStats(null, null),
+                List.of(new ListingFacetsResponse.FacetCount("AI_INSPECTED", 2),
+                        new ListingFacetsResponse.FacetCount("PARTNER_INSPECTED", 1),
+                        new ListingFacetsResponse.FacetCount("MOTORIA_CERTIFIED", 0)));
         when(listingSearchService.facets(any())).thenReturn(facets);
 
         given()
@@ -351,7 +373,9 @@ class ListingResourceTest {
                 .body("brands[1].count", equalTo(1))
                 .body("flags.acceptsTradeIn", equalTo(2))
                 .body("flags.notarialTransfer", equalTo(2))
-                .body("year.min", equalTo(2015));
+                .body("year.min", equalTo(2015))
+                .body("certificationLevels[1].value", equalTo("PARTNER_INSPECTED"))
+                .body("certificationLevels[1].count", equalTo(1));
     }
 
     @Test
@@ -523,6 +547,7 @@ class ListingResourceTest {
                 null,
                 null,
                 false,
+                null,
                 null);
     }
 }

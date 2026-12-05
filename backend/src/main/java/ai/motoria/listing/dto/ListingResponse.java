@@ -22,6 +22,7 @@ import java.util.UUID;
  * {@code plateLastDigit} is the only part of the plate that is public ("Placa termina en 7").
  * {@code includesNotarialTransfer} and {@code transferCostPayer} (add-citas-y-compraventa) are public: the badge
  * «Traspaso con notario aliado incluido» and who pays it; the payer is null when the transfer is not included.
+ * {@code certification} (add-inspeccion-ia-certificacion) is null when the listing has no valid certificate.
  */
 public record ListingResponse(
         UUID id,
@@ -55,5 +56,6 @@ public record ListingResponse(
         VehicleCondition condition,
         Integer plateLastDigit,
         boolean includesNotarialTransfer,
-        TransferCostPayer transferCostPayer) {
+        TransferCostPayer transferCostPayer,
+        ListingCertificationResponse certification) {
 }

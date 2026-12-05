@@ -43,6 +43,13 @@ public class RegistryDiscrepancy extends AuditableEntity {
     @Column(name = "status", nullable = false, length = 20)
     private DiscrepancyStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false, length = 30)
+    private DiscrepancySource source;
+
+    @Column(name = "inspection_id")
+    private UUID inspectionId;
+
     protected RegistryDiscrepancy() {
     }
 
@@ -56,7 +63,28 @@ public class RegistryDiscrepancy extends AuditableEntity {
         discrepancy.registryValue = registryValue;
         discrepancy.declaredValue = declaredValue;
         discrepancy.status = DiscrepancyStatus.OPEN;
+        discrepancy.source = DiscrepancySource.SELLER_DECLARED;
         return discrepancy;
+    }
+
+    /**
+     * Difference between the registry and a value read in the photos of an inspection (F2 design D6).
+     * {@code declared_value} holds the observed value.
+     */
+    public static RegistryDiscrepancy observed(UUID vehicleId, UUID inspectionId, VehicleAttributeKey key,
+                                               String registryValue, String observedValue) {
+        RegistryDiscrepancy discrepancy = open(vehicleId, null, key, registryValue, observedValue);
+        discrepancy.source = DiscrepancySource.PHOTO_OBSERVED;
+        discrepancy.inspectionId = Objects.requireNonNull(inspectionId);
+        return discrepancy;
+    }
+
+    public DiscrepancySource getSource() {
+        return source;
+    }
+
+    public UUID getInspectionId() {
+        return inspectionId;
     }
 
     public UUID getId() {

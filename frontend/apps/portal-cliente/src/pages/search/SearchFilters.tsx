@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   BODY_TYPES,
   CARGO_BODY_TYPES,
+  CERTIFICATION_LEVELS,
   CURRENCIES,
   DRIVETRAINS,
   EXTERIOR_COLORS,
@@ -429,6 +430,48 @@ function FeatureFilter({ state, onChange }: Pick<SearchFiltersProps, 'state' | '
   );
 }
 
+/**
+ * Nivel minimo de inspeccion certificada (add-inspeccion-ia-certificacion): una sola opcion a la vez, como un minimo;
+ * tocar la elegida la quita. Cada conteo es «al menos ese nivel» con los demas filtros (facets.certificationLevels).
+ */
+function CertificationFilter({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  const counts = countMap(facets?.certificationLevels);
+  return (
+    <fieldset className="m-choice m-search-group">
+      <legend className="m-choice__legend">{t('search.certification')}</legend>
+      <p className="m-field__hint">{t('search.certificationHint')}</p>
+      <div className="m-choice__list m-choice__list--compact">
+        {CERTIFICATION_LEVELS.map((level) => {
+          const on = state.certification === level;
+          const count = countOf(counts, level);
+          const empty = !on && count === 0;
+          return (
+            <button
+              key={level}
+              type="button"
+              className={'m-chip' + (on ? ' m-chip--on' : '') + (empty ? ' m-search-empty' : '')}
+              aria-pressed={on}
+              disabled={empty}
+              onClick={() => onChange({ certification: on ? null : level })}
+            >
+              <span className="m-chip__label">{t('certificationLevel.' + level)}</span>
+              {count !== null ? (
+                <>
+                  <span className="m-search-count" aria-hidden="true">
+                    {count}
+                  </span>
+                  <span className="m-visually-hidden">{t('search.optionCount', { count })}</span>
+                </>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 /** Atajos de un toque: combinan varias opciones de un grupo o una bandera. */
 export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state' | 'onChange'>) {
   const { t } = useTranslation();
@@ -655,6 +698,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         selected={state.transmissions}
         onToggle={(value) => onChange({ transmissions: toggle(state.transmissions, value) })}
       />
+      <CertificationFilter state={state} facets={facets} onChange={onChange} />
 
       <details className="m-search-more" open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
         <summary className="m-search-more__summary">{t('search.moreFilters')}</summary>

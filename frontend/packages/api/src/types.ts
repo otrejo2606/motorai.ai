@@ -11,6 +11,7 @@ import type {
   VehicleFeature,
   VehicleUsage,
 } from './equipment';
+import type { WeekDay } from './notary';
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -148,8 +149,17 @@ export type AttributeSource = (typeof ATTRIBUTE_SOURCES)[number];
 export const ENCUMBRANCE_TYPES = ['PLEDGE', 'SEIZURE', 'ANNOTATION', 'COLLISION', 'OTHER'] as const;
 export type EncumbranceType = (typeof ENCUMBRANCE_TYPES)[number];
 
-/** NOTARY_DOCUMENT: documento privado de la solicitud de notario aliado (PDF, JPEG o PNG; add-inscripcion-notarios). */
-export const MEDIA_KINDS = ['REGISTRY_DOCUMENT', 'LISTING_PHOTO', 'IDENTITY_DOCUMENT', 'NOTARY_DOCUMENT'] as const;
+/**
+ * NOTARY_DOCUMENT: documento privado de la solicitud de notario aliado (PDF, JPEG o PNG; add-inscripcion-notarios).
+ * INSPECTION_PHOTO: foto capturada por el operador del aliado en una inspeccion (add-inspeccion-ia-certificacion).
+ */
+export const MEDIA_KINDS = [
+  'REGISTRY_DOCUMENT',
+  'LISTING_PHOTO',
+  'IDENTITY_DOCUMENT',
+  'NOTARY_DOCUMENT',
+  'INSPECTION_PHOTO',
+] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 export const MEDIA_STATUSES = ['PENDING_UPLOAD', 'CONFIRMED', 'REJECTED'] as const;
@@ -275,6 +285,11 @@ export interface ListingSearchParams extends PageParams {
   notarialTransfer?: boolean;
   trustLevel?: TrustLevel;
   q?: string;
+  /**
+   * Nivel minimo de un certificado de inspeccion vigente (add-inspeccion-ia-certificacion). No es la bandera certified
+   * (registro verificado).
+   */
+  certification?: CertificationLevel;
   sort?: ListingSort;
 }
 
@@ -303,6 +318,9 @@ export interface ListingSummary {
   negotiable: boolean;
   condition: VehicleCondition | null;
   publishedAt: IsoDateTime | null;
+  /** add-inspeccion-ia-certificacion: nulos si el anuncio no tiene certificado vigente. */
+  certificationLevel: CertificationLevel | null;
+  certifiedUntil: IsoDateTime | null;
 }
 
 /** Conteo de un valor de una faceta (ListingFacetsResponse.FacetCount). */
@@ -366,6 +384,11 @@ export interface ListingFacets {
   year: RangeStats;
   mileage: RangeStats;
   displacement: RangeStats;
+  /**
+   * add-inspeccion-ia-certificacion: siempre los tres niveles (CertificationLevel), con los anuncios que tienen un
+   * certificado vigente de al menos ese nivel bajo los demas filtros.
+   */
+  certificationLevels: FacetCount[];
 }
 
 export interface VehicleAttributeView {
@@ -448,6 +471,15 @@ export interface ListingDetail {
   includesNotarialTransfer: boolean;
   /** Quien paga los honorarios del traspaso; null sin traspaso incluido. */
   transferCostPayer: 'SELLER' | 'BUYER' | 'SPLIT' | null;
+  /** add-inspeccion-ia-certificacion: certificado vigente o null. El informe esta en /inspections/{inspectionId}/report. */
+  certification: ListingCertification | null;
+}
+
+export interface ListingCertification {
+  certificationId: Uuid;
+  inspectionId: Uuid;
+  level: CertificationLevel;
+  validUntil: IsoDateTime;
 }
 
 /**
@@ -768,4 +800,574 @@ export interface PhotoReviewItem {
 export interface PhotoReviewRequest {
   decision: PhotoReviewDecision;
   reason?: PhotoRejectionReason;
+}
+
+// ---------- F2: inspeccion, certificacion y aliados (design D9 de add-inspeccion-ia-certificacion) ----------
+
+export const CERTIFICATION_LEVELS = ['AI_INSPECTED', 'PARTNER_INSPECTED', 'MOTORIA_CERTIFIED'] as const;
+export type CertificationLevel = (typeof CERTIFICATION_LEVELS)[number];
+
+export const INSPECTION_LEVELS = ['NOT_CERTIFIED', 'AI_INSPECTED', 'PARTNER_INSPECTED', 'MOTORIA_CERTIFIED'] as const;
+export type InspectionLevel = (typeof INSPECTION_LEVELS)[number];
+
+export const INSPECTION_MODES = ['REMOTE', 'PARTNER'] as const;
+export type InspectionMode = (typeof INSPECTION_MODES)[number];
+
+export const INSPECTION_STATUSES = [
+  'AWAITING_APPOINTMENT',
+  'SCHEDULED',
+  'CAPTURING',
+  'ANALYZING',
+  'IN_REVIEW',
+  'COMPLETED',
+  'REJECTED',
+  'CANCELLED',
+] as const;
+export type InspectionStatus = (typeof INSPECTION_STATUSES)[number];
+
+export const MATCH_RESULTS = ['MATCH', 'MISMATCH', 'UNREADABLE', 'UNKNOWN'] as const;
+export type MatchResult = (typeof MATCH_RESULTS)[number];
+
+export const DAMAGE_TYPES = ['SCRATCH', 'DENT', 'CRACK', 'CORROSION', 'NON_ORIGINAL_PAINT', 'PANEL_MISALIGNMENT'] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+export const DAMAGE_SEVERITIES = ['MINOR', 'MODERATE', 'SEVERE', 'STRUCTURAL'] as const;
+export type DamageSeverity = (typeof DAMAGE_SEVERITIES)[number];
+
+export const VEHICLE_PANELS = [
+  'FRONT_BUMPER',
+  'REAR_BUMPER',
+  'HOOD',
+  'ROOF',
+  'TRUNK_LID',
+  'GRILLE',
+  'WINDSHIELD',
+  'REAR_WINDOW',
+  'SIDE_WINDOW',
+  'FRONT_LEFT_FENDER',
+  'FRONT_RIGHT_FENDER',
+  'FRONT_LEFT_DOOR',
+  'FRONT_RIGHT_DOOR',
+  'REAR_LEFT_DOOR',
+  'REAR_RIGHT_DOOR',
+  'REAR_LEFT_QUARTER',
+  'REAR_RIGHT_QUARTER',
+  'LEFT_ROCKER',
+  'RIGHT_ROCKER',
+  'LEFT_HEADLIGHT',
+  'RIGHT_HEADLIGHT',
+  'LEFT_TAILLIGHT',
+  'RIGHT_TAILLIGHT',
+  'LEFT_MIRROR',
+  'RIGHT_MIRROR',
+  'WHEEL_TIRE',
+  'INTERIOR',
+  'ENGINE_BAY',
+  'UNDERBODY',
+  'OTHER',
+] as const;
+export type VehiclePanel = (typeof VEHICLE_PANELS)[number];
+
+export const FINDING_SOURCES = ['AI', 'ANALYST'] as const;
+export type FindingSource = (typeof FINDING_SOURCES)[number];
+
+export const FINDING_STATUSES = ['PROPOSED', 'CONFIRMED', 'DISMISSED'] as const;
+export type FindingStatus = (typeof FINDING_STATUSES)[number];
+
+export const ALERT_CODES = [
+  'AI_ANALYSIS_FAILED',
+  'LOW_CONFIDENCE',
+  'ODOMETER_UNREADABLE',
+  'ODOMETER_ROLLBACK',
+  'ODOMETER_BELOW_DECLARED_HISTORY',
+  'ODOMETER_DECLARED_MISMATCH',
+  'VIN_MISMATCH',
+  'VIN_UNREADABLE',
+  'PLATE_MISMATCH',
+  'COLOR_MISMATCH',
+  'PHOTO_REUSED',
+  'PHOTO_OTHER_VEHICLE',
+  'PHOTO_EDIT_SUSPECTED',
+  'PHOTO_METADATA_MISSING',
+  'STRUCTURAL_DAMAGE',
+  'CAPTURE_OUTSIDE_PARTNER',
+  'CAPTURE_LOCATION_MISSING',
+  'OBD_ACTIVE_CODES',
+  'CHECKLIST_FAILED',
+  'CHECKLIST_INCOMPLETE',
+] as const;
+export type AlertCode = (typeof ALERT_CODES)[number];
+
+/** Motivos de revision: los codigos de alerta mas MANUAL_REVIEW_DEFAULT. */
+export type InspectionReviewReason = AlertCode | 'MANUAL_REVIEW_DEFAULT';
+
+export const ALERT_SEVERITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+
+export const ALERT_STATUSES = ['OPEN', 'CONFIRMED', 'DISMISSED'] as const;
+export type AlertStatus = (typeof ALERT_STATUSES)[number];
+
+export const CHECKLIST_OUTCOMES = ['PASS', 'ATTENTION', 'FAIL', 'NOT_CHECKED'] as const;
+export type ChecklistOutcome = (typeof CHECKLIST_OUTCOMES)[number];
+
+export const CHECKLIST_CATEGORIES = [
+  'ENGINE',
+  'TRANSMISSION',
+  'BRAKES',
+  'SUSPENSION',
+  'TIRES',
+  'ELECTRICAL',
+  'COMFORT',
+  'OBD',
+] as const;
+export type ChecklistCategory = (typeof CHECKLIST_CATEGORIES)[number];
+
+export const FAIL_EFFECTS = ['NONE', 'CAP_LEVEL'] as const;
+export type FailEffect = (typeof FAIL_EFFECTS)[number];
+
+export const ODOMETER_STATUSES = ['CONSISTENT', 'INCONSISTENT', 'UNREADABLE'] as const;
+export type OdometerStatus = (typeof ODOMETER_STATUSES)[number];
+
+export const CERTIFICATION_STATUSES = ['ACTIVE', 'SUPERSEDED', 'REVOKED', 'EXPIRED'] as const;
+export type CertificationStatus = (typeof CERTIFICATION_STATUSES)[number];
+
+export const PARTNER_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED'] as const;
+export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
+
+export const PARTNER_KINDS = ['CAR_WASH', 'WORKSHOP', 'PHOTO_CENTER'] as const;
+export type PartnerKind = (typeof PARTNER_KINDS)[number];
+
+export const PARTNER_SERVICES = ['PHOTO_SESSION', 'MECHANICAL_CHECK'] as const;
+export type PartnerService = (typeof PARTNER_SERVICES)[number];
+
+/**
+ * Cita de inspeccion con un aliado (modulo partner). No es la cita comprador-vendedor en un punto seguro
+ * (AppointmentStatus de add-citas-y-compraventa, en appointments.ts). Los dias de trabajo usan WeekDay de notary.ts.
+ */
+export const PARTNER_APPOINTMENT_STATUSES = ['BOOKED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
+export type PartnerAppointmentStatus = (typeof PARTNER_APPOINTMENT_STATUSES)[number];
+
+export interface InspectionOptions {
+  listingId: Uuid;
+  eligible: boolean;
+  blockers: string[];
+  missingSlots: PhotoSlotCode[];
+  activeInspectionId: Uuid | null;
+  /** null: sin cargo durante el piloto. */
+  remoteFee: Fee | null;
+  partnerFee: Fee | null;
+  validityDays: number;
+}
+
+export interface CreateInspectionRequest {
+  listingId: Uuid;
+  mode: InspectionMode;
+  acceptedFee?: number;
+}
+
+export interface InspectionAppointment {
+  id: Uuid;
+  partnerId: Uuid;
+  partnerName: string | null;
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  status: PartnerAppointmentStatus;
+}
+
+export interface InspectionCertificationView {
+  id: Uuid;
+  level: CertificationLevel;
+  status: CertificationStatus;
+  issuedAt: IsoDateTime;
+  validUntil: IsoDateTime;
+  valid: boolean;
+}
+
+/** Vista del vendedor y del operador (sin alertas). */
+export interface Inspection {
+  id: Uuid;
+  listingId: Uuid;
+  vehicleId: Uuid;
+  plate: string;
+  mode: InspectionMode;
+  status: InspectionStatus;
+  declaredMileage: number | null;
+  acceptedFee: Fee | null;
+  appointment: InspectionAppointment | null;
+  partnerSeal: boolean;
+  finalLevel: InspectionLevel | null;
+  rejectionReason: string | null;
+  certification: InspectionCertificationView | null;
+  createdAt: IsoDateTime;
+  submittedAt: IsoDateTime | null;
+  analyzedAt: IsoDateTime | null;
+  decidedAt: IsoDateTime | null;
+}
+
+export interface InspectionSummary {
+  id: Uuid;
+  listingId: Uuid;
+  plate: string;
+  mode: InspectionMode;
+  status: InspectionStatus;
+  proposedLevel: InspectionLevel | null;
+  finalLevel: InspectionLevel | null;
+  reviewReasons: InspectionReviewReason[];
+  aiConfidence: number | null;
+  rejectionReason: string | null;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}
+
+export interface ChecklistItem {
+  code: string;
+  category: ChecklistCategory;
+  required: boolean;
+  order: number;
+  labelKey: string;
+  failEffect: FailEffect;
+  active: boolean;
+}
+
+export interface ChecklistResultView {
+  code: string;
+  result: ChecklistOutcome;
+  notes: string | null;
+}
+
+export interface ObdCodeView {
+  code: string;
+  description: string | null;
+}
+
+export interface CapturedPhoto {
+  slot: PhotoSlotCode;
+  mediaId: Uuid;
+  capturedAt: IsoDateTime | null;
+  distanceMeters: number | null;
+  outsideGeofence: boolean;
+  locationMissing: boolean;
+}
+
+export interface CaptureSession {
+  inspectionId: Uuid;
+  status: InspectionStatus;
+  countryCode: string;
+  plate: string;
+  brand: string | null;
+  model: string | null;
+  year: string | null;
+  partnerName: string | null;
+  mechanicalCheckOffered: boolean;
+  slots: PhotoSlot[];
+  photos: CapturedPhoto[];
+  checklistItems: ChecklistItem[];
+  checklistResults: ChecklistResultView[];
+  obdCodes: ObdCodeView[];
+}
+
+export interface CapturePhotoRequest {
+  mediaId: Uuid;
+  latitude?: number;
+  longitude?: number;
+  accuracyMeters?: number;
+  capturedAt?: IsoDateTime;
+}
+
+export interface SaveChecklistRequest {
+  items: { code: string; result: ChecklistOutcome; notes?: string }[];
+  obdCodes: { code: string; description?: string }[];
+}
+
+export interface ReviewPhotoView {
+  slot: PhotoSlotCode;
+  mediaId: Uuid;
+  publicUrl: string | null;
+  source: 'SELLER_UPLOAD' | 'PARTNER_CAPTURE';
+  status: 'ACCEPTED' | 'REJECTED';
+  rejectionReason: string | null;
+  similarMediaId: Uuid | null;
+  similarityDistance: number | null;
+  distanceMeters: number | null;
+  outsideGeofence: boolean;
+  capturedBy: Uuid | null;
+  capturedAt: IsoDateTime | null;
+}
+
+export interface DamageFindingView {
+  id: Uuid;
+  panel: VehiclePanel;
+  damageType: DamageType;
+  severity: DamageSeverity;
+  slot: PhotoSlotCode | null;
+  boxX: number | null;
+  boxY: number | null;
+  boxWidth: number | null;
+  boxHeight: number | null;
+  confidence: number | null;
+  costMin: number | null;
+  costMax: number | null;
+  currency: string | null;
+  source: FindingSource;
+  status: FindingStatus;
+  notes: string | null;
+}
+
+export interface InspectionAlertView {
+  id: Uuid;
+  code: AlertCode;
+  severity: AlertSeverity;
+  fraudSignal: boolean;
+  blocking: boolean;
+  detail: string | null;
+  status: AlertStatus;
+  resolvedBy: string | null;
+  resolvedAt: IsoDateTime | null;
+  resolutionNote: string | null;
+}
+
+export interface InspectionReadings {
+  odometerKm: number | null;
+  odometerConfidence: number | null;
+  odometerSource: 'SELLER_DECLARED' | 'AI_PHOTO' | 'ANALYST' | null;
+  declaredMileage: number | null;
+  priorConfirmedMaxKm: number | null;
+  priorDeclaredMaxKm: number | null;
+  vinObserved: string | null;
+  vinConfidence: number | null;
+  vinMatch: MatchResult | null;
+  registryVin: string | null;
+  plateObserved: string | null;
+  plateConfidence: number | null;
+  plateMatch: MatchResult | null;
+  registryPlate: string | null;
+  colorObserved: string | null;
+  colorConfidence: number | null;
+  colorMatch: MatchResult | null;
+  registryColor: string | null;
+}
+
+export interface InspectionReviewDetail {
+  inspection: Inspection;
+  brand: string | null;
+  model: string | null;
+  year: string | null;
+  photos: ReviewPhotoView[];
+  findings: DamageFindingView[];
+  alerts: InspectionAlertView[];
+  readings: InspectionReadings;
+  checklistResults: ChecklistResultView[];
+  obdCodes: ObdCodeView[];
+  ai: {
+    inferenceId: Uuid | null;
+    provider: string | null;
+    model: string | null;
+    promptVersion: string | null;
+    confidence: number | null;
+    analyzedAt: IsoDateTime | null;
+  };
+  proposedLevel: InspectionLevel | null;
+  maxLevel: InspectionLevel | null;
+  reviewReasons: InspectionReviewReason[];
+  reviewer: string | null;
+  decisionNotes: string | null;
+  sellerId: Uuid;
+  checkedInBy: Uuid | null;
+}
+
+export interface CorrectReadingsRequest {
+  odometerKm?: number;
+  vin?: string;
+  plate?: string;
+  color?: string;
+}
+
+export interface AddFindingRequest {
+  panel: VehiclePanel;
+  damageType: DamageType;
+  severity: DamageSeverity;
+  slot?: PhotoSlotCode;
+  notes?: string;
+}
+
+/** Informe para el comprador: sin VIN, placa, datos del propietario ni alertas de fraude. */
+export interface InspectionReport {
+  inspectionId: Uuid;
+  status: InspectionStatus;
+  level: InspectionLevel | null;
+  certificationId: Uuid | null;
+  certificationStatus: CertificationStatus | null;
+  certificationValid: boolean;
+  issuedAt: IsoDateTime | null;
+  validUntil: IsoDateTime | null;
+  mode: InspectionMode;
+  partner: { name: string; kind: PartnerKind; province: Province } | null;
+  partnerSeal: boolean;
+  analyzedAt: IsoDateTime | null;
+  decidedAt: IsoDateTime | null;
+  reviewedByAnalyst: boolean;
+  model: { provider: string | null; model: string | null; promptVersion: string | null };
+  vehicle: { brand: string | null; model: string | null; year: string | null };
+  photos: { slot: PhotoSlotCode; publicUrl: string }[];
+  findings: {
+    panel: VehiclePanel;
+    damageType: DamageType;
+    severity: DamageSeverity;
+    slot: PhotoSlotCode | null;
+    boxX: number | null;
+    boxY: number | null;
+    boxWidth: number | null;
+    boxHeight: number | null;
+    costMin: number | null;
+    costMax: number | null;
+    source: FindingSource;
+  }[];
+  totalCostMin: number | null;
+  totalCostMax: number | null;
+  currency: string | null;
+  odometerKm: number | null;
+  odometerStatus: OdometerStatus;
+  vinMatch: MatchResult | null;
+  plateMatch: MatchResult | null;
+  colorMatch: MatchResult | null;
+  checklist: {
+    code: string;
+    labelKey: string | null;
+    category: ChecklistCategory | null;
+    result: ChecklistOutcome;
+    notes: string | null;
+  }[];
+  obdCodes: ObdCodeView[];
+}
+
+export interface CertificationVerification {
+  id: Uuid;
+  inspectionId: Uuid;
+  level: CertificationLevel;
+  status: CertificationStatus;
+  valid: boolean;
+  issuedAt: IsoDateTime;
+  validUntil: IsoDateTime;
+}
+
+export interface PartnerSummary {
+  id: Uuid;
+  name: string;
+  kind: PartnerKind;
+  province: Province;
+  address: string;
+  latitude: number;
+  longitude: number;
+  services: PartnerService[];
+  openingTime: string;
+  closingTime: string;
+  workingDays: WeekDay[];
+  slotMinutes: number;
+}
+
+export interface AvailabilitySlot {
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  remaining: number;
+}
+
+export interface PartnerAvailability {
+  partnerId: Uuid;
+  date: IsoDate;
+  zone: string;
+  slots: AvailabilitySlot[];
+}
+
+/** Cuerpo de POST /partners y PUT /admin/partners/{id}; horas locales HH:mm. */
+export interface PartnerProfileRequest {
+  legalName: string;
+  legalId: string;
+  kind: PartnerKind;
+  countryCode: string;
+  province: Province;
+  address: string;
+  latitude: number;
+  longitude: number;
+  geofenceRadiusMeters?: number;
+  phone: string;
+  email: string;
+  services: PartnerService[];
+  dailyCapacity: number;
+  bays: number;
+  slotMinutes: number;
+  openingTime: string;
+  closingTime: string;
+  workingDays: WeekDay[];
+}
+
+export interface Partner {
+  id: Uuid;
+  legalName: string;
+  legalId: string;
+  kind: PartnerKind;
+  countryCode: string;
+  province: Province;
+  address: string;
+  latitude: number;
+  longitude: number;
+  geofenceRadiusMeters: number;
+  phone: string;
+  email: string;
+  services: PartnerService[];
+  dailyCapacity: number;
+  bays: number;
+  slotMinutes: number;
+  openingTime: string;
+  closingTime: string;
+  workingDays: WeekDay[];
+  status: PartnerStatus;
+  documentsVerified: boolean;
+  protocolTrainedAt: IsoDateTime | null;
+  approvedBy: string | null;
+  approvedAt: IsoDateTime | null;
+  suspensionReason: string | null;
+  qualityAlert: boolean;
+  qualityAlertAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+}
+
+export interface PartnerMetrics {
+  windowDays: number;
+  completedSessions: number;
+  noShows: number;
+  cancellations: number;
+  photosTotal: number;
+  photosRejected: number;
+  rejectedRatio: number;
+  averageSessionMinutes: number;
+  captureAlerts: number;
+  alert: boolean;
+}
+
+export interface PartnerDetail {
+  partner: Partner;
+  operators: { userId: Uuid; active: boolean; createdAt: IsoDateTime }[];
+  metrics: PartnerMetrics;
+}
+
+export interface PartnerAppointment {
+  id: Uuid;
+  partnerId: Uuid;
+  partnerName: string;
+  inspectionId: Uuid;
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  service: PartnerService;
+  status: PartnerAppointmentStatus;
+  checkedInAt: IsoDateTime | null;
+  completedAt: IsoDateTime | null;
+}
+
+export interface ChecklistItemUpdateRequest {
+  category: ChecklistCategory;
+  required: boolean;
+  order: number;
+  labelKey: string;
+  failEffect: FailEffect;
+  active: boolean;
 }

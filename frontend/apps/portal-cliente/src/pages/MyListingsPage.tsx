@@ -5,6 +5,7 @@ import { useMarkListingSold, useMyListings, useSubmitListingForReview, type List
 import {
   Badge,
   Button,
+  CertificationBadge,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -70,7 +71,7 @@ export function MyListingsPage() {
                     <Badge tone={STATUS_TONE[listing.status] ?? 'neutral'}>{t('listingStatus.' + listing.status)}</Badge>
                   </td>
                   <td>
-                    <TrustBadge level={listing.trustLevel} />
+                    <TrustBadge level={listing.trustLevel} /> <CertificationBadge level={listing.certificationLevel} />
                   </td>
                   <td>
                     <div className="m-actions">
@@ -111,6 +112,14 @@ export function MyListingsPage() {
                             {t('myListings.markSold')}
                           </Button>
                         </>
+                      ) : null}
+                      {listing.status === 'DRAFT' || listing.status === 'PENDING_REVIEW' || listing.status === 'PUBLISHED' ? (
+                        <Link
+                          className="m-btn m-btn--secondary"
+                          to={'/listings/' + encodeURIComponent(listing.id) + '/certification'}
+                        >
+                          {t('myListings.certify')}
+                        </Link>
                       ) : null}
                     </div>
                   </td>

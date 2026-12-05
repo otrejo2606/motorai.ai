@@ -1,5 +1,6 @@
 package ai.motoria.notification.service;
 
+import ai.motoria.notification.dto.InspectionNotificationCommand;
 import ai.motoria.notification.dto.ListingNotificationCommand;
 import ai.motoria.notification.dto.VehicleRegistryAnomalyNotificationCommand;
 import ai.motoria.notification.dto.VehicleRegistryNotificationCommand;
@@ -31,5 +32,14 @@ public class NotificationService {
                 command.sellerId(),
                 command.vehicleId(),
                 String.join(",", command.anomalies()));
+    }
+
+    /**
+     * F2: no notification provider yet (design D11); the event is only logged, as in F1.
+     */
+    public void handleInspectionEvent(InspectionNotificationCommand command) {
+        Log.infov("Preparing notification for event {0} on {1}",
+                command.eventType().routingKey(),
+                command.subjectId());
     }
 }

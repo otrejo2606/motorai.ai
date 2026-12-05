@@ -41,6 +41,18 @@ public interface MediaMapper {
                 media.getStatus().name(),
                 media.getContentType(),
                 publicUrl,
-                media.getSha256());
+                media.getSha256(),
+                exifPresent(media.getCaptureMetadata()));
+    }
+
+    /**
+     * The capture metadata is the JSON written by the upload service, for example {"exif":true,"gps":false,...}.
+     */
+    static Boolean exifPresent(String captureMetadata) {
+        if (captureMetadata == null) {
+            return null;
+        }
+        char quote = '"';
+        return captureMetadata.contains(quote + "exif" + quote + ":true");
     }
 }

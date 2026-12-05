@@ -81,6 +81,27 @@ public class MediaObject extends AuditableEntity {
     @Column(name = "page_number")
     private Integer pageNumber;
 
+    @Column(name = "perceptual_hash")
+    private Long perceptualHash;
+
+    @Column(name = "phash_b0")
+    private Integer phashBand0;
+
+    @Column(name = "phash_b1")
+    private Integer phashBand1;
+
+    @Column(name = "phash_b2")
+    private Integer phashBand2;
+
+    @Column(name = "phash_b3")
+    private Integer phashBand3;
+
+    @Column(name = "phash_b4")
+    private Integer phashBand4;
+
+    @Column(name = "phash_b5")
+    private Integer phashBand5;
+
     protected MediaObject() {
     }
 
@@ -153,6 +174,28 @@ public class MediaObject extends AuditableEntity {
 
     public boolean isOwnedBy(UUID userId) {
         return ownerId.equals(userId);
+    }
+
+    /**
+     * Stores the 64-bit perceptual hash and its six lookup bands (F2 design D5).
+     *
+     * @param bands six band values, as computed by the hash
+     */
+    public void assignPerceptualHash(long hash, int[] bands) {
+        if (bands == null || bands.length != 6) {
+            throw new IllegalArgumentException("Six perceptual hash bands are required");
+        }
+        this.perceptualHash = hash;
+        this.phashBand0 = bands[0];
+        this.phashBand1 = bands[1];
+        this.phashBand2 = bands[2];
+        this.phashBand3 = bands[3];
+        this.phashBand4 = bands[4];
+        this.phashBand5 = bands[5];
+    }
+
+    public Long getPerceptualHash() {
+        return perceptualHash;
     }
 
     public UUID getId() {

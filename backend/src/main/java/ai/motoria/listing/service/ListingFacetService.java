@@ -1,5 +1,6 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.dto.ListingFacetsResponse;
@@ -16,6 +17,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -45,6 +47,12 @@ public class ListingFacetService {
                 .map(row -> new PriceStats(text(row[0]), decimal(row[1]), decimal(row[2]), count(row[3])))
                 .toList();
         Object[] ranges = listingRepository.singleRow(ListingSearchSql.rangeStats(filter));
+        Object[] certifications = listingRepository.singleRow(ListingSearchSql.certificationFacet(filter));
+        CertificationLevel[] levels = CertificationLevel.values();
+        List<FacetCount> certificationLevels = new ArrayList<>(levels.length);
+        for (int index = 0; index < levels.length; index++) {
+            certificationLevels.add(new FacetCount(levels[index].name(), count(column(certifications, index))));
+        }
         return new ListingFacetsResponse(
                 total,
                 brands,
@@ -65,7 +73,8 @@ public class ListingFacetService {
                 prices,
                 new RangeStats(integer(column(ranges, 0)), integer(column(ranges, 1))),
                 new RangeStats(integer(column(ranges, 2)), integer(column(ranges, 3))),
-                new RangeStats(integer(column(ranges, 4)), integer(column(ranges, 5))));
+                new RangeStats(integer(column(ranges, 4)), integer(column(ranges, 5))),
+                List.copyOf(certificationLevels));
     }
 
     private List<FacetCount> catalog(ListingFacetGroup group, ListingFilter filter) {

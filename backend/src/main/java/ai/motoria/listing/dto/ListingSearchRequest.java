@@ -105,7 +105,10 @@ public class ListingSearchRequest {
     @QueryParam("negotiable")
     public String negotiable;
 
-    /** "Certificado Motoria": the highest trust level available today (REGISTRY_VERIFIED, design D8). */
+    /**
+     * "Registro verificado" shortcut: trust level REGISTRY_VERIFIED (design D8 of add-busqueda-dinamica). Not the
+     * inspection certification, which is the certification parameter below.
+     */
     @QueryParam("certified")
     public String certified;
 
@@ -119,6 +122,13 @@ public class ListingSearchRequest {
     /** Free text on brand, model and title. */
     @QueryParam("q")
     public String q;
+
+    /**
+     * Minimum level of a valid inspection certificate (add-inspeccion-ia-certificacion design D9): AI_INSPECTED,
+     * PARTNER_INSPECTED or MOTORIA_CERTIFIED. A single value; checked by {@code ListingSearchParser}.
+     */
+    @QueryParam("certification")
+    public String certification;
 
     @QueryParam("sort")
     @DefaultValue("RELEVANCE")

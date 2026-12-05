@@ -41,7 +41,7 @@ public class MediaPolicy {
     public Set<String> allowedContentTypes(MediaKind kind) {
         return switch (kind) {
             case REGISTRY_DOCUMENT -> Set.of(PDF);
-            case LISTING_PHOTO -> Set.of(JPEG, PNG);
+            case LISTING_PHOTO, INSPECTION_PHOTO -> Set.of(JPEG, PNG);
             case IDENTITY_DOCUMENT -> Set.of(JPEG, PNG, HEIC);
             case REGISTRY_PAGE_IMAGE -> Set.of(PNG);
             case NOTARY_DOCUMENT -> Set.of(PDF, JPEG, PNG);
@@ -51,7 +51,7 @@ public class MediaPolicy {
     public long maxSize(MediaKind kind) {
         return switch (kind) {
             case REGISTRY_DOCUMENT -> maxRegistryDocument;
-            case LISTING_PHOTO -> maxListingPhoto;
+            case LISTING_PHOTO, INSPECTION_PHOTO -> maxListingPhoto;
             case IDENTITY_DOCUMENT -> maxIdentityDocument;
             case REGISTRY_PAGE_IMAGE -> PAGE_IMAGE_MAX;
             case NOTARY_DOCUMENT -> maxNotaryDocument;

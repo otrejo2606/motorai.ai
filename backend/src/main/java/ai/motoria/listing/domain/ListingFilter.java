@@ -20,6 +20,9 @@ import java.util.TreeSet;
  *     so a price range only matches listings published in that currency (design D5);</li>
  *     <li>{@code textTokens}: words of the free text, without accents and in lower case; every word must appear in
  *     the brand, the model or the title.</li>
+ *     <li>{@code certification} (add-inspeccion-ia-certificacion): minimum certification level with a certificate
+ *     still valid when the query runs (the database clock), null for any. It is not the registry {@code trustLevel}
+ *     nor the {@code certified} flag (registry verified).</li>
  * </ul>
  */
 public record ListingFilter(
@@ -56,6 +59,7 @@ public record ListingFilter(
         boolean certified,
         boolean notarialTransfer,
         TrustLevel trustLevel,
+        CertificationLevel certification,
         List<String> textTokens) {
 
     /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
@@ -83,7 +87,7 @@ public record ListingFilter(
     public static ListingFilter none() {
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
-                null, null, null, null, null, false, false, false, false, false, false, false, null, List.of());
+                null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of());
     }
 
     /** Brands chosen alone or through one of their models (lower case, sorted): the brands of the model facet. */

@@ -100,6 +100,37 @@ export class ApiClient {
     return this.request<T>('DELETE', path, {});
   }
 
+  /** Descarga binaria con el token (por ejemplo el PDF del informe de inspeccion, F2). */
+  async blob(path: string, query?: Record<string, QueryValue>): Promise<Blob> {
+    const headers: Record<string, string> = { Accept: 'application/pdf, application/json' };
+    const token = this.getAccessToken();
+    if (token) {
+      headers['Authorization'] = 'Bearer ' + token;
+    }
+    let response: Response;
+    try {
+      response = await fetch(this.baseUrl + path + buildQuery(query), {
+        method: 'GET',
+        headers,
+        credentials: 'omit',
+        cache: 'no-store',
+      });
+    } catch {
+      throw new ApiError(0, 'NETWORK_ERROR');
+    }
+    if (!response.ok) {
+      let payload: Partial<ErrorResponse> | undefined;
+      try {
+        payload = (await response.json()) as Partial<ErrorResponse>;
+      } catch {
+        payload = undefined;
+      }
+      const code = payload && typeof payload.code === 'string' && payload.code ? payload.code : statusToCode(response.status);
+      throw new ApiError(response.status, code, payload?.message, payload?.details, payload?.violations);
+    }
+    return response.blob();
+  }
+
   async request<T>(method: string, path: string, options: RequestOptions): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const token = this.getAccessToken();

@@ -12,6 +12,7 @@ export {
   Alert,
   Badge,
   Card,
+  CertificationBadge,
   EmptyState,
   ErrorAlert,
   Loading,

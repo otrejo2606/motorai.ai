@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, type TrustLevel } from '@motoria/api';
+import { ApiError, type CertificationLevel, type TrustLevel } from '@motoria/api';
 
 export type Tone = 'info' | 'success' | 'warning' | 'error';
 
@@ -131,6 +131,15 @@ export function TrustBadge({ level }: { level: TrustLevel | null | undefined }) 
   return (
     <Badge tone={value === 'REGISTRY_VERIFIED' ? 'success' : 'neutral'}>{t('trust.' + value)}</Badge>
   );
+}
+
+/**
+ * Sello de certificacion vigente (F2). No muestra nada sin nivel: un certificado vencido llega como null.
+ */
+export function CertificationBadge({ level }: { level: CertificationLevel | null | undefined }) {
+  const { t } = useTranslation();
+  if (!level) return null;
+  return <Badge tone={level === 'MOTORIA_CERTIFIED' ? 'success' : 'info'}>{t('certificationLevel.' + level)}</Badge>;
 }
 
 export interface PaginationProps {

@@ -1,6 +1,7 @@
 import {
   BODY_TYPES,
   CARGO_BODY_TYPES,
+  CERTIFICATION_LEVELS,
   CURRENCIES,
   DRIVETRAINS,
   EXTERIOR_COLORS,
@@ -13,6 +14,7 @@ import {
   isVehicleFeature,
   type BodyType,
   type CargoBodyType,
+  type CertificationLevel,
   type Currency,
   type Drivetrain,
   type ExteriorColor,
@@ -67,6 +69,11 @@ export interface SearchState {
   negotiable: boolean;
   certified: boolean;
   notarialTransfer: boolean;
+  /**
+   * Nivel minimo de un certificado de inspeccion vigente (add-inspeccion-ia-certificacion); null = cualquiera. No es la
+   * bandera certified (registro verificado).
+   */
+  certification: CertificationLevel | null;
   q: string;
   sort: ListingSort;
   page: number;
@@ -179,6 +186,7 @@ export function emptySearch(currency: Currency): SearchState {
     negotiable: false,
     certified: false,
     notarialTransfer: false,
+    certification: null,
     q: '',
     sort: 'RELEVANCE',
     page: 0,
@@ -243,6 +251,11 @@ export function parseSearch(params: URLSearchParams, defaultCurrency: Currency):
   for (const key of FLAG_KEYS) {
     state[key] = params.get(key) === 'true';
   }
+  const certification = params.get('certification');
+  state.certification =
+    certification !== null && (CERTIFICATION_LEVELS as readonly string[]).includes(certification)
+      ? (certification as CertificationLevel)
+      : null;
   state.q = (params.get('q') ?? '').slice(0, SEARCH_LIMITS.text);
   const sort = params.get('sort');
   state.sort = sort !== null && (LISTING_SORTS as readonly string[]).includes(sort) ? (sort as ListingSort) : 'RELEVANCE';
@@ -288,6 +301,7 @@ export function serializeSearch(state: SearchState, defaultCurrency: Currency): 
   for (const key of FLAG_KEYS) {
     if (state[key]) params.set(key, 'true');
   }
+  if (state.certification !== null) params.set('certification', state.certification);
   if (state.sort !== 'RELEVANCE') params.set('sort', state.sort);
   if (state.page > 0) params.set('page', String(state.page));
   return params;
@@ -339,6 +353,7 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
     negotiable: flagOrUndefined(state.negotiable),
     certified: flagOrUndefined(state.certified),
     notarialTransfer: flagOrUndefined(state.notarialTransfer),
+    certification: state.certification ?? undefined,
     q: state.q.trim() === '' ? undefined : state.q.trim(),
     sort: state.sort,
     page: state.page,
@@ -377,6 +392,7 @@ export function activeFilterCount(state: SearchState): number {
   for (const key of FLAG_KEYS) {
     if (state[key]) count += 1;
   }
+  if (state.certification !== null) count += 1;
   return count;
 }
 

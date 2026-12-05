@@ -19,6 +19,7 @@ import {
 import {
   Badge,
   Button,
+  CertificationBadge,
   ErrorAlert,
   Loading,
   PageTitle,
@@ -80,6 +81,11 @@ function ListingCard({ listing }: { listing: ListingSummary }) {
           <li>
             <TrustBadge level={listing.trustLevel} />
           </li>
+          {listing.certificationLevel ? (
+            <li>
+              <CertificationBadge level={listing.certificationLevel} />
+            </li>
+          ) : null}
           {listing.negotiable ? (
             <li>
               <Badge tone="info">{t('search.card.negotiable')}</Badge>
@@ -206,6 +212,13 @@ function useActiveChips(state: SearchState): ActiveChip[] {
   }
   for (const key of FLAG_KEYS) {
     if (state[key]) chips.push({ key, label: t('search.flags.' + key), remove: flagPatch(key, false) });
+  }
+  if (state.certification !== null) {
+    chips.push({
+      key: 'certification',
+      label: t('search.certificationChip', { level: t('certificationLevel.' + state.certification) }),
+      remove: { certification: null },
+    });
   }
   return chips;
 }

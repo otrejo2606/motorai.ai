@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  useBookPartnerAppointment,
+  usePartnerAvailability,
+  usePartners,
+  type PartnerService,
+  type Uuid,
+} from '@motoria/api';
+import { Badge, Button, Card, EmptyState, ErrorAlert, Loading, TextField, useFormat } from '@motoria/ui';
+import { appConfig } from '../../config';
+
+/** Fecha de hoy en formato YYYY-MM-DD de la zona del navegador. */
+function today(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return now.getFullYear() + '-' + month + '-' + day;
+}
+
+/**
+ * Aliados activos y sus horarios libres; reservar un horario agenda la inspeccion (inspection.scheduled).
+ * Los horarios vienen en UTC y se muestran en la hora de Costa Rica (motoria.partner.zone), como las citas de
+ * add-citas-y-compraventa (useFormat().crTime).
+ */
+export function PartnerPicker({
+  inspectionId,
+  province,
+  service,
+}: {
+  inspectionId: Uuid;
+  province: string;
+  service: PartnerService | '';
+}) {
+  const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const partners = usePartners(province, service);
+  const [partnerId, setPartnerId] = useState<Uuid | undefined>(undefined);
+  const [date, setDate] = useState(today());
+  const availability = usePartnerAvailability(partnerId, date);
+  const book = useBookPartnerAppointment();
+
+  if (partners.isLoading) return <Loading />;
+  const items = partners.data?.items ?? [];
+
+  return (
+    <>
+      <ErrorAlert error={partners.error ?? book.error} />
+      {partners.data && items.length === 0 ? <EmptyState>{t('certify.noPartners')}</EmptyState> : null}
+      <div className="m-grid">
+        {items.map((partner) => (
+          <Card key={partner.id} title={partner.name}>
+            <p>
+              <Badge tone="neutral">{t('partnerKind.' + partner.kind)}</Badge> {t('province.' + partner.province)}
+            </p>
+            <p>{partner.address}</p>
+            <ul>
+              {partner.services.map((offered) => (
+                <li key={offered}>{t('partnerService.' + offered)}</li>
+              ))}
+            </ul>
+            <Button
+              variant={partnerId === partner.id ? 'primary' : 'secondary'}
+              aria-pressed={partnerId === partner.id}
+              onClick={() => setPartnerId(partner.id)}
+            >
+              {partner.name}
+            </Button>
+          </Card>
+        ))}
+      </div>
+      {partnerId ? (
+        <section aria-live="polite">
+          <TextField label={t('certify.date')} type="date" value={date} min={today()} onChange={(event) => setDate(event.target.value)} />
+          {availability.isLoading ? <Loading /> : null}
+          <ErrorAlert error={availability.error} />
+          {availability.data && availability.data.slots.length === 0 ? <EmptyState>{t('certify.noSlots')}</EmptyState> : null}
+          <div className="m-actions">
+            {(availability.data?.slots ?? []).map((slot) => (
+              <Button
+                key={slot.startsAt}
+                variant="secondary"
+                disabled={slot.remaining <= 0}
+                loading={book.isPending && book.variables?.startsAt === slot.startsAt}
+                onClick={() => book.mutate({ inspectionId, partnerId, startsAt: slot.startsAt })}
+              >
+                {t('certify.slot', { time: format.crTime(slot.startsAt), count: slot.remaining })}
+              </Button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}

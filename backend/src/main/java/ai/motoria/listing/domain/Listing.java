@@ -225,6 +225,22 @@ public class Listing {
     @BatchSize(size = 50)
     private List<ListingPhoto> photos = new ArrayList<>();
 
+    @Column(name = "certification_id")
+    private UUID certificationId;
+
+    @Column(name = "inspection_id")
+    private UUID inspectionId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "certification_level", length = 30)
+    private CertificationLevel certificationLevel;
+
+    @Column(name = "certification_rank", nullable = false)
+    private int certificationRank;
+
+    @Column(name = "certified_until")
+    private Instant certifiedUntil;
+
     protected Listing() {
     }
 
@@ -277,6 +293,59 @@ public class Listing {
     public void updateTrustLevel(TrustLevel trustLevel) {
         this.trustLevel = Objects.requireNonNull(trustLevel);
         touch();
+    }
+
+    /**
+     * Shows a certificate issued by the certification module (F2 design D8). A late or redelivered event of an older
+     * certificate never replaces a newer one: the one valid longer wins.
+     *
+     * @return true when the listing changed
+     */
+    public boolean applyCertification(UUID certificationId, UUID inspectionId, CertificationLevel level,
+                                      Instant validUntil) {
+        Objects.requireNonNull(certificationId);
+        Objects.requireNonNull(level);
+        Objects.requireNonNull(validUntil);
+        if (this.certifiedUntil != null && !certificationId.equals(this.certificationId)
+                && validUntil.isBefore(this.certifiedUntil)) {
+            return false;
+        }
+        this.certificationId = certificationId;
+        this.inspectionId = inspectionId;
+        this.certificationLevel = level;
+        this.certificationRank = level.rank();
+        this.certifiedUntil = validUntil;
+        touch();
+        return true;
+    }
+
+    /**
+     * Removes the certificate if the listing still shows it (revoked, expired or superseded).
+     *
+     * @return true when the listing changed
+     */
+    public boolean clearCertification(UUID certificationId) {
+        if (certificationId == null || !certificationId.equals(this.certificationId)) {
+            return false;
+        }
+        this.certificationId = null;
+        this.inspectionId = null;
+        this.certificationLevel = null;
+        this.certificationRank = 0;
+        this.certifiedUntil = null;
+        touch();
+        return true;
+    }
+
+    /**
+     * The certification level only while it is valid; an expired certificate is never shown even if the expiry job
+     * has not run yet.
+     */
+    public Optional<CertificationLevel> activeCertificationLevel(Instant now) {
+        if (certificationLevel == null || certifiedUntil == null || !certifiedUntil.isAfter(now)) {
+            return Optional.empty();
+        }
+        return Optional.of(certificationLevel);
     }
 
     public void updateDeclaredData(String title, String description, BigDecimal price, String currency, Integer mileage,
@@ -610,6 +679,26 @@ public class Listing {
 
     public String getUpdatedBy() {
         return updatedBy;
+    }
+
+    public UUID getCertificationId() {
+        return certificationId;
+    }
+
+    public UUID getInspectionId() {
+        return inspectionId;
+    }
+
+    public CertificationLevel getCertificationLevel() {
+        return certificationLevel;
+    }
+
+    public int getCertificationRank() {
+        return certificationRank;
+    }
+
+    public Instant getCertifiedUntil() {
+        return certifiedUntil;
     }
 
     public List<ListingPhoto> getPhotos() {

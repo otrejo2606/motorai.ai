@@ -23,9 +23,10 @@ Change de definición (F0): no lleva código. Marcas: (A) agente, (B) puerta del
 
 ## F2. Inspección IA, certificación y aliados (módulos `inspection`, `certification`, `partner`, `ai`)
 
-- [ ] 2.1 (B) Contratos con 3 a 5 aliados piloto.
-- [ ] 2.2 (B) Conjunto dorado de fotos etiquetadas (daños, odómetro, VIN) para medir el peritaje (C: recolección).
-- [ ] 2.3 (B) Consultar al operador de RTV vigente si registra y comparte por convenio el kilometraje de cada revisión (D7.3; prioridad baja por la disputa del operador, ver D8.3).
+- [ ] 2.1 (B) Contratos con 3 a 5 aliados piloto. Sigue abierta como puerta 0.1 de `add-inspeccion-ia-certificacion`.
+- [ ] 2.2 (B) Conjunto dorado de fotos etiquetadas (daños, odómetro, VIN) para medir el peritaje (C: recolección). Sigue abierta como puerta 0.2 de `add-inspeccion-ia-certificacion`.
+- [ ] 2.3 (B) Consultar al operador de RTV vigente si registra y comparte por convenio el kilometraje de cada revisión (D7.3; prioridad baja por la disputa del operador, ver D8.3). Sigue abierta como puerta 0.8 de `add-inspeccion-ia-certificacion`.
+- [x] 2.4 (A) Redactar el change `add-inspeccion-ia-certificacion` (proposal, design, tasks y specs). Implementado primero en la rama `feat/f2-inspeccion-certificacion` sobre F1 y llevado a `feat/inspeccion-certificacion` sobre master `b1d915e` (2026-12-04), con peritaje por un modelo de visión local en lugar de un proveedor externo (design D4 y D13 del change).
 
 ## F3. Comparador y precio justo (módulo `ai`)
 

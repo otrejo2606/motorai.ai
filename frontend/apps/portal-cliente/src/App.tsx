@@ -2,8 +2,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
-import { SELLER_ROLES, oidcSettings } from './config';
+import { PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
+import { CertificationPage } from './pages/certify/CertificationPage';
+import { InspectionReportPage } from './pages/certify/InspectionReportPage';
+import { PartnerApplyPage } from './pages/partner/PartnerApplyPage';
+import { PartnerAppointmentsPage } from './pages/partner/PartnerAppointmentsPage';
+import { PartnerCapturePage } from './pages/partner/PartnerCapturePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { MyListingsPage } from './pages/MyListingsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -21,6 +26,7 @@ export function App() {
   const auth = useAuth();
   const roles = useRoles(oidcSettings.rolesClaim);
   const isSeller = SELLER_ROLES.some((role) => roles.includes(role));
+  const isPartner = PARTNER_ROLES.some((role) => roles.includes(role));
 
   const nav: NavItem[] = [{ to: '/', label: t('nav.home'), end: true }];
   if (isSeller) {
@@ -34,7 +40,11 @@ export function App() {
       { to: '/identity', label: t('nav.identity') },
       { to: '/consents', label: t('nav.consents') },
       { to: '/notary', label: t('notary.nav.portal') },
+      { to: '/partners/apply', label: t('nav.partnerApply') },
     );
+  }
+  if (isPartner) {
+    nav.push({ to: '/partner', label: t('nav.partnerPortal') });
   }
 
   return (
@@ -42,6 +52,39 @@ export function App() {
       <Routes>
         <Route path="/" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
+        <Route path="/inspections/:id/report" element={<InspectionReportPage />} />
+        <Route
+          path="/listings/:listingId/certification"
+          element={
+            <RequireRole anyOf={SELLER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <CertificationPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/partners/apply"
+          element={
+            <RequireAuth>
+              <PartnerApplyPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/partner"
+          element={
+            <RequireRole anyOf={PARTNER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <PartnerAppointmentsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/partner/inspections/:inspectionId"
+          element={
+            <RequireRole anyOf={PARTNER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <PartnerCapturePage />
+            </RequireRole>
+          }
+        />
         <Route
           path="/callback"
           element={
