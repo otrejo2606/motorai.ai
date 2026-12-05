@@ -324,6 +324,7 @@ class ListingServiceTest {
                 null,
                 null,
                 false,
+                null,
                 null);
     }
 

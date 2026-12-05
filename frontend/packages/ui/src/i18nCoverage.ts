@@ -1,6 +1,20 @@
 import type {
+  AlertCode,
   AppointmentStatus,
   BodyType,
+  CertificationLevel,
+  ChecklistCategory,
+  ChecklistOutcome,
+  DamageSeverity,
+  DamageType,
+  FailEffect,
+  InspectionLevel,
+  InspectionStatus,
+  PartnerAppointmentStatus,
+  PartnerKind,
+  PartnerService,
+  PartnerStatus,
+  VehiclePanel,
   TransferCostPayer,
   TransferParty,
   TransferStatus,
@@ -57,6 +71,21 @@ export const I18N_CATALOG_COVERAGE: {
   transferStatus: Same<keyof Messages['transfers']['status'], TransferStatus>;
   transferPayer: Same<keyof Messages['transfers']['payer'], TransferCostPayer>;
   transferParty: Same<keyof Messages['transfers']['party'], TransferParty>;
+  /** add-inspeccion-ia-certificacion: niveles, estados, aliados, alertas, danos y lista mecanica. */
+  certificationLevel: Same<keyof Messages['certificationLevel'], CertificationLevel>;
+  inspectionLevel: Same<keyof Messages['inspectionLevel'], InspectionLevel>;
+  inspectionStatus: Same<keyof Messages['inspectionStatus'], InspectionStatus>;
+  partnerAppointmentStatus: Same<keyof Messages['partnerAppointmentStatus'], PartnerAppointmentStatus>;
+  partnerStatus: Same<keyof Messages['partnerStatus'], PartnerStatus>;
+  partnerKind: Same<keyof Messages['partnerKind'], PartnerKind>;
+  partnerService: Same<keyof Messages['partnerService'], PartnerService>;
+  alertCode: Same<keyof Messages['alertCode'], AlertCode>;
+  panel: Same<keyof Messages['panel'], VehiclePanel>;
+  damageType: Same<keyof Messages['damageType'], DamageType>;
+  damageSeverity: Same<keyof Messages['damageSeverity'], DamageSeverity>;
+  checklistOutcome: Same<keyof Messages['checklistOutcome'], ChecklistOutcome>;
+  checklistCategory: Same<keyof Messages['checklistCategory'], ChecklistCategory>;
+  failEffect: Same<keyof Messages['failEffect'], FailEffect>;
 } = {
   features: true,
   categories: true,
@@ -80,4 +109,18 @@ export const I18N_CATALOG_COVERAGE: {
   transferStatus: true,
   transferPayer: true,
   transferParty: true,
+  certificationLevel: true,
+  inspectionLevel: true,
+  inspectionStatus: true,
+  partnerAppointmentStatus: true,
+  partnerStatus: true,
+  partnerKind: true,
+  partnerService: true,
+  alertCode: true,
+  panel: true,
+  damageType: true,
+  damageSeverity: true,
+  checklistOutcome: true,
+  checklistCategory: true,
+  failEffect: true,
 };

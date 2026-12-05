@@ -170,7 +170,7 @@ class NotaryReviewServiceTest {
         when(documentRepository.findByApplicationAndType(application.getId(), NotaryDocumentType.DNN_CERTIFICATE))
                 .thenReturn(Optional.of(document));
         when(mediaPort.findMedia(mediaId)).thenReturn(Optional.of(new MediaSnapshot(mediaId, application.getUserId(),
-                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha")));
+                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha", null)));
         UUID page1 = UUID.randomUUID();
         UUID page2 = UUID.randomUUID();
         when(mediaPort.ensurePdfPageImages(mediaId)).thenReturn(List.of(page1, page2));

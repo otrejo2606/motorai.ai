@@ -16,3 +16,4 @@ export type { UploadFileInput, UploadLimits } from './upload';
 export * from './hooks';
 export * from './notary';
 export * from './appointments';
+export * from './inspectionHooks';

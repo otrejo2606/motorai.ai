@@ -34,5 +34,7 @@ public enum ListingFacetGroup {
     /** Listings that include the transfer with the allied notary (add-citas-y-compraventa). */
     NOTARIAL_TRANSFER,
     TRUST_LEVEL,
+    /** Minimum level of a valid inspection certificate (add-inspeccion-ia-certificacion). */
+    CERTIFICATION,
     TEXT
 }

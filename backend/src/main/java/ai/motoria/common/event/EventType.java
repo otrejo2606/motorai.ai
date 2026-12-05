@@ -36,6 +36,10 @@ public enum EventType {
     APPOINTMENT_CANCELLED("appointment.cancelled"),
     NOTARY_TRANSFER_REQUESTED("notary.transfer.requested"),
     NOTARY_TRANSFER_ASSIGNED("notary.transfer.assigned"),
+    INSPECTION_PHOTOS_SUBMITTED("inspection.photos.submitted"),
+    INSPECTION_AI_COMPLETED("inspection.ai.completed"),
+    INSPECTION_REVIEW_REQUIRED("inspection.review.required"),
+    PARTNER_QUALITY_ALERT("partner.quality.alert"),
     NOTIFICATION_SEND("notification.send");
 
     private final String routingKey;

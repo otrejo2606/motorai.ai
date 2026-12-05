@@ -4,8 +4,10 @@ import ai.motoria.common.port.OwnershipMatch;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.vehicle.domain.OwnershipPolicy;
+import ai.motoria.vehicle.domain.RegistryDiscrepancy;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.mapper.VehicleMapper;
+import ai.motoria.vehicle.repository.RegistryDiscrepancyRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -20,11 +22,16 @@ import java.util.UUID;
 @ApplicationScoped
 public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
 
+    private static final int MAX_VALUE = 500;
+
     @Inject
     VehicleRepository vehicleRepository;
 
     @Inject
     VehicleMapper vehicleMapper;
+
+    @Inject
+    RegistryDiscrepancyRepository registryDiscrepancyRepository;
 
     @Override
     @Transactional
@@ -39,5 +46,37 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
                 .map(vehicle -> OwnershipPolicy.compare(
                         vehicle.attributeValue(VehicleAttributeKey.OWNER_ID_HASH).orElse(null), sellerIdNumberHash))
                 .orElse(OwnershipMatch.UNKNOWN);
+    }
+
+    /**
+     * Only VIN and COLOR are compared with the photos (F2 design D6); other keys are ignored. Idempotent per
+     * inspection and key, so a reanalysis does not duplicate the row.
+     */
+    @Override
+    @Transactional
+    public void recordObservedDiscrepancy(UUID vehicleId, UUID inspectionId, String key, String registryValue,
+                                          String observedValue) {
+        VehicleAttributeKey attributeKey;
+        try {
+            attributeKey = VehicleAttributeKey.valueOf(key);
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            return;
+        }
+        if (attributeKey != VehicleAttributeKey.VIN && attributeKey != VehicleAttributeKey.COLOR) {
+            return;
+        }
+        if (vehicleRepository.findByIdOptional(vehicleId).isEmpty()
+                || registryDiscrepancyRepository.existsForInspection(inspectionId, attributeKey)) {
+            return;
+        }
+        registryDiscrepancyRepository.persist(RegistryDiscrepancy.observed(vehicleId, inspectionId, attributeKey,
+                truncate(registryValue), truncate(observedValue)));
+    }
+
+    private static String truncate(String value) {
+        if (value == null) {
+            return null;
+        }
+        return value.length() <= MAX_VALUE ? value : value.substring(0, MAX_VALUE);
     }
 }

@@ -208,7 +208,7 @@ class NotaryApplicationServiceTest {
         when(applicationRepository.findByUser(userId)).thenReturn(Optional.of(application));
         UUID mediaId = UUID.randomUUID();
         when(mediaPort.findMedia(mediaId)).thenReturn(Optional.of(new MediaSnapshot(mediaId, UUID.randomUUID(),
-                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha")));
+                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha", null)));
 
         BusinessRuleException error = assertThrows(BusinessRuleException.class,
                 () -> service.attachDocument(NotaryDocumentType.DNN_CERTIFICATE, mediaId));
@@ -223,7 +223,7 @@ class NotaryApplicationServiceTest {
         when(applicationRepository.findByUser(userId)).thenReturn(Optional.of(application));
         UUID mediaId = UUID.randomUUID();
         when(mediaPort.findMedia(mediaId)).thenReturn(Optional.of(new MediaSnapshot(mediaId, userId,
-                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha")));
+                "NOTARY_DOCUMENT", null, MediaSnapshot.STATUS_CONFIRMED, "application/pdf", null, "sha", null)));
 
         var response = service.attachDocument(NotaryDocumentType.DNN_CERTIFICATE, mediaId);
 

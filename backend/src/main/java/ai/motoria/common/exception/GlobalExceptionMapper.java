@@ -2,6 +2,7 @@ package ai.motoria.common.exception;
 
 import io.quarkus.logging.Log;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
@@ -21,6 +22,7 @@ public class GlobalExceptionMapper implements ExceptionMapper<Exception> {
                             motoriaException.getMessage(),
                             Instant.now(),
                             motoriaException.getDetails()))
+                    .type(MediaType.APPLICATION_JSON_TYPE)
                     .build();
         }
         if (exception instanceof ConstraintViolationException constraintViolationException) {
@@ -29,6 +31,7 @@ public class GlobalExceptionMapper implements ExceptionMapper<Exception> {
         Log.error("Unhandled exception", exception);
         return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                 .entity(new ErrorResponse("INTERNAL_ERROR", "An unexpected error occurred.", Instant.now()))
+                .type(MediaType.APPLICATION_JSON_TYPE)
                 .build();
     }
 
@@ -43,6 +46,7 @@ public class GlobalExceptionMapper implements ExceptionMapper<Exception> {
                         "Request validation failed.",
                         Instant.now(),
                         violations))
+                .type(MediaType.APPLICATION_JSON_TYPE)
                 .build();
     }
 

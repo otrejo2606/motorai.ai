@@ -2,6 +2,7 @@ package ai.motoria.notification.event;
 
 import ai.motoria.common.event.DomainEventEnvelope;
 import ai.motoria.common.event.EventType;
+import ai.motoria.notification.dto.InspectionNotificationCommand;
 import ai.motoria.notification.dto.ListingNotificationCommand;
 import ai.motoria.notification.dto.VehicleRegistryAnomalyNotificationCommand;
 import ai.motoria.notification.dto.VehicleRegistryNotificationCommand;
@@ -89,6 +90,33 @@ public class NotificationEventConsumer {
                 payload.vehicleId(),
                 payload.reason(),
                 payload.status()));
+    }
+
+    /**
+     * F2 events (design D1): inspection.scheduled, inspection.review.required, inspection.completed,
+     * listing.certification.completed and partner.quality.alert.
+     */
+    @Incoming("notification-inspection-events-in")
+    @Blocking
+    public void onInspectionEvent(String rawEvent) {
+        DomainEventEnvelope<JsonNode> envelope = readEnvelope(rawEvent);
+        EventType eventType = EventType.fromRoutingKey(envelope.eventType()).orElse(null);
+        String subjectField = eventType == null ? null : switch (eventType) {
+            case INSPECTION_SCHEDULED, INSPECTION_REVIEW_REQUIRED, INSPECTION_COMPLETED -> "inspectionId";
+            case LISTING_CERTIFICATION_COMPLETED -> "listingId";
+            case PARTNER_QUALITY_ALERT -> "partnerId";
+            default -> null;
+        };
+        if (subjectField == null) {
+            Log.warnf("Ignoring unsupported inspection notification event type %s", envelope.eventType());
+            return;
+        }
+        JsonNode subject = envelope.payload() == null ? null : envelope.payload().get(subjectField);
+        if (subject == null || !subject.isTextual()) {
+            throw new IllegalArgumentException("Incomplete " + envelope.eventType() + " payload");
+        }
+        notificationService.handleInspectionEvent(new InspectionNotificationCommand(eventType, envelope.correlationId(),
+                UUID.fromString(subject.asText())));
     }
 
     private DomainEventEnvelope<JsonNode> readEnvelope(String rawEvent) {

@@ -9,6 +9,7 @@ import ai.motoria.common.port.MediaReadUrl;
 import ai.motoria.common.port.MediaSnapshot;
 import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.PhotoSlotSnapshot;
+import ai.motoria.common.port.SimilarPhoto;
 import ai.motoria.media.domain.MediaKind;
 import ai.motoria.media.domain.MediaObject;
 import ai.motoria.media.exception.MediaErrorCodes;
@@ -60,6 +61,9 @@ public class MediaPortAdapter implements MediaPort {
 
     @Inject
     PhotoAngleCheckService photoAngleCheckService;
+
+    @Inject
+    PerceptualHashService perceptualHashService;
 
     @ConfigProperty(name = "motoria.media.pdf.max-pages", defaultValue = "10")
     int maxPdfPages;
@@ -146,6 +150,20 @@ public class MediaPortAdapter implements MediaPort {
     @Override
     public PhotoAngleCheckResult checkPhotoAngle(UUID mediaId, String expectedSlot) {
         return photoAngleCheckService.check(mediaId, expectedSlot);
+    }
+
+    @Override
+    public Optional<Long> perceptualHash(UUID mediaId) {
+        return perceptualHashService.ensureHash(mediaId);
+    }
+
+    @Override
+    public List<SimilarPhoto> findSimilarPhotos(UUID mediaId, int maxDistance, int limit) {
+        Optional<Long> hash = perceptualHashService.ensureHash(mediaId);
+        if (hash.isEmpty()) {
+            return List.of();
+        }
+        return perceptualHashService.findSimilar(mediaId, hash.get(), maxDistance, limit);
     }
 
     private MediaObject findConfirmed(UUID mediaId) {

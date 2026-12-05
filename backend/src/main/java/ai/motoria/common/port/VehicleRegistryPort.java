@@ -12,4 +12,12 @@ public interface VehicleRegistryPort {
     Optional<VehicleSnapshot> findVehicle(UUID vehicleId);
 
     OwnershipMatch checkOwnership(UUID vehicleId, String sellerIdNumberHash);
+
+    /**
+     * Records a difference between a registry attribute (VIN or COLOR) and the value observed in the photos of an
+     * inspection (F2 design D6). The registry value is kept; repeated calls for the same inspection and key are
+     * ignored.
+     */
+    void recordObservedDiscrepancy(UUID vehicleId, UUID inspectionId, String key, String registryValue,
+                                   String observedValue);
 }

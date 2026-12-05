@@ -3,6 +3,7 @@ package ai.motoria.listing.service;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.CargoBodyType;
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.ListingFilter;
@@ -134,6 +135,7 @@ public final class ListingSearchParser {
                 flag("certified", request.certified),
                 flag("notarialTransfer", request.notarialTransfer),
                 single("trustLevel", request.trustLevel, TrustLevel.class),
+                single("certification", request.certification, CertificationLevel.class),
                 textTokens(request.q));
     }
 

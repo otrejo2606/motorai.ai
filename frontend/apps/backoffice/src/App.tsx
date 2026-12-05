@@ -17,6 +17,19 @@ import { NotaryDetailPage } from './pages/NotaryDetailPage';
 import { SafePointsPage } from './pages/SafePointsPage';
 import { AppointmentsQueuePage } from './pages/AppointmentsQueuePage';
 import { TransfersQueuePage } from './pages/TransfersQueuePage';
+import { InspectionsPage } from './pages/InspectionsPage';
+import { InspectionReviewPage } from './pages/InspectionReviewPage';
+import { PartnersPage } from './pages/PartnersPage';
+import { PartnerDetailPage } from './pages/PartnerDetailPage';
+import { ChecklistPage } from './pages/ChecklistPage';
+
+function Admin({ children }: { children: ReactNode }) {
+  return (
+    <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+      {children}
+    </RequireRole>
+  );
+}
 
 function Staff({ children }: { children: ReactNode }) {
   return (
@@ -41,6 +54,7 @@ export function App() {
       { to: '/person-registry', label: t('backoffice.nav.personRegistry') },
       { to: '/listings', label: t('backoffice.nav.listings') },
       { to: '/photo-reviews', label: t('backoffice.nav.photoReviews') },
+      { to: '/inspections', label: t('backoffice.nav.inspections') },
       { to: '/appointments', label: t('backoffice.nav.appointments') },
       { to: '/transfers', label: t('backoffice.nav.transfers') },
       { to: '/safe-points', label: t('backoffice.nav.safePoints') },
@@ -50,6 +64,8 @@ export function App() {
     nav.push(
       { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol') },
       { to: '/notaries', label: t('notary.nav.backoffice') },
+      { to: '/partners', label: t('backoffice.nav.partners') },
+      { to: '/checklist', label: t('backoffice.nav.checklist') },
     );
   }
 
@@ -89,22 +105,13 @@ export function App() {
             </RequireRole>
           }
         />
-        <Route
-          path="/notaries"
-          element={
-            <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
-              <NotariesPage />
-            </RequireRole>
-          }
-        />
-        <Route
-          path="/notaries/:applicationId"
-          element={
-            <RequireRole anyOf={ADMIN_ROLES} rolesClaim={oidcSettings.rolesClaim}>
-              <NotaryDetailPage />
-            </RequireRole>
-          }
-        />
+        <Route path="/notaries" element={<Admin><NotariesPage /></Admin>} />
+        <Route path="/notaries/:applicationId" element={<Admin><NotaryDetailPage /></Admin>} />
+        <Route path="/inspections" element={<Staff><InspectionsPage /></Staff>} />
+        <Route path="/inspections/:inspectionId" element={<Staff><InspectionReviewPage /></Staff>} />
+        <Route path="/partners" element={<Admin><PartnersPage /></Admin>} />
+        <Route path="/partners/:partnerId" element={<Admin><PartnerDetailPage /></Admin>} />
+        <Route path="/checklist" element={<Admin><ChecklistPage /></Admin>} />
         <Route path="*" element={<Navigate to="/registry-reviews" replace />} />
       </Routes>
     </AppShell>

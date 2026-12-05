@@ -141,13 +141,16 @@ public class MediaUploadService {
             width = decoded.width();
             height = decoded.height();
             captureMetadata = captureMetadata(decoded.exif());
-            if (media.getKind() == MediaKind.LISTING_PHOTO) {
+            if (media.getKind().isVehiclePhoto()) {
                 if (!mediaPolicy.meetsMinimumResolution(width, height)) {
                     throw reject(media, MediaErrorCodes.MEDIA_RESOLUTION_TOO_LOW, "The photo resolution is too low");
                 }
-                String publicKey = "listing-photos/" + media.getId() + ".jpg";
+                String prefix = media.getKind() == MediaKind.INSPECTION_PHOTO ? "inspection-photos/" : "listing-photos/";
+                String publicKey = prefix + media.getId() + ".jpg";
                 objectStorage.putPublic(publicKey, imageSanitizer.encodeJpeg(decoded.image()), MediaPolicy.JPEG);
                 media.attachPublicCopy(publicKey);
+                long hash = PerceptualHash.dHash(decoded.image());
+                media.assignPerceptualHash(hash, PerceptualHash.bands(hash));
             }
         }
         media.confirm(size, sha256(content), width, height, captureMetadata, Instant.now());
@@ -170,6 +173,7 @@ public class MediaUploadService {
             case REGISTRY_PAGE_IMAGE -> false;
             // Any authenticated user may apply as a notary (add-inscripcion-notarios); the file stays private.
             case NOTARY_DOCUMENT -> currentUser.isAuthenticated();
+            case INSPECTION_PHOTO -> currentUser.hasRole(Roles.PARTNER);
         };
         if (!allowed) {
             throw new ForbiddenOperationException(MediaErrorCodes.MEDIA_KIND_NOT_ALLOWED, "This kind of file cannot be uploaded");
@@ -177,7 +181,7 @@ public class MediaUploadService {
     }
 
     private String resolvePhotoSlot(MediaKind kind, String photoSlot) {
-        if (kind != MediaKind.LISTING_PHOTO) {
+        if (!kind.isVehiclePhoto()) {
             return null;
         }
         if (photoSlot == null || photoSlot.isBlank()) {

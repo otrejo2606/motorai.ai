@@ -54,7 +54,8 @@ class ListingSearchSqlTest {
                 ListingSearchSql.catalogFacet(ListingFacetGroup.FUEL, filter),
                 ListingSearchSql.flagFacets(filter),
                 ListingSearchSql.priceStats(filter),
-                ListingSearchSql.rangeStats(filter))) {
+                ListingSearchSql.rangeStats(filter),
+                ListingSearchSql.certificationFacet(filter))) {
             assertTrue(statement.sql().contains("FROM listing.listing l WHERE l.status = 'PUBLISHED'"), statement.sql());
         }
     }
@@ -179,6 +180,44 @@ class ListingSearchSqlTest {
 
         request.notarialTransfer = "false";
         assertFalse(ListingSearchParser.parse(request, "CRC").notarialTransfer());
+    }
+
+    @Test
+    void theCertificationShouldFilterByMinimumRankWithAValidCertificate() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.certification = "PARTNER_INSPECTED";
+        request.fuel = List.of("DIESEL");
+
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+        ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
+
+        assertTrue(where.sql().contains(ListingSearchSql.CERTIFICATION_CONDITION));
+        assertEquals(2, where.parameters().get("minCertificationRank"));
+        assertFalse(where.sql().contains("PARTNER_INSPECTED"));
+        assertEquals(" AND l.fuel IN (:fuels)",
+                ListingSearchSql.where(filter, Set.of(ListingFacetGroup.CERTIFICATION)).sql());
+    }
+
+    @Test
+    void theCertificationFacetShouldCountEveryLevelWithoutItsOwnFilter() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.certification = "MOTORIA_CERTIFIED";
+        request.taxPaid = "true";
+
+        ListingSearchSql.Statement facet = ListingSearchSql.certificationFacet(ListingSearchParser.parse(request, "CRC"));
+
+        assertEquals(3, facet.sql().split("count[(][*][)] FILTER").length - 1);
+        assertFalse(facet.sql().contains(":minCertificationRank"));
+        assertTrue(facet.sql().contains("FILTER (WHERE TRUE AND l.tax_paid = TRUE"
+                + ListingSearchSql.CERTIFICATION_FACET_FRAGMENTS[0] + ")"));
+        assertEquals(1, facet.parameters().get("certificationRankAi"));
+        assertEquals(2, facet.parameters().get("certificationRankPartner"));
+        assertEquals(3, facet.parameters().get("certificationRankMotoria"));
+    }
+
+    @Test
+    void relevanceShouldPutCertifiedListingsFirst() {
+        assertTrue(ListingSearchSql.orderBy(ListingSort.RELEVANCE).startsWith("l.certification_rank DESC, l.trust_level DESC"));
     }
 
     @Test

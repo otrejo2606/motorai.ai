@@ -78,7 +78,7 @@ Cada una tiene glifo propio en `FeatureIcon`, textos es/en y etiqueta en inglés
 
 - Cada opción muestra su conteo; las que darían 0 se atenúan y se deshabilitan, salvo si ya están elegidas (siempre se pueden quitar). El conteo se anuncia con texto oculto («12 vehículos»).
 - Marcas: buscador interno, las 8 más publicadas y «Ver todas las marcas (n)». Modelos: aparecen al elegir marcas, agrupados por marca. Carrocería, tracción, uso y cajón como chips con sus íconos; combustible, transmisión, provincia, estado y dígito de placa como chips; colores con las muestras existentes.
-- Atajos de un toque arriba de los resultados: 4x4 (tracción 4x4 con y sin reductora), Diésel, Automático (automática, CVT y doble embrague), Marchamo al día, RTV al día, Único dueño, Recibe vehículo, Precio negociable y Certificado Motoria.
+- Atajos de un toque arriba de los resultados: 4x4 (tracción 4x4 con y sin reductora), Diésel, Automático (automática, CVT y doble embrague), Marchamo al día, RTV al día, Único dueño, Recibe vehículo, Precio negociable y Registro verificado (bandera `certified`; se llamaba «Certificado Motoria» hasta add-inspeccion-ia-certificacion, que reserva ese nombre para el nivel de inspección).
 - «Más filtros» plegable (`details`): provincias, dígito de placa, colores, asientos mínimos, estado, equipamiento (buscador con sinónimos más las 12 características más buscadas), condiciones de venta, uso y el bloque comercial (tipo de cajón y carga mínima), que aparece cuando la carrocería o el uso lo justifican.
 - Filtros activos como chips con × y «Limpiar filtros»; el texto libre, la moneda y el orden se conservan al limpiar.
 

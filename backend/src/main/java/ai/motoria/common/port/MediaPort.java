@@ -30,4 +30,15 @@ public interface MediaPort {
      * without one.
      */
     PhotoAngleCheckResult checkPhotoAngle(UUID mediaId, String expectedSlot);
+
+    /**
+     * 64-bit dHash of a confirmed photo (F2 design D5). Computed and stored on first use for photos confirmed before
+     * F2. Empty when the media is not a decodable confirmed photo.
+     */
+    Optional<Long> perceptualHash(UUID mediaId);
+
+    /**
+     * Other confirmed photos whose perceptual hash is at most {@code maxDistance} bits away, closest first.
+     */
+    List<SimilarPhoto> findSimilarPhotos(UUID mediaId, int maxDistance, int limit);
 }

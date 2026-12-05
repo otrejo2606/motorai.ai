@@ -2,6 +2,7 @@ package ai.motoria.listing.dto;
 
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.listing.domain.BodyType;
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.Province;
@@ -16,7 +17,8 @@ import java.util.UUID;
 /**
  * ListingSummary (design D9.1 item 4). add-busqueda-dinamica adds what the result card shows: fuel, transmission,
  * drivetrain, body type, the declared marchamo and RTV, trade-in, negotiable price, condition and publication date.
- * Declared values are null when the seller did not declare them.
+ * Declared values are null when the seller did not declare them. add-inspeccion-ia-certificacion adds
+ * {@code certificationLevel} and {@code certifiedUntil}, both null when the listing has no valid certificate.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -41,5 +43,7 @@ public record ListingSummaryResponse(
         Boolean acceptsTradeIn,
         boolean negotiable,
         VehicleCondition condition,
-        Instant publishedAt) {
+        Instant publishedAt,
+        CertificationLevel certificationLevel,
+        Instant certifiedUntil) {
 }

@@ -1,5 +1,6 @@
 package ai.motoria.listing.repository;
 
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
@@ -54,6 +55,22 @@ public final class ListingSearchSql {
 
     static final String SINGLE_OWNER_JSON = jsonArray(List.of(VehicleFeature.SINGLE_OWNER.name()));
 
+    /**
+     * Inspection certificate of at least a level and still valid (add-inspeccion-ia-certificacion design D9). The
+     * validity uses the database clock, so the filter carries no instant and stays a stable key of the facet cache.
+     */
+    static final String CERTIFICATION_CONDITION =
+            " AND l.certification_rank >= :minCertificationRank AND l.certified_until > CURRENT_TIMESTAMP";
+
+    /** Facet of the certification: one fixed fragment per level, in the order of {@link CertificationLevel}. */
+    static final String[] CERTIFICATION_FACET_FRAGMENTS = {
+            " AND l.certification_rank >= :certificationRankAi AND l.certified_until > CURRENT_TIMESTAMP",
+            " AND l.certification_rank >= :certificationRankPartner AND l.certified_until > CURRENT_TIMESTAMP",
+            " AND l.certification_rank >= :certificationRankMotoria AND l.certified_until > CURRENT_TIMESTAMP"};
+
+    static final String[] CERTIFICATION_FACET_PARAMETERS =
+            {"certificationRankAi", "certificationRankPartner", "certificationRankMotoria"};
+
     private ListingSearchSql() {
     }
 
@@ -73,7 +90,8 @@ public final class ListingSearchSql {
     static String orderBy(ListingSort sort) {
         ListingSort effective = sort == null ? ListingSort.RELEVANCE : sort;
         return switch (effective) {
-            case RELEVANCE -> "l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
+            // add-inspeccion-ia-certificacion: certified listings first (served by ix_listing_published_relevance, V25).
+            case RELEVANCE -> "l.certification_rank DESC, l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
             case NEWEST -> "l.published_at DESC NULLS LAST, l.id";
             case PRICE_ASC -> "l.price ASC, l.id";
             case PRICE_DESC -> "l.price DESC, l.id";
@@ -146,6 +164,28 @@ public final class ListingSearchSql {
                 parameters));
         parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
         parameters.put("certifiedLevel", TrustLevel.REGISTRY_VERIFIED.name());
+        sql.append(FROM_PUBLISHED);
+        return new Statement(sql.toString(), parameters);
+    }
+
+    /**
+     * Certification levels (add-inspeccion-ia-certificacion): for each level, the listings with a valid certificate of
+     * at least that level under every filter except the certification. One row with one count per level, in the
+     * order of {@link CertificationLevel}.
+     */
+    public static Statement certificationFacet(ListingFilter filter) {
+        Statement where = where(filter, Set.of(ListingFacetGroup.CERTIFICATION));
+        Map<String, Object> parameters = new HashMap<>(where.parameters());
+        StringBuilder sql = new StringBuilder("SELECT ");
+        CertificationLevel[] levels = CertificationLevel.values();
+        for (int index = 0; index < levels.length; index++) {
+            if (index > 0) {
+                sql.append(", ");
+            }
+            sql.append("count(*) FILTER (WHERE TRUE").append(where.sql()).append(CERTIFICATION_FACET_FRAGMENTS[index])
+                    .append(')');
+            parameters.put(CERTIFICATION_FACET_PARAMETERS[index], levels[index].rank());
+        }
         sql.append(FROM_PUBLISHED);
         return new Statement(sql.toString(), parameters);
     }
@@ -290,6 +330,10 @@ public final class ListingSearchSql {
         if (filter.trustLevel() != null && !excluded.contains(ListingFacetGroup.TRUST_LEVEL)) {
             sql.append(" AND l.trust_level = :trustLevel");
             parameters.put("trustLevel", filter.trustLevel().name());
+        }
+        if (filter.certification() != null && !excluded.contains(ListingFacetGroup.CERTIFICATION)) {
+            sql.append(CERTIFICATION_CONDITION);
+            parameters.put("minCertificationRank", filter.certification().rank());
         }
         if (!filter.textTokens().isEmpty() && !excluded.contains(ListingFacetGroup.TEXT)) {
             int tokens = Math.min(filter.textTokens().size(), MAX_TEXT_TOKENS);

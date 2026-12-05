@@ -15,7 +15,9 @@ import java.util.List;
  *     <li>catalog groups (province, fuel...): only values with at least one listing; the portal shows the rest with 0;</li>
  *     <li>{@code flags}: listings that would match when each one-tap filter is added to the others;</li>
  *     <li>{@code prices}: minimum and maximum price per currency, without the price filter; {@code year},
- *     {@code mileage} and {@code displacement}: minimum and maximum without their own range.</li>
+ *     {@code mileage} and {@code displacement}: minimum and maximum without their own range;</li>
+ *     <li>{@code certificationLevels} (add-inspeccion-ia-certificacion): one entry per certification level, always
+ *     all three, with the listings that have a valid certificate of at least that level under the other filters.</li>
  * </ul>
  */
 public record ListingFacetsResponse(
@@ -36,7 +38,8 @@ public record ListingFacetsResponse(
         List<PriceStats> prices,
         RangeStats year,
         RangeStats mileage,
-        RangeStats displacement) {
+        RangeStats displacement,
+        List<FacetCount> certificationLevels) {
 
     public record FacetCount(String value, long count) {
     }

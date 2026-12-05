@@ -1,10 +1,9 @@
 package ai.motoria.certification.event;
 
-import ai.motoria.certification.dto.CertificationRequestedCommand;
-import ai.motoria.certification.service.CertificationService;
+import ai.motoria.certification.service.CertificationIssuer;
 import ai.motoria.common.event.DomainEventEnvelope;
 import ai.motoria.common.event.EventType;
-import ai.motoria.common.domain.ListingStatus;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,46 +15,54 @@ import org.eclipse.microprofile.reactive.messaging.Incoming;
 
 import java.util.UUID;
 
+/**
+ * Issues the certificate when an inspection closes with a level (inspection.completed, F2 design D1). Replaces the
+ * F1 placeholder consumer of listing.certification.requested, which only logged.
+ */
 @ApplicationScoped
 public class CertificationEventConsumer {
 
     private final ObjectMapper objectMapper;
-    private final CertificationService certificationService;
+    private final CertificationIssuer certificationIssuer;
 
     @Inject
-    public CertificationEventConsumer(ObjectMapper objectMapper, CertificationService certificationService) {
+    public CertificationEventConsumer(ObjectMapper objectMapper, CertificationIssuer certificationIssuer) {
         this.objectMapper = objectMapper;
-        this.certificationService = certificationService;
+        this.certificationIssuer = certificationIssuer;
     }
 
-    @Incoming("listing-certification-requested-in")
+    @Incoming("certification-inspection-completed-in")
     @Blocking
-    public void onCertificationRequested(String rawEvent) {
-        DomainEventEnvelope<CertificationRequestedPayload> envelope = readEnvelope(rawEvent);
-        if (!EventType.LISTING_CERTIFICATION_REQUESTED.routingKey().equals(envelope.eventType())) {
+    public void onInspectionCompleted(String rawEvent) {
+        DomainEventEnvelope<InspectionCompletedPayload> envelope;
+        try {
+            envelope = objectMapper.readValue(rawEvent, new TypeReference<>() {
+            });
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Unable to deserialize inspection event", exception);
+        }
+        if (!EventType.INSPECTION_COMPLETED.routingKey().equals(envelope.eventType())) {
             Log.warnf("Ignoring unexpected certification event type %s", envelope.eventType());
             return;
         }
-
-        CertificationRequestedPayload payload = envelope.payload();
-        certificationService.handleCertificationRequested(new CertificationRequestedCommand(
-                envelope.correlationId(),
-                envelope.sourceModule(),
-                payload.listingId(),
-                payload.status()));
-    }
-
-    private DomainEventEnvelope<CertificationRequestedPayload> readEnvelope(String rawEvent) {
-        try {
-            return objectMapper.readValue(rawEvent, new TypeReference<>() {
-            });
-        } catch (JsonProcessingException exception) {
-            throw new IllegalArgumentException("Unable to deserialize certification event", exception);
+        InspectionCompletedPayload payload = envelope.payload();
+        if (payload == null || payload.inspectionId() == null || payload.listingId() == null || payload.vehicleId() == null) {
+            throw new IllegalArgumentException("Incomplete inspection.completed payload");
         }
+        certificationIssuer.handleInspectionCompleted(payload.inspectionId(), payload.listingId(), payload.vehicleId(),
+                payload.outcome(), payload.level());
     }
 
-    private record CertificationRequestedPayload(
+    /**
+     * @param outcome COMPLETED or REJECTED
+     * @param level   final level; null or NOT_CERTIFIED issues nothing
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record InspectionCompletedPayload(
+            UUID inspectionId,
             UUID listingId,
-            ListingStatus status) {
+            UUID vehicleId,
+            String outcome,
+            String level) {
     }
 }

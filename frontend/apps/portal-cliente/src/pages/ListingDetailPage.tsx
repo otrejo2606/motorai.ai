@@ -6,6 +6,7 @@ import {
   AttributeList,
   Badge,
   Card,
+  CertificationBadge,
   ErrorAlert,
   Loading,
   PageTitle,
@@ -117,6 +118,23 @@ export function ListingDetailPage() {
           <p>{t('listing.registryCheckedAt', { date: format.date(vehicle.registryCheckedAt) })}</p>
         ) : null}
         <p>{t('listing.trust.' + data.trustLevel)}</p>
+        <h3>{t('listing.certificationTitle')}</h3>
+        {data.certification ? (
+          <>
+            <p>
+              <CertificationBadge level={data.certification.level} />{' '}
+              {t('listing.certifiedUntil', { date: format.date(data.certification.validUntil) })}
+            </p>
+            <p>{t('listing.certificationExplain.' + data.certification.level)}</p>
+            <p>
+              <Link to={'/inspections/' + encodeURIComponent(data.certification.inspectionId) + '/report'}>
+                {t('listing.viewReport')}
+              </Link>
+            </p>
+          </>
+        ) : (
+          <p>{t('listing.noCertification')}</p>
+        )}
         {vehicle?.transferBlocked ? (
           <Alert tone="warning" title={t('listing.transferBlocked')}>
             <p>{blockedReason(vehicle.transferBlockedReason)}</p>

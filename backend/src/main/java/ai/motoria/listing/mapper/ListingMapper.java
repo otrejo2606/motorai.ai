@@ -1,9 +1,11 @@
 package ai.motoria.listing.mapper;
 
 import ai.motoria.common.port.VehicleSnapshot;
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingPhoto;
 import ai.motoria.listing.domain.TechnicalSpecs;
+import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
 import ai.motoria.listing.dto.ListingResponse;
@@ -13,8 +15,10 @@ import ai.motoria.listing.dto.ListingVehicleResponse;
 import ai.motoria.listing.dto.PhotoReviewItemResponse;
 import org.mapstruct.Mapper;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Mapper(componentModel = "cdi")
@@ -90,7 +94,17 @@ public interface ListingMapper {
                 listing.getCondition(),
                 listing.getPlateLastDigit(),
                 listing.isIncludesNotarialTransfer(),
-                listing.getTransferCostPayer());
+                listing.getTransferCostPayer(),
+                toCertification(listing));
+    }
+
+    /**
+     * Only a certificate still valid now is shown (add-inspeccion-ia-certificacion design D8).
+     */
+    default ListingCertificationResponse toCertification(Listing listing) {
+        Optional<CertificationLevel> level = listing.activeCertificationLevel(Instant.now());
+        return level.map(value -> new ListingCertificationResponse(listing.getCertificationId(),
+                listing.getInspectionId(), value, listing.getCertifiedUntil())).orElse(null);
     }
 
     /**
@@ -170,6 +184,7 @@ public interface ListingMapper {
                 .or(() -> listing.getPhotos().stream().findFirst())
                 .map(ListingPhoto::getPublicUrl)
                 .orElse(null);
+        Optional<CertificationLevel> active = listing.activeCertificationLevel(Instant.now());
         return new ListingSummaryResponse(
                 listing.getId(),
                 listing.getStatus(),
@@ -193,6 +208,8 @@ public interface ListingMapper {
                 listing.getAcceptsTradeIn(),
                 listing.isNegotiable(),
                 listing.getCondition(),
-                listing.getPublishedAt());
+                listing.getPublishedAt(),
+                active.orElse(null),
+                active.isPresent() ? listing.getCertifiedUntil() : null);
     }
 }

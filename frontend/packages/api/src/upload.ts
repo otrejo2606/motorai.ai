@@ -21,12 +21,14 @@ const ALLOWED_TYPES: Record<MediaKind, readonly string[]> = {
   LISTING_PHOTO: ['image/jpeg', 'image/png'],
   IDENTITY_DOCUMENT: ['image/jpeg', 'image/png', 'image/heic'],
   NOTARY_DOCUMENT: ['application/pdf', 'image/jpeg', 'image/png'],
+  // F2: fotos capturadas por el operador del aliado; mismas reglas que las del anuncio.
+  INSPECTION_PHOTO: ['image/jpeg', 'image/png'],
 };
 
 /** Valor para el atributo accept del input de archivo. */
 export function acceptFor(kind: MediaKind): string {
   if (kind === 'REGISTRY_DOCUMENT') return 'application/pdf,.pdf';
-  if (kind === 'LISTING_PHOTO') return 'image/jpeg,image/png,.jpg,.jpeg,.png';
+  if (kind === 'LISTING_PHOTO' || kind === 'INSPECTION_PHOTO') return 'image/jpeg,image/png,.jpg,.jpeg,.png';
   if (kind === 'NOTARY_DOCUMENT') return 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
   return 'image/jpeg,image/png,image/heic,.jpg,.jpeg,.png,.heic';
 }

@@ -174,6 +174,7 @@ class MediaUploadServiceTest {
         assertEquals(MediaVisibility.PUBLIC, media.getVisibility());
         assertNotNull(media.getPublicKey());
         assertEquals(1280, media.getWidth());
+        assertNotNull(media.getPerceptualHash());
     }
 
     private MediaObject pending(MediaKind kind, String contentType, long declaredSize) {

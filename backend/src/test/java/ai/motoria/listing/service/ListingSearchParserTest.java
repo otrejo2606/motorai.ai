@@ -1,6 +1,7 @@
 package ai.motoria.listing.service;
 
 import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.ListingFilter;
@@ -108,6 +109,7 @@ class ListingSearchParserTest {
         assertUnknown(request -> request.plateLastDigit = List.of("12"), "plateLastDigit=12");
         assertUnknown(request -> request.currency = "EUR", "currency=EUR");
         assertUnknown(request -> request.trustLevel = "GOLD", "trustLevel=GOLD");
+        assertUnknown(request -> request.certification = "PLATINUM", "certification=PLATINUM");
         InvalidRequestException exception = assertThrows(InvalidRequestException.class,
                 () -> ListingSearchParser.sort("CHEAPEST"));
         assertEquals(ListingErrorCodes.LISTING_SEARCH_VALUE_UNKNOWN, exception.getCode());
@@ -197,6 +199,18 @@ class ListingSearchParserTest {
         assertTrue(filter.acceptsTradeIn());
         assertFalse(filter.negotiable());
         assertTrue(filter.certified());
+        assertNull(filter.certification());
+    }
+
+    @Test
+    void theCertificationLevelShouldBeReadAsASingleValue() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.certification = " PARTNER_INSPECTED ";
+
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+
+        assertEquals(CertificationLevel.PARTNER_INSPECTED, filter.certification());
+        assertFalse(filter.certified());
     }
 
     @Test

@@ -3,9 +3,9 @@
 ### Requirement: Búsqueda y filtros
 El sistema DEBE (SHALL) permitir buscar con filtros de selección múltiple por marca, modelo, provincia, combustible, transmisión, tracción, carrocería, uso, tipo de cajón, color, estado declarado, último dígito de la placa y equipamiento (el anuncio debe tener todas las características elegidas); con rangos de precio (en la moneda elegida), año, kilometraje y cilindrada; con mínimos de asientos y de capacidad de carga; con las banderas marchamo al día, RTV al día, único dueño, recibe vehículo, precio negociable y certificado; con texto libre sin distinguir tildes ni mayúsculas; y ordenar por relevancia, más recientes, precio, año o kilometraje. Dentro de un grupo las opciones se suman y entre grupos se cruzan. Los filtros de un solo valor anteriores DEBEN seguir funcionando.
 
-#### Scenario: Filtrar solo certificados
-- **WHEN** el comprador activa «Certificado Motoria»
-- **THEN** el resultado incluye solo anuncios con nivel de confianza `REGISTRY_VERIFIED` (hasta que exista la certificación Motoria, design D1)
+#### Scenario: Filtrar solo con registro verificado
+- **WHEN** el comprador activa «Registro verificado» (bandera `certified`)
+- **THEN** el resultado incluye solo anuncios con nivel de confianza `REGISTRY_VERIFIED`; el nivel de inspección certificada es otro filtro (`certification`, add-inspeccion-ia-certificacion)
 
 #### Scenario: Varias marcas a la vez
 - **WHEN** el comprador elige Toyota y Nissan
