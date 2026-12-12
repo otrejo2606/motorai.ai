@@ -131,3 +131,20 @@ El backend habla con cualquier S3 compatible.
 Las 26 fotos de `seed/photos/` vienen de [Open Images](https://storage.googleapis.com/openimages/web/index.html)
 y tienen licencia **CC BY 2.0**. Los autores y las URLs originales están en `seed/photos/ATTRIBUTION.csv`.
 Las placas y las caras visibles se difuminaron.
+
+## Grabar el video del recorrido
+
+Con el demo levantado y recién reiniciado (`docker compose down -v && docker compose up -d`),
+`video/record-demo.cjs` recorre el portal y el backoffice con Playwright, con subtítulos, y deja
+dos `.webm` (uno por parte):
+
+```bash
+npm i -D playwright && npx playwright install chromium
+node video/record-demo.cjs ./video
+```
+
+Para unirlos en un MP4:
+
+```bash
+ffmpeg -i video/raw1/*.webm -i video/raw2/*.webm -filter_complex "[0:v][1:v]concat=n=2:v=1[v]" -map "[v]" -c:v libx264 -crf 23 motoria-demo.mp4
+```
