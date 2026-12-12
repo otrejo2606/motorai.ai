@@ -39,6 +39,16 @@ import type {
   PricePosition,
   PricingUseCase,
   RecommendationReason,
+  CatalogDecision,
+  CatalogDriveType,
+  CatalogFuelType,
+  CatalogImportErrorCode,
+  CatalogPendingLevel,
+  CatalogPendingOrigin,
+  CatalogPendingStatus,
+  CatalogSource,
+  CatalogTransmission,
+  CatalogVehicleType,
 } from '@motoria/api';
 import type { Messages } from '@motoria/i18n';
 import type { DeclaredStatusKind } from './icons/FeatureIcon';
@@ -103,6 +113,20 @@ export const I18N_CATALOG_COVERAGE: {
   buyerPriority: Same<keyof Messages['pricing']['priority'], BuyerPriority>;
   recommendationReason: Same<keyof Messages['pricing']['reason'], RecommendationReason>;
   pricingUseCase: Same<keyof Messages['pricing']['useCase'], PricingUseCase>;
+  /**
+   * add-catalogo-vehiculos: tipos de vehiculo, fuentes, niveles, estados y origen de los pendientes, decisiones, listas
+   * cerradas de las versiones y errores del CSV. Los nombres de marca y modelo no se traducen.
+   */
+  catalogVehicleType: Same<keyof Messages['catalog']['vehicleType'], CatalogVehicleType>;
+  catalogSource: Same<keyof Messages['catalog']['source'], CatalogSource>;
+  catalogPendingLevel: Same<keyof Messages['catalog']['pendingLevel'], CatalogPendingLevel>;
+  catalogPendingStatus: Same<keyof Messages['catalog']['pendingStatus'], CatalogPendingStatus>;
+  catalogPendingOrigin: Same<keyof Messages['catalog']['pendingOrigin'], CatalogPendingOrigin>;
+  catalogDecision: Same<keyof Messages['catalog']['decision'], CatalogDecision>;
+  catalogFuelType: Same<keyof Messages['catalog']['fuelType'], CatalogFuelType>;
+  catalogDriveType: Same<keyof Messages['catalog']['driveType'], CatalogDriveType>;
+  catalogTransmission: Same<keyof Messages['catalog']['transmission'], CatalogTransmission>;
+  catalogImportError: Same<keyof Messages['catalog']['importError'], CatalogImportErrorCode>;
 } = {
   features: true,
   categories: true,
@@ -148,4 +172,14 @@ export const I18N_CATALOG_COVERAGE: {
   buyerPriority: true,
   recommendationReason: true,
   pricingUseCase: true,
+  catalogVehicleType: true,
+  catalogSource: true,
+  catalogPendingLevel: true,
+  catalogPendingStatus: true,
+  catalogPendingOrigin: true,
+  catalogDecision: true,
+  catalogFuelType: true,
+  catalogDriveType: true,
+  catalogTransmission: true,
+  catalogImportError: true,
 };

@@ -225,7 +225,7 @@ class PricingResourceTest {
     void adminShouldLoadAReferencePrice() {
         when(referencePriceService.create(any())).thenReturn(new PricingViews.ReferencePriceView(UUID.randomUUID(),
                 "CR", "Toyota", "RAV4", 2020, null, null, null, new BigDecimal("15000000"), "CRC", "Lista agencia",
-                null, null, null, null, true, null, "admin-1", null, null));
+                null, null, null, null, true, null, "admin-1", null, null, "TOYOTA.RAV4", null));
 
         given()
                 .contentType("application/json")

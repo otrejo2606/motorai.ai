@@ -53,6 +53,32 @@ public final class ListingSearchSql {
             new int[] {0xE1, 0xE9, 0xED, 0xF3, 0xFA, 0xFC, 0xF1, 0xE0, 0xE8, 0xEC, 0xF2, 0xF9}, 0, 12);
     static final String ACCENT_TO = "aeiouunaeiou";
 
+    /**
+     * Accented letters (upper and lower case) and their plain upper-case letter, for the slug of a text
+     * (add-catalogo-vehiculos, design D6). Code points, so the source stays pure ASCII.
+     */
+    static final String SLUG_FROM = new String(new int[] {
+            0xC1, 0xC0, 0xC2, 0xC4, 0xC3, 0xC5, 0xC9, 0xC8, 0xCA, 0xCB, 0xCD, 0xCC, 0xCE, 0xCF,
+            0xD3, 0xD2, 0xD4, 0xD6, 0xD5, 0xDA, 0xD9, 0xDB, 0xDC, 0xD1, 0xC7,
+            0xE1, 0xE0, 0xE2, 0xE4, 0xE3, 0xE5, 0xE9, 0xE8, 0xEA, 0xEB, 0xED, 0xEC, 0xEE, 0xEF,
+            0xF3, 0xF2, 0xF4, 0xF6, 0xF5, 0xFA, 0xF9, 0xFB, 0xFC, 0xF1, 0xE7}, 0, 50);
+    static final String SLUG_TO = "AAAAAAEEEEIIIIOOOOOUUUUNC" + "AAAAAAEEEEIIIIOOOOOUUUUNC";
+
+    /**
+     * Slug of the brand and of the model text, as {@code VehicleCatalogCodes.slug} builds a code: upper case, accents
+     * removed, every run of other characters turned into one hyphen, hyphens trimmed at both ends.
+     */
+    static final String SLUG_BRAND = "btrim(regexp_replace(translate(upper(coalesce(l.brand, '')), :slugFrom, :slugTo),"
+            + " '[^A-Z0-9]+', '-', 'g'), '-')";
+    static final String SLUG_MODEL = "btrim(regexp_replace(translate(upper(coalesce(l.model, '')), :slugFrom, :slugTo),"
+            + " '[^A-Z0-9]+', '-', 'g'), '-')";
+
+    /** Catalog make of a listing: its code, or the slug of its brand when it has no code (text fallback). */
+    static final String MAKE_KEY = "coalesce(l.catalog_make_code, " + SLUG_BRAND + ")";
+
+    /** Catalog model of a listing: its code, or make and slug of its model text when it has no code. */
+    static final String MODEL_KEY = "coalesce(l.catalog_model_code, " + MAKE_KEY + " || '.' || " + SLUG_MODEL + ")";
+
     static final String SINGLE_OWNER_JSON = jsonArray(List.of(VehicleFeature.SINGLE_OWNER.name()));
 
     /**
@@ -140,6 +166,62 @@ public final class ListingSearchSql {
         return new Statement("SELECT min(l.brand), min(l.model), count(*) FILTER (WHERE TRUE" + where.sql() + ")"
                 + FROM_PUBLISHED + " AND lower(l.brand) IN (:facetBrands) AND l.model IS NOT NULL"
                 + " GROUP BY lower(l.brand), lower(l.model) ORDER BY 1, 3 DESC, 2", parameters);
+    }
+
+    /**
+     * Catalog makes with published listings (add-catalogo-vehiculos, design D6): key (code or slug of the brand), one
+     * brand text and the count under the other filters (without make, model and version, so it can be 0). The service
+     * adds the active makes of the catalog without listings, with 0.
+     */
+    public static Statement makeFacet(ListingFilter filter) {
+        Statement where = where(filter,
+                Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL, ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = withSlug(where.parameters());
+        return new Statement("SELECT " + MAKE_KEY + ", min(l.brand), count(*) FILTER (WHERE TRUE" + where.sql() + ")"
+                + FROM_PUBLISHED + " AND (l.catalog_make_code IS NOT NULL OR l.brand IS NOT NULL)"
+                + " GROUP BY 1 ORDER BY 3 DESC, 1", parameters);
+    }
+
+    /**
+     * Catalog models of the chosen makes (alone or through one of their models): make key, model key, one model text
+     * and the count under the other filters (can be 0). Null when no make is chosen.
+     */
+    public static Statement catalogModelFacet(ListingFilter filter) {
+        List<String> makes = filter.selectedMakeCodes();
+        if (makes.isEmpty()) {
+            return null;
+        }
+        Statement where = where(filter,
+                Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL, ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = withSlug(where.parameters());
+        parameters.put("facetMakes", makes);
+        return new Statement("SELECT " + MAKE_KEY + ", " + MODEL_KEY + ", min(l.model), count(*) FILTER (WHERE TRUE"
+                + where.sql() + ")" + FROM_PUBLISHED + " AND " + MAKE_KEY + " IN (:facetMakes)"
+                + " AND (l.catalog_model_code IS NOT NULL OR l.model IS NOT NULL)"
+                + " GROUP BY 1, 2 ORDER BY 1, 4 DESC, 2", parameters);
+    }
+
+    /**
+     * Versions of the chosen catalog models: code and count under the other filters (without version, can be 0). Only
+     * listings with a version code count: a version has no text fallback. Null when no model is chosen.
+     */
+    public static Statement versionFacet(ListingFilter filter) {
+        if (filter.modelCodes().isEmpty()) {
+            return null;
+        }
+        Statement where = where(filter, Set.of(ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = new HashMap<>(where.parameters());
+        parameters.put("facetModels", filter.modelCodes());
+        return new Statement("SELECT l.catalog_version_code, count(*) FILTER (WHERE TRUE" + where.sql() + ")"
+                + FROM_PUBLISHED + " AND l.catalog_model_code IN (:facetModels) AND l.catalog_version_code IS NOT NULL"
+                + " GROUP BY 1 ORDER BY 2 DESC, 1", parameters);
+    }
+
+    private static Map<String, Object> withSlug(Map<String, Object> parameters) {
+        Map<String, Object> all = new HashMap<>(parameters);
+        all.put("slugFrom", SLUG_FROM);
+        all.put("slugTo", SLUG_TO);
+        return all;
     }
 
     /**
@@ -253,6 +335,10 @@ public final class ListingSearchSql {
         Map<String, Object> parameters = new HashMap<>();
 
         brandAndModel(filter, excluded, sql, parameters);
+        if (!filter.versionCodes().isEmpty() && !excluded.contains(ListingFacetGroup.VERSION)) {
+            sql.append(" AND l.catalog_version_code IN (:versionCodes)");
+            parameters.put("versionCodes", filter.versionCodes());
+        }
         in(filter.provinces(), excluded, ListingFacetGroup.PROVINCE, " AND l.province IN (:provinces)", "provinces",
                 sql, parameters);
         in(filter.fuels(), excluded, ListingFacetGroup.FUEL, " AND l.fuel IN (:fuels)", "fuels", sql, parameters);
@@ -354,18 +440,32 @@ public final class ListingSearchSql {
      */
     private static void brandAndModel(ListingFilter filter, Set<ListingFacetGroup> excluded, StringBuilder sql,
                                       Map<String, Object> parameters) {
-        if (excluded.contains(ListingFacetGroup.BRAND) || !filter.hasBrandOrModel()) {
+        if (excluded.contains(ListingFacetGroup.BRAND)
+                || (!filter.hasBrandOrModel() && !filter.hasCatalogMakeOrModel())) {
             return;
         }
         List<String> alternatives = new ArrayList<>();
         if (excluded.contains(ListingFacetGroup.MODEL)) {
             List<String> selected = filter.selectedBrands();
-            if (selected.isEmpty()) {
-                return;
+            if (!selected.isEmpty()) {
+                alternatives.add("lower(l.brand) IN (:selectedBrands)");
+                parameters.put("selectedBrands", selected);
             }
-            alternatives.add("lower(l.brand) IN (:selectedBrands)");
-            parameters.put("selectedBrands", selected);
+            List<String> selectedMakes = filter.selectedMakeCodes();
+            if (!selectedMakes.isEmpty()) {
+                alternatives.add(MAKE_KEY + " IN (:selectedMakeCodes)");
+                parameters.put("selectedMakeCodes", selectedMakes);
+            }
         } else {
+            // Catalog codes (add-catalogo-vehiculos, design D6): the code of the listing, or the slug of its text.
+            if (!filter.makeCodes().isEmpty()) {
+                alternatives.add(MAKE_KEY + " IN (:makeCodes)");
+                parameters.put("makeCodes", filter.makeCodes());
+            }
+            if (!filter.modelCodes().isEmpty()) {
+                alternatives.add(MODEL_KEY + " IN (:modelCodes)");
+                parameters.put("modelCodes", filter.modelCodes());
+            }
             if (!filter.brands().isEmpty()) {
                 alternatives.add("lower(l.brand) IN (:brands)");
                 parameters.put("brands", filter.brands());
@@ -378,6 +478,13 @@ public final class ListingSearchSql {
                 alternatives.add("lower(l.model) IN (:looseModels)");
                 parameters.put("looseModels", filter.looseModels());
             }
+        }
+        if (alternatives.isEmpty()) {
+            return;
+        }
+        if (filter.hasCatalogMakeOrModel()) {
+            parameters.put("slugFrom", SLUG_FROM);
+            parameters.put("slugTo", SLUG_TO);
         }
         sql.append(" AND (").append(String.join(" OR ", alternatives)).append(')');
     }

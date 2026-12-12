@@ -27,6 +27,7 @@ import {
   useFieldError,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { CatalogChoiceCard } from './CatalogChoiceCard';
 import type { WizardProps } from './wizard';
 
 const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
@@ -225,6 +226,12 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
           />
         </div>
       </Card>
+
+      {loaded ? (
+        <CatalogChoiceCard listing={loaded} editable={editable && loaded.status === 'DRAFT'} />
+      ) : (
+        <p className="m-field__hint">{t('catalog.sell.saveFirst')}</p>
+      )}
 
       <Card title={t('sell.data.maintenanceTitle')}>
         <p className="m-field__hint">{t('sell.data.equipmentNext')}</p>

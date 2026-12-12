@@ -113,7 +113,9 @@ public class ListingMarketPortAdapter implements ListingMarketPort {
                 false,
                 cover,
                 listing.getPublishedAt(),
-                listing.getUpdatedAt());
+                listing.getUpdatedAt(),
+                listing.getCatalogModelCode(),
+                listing.getCatalogVersionCode());
     }
 
     private static String code(Enum<?> value) {

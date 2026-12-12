@@ -48,4 +48,31 @@ class ListingMarketSqlTest {
         assertTrue(statement.sql().startsWith("SELECT l.id FROM listing.listing l WHERE l.status = 'SOLD'"));
         assertFalse(statement.sql().contains(":status"));
     }
+
+    @Test
+    void aCatalogModelShouldMatchTheCodeOrTheTextOfUnmatchedListings() {
+        MarketQuery query = new MarketQuery("CR", "CRC", null, "Toyota", "RAV4", null, List.of(), List.of(), List.of(),
+                null, null, 2018, 2022, null, null, 365, true, 60, "TOYOTA.RAV4");
+
+        ListingSearchSql.Statement statement = ListingMarketSql.published(query);
+
+        assertTrue(statement.sql().contains(ListingMarketSql.MODEL_CODE_OR_TEXT), statement.sql());
+        assertFalse(statement.sql().contains("WHERE l.status = 'PUBLISHED'" + ListingMarketSql.COUNTRY
+                + ListingMarketSql.CURRENCY + ListingMarketSql.BRAND), "the text alone is not a condition any more");
+        assertFalse(statement.sql().contains("TOYOTA.RAV4"));
+        assertEquals("TOYOTA.RAV4", statement.parameters().get("modelCode"));
+        assertEquals("toyota", statement.parameters().get("brand"));
+        assertEquals("rav4", statement.parameters().get("model"));
+    }
+
+    @Test
+    void aCatalogModelWithoutTextShouldMatchTheCodeOnly() {
+        MarketQuery query = new MarketQuery("CR", "CRC", null, null, null, null, List.of(), List.of(), List.of(),
+                null, null, null, null, null, null, null, false, 60, "TOYOTA.RAV4");
+
+        ListingSearchSql.Statement statement = ListingMarketSql.published(query);
+
+        assertTrue(statement.sql().contains(ListingMarketSql.MODEL_CODE));
+        assertFalse(statement.sql().contains(":brand"));
+    }
 }

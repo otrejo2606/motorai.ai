@@ -253,6 +253,10 @@ export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
 export interface ListingSearchParams extends PageParams {
   brand?: string[];
   model?: string[];
+  /** Codigos del catalogo (add-catalogo-vehiculos): TOYOTA, TOYOTA.COROLLA, TOYOTA.COROLLA.2020.XEI. */
+  make?: string[];
+  modelCode?: string[];
+  version?: string[];
   province?: Province[];
   fuel?: Fuel[];
   transmission?: Transmission[];
@@ -389,6 +393,27 @@ export interface ListingFacets {
    * certificado vigente de al menos ese nivel bajo los demas filtros.
    */
   certificationLevels: FacetCount[];
+  /**
+   * add-catalogo-vehiculos: listas dependientes del catalogo. Todas las marcas activas aparecen (con 0 si no tienen
+   * anuncios); los modelos de las marcas elegidas y las versiones de los modelos elegidos, igual.
+   */
+  makes: CatalogFacetCount[];
+  catalogModels: CatalogFacetCount[];
+  versions: CatalogFacetCount[];
+}
+
+/**
+ * Conteo de una marca, modelo o version del catalogo. code es el valor de make, modelCode o version; inCatalog false
+ * es un texto de anuncios que todavia no esta en el catalogo (nombre pendiente), que filtra por su slug.
+ */
+export interface CatalogFacetCount {
+  code: string;
+  name: string | null;
+  parentCode: string | null;
+  yearFrom: number | null;
+  yearTo: number | null;
+  inCatalog: boolean;
+  count: number;
 }
 
 export interface VehicleAttributeView {
@@ -473,6 +498,15 @@ export interface ListingDetail {
   transferCostPayer: 'SELLER' | 'BUYER' | 'SPLIT' | null;
   /** add-inspeccion-ia-certificacion: certificado vigente o null. El informe esta en /inspections/{inspectionId}/report. */
   certification: ListingCertification | null;
+  /** add-catalogo-vehiculos: codigos del catalogo; null si ni la marca coincidio. Los nombres salen del catalogo. */
+  catalog: ListingCatalogCodes | null;
+}
+
+/** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
+export interface ListingCatalogCodes {
+  makeCode: string;
+  modelCode: string | null;
+  versionCode: string | null;
 }
 
 export interface ListingCertification {

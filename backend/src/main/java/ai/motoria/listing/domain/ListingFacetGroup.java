@@ -8,6 +8,8 @@ package ai.motoria.listing.domain;
 public enum ListingFacetGroup {
     BRAND,
     MODEL,
+    /** Catalog version codes (add-catalogo-vehiculos); catalog makes and models belong to BRAND and MODEL. */
+    VERSION,
     PROVINCE,
     FUEL,
     TRANSMISSION,

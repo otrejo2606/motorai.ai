@@ -16,6 +16,8 @@ import java.util.UUID;
  * @param sponsored          paid or featured listing. Motoria has no paid placement yet (the promotion module is empty),
  *                           so the listing adapter always sends false; the rules never rank by it (design D7)
  * @param statusChangedAt    last change of the listing; for a SOLD listing, the approximate sale date
+ * @param catalogModelCode   catalog model (add-catalogo-vehiculos); null while not matched
+ * @param catalogVersionCode catalog version; null while not matched or not chosen
  */
 public record MarketListing(
         UUID id,
@@ -51,13 +53,30 @@ public record MarketListing(
         boolean sponsored,
         String coverPhotoUrl,
         Instant publishedAt,
-        Instant statusChangedAt) {
+        Instant statusChangedAt,
+        String catalogModelCode,
+        String catalogVersionCode) {
 
     public static final String PUBLISHED = "PUBLISHED";
     public static final String SOLD = "SOLD";
 
     public MarketListing {
         features = features == null ? List.of() : List.copyOf(features);
+    }
+
+    /** Without catalog codes (listings not matched yet, fixtures written before add-catalogo-vehiculos). */
+    public MarketListing(UUID id, String status, String countryCode, String category, String title, String brand,
+                         String model, Integer modelYear, Integer mileage, BigDecimal price, String currency,
+                         String bodyType, String fuel, String transmission, String drivetrain, String usage,
+                         String province, Integer doors, Integer seats, Integer engineDisplacementCc, String origin,
+                         String condition, Boolean taxPaid, Boolean inspectionCurrent, boolean negotiable,
+                         String trustLevel, List<String> features, String certificationLevel, int certificationRank,
+                         UUID inspectionId, boolean sponsored, String coverPhotoUrl, Instant publishedAt,
+                         Instant statusChangedAt) {
+        this(id, status, countryCode, category, title, brand, model, modelYear, mileage, price, currency, bodyType,
+                fuel, transmission, drivetrain, usage, province, doors, seats, engineDisplacementCc, origin, condition,
+                taxPaid, inspectionCurrent, negotiable, trustLevel, features, certificationLevel, certificationRank,
+                inspectionId, sponsored, coverPhotoUrl, publishedAt, statusChangedAt, null, null);
     }
 
     public boolean isPublished() {

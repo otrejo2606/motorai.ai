@@ -18,6 +18,10 @@ import java.util.List;
  *     {@code mileage} and {@code displacement}: minimum and maximum without their own range;</li>
  *     <li>{@code certificationLevels} (add-inspeccion-ia-certificacion): one entry per certification level, always
  *     all three, with the listings that have a valid certificate of at least that level under the other filters.</li>
+ *     <li>{@code makes}, {@code catalogModels}, {@code versions} (add-catalogo-vehiculos): dependent lists of the
+ *     catalog. Every active make appears, with 0 when it has no listing; the models of the chosen makes and the
+ *     versions of the chosen models likewise. Each list is counted without make, model and version filters
+ *     (versions: without the version filter).</li>
  * </ul>
  */
 public record ListingFacetsResponse(
@@ -39,9 +43,22 @@ public record ListingFacetsResponse(
         RangeStats year,
         RangeStats mileage,
         RangeStats displacement,
-        List<FacetCount> certificationLevels) {
+        List<FacetCount> certificationLevels,
+        List<CatalogFacetCount> makes,
+        List<CatalogFacetCount> catalogModels,
+        List<CatalogFacetCount> versions) {
 
     public record FacetCount(String value, long count) {
+    }
+
+    /**
+     * Count of a catalog make, model or version (add-catalogo-vehiculos, design D6). {@code code} is the value to send
+     * back in {@code make}, {@code modelCode} or {@code version}; {@code parentCode} is the make of a model and the
+     * model of a version; {@code inCatalog} is false for a text of published listings that is not in the catalog (a
+     * pending name), which still filters through its slug.
+     */
+    public record CatalogFacetCount(String code, String name, String parentCode, Integer yearFrom, Integer yearTo,
+                                    boolean inCatalog, long count) {
     }
 
     public record ModelFacetCount(String brand, String model, String value, long count) {

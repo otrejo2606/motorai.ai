@@ -236,6 +236,9 @@ export interface ReferencePrice {
   createdBy: string;
   deactivatedAt: string | null;
   deactivatedBy: string | null;
+  /** Modelo y version del catalogo (add-catalogo-vehiculos); null en las referencias solo de texto. */
+  catalogModelCode: string | null;
+  catalogVersionCode: string | null;
 }
 
 export interface CreateReferencePriceRequest {
@@ -253,6 +256,9 @@ export interface CreateReferencePriceRequest {
   validFrom: string;
   validUntil: string;
   notes?: string;
+  /** Elegidos del catalogo; la version necesita su modelo y cubrir el anio. */
+  catalogModelCode?: string;
+  catalogVersionCode?: string;
 }
 
 export interface RunningCost {

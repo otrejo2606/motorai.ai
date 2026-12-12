@@ -61,6 +61,9 @@ class ListingPersistenceServiceEquipmentTest {
     @Mock
     ListingAccess listingAccess;
 
+    @Mock
+    ListingCatalogService listingCatalogService;
+
     @InjectMocks
     ListingPersistenceService service;
 

@@ -14,6 +14,9 @@ import {
   VEHICLE_CONDITIONS,
   VEHICLE_FEATURES,
   VEHICLE_USAGES,
+  makeOfCode,
+  modelOfVersionCode,
+  type CatalogFacetCount,
   type Currency,
   type Drivetrain,
   type FacetCount,
@@ -32,15 +35,7 @@ import {
 } from '@motoria/ui';
 import { drivetrainMatches, featureMatches, foldText } from '../sell/equipmentPresets';
 import { RangeSlider } from './RangeSlider';
-import {
-  FLAG_KEYS,
-  SEARCH_LIMITS,
-  brandOfModel,
-  sameName,
-  toggle,
-  type FlagKey,
-  type SearchState,
-} from './searchState';
+import { FLAG_KEYS, SEARCH_LIMITS, toggle, type FlagKey, type SearchState } from './searchState';
 
 // Panel de filtros de la busqueda (add-busqueda-dinamica, design D9 a D12). Cada grupo es un fieldset con su legend;
 // los conteos llegan de GET /listings/facets (cada grupo contado sin su propio filtro) y las opciones que darian 0
@@ -219,43 +214,49 @@ function CheckList({
   );
 }
 
+/** Nombre de una entrada del catalogo; las marcas y modelos nunca se traducen. */
+function catalogLabel(item: CatalogFacetCount): string {
+  return item.name ?? item.code;
+}
+
+/**
+ * Marcas del catalogo (add-catalogo-vehiculos, design D6): todas las activas, con 0 si los demas filtros las dejan sin
+ * anuncios. Las de mas anuncios primero; luego el resto por nombre.
+ */
 function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const id = useId();
 
-  // Las mas publicadas primero (asi llegan del backend); las elegidas que no tengan anuncios se agregan con 0.
   const brands = useMemo(() => {
-    const list = (facets?.brands ?? []).map((item) => ({ value: item.value, label: item.value, count: item.count as number | null }));
-    for (const brand of state.brands) {
-      if (!list.some((item) => sameName(item.value, brand))) list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
-    }
-    for (const model of state.models) {
-      const brand = brandOfModel(model);
-      if (brand !== '' && !list.some((item) => sameName(item.value, brand))) {
-        list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
-      }
+    const list = [...(facets?.makes ?? [])]
+      .sort((a, b) => b.count - a.count || catalogLabel(a).localeCompare(catalogLabel(b)))
+      .map((item) => ({ value: item.code, label: catalogLabel(item), count: item.count as number | null }));
+    const chosen = [...state.makes, ...state.catalogModels.map(makeOfCode)];
+    for (const make of chosen) {
+      if (!list.some((item) => item.value === make)) list.unshift({ value: make, label: make, count: facets ? 0 : null });
     }
     return list;
-  }, [facets, state.brands, state.models]);
+  }, [facets, state.makes, state.catalogModels]);
 
-  const isSelected = (brand: string) =>
-    state.brands.some((item) => sameName(item, brand)) || state.models.some((model) => sameName(brandOfModel(model), brand));
+  const isSelected = (make: string) =>
+    state.makes.includes(make) || state.catalogModels.some((model) => makeOfCode(model) === make);
 
   const folded = foldText(query.trim());
   const filtered = folded === '' ? brands : brands.filter((item) => foldText(item.label).includes(folded));
   const visible = folded !== '' || showAll ? filtered : filtered.slice(0, BRANDS_SHOWN);
 
-  const onToggle = (brand: string) => {
-    if (isSelected(brand)) {
-      // Quitar la marca quita tambien sus modelos.
+  const onToggle = (make: string) => {
+    if (isSelected(make)) {
+      // Quitar la marca quita tambien sus modelos y versiones.
       onChange({
-        brands: state.brands.filter((item) => !sameName(item, brand)),
-        models: state.models.filter((model) => !sameName(brandOfModel(model), brand)),
+        makes: state.makes.filter((item) => item !== make),
+        catalogModels: state.catalogModels.filter((model) => makeOfCode(model) !== make),
+        versions: state.versions.filter((version) => makeOfCode(version) !== make),
       });
-    } else if (state.brands.length < SEARCH_LIMITS.brands) {
-      onChange({ brands: [...state.brands, brand] });
+    } else if (state.makes.length < SEARCH_LIMITS.brands) {
+      onChange({ makes: [...state.makes, make] });
     }
   };
 
@@ -288,13 +289,12 @@ function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
   );
 }
 
+/** Modelos del catalogo de las marcas elegidas, agrupados por marca (todos, con 0 si no tienen anuncios). */
 function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
-  const models = facets?.models ?? [];
-  const chosenBrands = Array.from(
-    new Set([...state.brands, ...state.models.map(brandOfModel)].filter((brand) => brand !== '').map((brand) => brand.toLowerCase())),
-  );
-  if (chosenBrands.length === 0) {
+  const models = facets?.catalogModels ?? [];
+  const chosenMakes = Array.from(new Set([...state.makes, ...state.catalogModels.map(makeOfCode)]));
+  if (chosenMakes.length === 0) {
     return (
       <fieldset className="m-search-group">
         <legend className="m-choice__legend">{t('search.models')}</legend>
@@ -302,29 +302,36 @@ function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
       </fieldset>
     );
   }
-  const isSelected = (value: string) => state.models.some((model) => sameName(model, value));
+  const makeName = (make: string) => {
+    const found = facets?.makes.find((item) => item.code === make);
+    return found ? catalogLabel(found) : make;
+  };
+  const isSelected = (value: string) => state.catalogModels.includes(value);
   const onToggle = (value: string) => {
     if (isSelected(value)) {
-      onChange({ models: state.models.filter((model) => !sameName(model, value)) });
-    } else if (state.models.length < SEARCH_LIMITS.models) {
-      onChange({ models: [...state.models, value] });
+      onChange({
+        catalogModels: state.catalogModels.filter((model) => model !== value),
+        versions: state.versions.filter((version) => modelOfVersionCode(version) !== value),
+      });
+    } else if (state.catalogModels.length < SEARCH_LIMITS.models) {
+      onChange({ catalogModels: [...state.catalogModels, value] });
     }
   };
   return (
     <fieldset className="m-search-group">
       <legend className="m-choice__legend">{t('search.models')}</legend>
-      {chosenBrands.map((brandKey) => {
-        const ofBrand = models.filter((item) => item.brand.toLowerCase() === brandKey);
-        const brandLabel = ofBrand[0]?.brand ?? state.brands.find((brand) => brand.toLowerCase() === brandKey) ?? brandKey;
-        const chosenHere = state.models.filter((model) => brandOfModel(model).toLowerCase() === brandKey);
-        const items = ofBrand.map((item) => ({ value: item.value, label: item.model, count: item.count as number | null }));
-        for (const model of chosenHere) {
-          if (!items.some((item) => sameName(item.value, model))) {
-            items.unshift({ value: model, label: model.slice(model.indexOf(':') + 1), count: facets ? 0 : null });
+      {chosenMakes.map((make) => {
+        const brandLabel = makeName(make);
+        const items = models
+          .filter((item) => (item.parentCode ?? makeOfCode(item.code)) === make)
+          .map((item) => ({ value: item.code, label: catalogLabel(item), count: item.count as number | null }));
+        for (const model of state.catalogModels.filter((value) => makeOfCode(value) === make)) {
+          if (!items.some((item) => item.value === model)) {
+            items.unshift({ value: model, label: model.slice(model.indexOf('.') + 1), count: facets ? 0 : null });
           }
         }
         return (
-          <div key={brandKey} className="m-search-model-group">
+          <div key={make} className="m-search-model-group">
             <p className="m-search-model-group__title">{t('search.modelsOfBrand', { brand: brandLabel })}</p>
             {items.length > 0 ? (
               <CheckList
@@ -339,6 +346,50 @@ function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
           </div>
         );
       })}
+    </fieldset>
+  );
+}
+
+/** Versiones de los modelos elegidos (opcional); solo cuentan los anuncios con version del catalogo. */
+function VersionFilter({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  if (state.catalogModels.length === 0) return null;
+  const versions = facets?.versions ?? [];
+  const items = versions.map((item) => ({
+    value: item.code,
+    label:
+      catalogLabel(item) +
+      (item.yearFrom !== null
+        ? ' (' + (item.yearTo !== null && item.yearTo !== item.yearFrom ? item.yearFrom + '-' + item.yearTo : String(item.yearFrom)) + ')'
+        : ''),
+    count: item.count as number | null,
+  }));
+  for (const version of state.versions) {
+    if (!items.some((item) => item.value === version)) {
+      items.unshift({ value: version, label: version.split('.').slice(2).join(' '), count: facets ? 0 : null });
+    }
+  }
+  const onToggle = (value: string) => {
+    if (state.versions.includes(value)) {
+      onChange({ versions: state.versions.filter((version) => version !== value) });
+    } else if (state.versions.length < SEARCH_LIMITS.models) {
+      onChange({ versions: [...state.versions, value] });
+    }
+  };
+  return (
+    <fieldset className="m-search-group">
+      <legend className="m-choice__legend">{t('catalog.search.versions')}</legend>
+      <p className="m-field__hint">{t('catalog.search.versionsHint')}</p>
+      {items.length > 0 ? (
+        <CheckList
+          items={items}
+          selected={(value) => state.versions.includes(value)}
+          onToggle={onToggle}
+          label={t('catalog.search.versions')}
+        />
+      ) : (
+        <p className="m-field__hint">{t('catalog.search.noVersions')}</p>
+      )}
     </fieldset>
   );
 }
@@ -585,6 +636,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
     <div className="m-search-filters">
       <BrandFilter state={state} facets={facets} onChange={onChange} />
       <ModelFilter state={state} facets={facets} onChange={onChange} />
+      <VersionFilter state={state} facets={facets} onChange={onChange} />
 
       <fieldset className="m-search-group">
         <legend className="m-choice__legend">{t('search.priceCurrency')}</legend>

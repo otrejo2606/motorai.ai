@@ -23,6 +23,7 @@ import java.util.UUID;
  * {@code includesNotarialTransfer} and {@code transferCostPayer} (add-citas-y-compraventa) are public: the badge
  * «Traspaso con notario aliado incluido» and who pays it; the payer is null when the transfer is not included.
  * {@code certification} (add-inspeccion-ia-certificacion) is null when the listing has no valid certificate.
+ * {@code catalog} (add-catalogo-vehiculos) carries the canonical codes; null when not even the make matched.
  */
 public record ListingResponse(
         UUID id,
@@ -57,5 +58,6 @@ public record ListingResponse(
         Integer plateLastDigit,
         boolean includesNotarialTransfer,
         TransferCostPayer transferCostPayer,
-        ListingCertificationResponse certification) {
+        ListingCertificationResponse certification,
+        ListingCatalogResponse catalog) {
 }

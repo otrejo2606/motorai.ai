@@ -5,6 +5,7 @@ import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingPhoto;
 import ai.motoria.listing.domain.TechnicalSpecs;
+import ai.motoria.listing.dto.ListingCatalogResponse;
 import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
@@ -95,7 +96,19 @@ public interface ListingMapper {
                 listing.getPlateLastDigit(),
                 listing.isIncludesNotarialTransfer(),
                 listing.getTransferCostPayer(),
-                toCertification(listing));
+                toCertification(listing),
+                toCatalog(listing));
+    }
+
+    /**
+     * Catalog codes (add-catalogo-vehiculos); null while not even the make matched.
+     */
+    default ListingCatalogResponse toCatalog(Listing listing) {
+        if (listing.getCatalogMakeCode() == null) {
+            return null;
+        }
+        return new ListingCatalogResponse(listing.getCatalogMakeCode(), listing.getCatalogModelCode(),
+                listing.getCatalogVersionCode());
     }
 
     /**

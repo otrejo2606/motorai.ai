@@ -48,7 +48,9 @@ public final class PricingRequests {
     }
 
     /**
-     * Reference price loaded by an ADMIN. Mileage range: both or neither.
+     * Reference price loaded by an ADMIN. Mileage range: both or neither. {@code catalogModelCode} and
+     * {@code catalogVersionCode} (add-catalogo-vehiculos) are optional, picked from the catalog: a version needs its
+     * model, and both are checked against the active catalog (CATALOG_SELECTION_INVALID).
      */
     public record CreateReferencePrice(
             @Pattern(regexp = "[A-Z]{2}") String countryCode,
@@ -64,7 +66,9 @@ public final class PricingRequests {
             @NotNull @PastOrPresent LocalDate sourceDate,
             @NotNull LocalDate validFrom,
             @NotNull LocalDate validUntil,
-            @Size(max = 500) String notes) {
+            @Size(max = 500) String notes,
+            @Size(max = 120) String catalogModelCode,
+            @Size(max = 160) String catalogVersionCode) {
     }
 
     /**

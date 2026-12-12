@@ -278,4 +278,98 @@ class ListingSearchSqlTest {
         assertEquals("l.plate_last_digit", ListingSearchSql.facetColumn(ListingFacetGroup.PLATE_DIGIT));
         assertThrows(IllegalArgumentException.class, () -> ListingSearchSql.facetColumn(ListingFacetGroup.PRICE));
     }
+
+    // ---------- Catalog codes (add-catalogo-vehiculos, design D6) ----------
+
+    private static ListingFilter catalogFilter(List<String> makes, List<String> models, List<String> versions) {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.make = makes;
+        request.modelCode = models;
+        request.version = versions;
+        return ListingSearchParser.parse(request, "CRC");
+    }
+
+    @Test
+    void catalogCodesShouldMatchTheCodeOrTheSlugOfTheText() {
+        ListingFilter filter = catalogFilter(List.of("NISSAN", "TOYOTA"), List.of("TOYOTA.COROLLA"), List.of());
+
+        // TOYOTA is chosen through one of its models: only NISSAN stays as a make alone.
+        assertEquals(List.of("NISSAN"), filter.makeCodes());
+        assertEquals(List.of("NISSAN", "TOYOTA"), filter.selectedMakeCodes());
+        ListingSearchSql.Statement statement = ListingSearchSql.searchIds(filter, ListingSort.NEWEST);
+        assertTrue(statement.sql().contains(ListingSearchSql.MAKE_KEY + " IN (:makeCodes)"), statement.sql());
+        assertTrue(statement.sql().contains(ListingSearchSql.MODEL_KEY + " IN (:modelCodes)"), statement.sql());
+        assertTrue(ListingSearchSql.MAKE_KEY.startsWith("coalesce(l.catalog_make_code, "));
+        assertEquals(List.of("NISSAN"), statement.parameters().get("makeCodes"));
+        assertEquals(List.of("TOYOTA.COROLLA"), statement.parameters().get("modelCodes"));
+        assertEquals(ListingSearchSql.SLUG_FROM, statement.parameters().get("slugFrom"));
+        assertEquals(ListingSearchSql.SLUG_TO, statement.parameters().get("slugTo"));
+        assertEquals(ListingSearchSql.SLUG_FROM.length(), ListingSearchSql.SLUG_TO.length());
+        assertFalse(statement.sql().contains("NISSAN"));
+    }
+
+    @Test
+    void theOldBrandAndModelParametersShouldStillWork() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.brand = List.of("Toyota");
+        request.model = List.of("Nissan:Frontier");
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+
+        ListingSearchSql.Statement statement = ListingSearchSql.count(filter);
+        assertTrue(statement.sql().contains("lower(l.brand) IN (:brands)"));
+        assertFalse(statement.sql().contains("catalog_make_code"));
+        assertNull(statement.parameters().get("slugFrom"));
+    }
+
+    @Test
+    void aVersionShouldFilterByItsCodeOnlyAndBeItsOwnGroup() {
+        ListingFilter filter = catalogFilter(List.of(), List.of("TOYOTA.COROLLA"),
+                List.of("TOYOTA.COROLLA.2020.XEI"));
+
+        assertTrue(ListingSearchSql.count(filter).sql().contains(" AND l.catalog_version_code IN (:versionCodes)"));
+        ListingSearchSql.Statement versions = ListingSearchSql.versionFacet(filter);
+        assertFalse(versions.sql().contains("IN (:versionCodes)"), "the version facet leaves out its own filter");
+        assertTrue(versions.sql().contains(ListingSearchSql.MODEL_KEY + " IN (:modelCodes)"));
+        assertEquals(List.of("TOYOTA.COROLLA"), versions.parameters().get("facetModels"));
+    }
+
+    @Test
+    void theMakeFacetShouldLeaveOutMakeModelAndVersion() {
+        ListingFilter filter = catalogFilter(List.of("NISSAN"), List.of("TOYOTA.COROLLA"),
+                List.of("TOYOTA.COROLLA.2020.XEI"));
+
+        ListingSearchSql.Statement makes = ListingSearchSql.makeFacet(filter);
+        assertFalse(makes.sql().contains("(:makeCodes)"));
+        assertFalse(makes.sql().contains("(:modelCodes)"));
+        assertFalse(makes.sql().contains("(:versionCodes)"));
+        assertTrue(makes.sql().contains("FROM listing.listing l WHERE l.status = 'PUBLISHED'"));
+        assertTrue(makes.sql().contains("GROUP BY 1"));
+
+        ListingSearchSql.Statement models = ListingSearchSql.catalogModelFacet(filter);
+        assertEquals(List.of("NISSAN", "TOYOTA"), models.parameters().get("facetMakes"));
+        assertFalse(models.sql().contains("(:modelCodes)"));
+    }
+
+    @Test
+    void noMakeOrModelMeansNoModelOrVersionList() {
+        ListingFilter filter = ListingFilter.none();
+        assertNull(ListingSearchSql.catalogModelFacet(filter));
+        assertNull(ListingSearchSql.versionFacet(filter));
+        assertTrue(ListingSearchSql.makeFacet(filter).sql().contains("count(*) FILTER (WHERE TRUE)"));
+    }
+
+    @Test
+    void badCatalogCodesShouldBeRejected() {
+        for (String bad : List.of("toyota", "TOYOTA'--", "TOYOTA..COROLLA", ".TOYOTA", "TOYOTA.")) {
+            ListingSearchRequest request = new ListingSearchRequest();
+            request.make = List.of(bad);
+            assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                    () -> ListingSearchParser.parse(request, "CRC"), bad);
+        }
+        ListingSearchRequest model = new ListingSearchRequest();
+        model.modelCode = List.of("TOYOTA");
+        assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                () -> ListingSearchParser.parse(model, "CRC"), "a model code needs its make");
+        assertTrue(ListingSearchParser.validCode("LAND-ROVER.RANGE-ROVER.2020.HSE", 2));
+    }
 }

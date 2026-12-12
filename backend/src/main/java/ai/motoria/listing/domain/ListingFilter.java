@@ -23,6 +23,10 @@ import java.util.TreeSet;
  *     <li>{@code certification} (add-inspeccion-ia-certificacion): minimum certification level with a certificate
  *     still valid when the query runs (the database clock), null for any. It is not the registry {@code trustLevel}
  *     nor the {@code certified} flag (registry verified).</li>
+ *     <li>{@code makeCodes}, {@code modelCodes}, {@code versionCodes} (add-catalogo-vehiculos, design D6): catalog
+ *     codes. A make chosen through one of its models only matches with those models (as brands and brand models);
+ *     a listing without catalog codes matches by the slug of its text (fallback). Makes and models belong to the
+ *     BRAND and MODEL groups; versions to the VERSION group.</li>
  * </ul>
  */
 public record ListingFilter(
@@ -60,7 +64,10 @@ public record ListingFilter(
         boolean notarialTransfer,
         TrustLevel trustLevel,
         CertificationLevel certification,
-        List<String> textTokens) {
+        List<String> textTokens,
+        List<String> makeCodes,
+        List<String> modelCodes,
+        List<String> versionCodes) {
 
     /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
     public static final String MODEL_SEPARATOR = ":";
@@ -81,13 +88,36 @@ public record ListingFilter(
         plateLastDigits = List.copyOf(plateLastDigits);
         features = List.copyOf(features);
         textTokens = List.copyOf(textTokens);
+        makeCodes = List.copyOf(makeCodes);
+        modelCodes = List.copyOf(modelCodes);
+        versionCodes = List.copyOf(versionCodes);
     }
 
     /** No filter at all: every published listing. */
     public static ListingFilter none() {
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
-                null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of());
+                null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of(),
+                List.of(), List.of(), List.of());
+    }
+
+    /**
+     * Makes chosen alone or through one of their catalog models (sorted): the makes of the catalog model facet
+     * (add-catalogo-vehiculos, design D6). The make of a model code is the part before its first dot.
+     */
+    public List<String> selectedMakeCodes() {
+        TreeSet<String> all = new TreeSet<>(makeCodes);
+        for (String model : modelCodes) {
+            int dot = model.indexOf('.');
+            if (dot > 0) {
+                all.add(model.substring(0, dot));
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    public boolean hasCatalogMakeOrModel() {
+        return !makeCodes.isEmpty() || !modelCodes.isEmpty();
     }
 
     /** Brands chosen alone or through one of their models (lower case, sorted): the brands of the model facet. */

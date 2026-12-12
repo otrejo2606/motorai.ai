@@ -23,6 +23,18 @@ public class ListingSearchRequest {
     @QueryParam("model")
     public List<String> model;
 
+    /** Catalog make codes (add-catalogo-vehiculos, design D6), for example {@code TOYOTA}. */
+    @QueryParam("make")
+    public List<String> make;
+
+    /** Catalog model codes, for example {@code TOYOTA.COROLLA}. */
+    @QueryParam("modelCode")
+    public List<String> modelCode;
+
+    /** Catalog version codes, for example {@code TOYOTA.COROLLA.2020.XEI}. */
+    @QueryParam("version")
+    public List<String> version;
+
     @QueryParam("province")
     public List<String> province;
 

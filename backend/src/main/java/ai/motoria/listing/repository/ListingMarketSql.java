@@ -24,6 +24,9 @@ public final class ListingMarketSql {
     static final String EXCLUDE = " AND l.id <> :excludeId";
     static final String BRAND = " AND lower(l.brand) = :brand";
     static final String MODEL = " AND lower(l.model) = :model";
+    static final String MODEL_CODE = " AND l.catalog_model_code = :modelCode";
+    static final String MODEL_CODE_OR_TEXT = " AND (l.catalog_model_code = :modelCode OR (l.catalog_model_code IS NULL"
+            + " AND lower(l.brand) = :brand AND lower(l.model) = :model))";
     static final String CATEGORY = " AND l.category = :category";
     static final String BODY_TYPES = " AND l.body_type IN (:bodyTypes)";
     static final String FUELS = " AND l.fuel IN (:fuels)";
@@ -54,8 +57,21 @@ public final class ListingMarketSql {
         value(query.countryCode(), COUNTRY, "country", sql, parameters);
         value(query.currency(), CURRENCY, "currency", sql, parameters);
         value(query.excludeId(), EXCLUDE, "excludeId", sql, parameters);
-        value(lower(query.brand()), BRAND, "brand", sql, parameters);
-        value(lower(query.model()), MODEL, "model", sql, parameters);
+        String brand = lower(query.brand());
+        String model = lower(query.model());
+        if (query.catalogModelCode() == null) {
+            value(brand, BRAND, "brand", sql, parameters);
+            value(model, MODEL, "model", sql, parameters);
+        } else if (brand != null && model != null) {
+            // add-catalogo-vehiculos (design D7): the code, or the text for listings that are not matched yet.
+            sql.append(MODEL_CODE_OR_TEXT);
+            parameters.put("modelCode", query.catalogModelCode());
+            parameters.put("brand", brand);
+            parameters.put("model", model);
+        } else {
+            sql.append(MODEL_CODE);
+            parameters.put("modelCode", query.catalogModelCode());
+        }
         value(query.category(), CATEGORY, "category", sql, parameters);
         values(query.bodyTypes(), BODY_TYPES, "bodyTypes", sql, parameters);
         values(query.fuels(), FUELS, "fuels", sql, parameters);

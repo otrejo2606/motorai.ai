@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CURRENCIES,
+  useCatalogMakes,
+  useCatalogModels,
+  useCatalogVersions,
   useCreateReferencePrice,
   useDeactivateReferencePrice,
   useReferencePrices,
@@ -47,6 +50,9 @@ interface FormValues {
   validFrom: string;
   validUntil: string;
   notes: string;
+  catalogMake: string;
+  catalogModel: string;
+  catalogVersion: string;
 }
 
 const EMPTY_FORM: FormValues = {
@@ -63,6 +69,9 @@ const EMPTY_FORM: FormValues = {
   validFrom: '',
   validUntil: '',
   notes: '',
+  catalogMake: '',
+  catalogModel: '',
+  catalogVersion: '',
 };
 
 function digits(value: string): number | undefined {
@@ -137,6 +146,9 @@ export function ReferencePricesPage() {
                   <td>
                     {item.model}
                     {item.versionLabel ? ' ' + item.versionLabel : ''}
+                    {item.catalogModelCode ? (
+                      <div className="m-text-muted">{item.catalogVersionCode ?? item.catalogModelCode}</div>
+                    ) : null}
                   </td>
                   <td>{item.modelYear}</td>
                   <td>
@@ -211,6 +223,10 @@ function ReferencePriceForm({ onDone }: { onDone: (created: boolean) => void }) 
 
   const year = digits(values.modelYear);
   const price = digits(values.price);
+  // Marca, modelo y version del catalogo (add-catalogo-vehiculos, design D7): opcionales; llenan el texto.
+  const makes = useCatalogMakes();
+  const models = useCatalogModels(values.catalogMake || null);
+  const versions = useCatalogVersions(values.catalogModel || null, year ?? null);
   const valid =
     values.brand.trim() !== '' &&
     values.model.trim() !== '' &&
@@ -245,10 +261,51 @@ function ReferencePriceForm({ onDone }: { onDone: (created: boolean) => void }) 
             validFrom: values.validFrom,
             validUntil: values.validUntil,
             notes: values.notes.trim() || undefined,
+            catalogModelCode: values.catalogModel || undefined,
+            catalogVersionCode: values.catalogModel ? values.catalogVersion || undefined : undefined,
           };
           create.mutate(body, { onSuccess: () => onDone(true) });
         }}
       >
+        <p className="m-field__hint">{t('catalog.referencePrice.hint')}</p>
+        <SelectField
+          label={t('catalog.fields.make')}
+          placeholder={t('catalog.referencePrice.noCatalog')}
+          options={(makes.data ?? []).map((make) => ({ value: make.code, label: make.name }))}
+          value={values.catalogMake}
+          onChange={(event) => {
+            const make = makes.data?.find((item) => item.code === event.target.value);
+            set({ catalogMake: event.target.value, catalogModel: '', catalogVersion: '', brand: make ? make.name : values.brand });
+          }}
+        />
+        {values.catalogMake !== '' ? (
+          <SelectField
+            label={t('catalog.fields.model')}
+            placeholder={t('catalog.referencePrice.noCatalog')}
+            options={(models.data ?? []).map((model) => ({ value: model.code, label: model.name }))}
+            value={values.catalogModel}
+            onChange={(event) => {
+              const model = models.data?.find((item) => item.code === event.target.value);
+              set({ catalogModel: event.target.value, catalogVersion: '', model: model ? model.name : values.model });
+            }}
+          />
+        ) : null}
+        {values.catalogModel !== '' ? (
+          <SelectField
+            label={t('catalog.fields.versionOptional')}
+            placeholder={t('catalog.sell.noVersion')}
+            hint={year === undefined ? t('catalog.referencePrice.yearFirst') : undefined}
+            options={(versions.data ?? []).map((version) => ({ value: version.code, label: version.name }))}
+            value={values.catalogVersion}
+            onChange={(event) => {
+              const version = versions.data?.find((item) => item.code === event.target.value);
+              set({
+                catalogVersion: event.target.value,
+                versionLabel: version && values.versionLabel.trim() === '' ? version.name : values.versionLabel,
+              });
+            }}
+          />
+        ) : null}
         <TextField label={t('fields.brand')} required maxLength={80} value={values.brand} error={missing(values.brand)} onChange={(event) => set({ brand: event.target.value })} />
         <TextField label={t('fields.model')} required maxLength={80} value={values.model} error={missing(values.model)} onChange={(event) => set({ model: event.target.value })} />
         <TextField label={t('fields.year')} required inputMode="numeric" maxLength={4} value={values.modelYear} error={missing(values.modelYear)} onChange={(event) => set({ modelYear: event.target.value })} />

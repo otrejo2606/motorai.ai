@@ -117,6 +117,25 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
         return update("plateLastDigit = ?1 where id = ?2", digit, listingId);
     }
 
+    /**
+     * Listings without a catalog model code, by id after {@code afterId} (null for the first page): the matching job of
+     * add-catalogo-vehiculos (design D4), served by {@code ix_listing_catalog_unmatched} (V41).
+     */
+    public List<Listing> listWithoutCatalog(UUID afterId, int limit) {
+        if (afterId == null) {
+            return find("catalogModelCode is null", Sort.ascending("id")).page(0, limit).list();
+        }
+        return find("catalogModelCode is null and id > ?1", Sort.ascending("id"), afterId).page(0, limit).list();
+    }
+
+    /**
+     * Writes the derived catalog codes without touching the audit columns: it is not an edit of the seller.
+     */
+    public int updateCatalogCodes(UUID listingId, String makeCode, String modelCode, String versionCode) {
+        return update("catalogMakeCode = ?1, catalogModelCode = ?2, catalogVersionCode = ?3 where id = ?4", makeCode,
+                modelCode, versionCode, listingId);
+    }
+
     private Query nativeQuery(ListingSearchSql.Statement statement) {
         // The SQL text only has the fixed fragments of ListingSearchSql; request values travel as named parameters.
         // nosemgrep: java.lang.security.audit.formatted-sql-string.formatted-sql-string

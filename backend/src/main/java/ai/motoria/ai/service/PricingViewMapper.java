@@ -104,7 +104,9 @@ public final class PricingViewMapper {
                 reference.getCreatedAt(),
                 reference.getCreatedBy(),
                 reference.getDeactivatedAt(),
-                reference.getDeactivatedBy());
+                reference.getDeactivatedBy(),
+                reference.getCatalogModelCode(),
+                reference.getCatalogVersionCode());
     }
 
     public static PricingViews.RunningCostView runningCost(RunningCost cost) {

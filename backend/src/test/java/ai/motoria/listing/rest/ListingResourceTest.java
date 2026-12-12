@@ -16,6 +16,7 @@ import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingNotFoundException;
+import ai.motoria.listing.service.ListingCatalogService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
 import ai.motoria.listing.service.ListingService;
@@ -62,6 +63,9 @@ class ListingResourceTest {
 
     @InjectMock
     ListingPhotoService listingPhotoService;
+
+    @InjectMock
+    ListingCatalogService listingCatalogService;
 
     @InjectMock
     RedisDataSource redisDataSource;
@@ -360,7 +364,10 @@ class ListingResourceTest {
                 new ListingFacetsResponse.RangeStats(null, null),
                 List.of(new ListingFacetsResponse.FacetCount("AI_INSPECTED", 2),
                         new ListingFacetsResponse.FacetCount("PARTNER_INSPECTED", 1),
-                        new ListingFacetsResponse.FacetCount("MOTORIA_CERTIFIED", 0)));
+                        new ListingFacetsResponse.FacetCount("MOTORIA_CERTIFIED", 0)),
+                List.of(new ListingFacetsResponse.CatalogFacetCount("TOYOTA", "Toyota", null, null, null, true, 2),
+                        new ListingFacetsResponse.CatalogFacetCount("BMW", "BMW", null, null, null, true, 0)),
+                List.of(), List.of());
         when(listingSearchService.facets(any())).thenReturn(facets);
 
         given()
@@ -375,7 +382,55 @@ class ListingResourceTest {
                 .body("flags.notarialTransfer", equalTo(2))
                 .body("year.min", equalTo(2015))
                 .body("certificationLevels[1].value", equalTo("PARTNER_INSPECTED"))
-                .body("certificationLevels[1].count", equalTo(1));
+                .body("certificationLevels[1].count", equalTo(1))
+                .body("makes[0].code", equalTo("TOYOTA"))
+                .body("makes[1].count", equalTo(0));
+    }
+
+    @Test
+    @TestSecurity(user = "seller-1", roles = "SELLER")
+    void updateCatalogShouldPassTheChoiceOfTheSeller() {
+        UUID listingId = UUID.randomUUID();
+        when(listingCatalogService.choose(eq(listingId), any())).thenReturn(listingResponse());
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"makeCode": "TOYOTA", "modelCode": "TOYOTA.COROLLA", "versionText": "XEI"}
+                        """)
+                .when()
+                .put("/listings/" + listingId + "/catalog")
+                .then()
+                .statusCode(200);
+
+        ArgumentCaptor<ai.motoria.listing.dto.ListingCatalogRequest> captor =
+                ArgumentCaptor.forClass(ai.motoria.listing.dto.ListingCatalogRequest.class);
+        verify(listingCatalogService).choose(eq(listingId), captor.capture());
+        assertEquals("TOYOTA.COROLLA", captor.getValue().modelCode());
+        assertEquals("XEI", captor.getValue().versionText());
+    }
+
+    @Test
+    void updateCatalogShouldRequireAuthentication() {
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when()
+                .put("/listings/" + UUID.randomUUID() + "/catalog")
+                .then()
+                .statusCode(401);
+    }
+
+    @Test
+    @TestSecurity(user = "buyer-1", roles = "BUYER")
+    void updateCatalogShouldRejectBuyers() {
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when()
+                .put("/listings/" + UUID.randomUUID() + "/catalog")
+                .then()
+                .statusCode(403);
     }
 
     @Test
@@ -547,6 +602,7 @@ class ListingResourceTest {
                 null,
                 null,
                 false,
+                null,
                 null,
                 null);
     }

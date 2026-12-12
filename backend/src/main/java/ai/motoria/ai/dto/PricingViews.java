@@ -172,7 +172,9 @@ public final class PricingViews {
             Instant createdAt,
             String createdBy,
             Instant deactivatedAt,
-            String deactivatedBy) {
+            String deactivatedBy,
+            String catalogModelCode,
+            String catalogVersionCode) {
     }
 
     public record RunningCostView(

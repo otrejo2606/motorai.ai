@@ -9,6 +9,8 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.AuditSubject;
+import ai.motoria.common.port.CatalogMatch;
+import ai.motoria.common.port.CatalogPort;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -35,6 +37,9 @@ public class ReferencePriceService {
 
     @Inject
     PricingSettings settings;
+
+    @Inject
+    CatalogPort catalogPort;
 
     @Transactional
     public PageResponse<PricingViews.ReferencePriceView> list(String country, boolean activeOnly, int page, int size) {
@@ -69,6 +74,17 @@ public class ReferencePriceService {
                 request.mileageMin(), request.mileageMax(), request.price(), request.currency(),
                 request.sourceName().trim(), request.sourceDate(), request.validFrom(), request.validUntil(),
                 blankToNull(request.notes()));
+        String modelCode = blankToNull(request.catalogModelCode());
+        String versionCode = blankToNull(request.catalogVersionCode());
+        if (modelCode != null || versionCode != null) {
+            // add-catalogo-vehiculos (design D7): codes picked from the catalog, checked as a choice of the seller
+            // (HTTP 400 CATALOG_SELECTION_INVALID when the model is missing, inactive or the version does not cover the
+            // year).
+            String makeCode = modelCode == null ? null : modelCode.substring(0, Math.max(modelCode.indexOf('.'), 0));
+            CatalogMatch checked = catalogPort.checkSelection(blankToNull(makeCode), modelCode, versionCode,
+                    request.modelYear());
+            reference.withCatalog(checked.modelCode(), checked.versionCode());
+        }
         referencePriceRepository.persist(reference);
         return PricingViewMapper.referencePrice(reference);
     }

@@ -18,3 +18,4 @@ export * from './notary';
 export * from './appointments';
 export * from './inspectionHooks';
 export * from './pricing';
+export * from './catalog';

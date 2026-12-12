@@ -38,6 +38,9 @@ public class ListingPublicationGuard {
     @Inject
     ListingPhotoReadingChecker readingChecker;
 
+    @Inject
+    ListingCatalogService listingCatalogService;
+
     public void assertPublishable(Listing listing) {
         Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(listing.getVehicleId());
         boolean verified = vehicle.map(VehicleSnapshot::isRegistryVerified).orElse(false);
@@ -51,6 +54,8 @@ public class ListingPublicationGuard {
                     ListingPersistenceService.parseYear(snapshot.attribute("YEAR").orElse(null)),
                     Fuel.fromRegistry(snapshot.attribute("FUEL").orElse(null)),
                     TrustLevel.REGISTRY_VERIFIED);
+            // Catalog codes from the official text (add-catalogo-vehiculos, design D4); never blocks the publication.
+            listingCatalogService.applyRegistry(listing, snapshot);
         } else {
             listing.updateTrustLevel(TrustLevel.NONE);
         }

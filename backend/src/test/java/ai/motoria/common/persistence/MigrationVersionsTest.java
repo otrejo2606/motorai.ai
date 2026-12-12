@@ -87,6 +87,64 @@ class MigrationVersionsTest {
     }
 
     @Test
+    void v41ShouldCreateTheCatalogSchemaWithAuditChecksAndOnlyInternalForeignKeys() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V41__catalogo_vehiculos.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V41 must be plain ASCII");
+        assertTrue(sql.contains("CREATE SCHEMA IF NOT EXISTS catalog;"), "V41 creates the catalog schema");
+        for (String table : List.of("catalog.manufacturer", "catalog.wmi", "catalog.make", "catalog.model",
+                "catalog.version", "catalog.sync_run", "catalog.pending", "catalog.pending_listing")) {
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, "V41 must create " + table);
+            String body = sql.substring(start, sql.indexOf(");", start));
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(Pattern.compile(column + " +(timestamptz|varchar[(]255[)]) +NOT NULL").matcher(body).find(),
+                        table + " needs the NOT NULL audit column " + column);
+            }
+        }
+        for (String constraint : List.of("make_code_ck", "model_code_ck", "version_code_ck", "version_years_ck",
+                "wmi_format_ck", "pending_level_ck", "pending_status_ck", "pending_origin_ck", "pending_resolved_ck",
+                "pending_decision_ck", "make_source_ck")) {
+            assertTrue(sql.contains("CONSTRAINT " + constraint + " CHECK"), "V41 needs the check " + constraint);
+        }
+        assertTrue(sql.contains("'PENDING', 'APPROVED', 'MAPPED', 'REJECTED'"), "the statuses of the inbox");
+        assertTrue(sql.contains("'NHTSA_VPIC', 'MOTORIA'"), "the sources of the catalog");
+        Matcher references = Pattern.compile("REFERENCES ([a-z_]+)[.]").matcher(sql);
+        while (references.find()) {
+            assertEquals("catalog", references.group(1), "foreign keys only inside the catalog schema");
+        }
+        for (String column : List.of("catalog_make_code", "catalog_model_code", "catalog_version_code")) {
+            assertTrue(sql.contains("ADD COLUMN " + column), "listing.listing needs " + column);
+        }
+        for (String index : List.of("ix_listing_published_catalog_make", "ix_listing_published_catalog_model",
+                "ix_listing_published_catalog_version", "ix_listing_sold_catalog_model", "ix_listing_catalog_unmatched",
+                "ix_reference_price_catalog", "ux_catalog_pending_level_code", "ux_catalog_pending_listing")) {
+            assertTrue(sql.contains(" " + index + " ON "), "V41 needs the index " + index);
+        }
+        assertFalse(sql.contains("UPDATE "), "V41 must not rewrite rows");
+        assertFalse(sql.contains("DELETE "), "V41 must not delete rows");
+        assertFalse(sql.contains("DROP "), "V41 must not drop anything");
+        assertFalse(sql.contains("ROW LEVEL SECURITY"), "no RLS in this repository");
+        assertFalse(sql.contains("GRANT "), "no GRANT in this repository");
+    }
+
+    @Test
+    void v42ShouldOnlyInsertTheSeedOfOmniaAsSystem() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V42__catalogo_vehiculos_carga.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V42 must be plain ASCII");
+        for (String table : List.of("catalog.manufacturer", "catalog.wmi", "catalog.make", "catalog.model")) {
+            assertTrue(sql.contains("INSERT INTO " + table + " ("), "V42 loads " + table);
+        }
+        assertEquals(4, sql.split("INSERT INTO ", -1).length - 1, "one INSERT per table");
+        assertEquals(4, sql.split("DO NOTHING;", -1).length - 1, "every INSERT is idempotent");
+        assertTrue(sql.contains("'system'"), "the seed is audited as system");
+        assertTrue(sql.contains("'NHTSA_VPIC'"), "the seed comes from vPIC, the source of OMNIA");
+        assertFalse(sql.contains("UPDATE "), "V42 must not rewrite rows");
+        assertFalse(sql.contains("DELETE "), "V42 must not delete rows");
+        assertFalse(sql.contains("DROP "), "V42 must not drop anything");
+        assertFalse(sql.contains("CREATE "), "V42 only loads data");
+    }
+
+    @Test
     void inspectionMigrationsShouldBeAsciiAndCreateTheirTablesWithAudit() throws IOException {
         List<String> files = List.of("V20__media_huella.sql", "V21__vehicle_diferencia_fuente.sql", "V22__partner.sql",
                 "V23__inspection.sql", "V24__certification.sql", "V25__listing_certificacion.sql");

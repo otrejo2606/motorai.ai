@@ -11,7 +11,9 @@ import {
   TRANSMISSIONS,
   VEHICLE_CONDITIONS,
   VEHICLE_USAGES,
+  catalogSlug,
   isVehicleFeature,
+  makeOfCode,
   type BodyType,
   type CargoBodyType,
   type CertificationLevel,
@@ -37,9 +39,18 @@ import {
 export const SEARCH_LIMITS = { brands: 20, models: 40, features: 30, catalog: 20, text: 80 } as const;
 
 export interface SearchState {
+  /**
+   * Parametros anteriores al catalogo (brand y "Marca:Modelo"). parseSearch los convierte a codigos (add-catalogo-
+   * vehiculos), asi los enlaces viejos siguen funcionando; quedan vacios en el estado.
+   */
   brands: string[];
-  /** "Marca:Modelo", el valor del parametro model. */
   models: string[];
+  /** Codigos de marca del catalogo (parametro make). */
+  makes: string[];
+  /** Codigos de modelo MARCA.MODELO (parametro modelCode). */
+  catalogModels: string[];
+  /** Codigos de version (parametro version). */
+  versions: string[];
   provinces: Province[];
   fuels: Fuel[];
   transmissions: Transmission[];
@@ -82,6 +93,9 @@ export interface SearchState {
 export type ListKey =
   | 'brands'
   | 'models'
+  | 'makes'
+  | 'catalogModels'
+  | 'versions'
   | 'provinces'
   | 'fuels'
   | 'transmissions'
@@ -140,6 +154,9 @@ const NUMBER_KEYS: readonly NumberKey[] = [
 export const LIST_PARAMS: Record<ListKey, string> = {
   brands: 'brand',
   models: 'model',
+  makes: 'make',
+  catalogModels: 'modelCode',
+  versions: 'version',
   provinces: 'province',
   fuels: 'fuel',
   transmissions: 'transmission',
@@ -157,6 +174,9 @@ export function emptySearch(currency: Currency): SearchState {
   return {
     brands: [],
     models: [],
+    makes: [],
+    catalogModels: [],
+    versions: [],
     provinces: [],
     fuels: [],
     transmissions: [],
@@ -223,10 +243,48 @@ function wholeNumber(value: string | null): number | null {
   return Number(value);
 }
 
+/** Codigo bien formado: mayusculas, digitos y guiones por parte, partes separadas por punto (como el backend). */
+export function isCatalogCode(value: string, minDots: number): boolean {
+  if (value === '' || value.length > 160) return false;
+  const parts = value.split('.');
+  if (minDots === 0 ? parts.length !== 1 : parts.length < minDots + 1) return false;
+  return parts.every((part) => catalogSlug(part) === part);
+}
+
+function codes(params: URLSearchParams, name: string, minDots: number, max: number): string[] {
+  return unique(params.getAll(name).filter((value) => isCatalogCode(value, minDots))).slice(0, max);
+}
+
+/**
+ * Marcas y modelos del catalogo, con los parametros anteriores convertidos a codigo (el slug del texto): el backend
+ * compara ese slug con el texto de los anuncios que aun no tienen codigo, asi un enlace viejo da los mismos resultados.
+ */
+function catalogSelection(params: URLSearchParams): Pick<SearchState, 'makes' | 'catalogModels' | 'versions'> {
+  const makes = codes(params, 'make', 0, SEARCH_LIMITS.brands);
+  const models = codes(params, 'modelCode', 1, SEARCH_LIMITS.models);
+  for (const brand of names(params, 'brand', SEARCH_LIMITS.brands)) {
+    const code = catalogSlug(brand);
+    if (code !== null && !makes.includes(code)) makes.push(code);
+  }
+  for (const pair of names(params, 'model', SEARCH_LIMITS.models)) {
+    const separator = pair.indexOf(':');
+    if (separator <= 0) continue;
+    const make = catalogSlug(pair.slice(0, separator));
+    const model = catalogSlug(pair.slice(separator + 1));
+    if (make !== null && model !== null && !models.includes(make + '.' + model)) models.push(make + '.' + model);
+  }
+  // Una marca elegida por medio de uno de sus modelos solo coincide con esos modelos (misma regla del backend).
+  const modelMakes = new Set(models.map(makeOfCode));
+  return {
+    makes: makes.filter((make) => !modelMakes.has(make)).slice(0, SEARCH_LIMITS.brands),
+    catalogModels: models.slice(0, SEARCH_LIMITS.models),
+    versions: codes(params, 'version', 2, SEARCH_LIMITS.models),
+  };
+}
+
 export function parseSearch(params: URLSearchParams, defaultCurrency: Currency): SearchState {
   const state = emptySearch(defaultCurrency);
-  state.brands = names(params, 'brand', SEARCH_LIMITS.brands);
-  state.models = names(params, 'model', SEARCH_LIMITS.models).filter((value) => value.indexOf(':') > 0);
+  Object.assign(state, catalogSelection(params));
   state.provinces = catalogValues(params, 'province', PROVINCES);
   state.fuels = catalogValues(params, 'fuel', FUELS);
   state.transmissions = catalogValues(params, 'transmission', TRANSMISSIONS);
@@ -324,6 +382,9 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
   return {
     brand: list(state.brands),
     model: list(state.models),
+    make: list(state.makes),
+    modelCode: list(state.catalogModels),
+    version: list(state.versions),
     province: list(state.provinces),
     fuel: list(state.fuels),
     transmission: list(state.transmissions),

@@ -11,6 +11,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.container.ResourceInfo;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
@@ -33,6 +35,9 @@ public class RateLimitingFilter implements ContainerRequestFilter {
     @Inject
     Instance<RoutingContext> routingContextInstance;
 
+    @Context
+    ResourceInfo resourceInfo;
+
     @ConfigProperty(name = "motoria.rate-limit.requests-per-minute", defaultValue = "100")
     int requestsPerMinute;
 
@@ -44,7 +49,9 @@ public class RateLimitingFilter implements ContainerRequestFilter {
         }
 
         String discriminator = resolveClientDiscriminator(requestContext);
-        String key = "ratelimit:" + discriminator + ":" + path;
+        // One counter per endpoint (resource class and method), not per concrete path: varying a path parameter such
+        // as /catalog/makes/{makeCode}/models must not open a fresh counter (OWASP A04).
+        String key = "ratelimit:" + discriminator + ":" + endpoint();
 
         ValueCommands<String, Long> values = redisDataSource.value(Long.class);
         KeyCommands<String> keys = redisDataSource.key();
@@ -65,36 +72,26 @@ public class RateLimitingFilter implements ContainerRequestFilter {
         return path.startsWith("/") ? path : "/" + path;
     }
 
+    private String endpoint() {
+        if (resourceInfo != null && resourceInfo.getResourceClass() != null && resourceInfo.getResourceMethod() != null) {
+            return resourceInfo.getResourceClass().getSimpleName() + "#" + resourceInfo.getResourceMethod().getName();
+        }
+        return "unmatched";
+    }
+
+    /**
+     * The subject of the token, or the address of the client. The address is the one Vert.x resolved: it honours
+     * X-Forwarded-For and Forwarded only when the request comes from a trusted proxy
+     * ({@code quarkus.http.proxy.trusted-proxies}), so a client cannot pick its own counter by sending those headers.
+     */
     private String resolveClientDiscriminator(ContainerRequestContext requestContext) {
         String subject = jwt != null ? jwt.getSubject() : null;
         if (subject != null && !subject.isBlank()) {
             return subject;
         }
-
-        String forwardedFor = requestContext.getHeaderString("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
-        }
-
-        String realIp = requestContext.getHeaderString("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-
-        String forwarded = requestContext.getHeaderString("Forwarded");
-        if (forwarded != null && !forwarded.isBlank()) {
-            for (String part : forwarded.split(";")) {
-                String trimmed = part.trim();
-                if (trimmed.startsWith("for=")) {
-                    return trimmed.substring(4).replace("\"", "").trim();
-                }
-            }
-        }
-
         if (routingContextInstance.isResolvable() && routingContextInstance.get().request().remoteAddress() != null) {
             return routingContextInstance.get().request().remoteAddress().hostAddress();
         }
-
         return "unknown-client";
     }
 }

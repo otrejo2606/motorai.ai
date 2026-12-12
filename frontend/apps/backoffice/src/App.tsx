@@ -25,6 +25,8 @@ import { ChecklistPage } from './pages/ChecklistPage';
 import { PricingInferencesPage } from './pages/PricingInferencesPage';
 import { ReferencePricesPage } from './pages/ReferencePricesPage';
 import { RunningCostsPage } from './pages/RunningCostsPage';
+import { CatalogPage } from './pages/CatalogPage';
+import { CatalogPendingPage } from './pages/CatalogPendingPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -72,6 +74,8 @@ export function App() {
       { to: '/checklist', label: t('backoffice.nav.checklist') },
       { to: '/pricing/reference-prices', label: t('backoffice.nav.referencePrices') },
       { to: '/pricing/running-costs', label: t('backoffice.nav.runningCosts') },
+      { to: '/catalog', label: t('catalog.nav.catalog') },
+      { to: '/catalog/pending', label: t('catalog.nav.pending') },
     );
   }
 
@@ -121,6 +125,8 @@ export function App() {
         <Route path="/pricing/inferences" element={<Staff><PricingInferencesPage /></Staff>} />
         <Route path="/pricing/reference-prices" element={<Admin><ReferencePricesPage /></Admin>} />
         <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
+        <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />
+        <Route path="/catalog/pending" element={<Admin><CatalogPendingPage /></Admin>} />
         <Route path="*" element={<Navigate to="/registry-reviews" replace />} />
       </Routes>
     </AppShell>

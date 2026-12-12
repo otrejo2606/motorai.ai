@@ -51,6 +51,8 @@ public final class ListingSearchParser {
     public static final int MAX_NAME_LENGTH = 80;
     public static final int MAX_TEXT_LENGTH = 80;
     public static final int MAX_PAGE_SIZE = 50;
+    /** Longest catalog code (catalog.version.code, V41). */
+    public static final int MAX_CODE_LENGTH = 160;
     private static final BigDecimal MAX_PRICE = new BigDecimal("100000000000");
     private static final int MAX_NUMBER = 10000000;
 
@@ -79,6 +81,13 @@ public final class ListingSearchParser {
         }
         // A brand chosen through one of its models only matches with the chosen models.
         brands.removeAll(pairBrands);
+        // Catalog codes (add-catalogo-vehiculos): the same rule for a make chosen through one of its models.
+        List<String> catalogModels = catalogCodes("modelCode", request.modelCode, MAX_MODELS, 1);
+        TreeSet<String> catalogMakeSet = new TreeSet<>(catalogCodes("make", request.make, MAX_BRANDS, 0));
+        for (String modelCode : catalogModels) {
+            catalogMakeSet.remove(modelCode.substring(0, modelCode.indexOf('.')));
+        }
+        List<String> catalogMakes = List.copyOf(catalogMakeSet);
 
         String currency = currency(request.currency, defaultCurrency);
         BigDecimal minPrice = price("minPrice", request.minPrice);
@@ -136,7 +145,55 @@ public final class ListingSearchParser {
                 flag("notarialTransfer", request.notarialTransfer),
                 single("trustLevel", request.trustLevel, TrustLevel.class),
                 single("certification", request.certification, CertificationLevel.class),
-                textTokens(request.q));
+                textTokens(request.q),
+                catalogMakes,
+                List.copyOf(catalogModels),
+                catalogCodes("version", request.version, MAX_MODELS, 2));
+    }
+
+    /**
+     * Catalog codes (add-catalogo-vehiculos, design D6): upper-case letters, digits, hyphens and dots, with at least
+     * {@code minDots} dots (0 for a make, 1 for a model, 2 for a version) and no empty part. Anything else gives
+     * {@code LISTING_SEARCH_VALUE_INVALID}; a well-formed code that is not in the catalog simply matches nothing.
+     */
+    static List<String> catalogCodes(String parameter, List<String> raw, int max, int minDots) {
+        TreeSet<String> codes = new TreeSet<>();
+        for (String value : distinct(parameter, raw, max)) {
+            if (!validCode(value, minDots)) {
+                throw invalid(parameter, value);
+            }
+            codes.add(value);
+        }
+        return List.copyOf(codes);
+    }
+
+    public static boolean validCode(String value, int minDots) {
+        if (value.isEmpty() || value.length() > MAX_CODE_LENGTH) {
+            return false;
+        }
+        int dots = 0;
+        char previous = '.';
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            boolean letterOrDigit = (current >= 'A' && current <= 'Z') || (current >= '0' && current <= '9');
+            if (current == '.') {
+                if (previous == '.' || previous == '-') {
+                    return false;
+                }
+                dots++;
+            } else if (current == '-') {
+                if (previous == '.' || previous == '-') {
+                    return false;
+                }
+            } else if (!letterOrDigit) {
+                return false;
+            }
+            previous = current;
+        }
+        if (previous == '.' || previous == '-') {
+            return false;
+        }
+        return minDots == 0 ? dots == 0 : dots >= minDots;
     }
 
     public static ListingSort sort(String value) {

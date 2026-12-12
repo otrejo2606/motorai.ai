@@ -11,8 +11,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   LISTING_SORTS,
+  makeOfCode,
+  modelOfVersionCode,
   useListingFacets,
   useListings,
+  type CatalogFacetCount,
+  type ListingFacets,
   type ListingSort,
   type ListingSummary,
 } from '@motoria/api';
@@ -121,7 +125,7 @@ interface ActiveChip {
 }
 
 /** Filtros aplicados como chips con ×; cada uno sabe como quitarse. */
-function useActiveChips(state: SearchState): ActiveChip[] {
+function useActiveChips(state: SearchState, facets: ListingFacets | undefined): ActiveChip[] {
   const { t } = useTranslation();
   const format = useFormat(state.currency);
   const range = (low: number | null, high: number | null, show: (value: number) => string) => {
@@ -143,6 +147,36 @@ function useActiveChips(state: SearchState): ActiveChip[] {
   }
   for (const model of state.models) {
     chips.push({ key: 'model-' + model, label: model.replace(':', ' '), remove: { models: toggle(state.models, model) } });
+  }
+  // Catalogo (add-catalogo-vehiculos): el nombre llega en las facetas; mientras tanto se muestra el codigo.
+  const nameOf = (list: CatalogFacetCount[] | undefined, code: string) =>
+    list?.find((item) => item.code === code)?.name ?? code;
+  for (const make of state.makes) {
+    chips.push({
+      key: 'make-' + make,
+      label: nameOf(facets?.makes, make),
+      remove: {
+        makes: state.makes.filter((item) => item !== make),
+        versions: state.versions.filter((version) => makeOfCode(version) !== make),
+      },
+    });
+  }
+  for (const model of state.catalogModels) {
+    chips.push({
+      key: 'model-code-' + model,
+      label: nameOf(facets?.makes, makeOfCode(model)) + ' ' + nameOf(facets?.catalogModels, model).replace(makeOfCode(model) + '.', ''),
+      remove: {
+        catalogModels: state.catalogModels.filter((item) => item !== model),
+        versions: state.versions.filter((version) => modelOfVersionCode(version) !== model),
+      },
+    });
+  }
+  for (const version of state.versions) {
+    chips.push({
+      key: 'version-' + version,
+      label: nameOf(facets?.versions, version),
+      remove: { versions: state.versions.filter((item) => item !== version) },
+    });
   }
   const catalog = <T extends string>(values: T[], prefix: string, remove: (rest: T[]) => SearchPatch) => {
     for (const value of values) {
@@ -357,7 +391,7 @@ export function SearchPage() {
   useEffect(() => setText(draft.q), [draft.q]);
 
   const format = useFormat(defaultCurrency);
-  const chips = useActiveChips(draft);
+  const chips = useActiveChips(draft, facets.data);
   const filterCount = activeFilterCount(draft);
   const total = listings.data?.total ?? null;
   const facetTotal = facets.data?.total ?? total;

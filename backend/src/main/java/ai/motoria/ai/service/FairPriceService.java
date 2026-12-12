@@ -2,6 +2,7 @@ package ai.motoria.ai.service;
 
 import ai.motoria.ai.domain.AiInference;
 import ai.motoria.ai.domain.AiUseCase;
+import ai.motoria.ai.domain.ReferencePrice;
 import ai.motoria.ai.exception.AiErrorCodes;
 import ai.motoria.ai.integration.ExternalPriceSourcePort;
 import ai.motoria.ai.repository.ReferencePriceRepository;
@@ -119,14 +120,28 @@ public class FairPriceService {
         int yearFrom = subject.modelYear() - parameters.yearWindow();
         int yearTo = subject.modelYear() + parameters.yearWindow();
         List<ReferencePoint> points = new ArrayList<>();
-        referencePriceRepository.listInForce(subject.countryCode(), subject.brand(), subject.model(),
-                        subject.currency(), yearFrom, yearTo, LocalDate.now(ZONE))
+        // add-catalogo-vehiculos (design D7): the catalog model of the listing, with the text as fallback; when some
+        // reference has the version of the listing, only those count.
+        sameVersion(referencePriceRepository.listInForce(subject.countryCode(), subject.brand(), subject.model(),
+                        subject.catalogModelCode(), subject.currency(), yearFrom, yearTo, LocalDate.now(ZONE)),
+                subject.catalogVersionCode())
                 .forEach(reference -> points.add(new ReferencePoint(reference.getId().toString(), reference.getPrice(),
                         reference.getModelYear(), reference.getMileageMin(), reference.getMileageMax(),
                         reference.getSourceName())));
         points.addAll(externalPriceSource.lookup(subject.countryCode(), subject.brand(), subject.model(), yearFrom,
                 yearTo, subject.currency()));
         return points;
+    }
+
+    /** The references of that catalog version when there is any; otherwise all of them. */
+    static List<ReferencePrice> sameVersion(List<ReferencePrice> references, String versionCode) {
+        if (versionCode == null) {
+            return references;
+        }
+        List<ReferencePrice> exact = references.stream()
+                .filter(reference -> versionCode.equals(reference.getCatalogVersionCode()))
+                .toList();
+        return exact.isEmpty() ? references : exact;
     }
 
     private String inputRefs(MarketListing subject, List<PricedComparable> comparables,

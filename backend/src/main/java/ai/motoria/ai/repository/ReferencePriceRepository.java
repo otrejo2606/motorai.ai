@@ -36,6 +36,32 @@ public class ReferencePriceRepository implements PanacheRepositoryBase<Reference
     }
 
     /**
+     * With a catalog model (add-catalogo-vehiculos, design D7): the references loaded with that model code, plus the
+     * references without a code whose brand and model text match (served by {@code ix_reference_price_catalog} of V41
+     * and the former lookup index). Without a model code it is {@link #listInForce(String, String, String, String,
+     * int, int, LocalDate)}.
+     */
+    public List<ReferencePrice> listInForce(String countryCode, String brand, String model, String catalogModelCode,
+                                            String currency, int yearFrom, int yearTo, LocalDate today) {
+        if (catalogModelCode == null || catalogModelCode.isBlank()) {
+            return listInForce(countryCode, brand, model, currency, yearFrom, yearTo, today);
+        }
+        return list("countryCode = :country and (catalogModelCode = :modelCode or (catalogModelCode is null"
+                        + " and lower(brand) = :brand and lower(model) = :model))"
+                        + " and modelYear between :yearFrom and :yearTo and active = true"
+                        + " and currency = :currency and validFrom <= :today and validUntil >= :today",
+                Sort.ascending("modelYear").and("id"),
+                Parameters.with("country", countryCode)
+                        .and("modelCode", catalogModelCode)
+                        .and("brand", lower(brand))
+                        .and("model", lower(model))
+                        .and("yearFrom", yearFrom)
+                        .and("yearTo", yearTo)
+                        .and("currency", currency)
+                        .and("today", today));
+    }
+
+    /**
      * Backoffice list of one country, active first, then by brand, model and year; {@code activeOnly} hides history.
      */
     public PanacheQuery<ReferencePrice> page(String countryCode, boolean activeOnly, int page, int size) {

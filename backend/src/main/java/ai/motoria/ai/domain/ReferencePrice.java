@@ -77,6 +77,14 @@ public class ReferencePrice extends AuditableEntity {
     @Column(name = "deactivated_by", length = 255)
     private String deactivatedBy;
 
+    /** Catalog model picked by the ADMIN (add-catalogo-vehiculos, V41); null for text-only references. */
+    @Column(name = "catalog_model_code", length = 120)
+    private String catalogModelCode;
+
+    /** Catalog version picked by the ADMIN; null when none. */
+    @Column(name = "catalog_version_code", length = 160)
+    private String catalogVersionCode;
+
     protected ReferencePrice() {
     }
 
@@ -105,6 +113,27 @@ public class ReferencePrice extends AuditableEntity {
         reference.notes = notes;
         reference.active = true;
         return reference;
+    }
+
+    /**
+     * Catalog codes of a reference being loaded (add-catalogo-vehiculos); checked by the caller through the catalog
+     * port. Only before the row is persisted: a loaded row is never edited.
+     */
+    public ReferencePrice withCatalog(String modelCode, String versionCode) {
+        if (versionCode != null && modelCode == null) {
+            throw new IllegalArgumentException("A catalog version needs its model");
+        }
+        this.catalogModelCode = modelCode;
+        this.catalogVersionCode = versionCode;
+        return this;
+    }
+
+    public String getCatalogModelCode() {
+        return catalogModelCode;
+    }
+
+    public String getCatalogVersionCode() {
+        return catalogVersionCode;
     }
 
     /**

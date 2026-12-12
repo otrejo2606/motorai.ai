@@ -196,6 +196,17 @@ public class Listing {
     @Column(name = "plate_last_digit", columnDefinition = "smallint")
     private Integer plateLastDigit;
 
+    // Canonical catalog codes (add-catalogo-vehiculos, V41): null while the text of the registry or of the seller does
+    // not match the catalog. Brand and model keep the text as received, so the search falls back to it.
+    @Column(name = "catalog_make_code", length = 40)
+    private String catalogMakeCode;
+
+    @Column(name = "catalog_model_code", length = 120)
+    private String catalogModelCode;
+
+    @Column(name = "catalog_version_code", length = 160)
+    private String catalogVersionCode;
+
     // Sale coordinated by Motoria with an allied notary (add-citas-y-compraventa, V14).
     /** «Incluir la compraventa y el traspaso con el notario aliado de Motoria», chosen by the seller. */
     @Column(name = "includes_notarial_transfer", nullable = false)
@@ -402,6 +413,20 @@ public class Listing {
             throw new IllegalArgumentException("The plate digit must be between 0 and 9");
         }
         this.plateLastDigit = digit;
+    }
+
+    /**
+     * Catalog codes of the vehicle (add-catalogo-vehiculos, design D4), resolved by the catalog module from the registry
+     * text or chosen by the seller. A model needs its make and a version its model; any of them may be null (not
+     * matched). Derived data: it does not touch the update time.
+     */
+    public void applyCatalogCodes(String makeCode, String modelCode, String versionCode) {
+        if ((modelCode != null && makeCode == null) || (versionCode != null && modelCode == null)) {
+            throw new IllegalArgumentException("A catalog model needs its make and a version its model");
+        }
+        this.catalogMakeCode = makeCode;
+        this.catalogModelCode = modelCode;
+        this.catalogVersionCode = versionCode;
     }
 
     /**
@@ -651,6 +676,18 @@ public class Listing {
 
     public Integer getPlateLastDigit() {
         return plateLastDigit;
+    }
+
+    public String getCatalogMakeCode() {
+        return catalogMakeCode;
+    }
+
+    public String getCatalogModelCode() {
+        return catalogModelCode;
+    }
+
+    public String getCatalogVersionCode() {
+        return catalogVersionCode;
     }
 
     public boolean isIncludesNotarialTransfer() {

@@ -3,6 +3,7 @@ package ai.motoria.listing.rest;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.AttachPhotoRequest;
 import ai.motoria.listing.dto.CopySuggestionResponse;
+import ai.motoria.listing.dto.ListingCatalogRequest;
 import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingFacetsResponse;
 import ai.motoria.listing.dto.ListingResponse;
@@ -10,6 +11,7 @@ import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.dto.ListingTransferTermsRequest;
 import ai.motoria.listing.dto.UpdateListingRequest;
+import ai.motoria.listing.service.ListingCatalogService;
 import ai.motoria.listing.service.ListingCopyAssistService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
@@ -53,6 +55,9 @@ public class ListingResource {
 
     @Inject
     ListingCopyAssistService listingCopyAssistService;
+
+    @Inject
+    ListingCatalogService listingCatalogService;
 
     @POST
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
@@ -102,6 +107,18 @@ public class ListingResource {
     public ListingResponse updateTransferTerms(@PathParam("listingId") UUID listingId,
                                                @Valid @NotNull ListingTransferTermsRequest request) {
         return listingService.updateTransferTerms(listingId, request);
+    }
+
+    /**
+     * Make, model and version picked from the catalog in the sell portal, or the text of a level that is not in the
+     * lists (add-catalogo-vehiculos, design D4). Never required to publish.
+     */
+    @PUT
+    @Path("/{listingId}/catalog")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse updateCatalog(@PathParam("listingId") UUID listingId,
+                                         @Valid @NotNull ListingCatalogRequest request) {
+        return listingCatalogService.choose(listingId, request);
     }
 
     @PUT

@@ -48,6 +48,9 @@ class ListingPersistenceService {
     @Inject
     ListingAccess listingAccess;
 
+    @Inject
+    ListingCatalogService listingCatalogService;
+
     @ConfigProperty(name = "motoria.listing.default-currency", defaultValue = "CRC")
     String defaultCurrency;
 
@@ -105,6 +108,9 @@ class ListingPersistenceService {
             }
             throw exception;
         }
+        // Catalog codes from the registry text (add-catalogo-vehiculos): after the insert, so a pending name records an
+        // existing listing; never blocks the creation.
+        listingCatalogService.applyRegistry(listing, vehicle);
         listingEventProducer.listingCreated(listing);
         return listingMapper.toResponse(listing, vehicle, true);
     }
@@ -133,6 +139,10 @@ class ListingPersistenceService {
         if (vehicle != null) {
             // Refreshed on every update, so listings created before V13 get their digit when the seller saves them.
             listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));
+            if (listing.getCatalogModelCode() == null) {
+                // Listings created before V41 or whose names were pending get their codes when the seller saves them.
+                listingCatalogService.applyRegistry(listing, vehicle);
+            }
         }
         if (equipment != null) {
             listing.updateEquipment(equipment);
