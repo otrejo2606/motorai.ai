@@ -11,6 +11,7 @@ Rutas de evidencia relativas a `ml/photo-classifier/` salvo que se indique otra.
   - exportar las fotos de vendedores con ese consentimiento vigente, más las propias o de aliados con licencia, sin placas ni rostros legibles;
   - etiquetar con la guía del README, con un conjunto dorado revisado dos veces y separado por vehículo;
   - al menos 300 fotos de entrenamiento por clase para el primer candidato.
+  - Avance 2026-12-12 (A): `training/openimages_candidates.py` arma candidatos de Open Images V7 (CC BY 2.0, con `ATTRIBUTION.csv`), con placas y rostros difuminados y una toma sugerida, y `review.html` para revisarlos y exportar el CSV de `prepare_dataset`. Primera corrida en la nota de la entrega. Sirven para arrancar; el conjunto dorado y `VIN` siguen saliendo de fotos propias. Pruebas: `tests/test_openimages_candidates.py`; la suite de Python pasó completa (71) en un venv con `requirements-api.txt` y `requirements-dev.txt`.
 - [ ] 0.2 (B) Entrenar y alcanzar las métricas mínimas (design D7):
   - confirmar o ajustar los mínimos propuestos antes de evaluar (y, si cambian, `training/evaluate.py`);
   - `prepare_dataset`, `train`, `evaluate` y `export`;
