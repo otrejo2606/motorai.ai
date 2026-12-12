@@ -29,4 +29,4 @@ vPIC es del mercado de EE. UU. Faltan modelos como Hilux, Fortuner, Land Cruiser
 - Base de datos: V41 (esquema y columnas) y V42 (carga). Sin `UPDATE` de datos existentes.
 - Frontend: `@motoria/api` (`catalog.ts`, tipos), portal (venta y búsqueda), backoffice (dos páginas y el formulario de precios de referencia), i18n.
 - Gateway: rutas `/catalog` (públicas) y `/admin/catalog` (`ADMIN`) por publicar en APISIX (puerta 0.6).
-- Por verificar: V42 tiene las mismas filas que V2251 de OMNIA (76, 801, 138 y 221 grupos de modelos por marca y tipo, contados al leer); que el contenido sea idéntico valor por valor y que Flyway lo cargue lo confirma el CI.
+- Verificado el 2026-12-12: V42 tiene el mismo contenido que V2251 de OMNIA, valor por valor (tasks.md 1.4.1), y Flyway la carga sobre PostgreSQL 16 (tasks.md 1.7 y 8.13).
