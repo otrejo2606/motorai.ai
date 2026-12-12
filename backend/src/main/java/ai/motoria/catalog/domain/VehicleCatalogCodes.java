@@ -190,6 +190,10 @@ public final class VehicleCatalogCodes {
             }
         }
         String three = value.substring(0, 3);
+        if (value.length() == 6 && value.charAt(2) == '9') {
+            // The WMI key alone of a low volume manufacturer (positions 1 to 3 plus 12 to 14), as the portal sends it.
+            return List.of(value, three);
+        }
         if (value.length() >= 14 && value.charAt(2) == '9') {
             return List.of(three + value.substring(11, 14), three);
         }

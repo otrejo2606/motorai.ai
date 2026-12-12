@@ -89,7 +89,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
   - `buyerCannotLookUpTheRegistry`;
   - `anonymousCannotLookUpTheRegistry`.
 - [x] 3.6 (A) Despacho del evento de anomalía. Evidencia: `notification/event/NotificationEventConsumerTest.java` (`shouldDispatchVehicleRegistryAnomalyToTheSeller`).
-- [ ] 3.7 (A) Prueba de integración contra PostgreSQL de V9, el cupo y la bitácora: pendiente; el proyecto aún no tiene pruebas con base de datos.
+- [ ] 3.7 (A) Prueba de integración contra PostgreSQL de V9, el cupo y la bitácora: pendiente; el proyecto aún no tiene pruebas con base de datos. Avance 2026-12-12: V9 aplicada por el Flyway real y sus CHECK e índices con nombre verificados en `common/persistence/PostgresIntegrationTest.java` (Flyway real sobre PostgreSQL 16; corre cuando existe `MOTORIA_IT_DB_URL` hacia una base `*_it`); faltan las pruebas de repositorios y flujos, que necesitan un perfil de prueba con Hibernate.
 - [ ] 3.8 (A) Pruebas del portal para `RegistryLookupStep`: pendiente; el frontend aún no tiene pruebas.
 
 ## 4. Fuera de este cambio

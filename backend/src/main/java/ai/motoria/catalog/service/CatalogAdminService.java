@@ -35,6 +35,9 @@ import java.util.Set;
 public class CatalogAdminService {
 
     @Inject
+    CatalogAuditTrail auditTrail;
+
+    @Inject
     CatalogMakeRepository makeRepository;
 
     @Inject
@@ -63,7 +66,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MAKES_CACHE)
     public CatalogViews.MakeView createMake(CatalogRequests.CreateMake request) {
-        CatalogAudit.write("CREATE_MAKE", request.name());
+        auditTrail.record("CREATE_MAKE", request.name());
         String code = VehicleCatalogCodes.makeCode(request.name());
         if (code == null || code.length() > 40) {
             throw invalid("The make name needs letters or digits and a code of at most 40 characters");
@@ -79,7 +82,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MAKES_CACHE)
     public CatalogViews.MakeView renameMake(String code, CatalogRequests.Rename request) {
-        CatalogAudit.write("RENAME_MAKE", code);
+        auditTrail.record("RENAME_MAKE", code);
         CatalogMake make = findMake(code);
         if (request.name().trim().length() > 80) {
             throw invalid("The make name has at most 80 characters");
@@ -91,7 +94,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MAKES_CACHE)
     public CatalogViews.MakeView setMakeActive(String code, CatalogRequests.SetActive request) {
-        CatalogAudit.write("SET_MAKE_ACTIVE_" + request.active(), code);
+        auditTrail.record(Boolean.TRUE.equals(request.active()) ? "ACTIVATE_MAKE" : "DEACTIVATE_MAKE", code);
         CatalogMake make = findMake(code);
         make.setActive(request.active());
         return CatalogViewMapper.make(make);
@@ -100,7 +103,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MODELS_CACHE)
     public CatalogViews.ModelView createModel(CatalogRequests.CreateModel request) {
-        CatalogAudit.write("CREATE_MODEL", request.makeCode() + "/" + request.name());
+        auditTrail.record("CREATE_MODEL", request.makeCode() + "/" + request.name());
         CatalogMake make = findMake(request.makeCode().trim());
         CatalogEnums.VehicleType type = vehicleType(request.vehicleType());
         CatalogModel model = newModel(make.getCode(), request.name().trim(), type);
@@ -124,7 +127,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MODELS_CACHE)
     public CatalogViews.ModelView renameModel(String code, CatalogRequests.Rename request) {
-        CatalogAudit.write("RENAME_MODEL", code);
+        auditTrail.record("RENAME_MODEL", code);
         CatalogModel model = findModel(code);
         model.rename(request.name().trim());
         return CatalogViewMapper.model(model);
@@ -133,7 +136,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.MODELS_CACHE)
     public CatalogViews.ModelView setModelActive(String code, CatalogRequests.SetActive request) {
-        CatalogAudit.write("SET_MODEL_ACTIVE_" + request.active(), code);
+        auditTrail.record(Boolean.TRUE.equals(request.active()) ? "ACTIVATE_MODEL" : "DEACTIVATE_MODEL", code);
         CatalogModel model = findModel(code);
         model.setActive(request.active());
         return CatalogViewMapper.model(model);
@@ -142,7 +145,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.VERSIONS_CACHE)
     public CatalogViews.VersionView createVersion(CatalogRequests.CreateVersion request) {
-        CatalogAudit.write("CREATE_VERSION", request.modelCode() + "/" + request.name());
+        auditTrail.record("CREATE_VERSION", request.modelCode() + "/" + request.name());
         CatalogVersionRules.Draft draft = CatalogVersionRules.normalize(new CatalogVersionRules.Draft(
                 request.modelCode(), request.name(), request.yearFrom(), request.yearTo(), request.bodyType(),
                 request.fuelType(), request.displacementCc(), request.driveType(), request.transmission(),
@@ -175,7 +178,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.VERSIONS_CACHE)
     public CatalogViews.VersionView renameVersion(String code, CatalogRequests.Rename request) {
-        CatalogAudit.write("RENAME_VERSION", code);
+        auditTrail.record("RENAME_VERSION", code);
         CatalogVersion version = findVersion(code);
         version.rename(request.name().trim());
         return CatalogViewMapper.version(version);
@@ -184,7 +187,7 @@ public class CatalogAdminService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.VERSIONS_CACHE)
     public CatalogViews.VersionView setVersionActive(String code, CatalogRequests.SetActive request) {
-        CatalogAudit.write("SET_VERSION_ACTIVE_" + request.active(), code);
+        auditTrail.record(Boolean.TRUE.equals(request.active()) ? "ACTIVATE_VERSION" : "DEACTIVATE_VERSION", code);
         CatalogVersion version = findVersion(code);
         version.setActive(request.active());
         return CatalogViewMapper.version(version);

@@ -40,6 +40,9 @@ import java.util.UUID;
 @ApplicationScoped
 public class CatalogPendingService {
 
+    @Inject
+    CatalogAuditTrail auditTrail;
+
     static final int MAX_PAGE_SIZE = 100;
 
     @Inject
@@ -80,7 +83,6 @@ public class CatalogPendingService {
     @CacheInvalidateAll(cacheName = CatalogQueryService.MODELS_CACHE)
     @CacheInvalidateAll(cacheName = CatalogQueryService.VERSIONS_CACHE)
     public CatalogViews.PendingView decide(UUID id, CatalogRequests.DecidePending request) {
-        CatalogAudit.write("DECIDE_PENDING_" + request.decision(), id);
         // Row lock: two ADMIN deciding the same name at once must not overwrite each other's decision (ISO A.8.15).
         CatalogPending pending = pendingRepository.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE)
                 .orElseThrow(() -> notFound(id));
@@ -89,6 +91,7 @@ public class CatalogPendingService {
                     "The pending name was already decided");
         }
         CatalogEnums.PendingStatus decision = parseStatus(request.decision());
+        auditTrail.record("DECIDE_PENDING_" + decision.name(), pending.getProposedCode());
         String resolved = switch (decision) {
             case APPROVED -> approve(pending, request);
             case MAPPED -> map(pending, request.code());

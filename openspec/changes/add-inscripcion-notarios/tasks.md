@@ -48,7 +48,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 - [x] 3.4 (A) Servicio del backoffice: revisión propia, borradores ocultos, aprobación incompleta y completa, aprobación sin consentimiento, motivo de rechazo de documento, páginas de PDF con aviso de límite y cotejo de identidad. Evidencia: `notary/service/NotaryReviewServiceTest.java`.
 - [x] 3.5 (A) Roles y validación de los endpoints. Evidencia: `notary/rest/NotaryResourcesTest.java`.
 - [x] 3.6 (A) Convención de migraciones: V12 obligatoria, esquema propio, auditoría, CHECK de estados y columnas de revocación de consentimientos. Evidencia: `common/persistence/MigrationVersionsTest.java` (`v12ShouldCreateTheNotaryTablesWithAuditAndStatusChecks`).
-- [ ] 3.7 (A) Prueba de integración contra PostgreSQL de V12 (índices parciales, jsonb y consultas de la cola): pendiente; el proyecto aún no tiene pruebas con base de datos.
+- [ ] 3.7 (A) Prueba de integración contra PostgreSQL de V12 (índices parciales, jsonb y consultas de la cola): pendiente; el proyecto aún no tiene pruebas con base de datos. Avance 2026-12-12: V12 aplicada por el Flyway real y sus CHECK e índices con nombre verificados en `common/persistence/PostgresIntegrationTest.java` (Flyway real sobre PostgreSQL 16; corre cuando existe `MOTORIA_IT_DB_URL` hacia una base `*_it`); faltan las pruebas de repositorios y flujos, que necesitan un perfil de prueba con Hibernate.
 
 ## 4. Fuera de este cambio
 

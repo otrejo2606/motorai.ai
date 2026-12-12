@@ -1,0 +1,87 @@
+# CI de Motoria: confirma las tareas (C) de openspec (compilación, pruebas, migraciones con Flyway real, Semgrep y
+# gitleaks). Sin secretos: la base es un contenedor efímero del propio job.
+name: ci
+
+on:
+  push:
+    branches: [master, 'feat/**', 'fix/**', 'chore/**', 'docs/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: motoria_it
+          POSTGRES_USER: motoria
+          POSTGRES_PASSWORD: motoria-it
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U motoria -d motoria_it"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MOTORIA_IT_DB_URL: jdbc:postgresql://localhost:5432/motoria_it
+      MOTORIA_IT_DB_USER: motoria
+      MOTORIA_IT_DB_PASSWORD: motoria-it
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  photo-classifier:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/photo-classifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --no-banner --redact
+      - name: semgrep (OWASP Top 10, Java, TypeScript, secretos)
+        run: |
+          pip install semgrep==1.97.0
+          semgrep scan --error --config p/owasp-top-ten --config p/java --config p/typescript --config p/secrets \
+            --exclude frontend/node_modules --exclude backend/target

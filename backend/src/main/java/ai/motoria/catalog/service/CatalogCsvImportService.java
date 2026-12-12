@@ -29,6 +29,9 @@ import java.util.Set;
 @ApplicationScoped
 public class CatalogCsvImportService {
 
+    @Inject
+    CatalogAuditTrail auditTrail;
+
     public static final List<String> HEADER = List.of("model_code", "name", "year_from", "year_to", "body_type",
             "fuel_type", "displacement_cc", "drive_type", "transmission", "doors");
     public static final int MAX_ROWS = 5000;
@@ -50,7 +53,7 @@ public class CatalogCsvImportService {
     @Transactional
     @CacheInvalidateAll(cacheName = CatalogQueryService.VERSIONS_CACHE)
     public CatalogViews.ImportReport importVersions(CatalogRequests.ImportVersions request) {
-        CatalogAudit.write(request.dryRun() ? "IMPORT_VERSIONS_DRY_RUN" : "IMPORT_VERSIONS", "csv");
+        auditTrail.record(request.dryRun() ? "IMPORT_VERSIONS_DRY_RUN" : "IMPORT_VERSIONS", "csv");
         List<String> lines = request.csv().lines().toList();
         if (lines.isEmpty() || !HEADER.equals(header(lines.get(0)))) {
             throw new InvalidRequestException(CatalogErrorCodes.CATALOG_CSV_INVALID,

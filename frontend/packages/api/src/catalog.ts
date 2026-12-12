@@ -293,10 +293,21 @@ export function useCatalogVersions(modelCode: string | null | undefined, year: n
   });
 }
 
-/** Sugerencia de marca a partir del VIN (WMI); solo cuando hay al menos 3 caracteres. */
+/**
+ * Clave WMI del VIN: posiciones 1 a 3, mas 12 a 14 cuando la tercera es 9 (fabricante de bajo volumen). Es lo unico
+ * que se envia al servidor: el VIN completo no viaja en la URL ni queda en los logs del gateway (Ley 8968, ISO A.8.11).
+ */
+export function wmiKey(vin: string | null | undefined): string {
+  const value = (vin ?? '').toUpperCase().replace(/[\s-]/g, '');
+  if (value.length < 3) return '';
+  const three = value.slice(0, 3);
+  return value.length >= 14 && value[2] === '9' ? three + value.slice(11, 14) : three;
+}
+
+/** Sugerencia de marca a partir del WMI del VIN; solo cuando hay al menos 3 caracteres. */
 export function useVinSuggestion(vin: string | null | undefined, makeCode: string | null | undefined) {
   const client = useApiClient();
-  const value = (vin ?? '').trim();
+  const value = wmiKey(vin);
   return useQuery({
     queryKey: catalogKeys.vin(value, makeCode ?? ''),
     queryFn: () => client.get<VinSuggestion>('/catalog/vin/' + seg(value), { make: makeCode ?? undefined }),

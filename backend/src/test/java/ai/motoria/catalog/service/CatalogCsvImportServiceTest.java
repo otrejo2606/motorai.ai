@@ -43,6 +43,9 @@ class CatalogCsvImportServiceTest {
     @Mock
     CatalogAdminService adminService;
 
+    @Mock
+    CatalogAuditTrail auditTrail;
+
     @InjectMocks
     CatalogCsvImportService service;
 

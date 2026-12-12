@@ -78,6 +78,7 @@ class VehicleCatalogCodesTest {
         assertEquals(List.of("1M8"), VehicleCatalogCodes.wmiCandidates("1M8GDM9AXKP042788"));
         // Third character 9 (low-volume manufacturer): WMI of 6 = positions 1-3 plus 12-14, then the one of 3.
         assertEquals(List.of("1S9136", "1S9"), VehicleCatalogCodes.wmiCandidates("1S9AAAAAAAA136AAA"));
+        assertEquals(List.of("1S9136", "1S9"), VehicleCatalogCodes.wmiCandidates("1S9136"), "the WMI key sent by the portal");
         assertEquals(List.of("9BW"), VehicleCatalogCodes.wmiCandidates("9BW"), "a prefix of 3 is enough");
         assertEquals(List.of("JTD"), VehicleCatalogCodes.wmiCandidates("jtd-br32"), "upper case, without hyphens");
         assertTrue(VehicleCatalogCodes.wmiCandidates("JT").isEmpty());

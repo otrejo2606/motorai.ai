@@ -47,8 +47,8 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 - [x] 4.3 (A) `listing/domain/PlateDigitTest.java`; `listing/service/ListingPersistenceServiceEquipmentTest.java` (condiciones de venta, dígito de placa, estado desconocido).
 - [x] 4.4 (A) `listing/domain/VehicleFeatureCatalogTest.java` (129), `ListingEquipmentPolicyTest.java`, `EquipmentLabelsTest.java`; `listing/rest/ListingResourceTest.java` y `listing/service/ListingServiceTest.java` con las firmas nuevas.
 - [x] 4.5 (A) `common/persistence/MigrationVersionsTest.java`: V13 presente, columnas, CHECK, índices, sin DROP, UPDATE ni cambios de auditoría.
-- [ ] 4.6 (A) Pendiente: pruebas de `ListingFacetService` contra la base (Testcontainers) y de `ListingPlateDigitBackfillJob`.
-- [ ] 4.7 (A) Pendiente: prueba de sincronía de `VEHICLE_CONDITIONS` entre `types.ts` y el enum.
+- [ ] 4.6 (A) Pendiente: pruebas de `ListingFacetService` contra la base (Testcontainers) y de `ListingPlateDigitBackfillJob`. Avance 2026-12-12: el SQL de `ListingSearchSql` (búsqueda y todas las facetas) corre contra el esquema real en `common/persistence/PostgresIntegrationTest.java` (Flyway real sobre PostgreSQL 16; corre cuando existe `MOTORIA_IT_DB_URL` hacia una base `*_it`); faltan las pruebas del servicio y del job con datos.
+- [x] 4.7 (A) Prueba de sincronía de `VEHICLE_CONDITIONS` (y otras 28 listas) entre `types.ts` y los enums. Evidencia: `backend/src/test/java/ai/motoria/common/domain/FrontendEnumSyncTest.java`.
 
 ## 5. Fuera de este cambio
 
