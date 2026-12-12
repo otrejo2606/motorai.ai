@@ -115,6 +115,12 @@ Antes de exportar: sin placas ni rostros legibles en lo que se conserve (difumin
    curl -sSL https://storage.googleapis.com/openimages/v7/oidv7-train-annotations-human-imagelabels.csv | tr -d '\r' | awk -F, 'NR==FNR{m[$1]=1;next} ($3 in m) && ($4+0)>=0.5 {print $1","$3}' mids.txt - > meta/train-pos.csv
    ```
 
+   El bucket público solo guarda las fotos de entrenamiento que tienen cajas. Para no elegir fotos que no se pueden bajar, guardar sus ids en `meta/train-boxable-ids.txt`:
+
+   ```bash
+   curl -sSL https://storage.googleapis.com/openimages/2018_04/train/train-images-boxable-with-rotation.csv | cut -d, -f1 | tail -n +2 > meta/train-boxable-ids.txt
+   ```
+
 3. `python -m training.openimages_candidates select --meta-dir meta --out-dir candidatos`
 4. Si hay fotos de entrenamiento, filtrar sus metadatos (3.3 GB en flujo) con `candidatos/train-ids.txt`:
 

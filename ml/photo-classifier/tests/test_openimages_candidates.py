@@ -121,6 +121,7 @@ def test_rotation_follows_open_images_degrees():
     assert rotate(image, 90).size == (20, 40)
     assert rotate(image, None).size == (40, 20)
     assert rotate(image, 180).size == (40, 20)
+    assert rotate(image, float("nan")).size == (40, 20)
 
 
 def test_blur_covers_the_private_region_and_nothing_else():

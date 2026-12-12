@@ -31,9 +31,11 @@ import argparse
 import csv
 import io
 import json
+import math
 import random
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -104,6 +106,10 @@ BLUR_MARGIN = 0.15
 
 
 class CandidateError(Exception):
+    pass
+
+
+class NotInBucket(CandidateError):
     pass
 
 
@@ -285,7 +291,7 @@ def suggest(group: str, labels: set[str], boxes: Sequence[Box], width: int, heig
 
 def rotate(image: Image.Image, degrees: float | None) -> Image.Image:
     """Aplica la rotación de los metadatos de Open Images (grados en sentido horario)."""
-    if not degrees:
+    if not degrees or math.isnan(degrees):  # algunas filas traen «nan»
         return image
     turns = int(round(degrees / 90)) % 4
     if turns == 0:
@@ -372,9 +378,14 @@ def load_infos(meta_dir: Path, include_train: bool) -> dict[str, ImageInfo]:
                 )
             )
     train = meta_dir / "train-pos.csv"
+    hosted_file = meta_dir / "train-boxable-ids.txt"
+    # El bucket público solo guarda las fotos de entrenamiento con cajas: si está la lista, se filtra.
+    hosted = set(hosted_file.read_text(encoding="utf-8").split()) if hosted_file.exists() else None
     if include_train and train.exists():
         with train.open(newline="", encoding="utf-8") as handle:
             for image_id, label in csv.reader(handle):
+                if hosted is not None and image_id not in hosted:
+                    continue
                 if image_id not in infos:
                     infos[image_id] = ImageInfo(image_id, "train")
                 if infos[image_id].subset == "train":
@@ -425,6 +436,12 @@ def fetch_one(url: str, timeout: float, retries: int = 3) -> bytes:
             request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code in (403, 404):
+                # El bucket público solo guarda las fotos de entrenamiento que tienen cajas.
+                raise NotInBucket(f"HTTP {error.code}") from None
+            last = error
+            time.sleep(1 + attempt)
         except Exception as error:  # noqa: BLE001 - se reintenta cualquier falla de red
             last = error
             time.sleep(1 + attempt)
@@ -481,8 +498,10 @@ def command_fetch(args: argparse.Namespace) -> int:
         for done, future in enumerate(as_completed(futures), 1):
             try:
                 results.append(future.result())
+            except NotInBucket:
+                skipped["no está en el bucket público de Open Images"] += 1
             except Exception as error:  # noqa: BLE001
-                skipped[f"falla: {type(error).__name__}"] += 1
+                skipped[f"falla: {type(error).__name__}: {str(error)[:60]}"] += 1
             if done % 250 == 0:
                 print(f"{done}/{len(futures)}", file=sys.stderr, flush=True)
     results.sort(key=lambda item: (GROUPS.index(item[2]), item[0]))
