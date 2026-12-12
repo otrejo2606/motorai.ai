@@ -176,6 +176,7 @@ class VehicleResourceTest {
     @TestSecurity(user = "seller-1", roles = "SELLER")
     void sellerCannotApproveARegistryReview() {
         given()
+                .contentType("application/json")
                 .when()
                 .post("/backoffice/registry-reviews/%s/approve".formatted(UUID.randomUUID()))
                 .then()

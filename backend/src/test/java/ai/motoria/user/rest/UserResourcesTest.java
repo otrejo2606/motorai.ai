@@ -132,6 +132,7 @@ class UserResourcesTest {
                 new IdentityChallengeResponse(UUID.randomUUID(), "ABC234", Instant.now()));
 
         given()
+                .contentType("application/json")
                 .when()
                 .post("/me/identity-verifications")
                 .then()
@@ -161,6 +162,7 @@ class UserResourcesTest {
     @TestSecurity(user = "seller-1", roles = "SELLER")
     void sellerCannotApproveIdentityVerifications() {
         given()
+                .contentType("application/json")
                 .when()
                 .post("/backoffice/identity-verifications/%s/approve".formatted(UUID.randomUUID()))
                 .then()
@@ -175,6 +177,7 @@ class UserResourcesTest {
                 .thenThrow(new ForbiddenOperationException("IDENTITY_SELF_REVIEW_FORBIDDEN", "own"));
 
         given()
+                .contentType("application/json")
                 .when()
                 .post("/backoffice/identity-verifications/%s/approve".formatted(verificationId))
                 .then()
@@ -249,6 +252,7 @@ class UserResourcesTest {
     @TestSecurity(user = "seller-1", roles = "SELLER")
     void sellerCannotRecheckTheRegistryOfAVerification() {
         given()
+                .contentType("application/json")
                 .when()
                 .post("/backoffice/identity-verifications/%s/registry-check".formatted(UUID.randomUUID()))
                 .then()

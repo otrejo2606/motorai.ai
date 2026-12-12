@@ -1993,7 +1993,7 @@ export const es = {
       dataTitle: 'Datos',
       legalId: 'Cédula jurídica: {{value}}',
       contact: 'Contacto: {{phone}} / {{email}}',
-      location: 'Ubicación: {{lat}}, {{lng}} (radio {{radius}} m)',
+      location: 'Ubicación: {{lat}}, {{lon}} (radio {{radius}} m)',
       schedule: 'Horario: {{open}} a {{close}}, sesiones de {{minutes}} min, {{bays}} simultáneas, {{daily}} por día',
       approveTitle: 'Aprobación',
       approve: 'Aprobar el aliado',

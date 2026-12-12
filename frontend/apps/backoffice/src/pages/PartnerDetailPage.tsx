@@ -78,7 +78,7 @@ export function PartnerDetailPage() {
           <p>
             {t('backoffice.partnerDetail.location', {
               lat: partner.latitude,
-              lng: partner.longitude,
+              lon: partner.longitude,
               radius: partner.geofenceRadiusMeters,
             })}
           </p>

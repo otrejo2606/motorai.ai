@@ -1989,7 +1989,7 @@ export const en: Messages = {
       dataTitle: 'Data',
       legalId: 'Company id: {{value}}',
       contact: 'Contact: {{phone}} / {{email}}',
-      location: 'Location: {{lat}}, {{lng}} (radius {{radius}} m)',
+      location: 'Location: {{lat}}, {{lon}} (radius {{radius}} m)',
       schedule: 'Hours: {{open}} to {{close}}, {{minutes}} min sessions, {{bays}} simultaneous, {{daily}} per day',
       approveTitle: 'Approval',
       approve: 'Approve the partner',
