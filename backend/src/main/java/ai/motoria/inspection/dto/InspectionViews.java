@@ -92,7 +92,16 @@ public final class InspectionViews {
             Instant createdAt,
             Instant submittedAt,
             Instant analyzedAt,
-            Instant decidedAt) {
+            Instant decidedAt,
+            UUID chargeId,
+            String checkoutUrl) {
+
+        /** add-cobros-motoria: the answer that creates the inspection carries where to pay. */
+        public Inspection withCheckout(String url) {
+            return new Inspection(id, listingId, vehicleId, plate, mode, status, declaredMileage, acceptedFee, appointment,
+                    partnerSeal, finalLevel, rejectionReason, certification, createdAt, submittedAt, analyzedAt, decidedAt,
+                    chargeId, url);
+        }
     }
 
     public record Summary(

@@ -27,6 +27,7 @@ import { ReferencePricesPage } from './pages/ReferencePricesPage';
 import { RunningCostsPage } from './pages/RunningCostsPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { CatalogPendingPage } from './pages/CatalogPendingPage';
+import { PaymentsPage } from './pages/PaymentsPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -64,6 +65,7 @@ export function App() {
       { to: '/transfers', label: t('backoffice.nav.transfers') },
       { to: '/safe-points', label: t('backoffice.nav.safePoints') },
       { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences') },
+      { to: '/payments', label: t('backoffice.nav.payments') },
     );
   }
   if (isAdmin) {
@@ -107,6 +109,7 @@ export function App() {
         <Route path="/appointments" element={<Staff><AppointmentsQueuePage /></Staff>} />
         <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
+        <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
         <Route
           path="/photo-protocol"
           element={

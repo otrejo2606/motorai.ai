@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -5,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   acceptFor,
   useAttachRegistryDocument,
+  safeCheckoutUrl,
   useRequestRegistryDocument,
   useUploadFile,
   useUploadLimits,
@@ -39,6 +41,7 @@ export function RegistryStep({ vehicleId, go }: WizardProps) {
   const upload = useUploadFile();
   const attach = useAttachRegistryDocument();
   const request = useRequestRegistryDocument();
+  const navigate = useNavigate();
   const { register, handleSubmit, formState } = useForm<RequestValues>({
     resolver: zodResolver(requestSchema),
     defaultValues: { acceptedFee: false },
@@ -65,7 +68,19 @@ export function RegistryStep({ vehicleId, go }: WizardProps) {
   const onRequest = () => {
     if (!fee) return;
     // El backend exige que acceptedFee sea exactamente el monto mostrado.
-    request.mutate({ vehicleId, acceptedFee: fee.amount }, { onSuccess: () => go('status') });
+    request.mutate(
+      { vehicleId, acceptedFee: fee.amount },
+      {
+        // add-cobros-motoria: la solicitud espera el pago; el operador solo compra el informe cuando esta pagado.
+        onSuccess: (created) => {
+          const url = safeCheckoutUrl(created.checkoutUrl, window.location.origin);
+          if (url && url.startsWith('/')) navigate(url);
+          else if (url) window.location.assign(url);
+          else if (created.chargeId) navigate('/payments/' + encodeURIComponent(created.chargeId));
+          else go('status');
+        },
+      },
+    );
   };
 
   return (

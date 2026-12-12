@@ -240,7 +240,7 @@ export type PersonType = (typeof PERSON_TYPES)[number];
 export const REGISTRY_ID_TYPES = ['NATIONAL_ID', 'RESIDENT_ID'] as const;
 export type RegistryIdType = (typeof REGISTRY_ID_TYPES)[number];
 
-export const REGISTRY_REQUEST_STATUSES = ['PENDING', 'FULFILLED', 'CANCELLED'] as const;
+export const REGISTRY_REQUEST_STATUSES = ['AWAITING_PAYMENT', 'PENDING', 'FULFILLED', 'CANCELLED'] as const;
 export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
 
 // ---------- Anuncios ----------
@@ -602,6 +602,9 @@ export interface RegistryRequestTask {
   documentMediaId: Uuid | null;
   fulfilledAt: IsoDateTime | null;
   createdAt: IsoDateTime;
+  /** add-cobros-motoria: cobro de la tarifa; checkoutUrl solo en la respuesta que crea la solicitud. */
+  chargeId: Uuid | null;
+  checkoutUrl: string | null;
 }
 
 // ---------- Media ----------
@@ -848,6 +851,7 @@ export const INSPECTION_MODES = ['REMOTE', 'PARTNER'] as const;
 export type InspectionMode = (typeof INSPECTION_MODES)[number];
 
 export const INSPECTION_STATUSES = [
+  'AWAITING_PAYMENT',
   'AWAITING_APPOINTMENT',
   'SCHEDULED',
   'CAPTURING',
@@ -1036,6 +1040,9 @@ export interface Inspection {
   submittedAt: IsoDateTime | null;
   analyzedAt: IsoDateTime | null;
   decidedAt: IsoDateTime | null;
+  /** add-cobros-motoria: cobro de la tarifa; checkoutUrl solo en la respuesta que crea la inspeccion. */
+  chargeId: Uuid | null;
+  checkoutUrl: string | null;
 }
 
 export interface InspectionSummary {
@@ -1404,4 +1411,30 @@ export interface ChecklistItemUpdateRequest {
   labelKey: string;
   failEffect: FailEffect;
   active: boolean;
+}
+
+// ---------- Cobros de Motoria (add-cobros-motoria) ----------
+
+export const CHARGE_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'] as const;
+export type ChargeStatus = (typeof CHARGE_STATUSES)[number];
+
+export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION'] as const;
+export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
+
+/** Cobro de una tarifa de Motoria. checkoutUrl solo mientras se puede pagar. */
+export interface Charge {
+  id: Uuid;
+  purpose: ChargePurpose;
+  referenceId: Uuid;
+  status: ChargeStatus;
+  amount: number;
+  currency: string;
+  description: string;
+  checkoutUrl: string | null;
+  expiresAt: IsoDateTime;
+  paidAt: IsoDateTime | null;
+  refundedAt: IsoDateTime | null;
+  /** Proveedor de desarrollo: el portal muestra un pago simulado. */
+  sandbox: boolean;
+  createdAt: IsoDateTime;
 }

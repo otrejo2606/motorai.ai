@@ -3,6 +3,8 @@ package ai.motoria.inspection.domain;
 import java.util.List;
 
 public enum InspectionStatus {
+    /** add-cobros-motoria: waits for the fee before the analysis or the appointment. */
+    AWAITING_PAYMENT,
     AWAITING_APPOINTMENT,
     SCHEDULED,
     CAPTURING,
@@ -12,7 +14,7 @@ public enum InspectionStatus {
     REJECTED,
     CANCELLED;
 
-    public static final List<InspectionStatus> ACTIVE = List.of(AWAITING_APPOINTMENT, SCHEDULED, CAPTURING, ANALYZING,
+    public static final List<InspectionStatus> ACTIVE = List.of(AWAITING_PAYMENT, AWAITING_APPOINTMENT, SCHEDULED, CAPTURING, ANALYZING,
             IN_REVIEW);
 
     public boolean isActive() {

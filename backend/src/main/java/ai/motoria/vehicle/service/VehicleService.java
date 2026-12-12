@@ -44,6 +44,9 @@ public class VehicleService {
     VehicleRepository vehicleRepository;
 
     @Inject
+    ai.motoria.common.port.ChargePort chargePort;
+
+    @Inject
     VehicleCreator vehicleCreator;
 
     @Inject
@@ -160,7 +163,9 @@ public class VehicleService {
     }
 
     public VehicleResponse toResponse(Vehicle vehicle) {
+        // add-cobros-motoria: the paid option is offered only when it can be charged.
         FeeResponse fee = settings.registryRequestFee()
+                .filter(amount -> chargePort.available())
                 .map(amount -> new FeeResponse(amount, settings.registryRequestCurrency()))
                 .orElse(null);
         String ownerHash = vehicle.attributeValue(VehicleAttributeKey.OWNER_ID_HASH).orElse(null);

@@ -5,6 +5,7 @@ import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, typ
 import { PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
+import { PaymentPage } from './pages/payments/PaymentPage';
 import { SiteFooter } from './components/SiteFooter';
 import { CertificationPage } from './pages/certify/CertificationPage';
 import { InspectionReportPage } from './pages/certify/InspectionReportPage';
@@ -76,6 +77,14 @@ export function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route path="/compare" element={<ComparePage />} />
+        <Route
+          path="/payments/:chargeId"
+          element={
+            <RequireAuth>
+              <PaymentPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/assistant"
           element={

@@ -49,6 +49,9 @@ public class RegistryRequest extends AuditableEntity {
     @Column(name = "fulfilled_at")
     private Instant fulfilledAt;
 
+    @Column(name = "charge_id")
+    private UUID chargeId;
+
     protected RegistryRequest() {
     }
 
@@ -61,6 +64,35 @@ public class RegistryRequest extends AuditableEntity {
         request.currency = Objects.requireNonNull(currency);
         request.status = RegistryRequestStatus.PENDING;
         return request;
+    }
+
+    /** A request whose fee must be paid before it reaches the backoffice (add-cobros-motoria). */
+    public static RegistryRequest openAwaitingPayment(UUID vehicleId, UUID requestedBy, BigDecimal fee, String currency) {
+        RegistryRequest request = open(vehicleId, requestedBy, fee, currency);
+        request.status = RegistryRequestStatus.AWAITING_PAYMENT;
+        return request;
+    }
+
+    public void attachCharge(UUID chargeId) {
+        if (status != RegistryRequestStatus.AWAITING_PAYMENT || this.chargeId != null) {
+            throw new IllegalStateException("Cannot attach a charge to a request in status " + status);
+        }
+        this.chargeId = Objects.requireNonNull(chargeId);
+    }
+
+    /** @return false if the request no longer waits for this charge */
+    public boolean markPaid(UUID paidCharge) {
+        if (status != RegistryRequestStatus.AWAITING_PAYMENT || !paidCharge.equals(chargeId)) {
+            return false;
+        }
+        status = RegistryRequestStatus.PENDING;
+        return true;
+    }
+
+    public void cancelUnpaid(UUID unpaidCharge) {
+        if (status == RegistryRequestStatus.AWAITING_PAYMENT && unpaidCharge.equals(chargeId)) {
+            status = RegistryRequestStatus.CANCELLED;
+        }
     }
 
     public void fulfill(UUID documentMediaId, String operator, Instant now) {
@@ -95,6 +127,10 @@ public class RegistryRequest extends AuditableEntity {
 
     public RegistryRequestStatus getStatus() {
         return status;
+    }
+
+    public UUID getChargeId() {
+        return chargeId;
     }
 
     public UUID getDocumentMediaId() {

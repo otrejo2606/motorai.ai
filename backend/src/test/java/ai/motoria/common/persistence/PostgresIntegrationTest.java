@@ -134,6 +134,68 @@ class PostgresIntegrationTest {
         }
     }
 
+    /** add-cobros-motoria: every status of the Java enums fits the CHECKs, and the money rules hold in the database. */
+    @Test
+    void chargesFollowTheMoneyRulesInTheDatabase() throws SQLException {
+        String insert = "INSERT INTO payment.charge (id, purpose, reference_id, payer_id, amount, currency, description,"
+                + " status, provider, expires_at, paid_at, refund_reason, created_at, created_by, updated_at, updated_by)"
+                + " VALUES (gen_random_uuid(), ?, gen_random_uuid(), gen_random_uuid(), ?, 'CRC', 'it', ?, 'sandbox',"
+                + " now(), ?, ?, now(), 'it', now(), 'it')";
+        try (Connection connection = connect()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(insert)) {
+                for (ai.motoria.common.domain.ChargePurpose purpose : ai.motoria.common.domain.ChargePurpose.values()) {
+                    for (ai.motoria.payment.domain.ChargeStatus status : ai.motoria.payment.domain.ChargeStatus.values()) {
+                        statement.setString(1, purpose.name());
+                        statement.setBigDecimal(2, new BigDecimal("15000"));
+                        statement.setString(3, status.name());
+                        statement.setTimestamp(4, new java.sql.Timestamp(System.currentTimeMillis()));
+                        statement.setString(5, "it");
+                        statement.executeUpdate();
+                    }
+                }
+                connection.setSavepoint();
+                statement.setString(1, "INSPECTION");
+                statement.setBigDecimal(2, BigDecimal.ZERO);
+                statement.setString(3, "PENDING");
+                java.sql.Savepoint zero = connection.setSavepoint();
+                assertThrows(SQLException.class, statement::executeUpdate, "charge_amount_ck");
+                connection.rollback(zero);
+                statement.setBigDecimal(2, new BigDecimal("15000"));
+                statement.setString(3, "PAID");
+                statement.setTimestamp(4, null);
+                java.sql.Savepoint unpaid = connection.setSavepoint();
+                assertThrows(SQLException.class, statement::executeUpdate, "charge_paid_at_ck");
+                connection.rollback(unpaid);
+            }
+            try (PreparedStatement duplicate = connection.prepareStatement("INSERT INTO payment.charge (id, purpose,"
+                    + " reference_id, payer_id, amount, currency, description, status, provider, expires_at, created_at,"
+                    + " created_by, updated_at, updated_by) VALUES (gen_random_uuid(), 'INSPECTION',"
+                    + " '00000000-0000-0000-0000-000000000001', gen_random_uuid(), 1, 'CRC', 'it', 'PENDING', 'sandbox',"
+                    + " now(), now(), 'it', now(), 'it')")) {
+                duplicate.executeUpdate();
+                assertThrows(SQLException.class, duplicate::executeUpdate, "ux_charge_open_reference");
+            } finally {
+                connection.rollback();
+            }
+            try (PreparedStatement event = connection.prepareStatement("INSERT INTO payment.provider_event (id, provider,"
+                    + " event_id, type, outcome, received_at) VALUES (gen_random_uuid(), 'sandbox', ?, 'PAID', ?, now())")) {
+                int n = 0;
+                for (ai.motoria.payment.domain.ProviderEventOutcome outcome
+                        : ai.motoria.payment.domain.ProviderEventOutcome.values()) {
+                    event.setString(1, "e" + n++);
+                    event.setString(2, outcome.name());
+                    event.executeUpdate();
+                }
+                event.setString(1, "e0");
+                event.setString(2, "PAID");
+                assertThrows(SQLException.class, event::executeUpdate, "provider_event_provider_event_key");
+            } finally {
+                connection.rollback();
+            }
+        }
+    }
+
     @Test
     void everyActionOfTheAuditTrailFitsTheChangeLog() throws SQLException {
         List<String> actions = List.of("CREATE_MAKE", "RENAME_MAKE", "ACTIVATE_MAKE", "DEACTIVATE_MAKE", "CREATE_MODEL",

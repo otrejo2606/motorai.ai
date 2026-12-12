@@ -95,7 +95,9 @@ public interface VehicleMapper {
                 request.getRequestedBy(),
                 request.getDocumentMediaId(),
                 request.getFulfilledAt(),
-                request.getCreatedAt());
+                request.getCreatedAt(),
+                request.getChargeId(),
+                null);
     }
 
     /**

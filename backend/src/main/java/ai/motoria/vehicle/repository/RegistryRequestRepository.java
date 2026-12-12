@@ -13,7 +13,8 @@ import java.util.UUID;
 public class RegistryRequestRepository implements PanacheRepositoryBase<RegistryRequest, UUID> {
 
     public boolean existsOpen(UUID vehicleId) {
-        return count("vehicleId = ?1 and status = ?2", vehicleId, RegistryRequestStatus.PENDING) > 0;
+        return count("vehicleId = ?1 and status in ?2", vehicleId,
+                List.of(RegistryRequestStatus.AWAITING_PAYMENT, RegistryRequestStatus.PENDING)) > 0;
     }
 
     public List<RegistryRequest> pageByStatus(RegistryRequestStatus status, int page, int size) {

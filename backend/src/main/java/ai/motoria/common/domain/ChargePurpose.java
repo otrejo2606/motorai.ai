@@ -1,0 +1,12 @@
+package ai.motoria.common.domain;
+
+/**
+ * What a Motoria charge pays for (add-cobros-motoria). Each purpose is a service with a direct cost for Motoria, so it is
+ * delivered only after the charge is paid.
+ */
+public enum ChargePurpose {
+    /** "Que Motoria lo obtenga": Motoria buys the registry report. */
+    REGISTRY_REQUEST,
+    /** Certification inspection (remote AI analysis or a partner's session). */
+    INSPECTION
+}

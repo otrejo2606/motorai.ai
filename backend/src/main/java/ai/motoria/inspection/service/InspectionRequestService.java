@@ -1,6 +1,10 @@
 package ai.motoria.inspection.service;
 
 import ai.motoria.common.audit.Audited;
+import ai.motoria.common.domain.ChargePurpose;
+import ai.motoria.common.port.ChargePort;
+import ai.motoria.common.port.ChargeRequest;
+import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.ForbiddenOperationException;
@@ -57,6 +61,8 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class InspectionRequestService {
 
+    static final String PAYMENT_NOT_AVAILABLE = "PAYMENT_NOT_AVAILABLE";
+
     static final String SERVICE_PHOTO_SESSION = "PHOTO_SESSION";
     static final String CANCEL_BY_SELLER = "SELLER_CANCELLED";
 
@@ -91,6 +97,9 @@ public class InspectionRequestService {
     InspectionMapper inspectionMapper;
 
     @Inject
+    ChargePort chargePort;
+
+    @Inject
     InspectionAccess inspectionAccess;
 
     @Inject
@@ -103,7 +112,10 @@ public class InspectionRequestService {
     public InspectionViews.Options options(UUID listingId) {
         ListingInspectionSnapshot listing = findOwnListing(listingId);
         Optional<Inspection> active = inspectionRepository.findActiveByListing(listingId);
-        List<String> blockers = blockers(listing, active.isPresent());
+        List<String> blockers = new ArrayList<>(blockers(listing, active.isPresent()));
+        if ((settings.remoteFee().isPresent() || settings.partnerFee().isPresent()) && !chargePort.available()) {
+            blockers.add(PAYMENT_NOT_AVAILABLE);
+        }
         return new InspectionViews.Options(
                 listingId,
                 blockers.isEmpty(),
@@ -143,9 +155,17 @@ public class InspectionRequestService {
                         "The vehicle has no verified registry data"));
 
         Instant now = Instant.now();
-        Inspection inspection = Inspection.open(listing.listingId(), listing.vehicleId(), listing.sellerId(),
-                listing.countryCode(), vehicle.plate(), request.mode(), listing.mileage(),
-                fee.orElse(null), fee.isPresent() ? settings.currency() : null, now);
+        // add-cobros-motoria: with a fee, nothing is analysed or booked before the charge is paid.
+        boolean paid = fee.isPresent();
+        if (paid && !chargePort.available()) {
+            throw new BusinessRuleException(PAYMENT_NOT_AVAILABLE, "Certification is not available until online payment is enabled");
+        }
+        Inspection inspection = paid
+                ? Inspection.openAwaitingPayment(listing.listingId(), listing.vehicleId(), listing.sellerId(),
+                        listing.countryCode(), vehicle.plate(), request.mode(), listing.mileage(), fee.get(),
+                        settings.currency(), now)
+                : Inspection.open(listing.listingId(), listing.vehicleId(), listing.sellerId(),
+                        listing.countryCode(), vehicle.plate(), request.mode(), listing.mileage(), null, null, now);
         inspectionRepository.persist(inspection);
         try {
             inspectionRepository.flush();
@@ -159,12 +179,14 @@ public class InspectionRequestService {
         if (listing.mileage() != null && listing.mileage() >= 0) {
             odometerRepository.persist(OdometerReading.record(inspection, listing.mileage(), ReadingSource.SELLER_DECLARED, now));
         }
+        if (paid) {
+            ChargeSnapshot charge = chargePort.open(new ChargeRequest(ChargePurpose.INSPECTION, inspection.getId(),
+                    inspection.getSellerId(), fee.get(), settings.currency(), "Certificación " + vehicle.plate()));
+            inspection.attachCharge(charge.id());
+            return view(inspection).withCheckout(charge.checkoutUrl());
+        }
         if (request.mode() == InspectionMode.REMOTE) {
-            for (ListingPhotoRef photo : listing.photos()) {
-                photoRepository.persist(InspectionPhoto.fromListing(inspection.getId(), inspection.getVehicleId(),
-                        photo.slot(), photo.mediaId()));
-            }
-            eventProducer.photosSubmitted(inspection);
+            submitRemote(inspection, listing);
         }
         return view(inspection);
     }
@@ -239,6 +261,15 @@ public class InspectionRequestService {
             throw new InvalidStateException(InspectionErrorCodes.INSPECTION_INVALID_STATE, exception.getMessage());
         }
         return view(inspection);
+    }
+
+    /** Copies the listing's protocol photos into a REMOTE inspection and starts the analysis. */
+    void submitRemote(Inspection inspection, ListingInspectionSnapshot listing) {
+        for (ListingPhotoRef photo : listing.photos()) {
+            photoRepository.persist(InspectionPhoto.fromListing(inspection.getId(), inspection.getVehicleId(),
+                    photo.slot(), photo.mediaId()));
+        }
+        eventProducer.photosSubmitted(inspection);
     }
 
     InspectionViews.Inspection view(Inspection inspection) {

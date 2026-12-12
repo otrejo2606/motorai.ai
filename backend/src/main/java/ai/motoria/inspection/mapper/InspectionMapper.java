@@ -40,7 +40,9 @@ public class InspectionMapper {
                 inspection.getCreatedAt(),
                 inspection.getSubmittedAt(),
                 inspection.getAnalyzedAt(),
-                inspection.getDecidedAt());
+                inspection.getDecidedAt(),
+                inspection.getChargeId(),
+                null);
     }
 
     public InspectionViews.AppointmentView toView(PartnerAppointmentSnapshot appointment) {

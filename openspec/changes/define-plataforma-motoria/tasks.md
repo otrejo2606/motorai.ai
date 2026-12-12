@@ -39,6 +39,8 @@ Change de definición (F0): no lleva código. Marcas: (A) agente, (B) puerta del
 
 ## F5. Traspaso notarial digital (módulo `notary`)
 
+Avance del 2026-12-12: la parte F5a, los cobros de las tarifas propias de Motoria antes de prestar los servicios con costo, está escrita y probada en `add-cobros-motoria` (módulo `payment`, V60). La custodia del precio de venta sigue detrás de 5.3 y D7.4.
+
 - [ ] 5.1 (B) Validación legal del traspaso electrónico: confirmar que el traspaso de vehículos no está entre las excepciones de la Ventanilla Digital y los requisitos de la Dirección Nacional de Notariado (D7.2, D8.2).
 - [ ] 5.2 (B) Convenios con notarios aliados.
 - [ ] 5.3 (B) Entidad financiera para la custodia del precio de venta (D7.7; depende de 1.3).
