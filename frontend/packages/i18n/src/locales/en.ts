@@ -142,7 +142,7 @@ export const en: Messages = {
     amount: 'Amount',
     concept: 'Item',
     status: 'Status',
-    expiresAt: 'You can pay until {{date}}.',
+    expiresAt: 'Pay by: {{date}}',
     payNow: 'Go to payment',
     waiting: 'Waiting for the payment provider to confirm…',
     sandboxNotice: 'Test environment: no real money is charged.',

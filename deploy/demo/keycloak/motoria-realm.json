@@ -1,0 +1,207 @@
+{
+  "realm": "motoria",
+  "enabled": true,
+  "displayName": "Motoria (demo local)",
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es",
+    "en"
+  ],
+  "defaultLocale": "es",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 7200,
+  "roles": {
+    "realm": [
+      {
+        "name": "SELLER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BUYER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "DEALER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BACKOFFICE",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "PARTNER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "NOTARY",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "default-roles-motoria",
+        "description": "Roles de toda cuenta nueva del demo",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "BUYER",
+            "SELLER"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "motoria-backend",
+      "name": "Backend de Motoria",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "motoria-demo-backend-only-local",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "motoria-portal-cliente",
+      "name": "Portal del cliente",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "motoria-backoffice",
+      "name": "Backoffice",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5174/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5174"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5174/*"
+      },
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-000000000001",
+      "username": "vendedor@motoria.demo",
+      "email": "vendedor@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vendedor",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "SELLER",
+        "BUYER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000002",
+      "username": "comprador@motoria.demo",
+      "email": "comprador@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Compradora",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "BUYER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000003",
+      "username": "backoffice@motoria.demo",
+      "email": "backoffice@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Analista",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "BACKOFFICE"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000004",
+      "username": "admin@motoria.demo",
+      "email": "admin@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "ADMIN",
+        "BACKOFFICE"
+      ],
+      "requiredActions": []
+    }
+  ],
+  "defaultRole": {
+    "name": "default-roles-motoria"
+  }
+}

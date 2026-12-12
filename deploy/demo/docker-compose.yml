@@ -1,0 +1,238 @@
+# Demo local de Motoria: todo el sistema en Docker, con datos de ejemplo.
+#   docker compose up --build        (desde deploy/demo)
+# Portal: http://localhost:5173 · Backoffice: http://localhost:5174 · Usuarios y flujo en README.md.
+#
+# SOLO PARA DEMO EN UNA COMPUTADORA: contraseñas fijas, pagos simulados (sandbox), IA y registros simulados (stub).
+# Nunca exponer estos puertos a internet ni reutilizar esta configuración en producción.
+name: motoria-demo
+
+x-backend-build: &backend-build
+  context: ../../backend
+
+services:
+  # Llaves de cifrado y del simulador de pagos, generadas al azar la primera vez y guardadas en un volumen.
+  secrets:
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        f=/secrets/demo.env
+        if [ ! -s "$$f" ]; then
+          key() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
+          {
+            echo "MOTORIA_IDENTITY_HASH_KEY=$$(key)"
+            echo "MOTORIA_USER_CRYPTO_KEY=$$(key)"
+            echo "MOTORIA_PAYMENT_SANDBOX_SECRET=$$(key)"
+          } > "$$f"
+          chmod 644 "$$f"
+          echo "Llaves del demo generadas"
+        fi
+    volumes:
+      - secrets:/secrets
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: motoria
+      POSTGRES_USER: motoria
+      POSTGRES_PASSWORD: motoria-demo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motoria -d motoria"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: motoria
+      RABBITMQ_DEFAULT_PASS: motoria-demo
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  # S3 local (SeaweedFS). El navegador sube y ve las fotos en localhost:9000; el backend entra por s3:9000.
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=512"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - s3data:/data
+      - ./s3/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9000/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  s3-init:
+    image: amazon/aws-cli:2.22.0
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: motoria
+      AWS_SECRET_ACCESS_KEY: motoria-demo-s3
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        s3() { aws --endpoint-url http://s3:9000 s3 "$$@"; }
+        s3 mb s3://motoria-private 2>/dev/null || true
+        s3 mb s3://motoria-public 2>/dev/null || true
+        s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-public/demo/
+        s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/
+        echo "Buckets y fotos del demo listos"
+    volumes:
+      - ./seed/photos:/seed/photos:ro
+
+  # Mismo URL dentro y fuera de Docker (localhost:8180), para que el emisor de los tokens coincida.
+  keycloak:
+    image: keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-demo
+      KC_HTTP_PORT: "8180"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - ./keycloak/motoria-realm.json:/opt/keycloak/data/import/motoria-realm.json:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build: *backend-build
+    image: motoria-backend:demo
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec java $$JAVA_OPTS -jar /app/quarkus-run.jar
+    environment:
+      # Build de producción con el perfil "demo": solo permite además los pagos simulados.
+      QUARKUS_PROFILE: prod,demo
+      # Sin colector de trazas en el demo.
+      QUARKUS_OTEL_SDK_DISABLED: "true"
+      MOTORIA_DB_URL: jdbc:postgresql://postgres:5432/motoria
+      MOTORIA_DB_USER: motoria
+      MOTORIA_DB_PASSWORD: motoria-demo
+      QUARKUS_REDIS_HOSTS: redis://redis:6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: motoria
+      RABBITMQ_PASSWORD: motoria-demo
+      MOTORIA_OIDC_URL: http://keycloak:8180/realms/motoria
+      QUARKUS_OIDC_TOKEN_ISSUER: http://localhost:8180/realms/motoria
+      MOTORIA_OIDC_SECRET: motoria-demo-backend-only-local
+      QUARKUS_HTTP_CORS_ORIGINS: http://localhost:5173,http://localhost:5174
+      MOTORIA_PORTAL_BASE_URL: http://localhost:5173
+      # Fotos y documentos en el S3 local.
+      AWS_ACCESS_KEY_ID: motoria
+      AWS_SECRET_ACCESS_KEY: motoria-demo-s3
+      AWS_REGION: us-east-1
+      MOTORIA_S3_BUCKET: motoria-private
+      MOTORIA_S3_PUBLIC_BUCKET: motoria-public
+      MOTORIA_S3_ENDPOINT: http://s3:9000
+      MOTORIA_S3_PRESIGN_ENDPOINT: http://localhost:9000
+      MOTORIA_S3_PATH_STYLE: "true"
+      MOTORIA_MEDIA_PUBLIC_BASE_URL: http://localhost:9000/motoria-public
+      # Cobros de Motoria con el simulador (colones).
+      MOTORIA_PAYMENT_PROVIDER: sandbox
+      MOTORIA_REGISTRY_REQUEST_FEE: "15000"
+      MOTORIA_INSPECTION_FEE_REMOTE: "25000"
+      MOTORIA_INSPECTION_FEE_PARTNER: "45000"
+      # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
+      MOTORIA_AI_PROVIDER: stub
+      MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub
+      MOTORIA_PERSON_REGISTRY_PROVIDER: stub
+      MOTORIA_PHOTO_CLASSIFIER_PROVIDER: stub
+      MOTORIA_INSPECTION_VISION_PROVIDER: stub
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - secrets:/secrets:ro
+
+  # Datos de ejemplo: 26 autos publicados. Corre cuando Flyway ya creó las tablas (backend sano).
+  seed:
+    image: postgres:16-alpine
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: motoria-demo
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql"]
+    volumes:
+      - ./seed/seed.sql:/seed/seed.sql:ro
+
+  portal:
+    build:
+      context: ../../frontend
+      args:
+        APP: portal-cliente
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-portal-cliente
+    image: motoria-portal:demo
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5173:80"
+
+  backoffice:
+    build:
+      context: ../../frontend
+      args:
+        APP: backoffice
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-backoffice
+    image: motoria-backoffice:demo
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5174:80"
+
+volumes:
+  secrets:
+  pgdata:
+  s3data:

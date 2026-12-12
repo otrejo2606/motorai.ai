@@ -1,0 +1,133 @@
+# Motoria: demo local con Docker
+
+Levanta Motoria completo en tu máquina, con datos de ejemplo, en un solo comando.
+
+> **SOLO PARA DEMOSTRACIÓN.** Las contraseñas están en este archivo, Keycloak corre en modo
+> desarrollo, no hay TLS y los pagos son simulados. No uses esta configuración en un servidor
+> público ni con datos reales.
+
+## Requisitos
+
+- Docker Desktop (o Docker Engine con el plugin Compose v2), con unos **6 GB de RAM** asignados.
+- Unos 4 GB de disco libre para las imágenes.
+- Los puertos 5173, 5174, 8080, 8180, 9000 y 15672 libres. Todos se publican solo en `127.0.0.1`.
+
+## Arranque
+
+```bash
+cd deploy/demo
+docker compose up --build
+```
+
+La primera vez tarda varios minutos: compila el backend con Maven y los dos frontends con npm
+dentro de Docker. Las siguientes veces arranca en menos de un minuto.
+
+El demo está listo cuando el servicio `seed` termina con `exited with code 0`. En ese momento
+el backend ya está sano y los anuncios de ejemplo están cargados.
+
+| Qué | URL | Credenciales |
+| --- | --- | --- |
+| Portal del cliente | http://localhost:5173 | usuarios de abajo |
+| Backoffice | http://localhost:5174 | usuarios de abajo |
+| API (backend) | http://localhost:8080 (o `/api` desde los portales) | — |
+| Consola de Keycloak | http://localhost:8180 | `admin` / `admin-demo` |
+| RabbitMQ | http://localhost:15672 | `motoria` / `motoria-demo` |
+| Almacenamiento S3 (SeaweedFS) | http://localhost:9000 | `motoria` / `motoria-demo-s3` |
+
+### Usuarios de prueba
+
+Todos usan la contraseña **`Demo2026!`**.
+
+| Usuario | Roles | Para qué |
+| --- | --- | --- |
+| `vendedor@motoria.demo` | SELLER, BUYER | Publicar, ver "Mis anuncios", pedir y pagar informes |
+| `comprador@motoria.demo` | BUYER | Buscar, guardar, contactar |
+| `backoffice@motoria.demo` | BACKOFFICE | Revisar solicitudes, anuncios, inspecciones |
+| `admin@motoria.demo` | ADMIN, BACKOFFICE | Todo lo anterior más reembolsar cobros |
+
+También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de inicio de sesión.
+Las cuentas nuevas reciben los roles BUYER y SELLER.
+
+## Recorrido sugerido (10 minutos)
+
+1. **Portada** (http://localhost:5173). Hay 26 anuncios publicados con fotos reales, con distintos
+   niveles de certificación.
+2. **Búsqueda.** Filtra por marca, precio o certificación y abre un anuncio. El detalle muestra
+   la galería, los datos del registro, la certificación y el **precio justo** (rango de referencia).
+3. **Inicia sesión** como `vendedor@motoria.demo`. En **Mis anuncios** aparecen sus 4 anuncios.
+4. **Vender.** Registra un vehículo nuevo y elige que *Motoria obtenga el informe registral*
+   (₡15 000). La solicitud queda *pendiente de pago*.
+5. **Pagar.** En la pantalla del cobro, pulsa **"Pagar (simulado)"**. El cobro pasa a *Pagado*
+   y la solicitud sigue su curso.
+6. **Backoffice** (http://localhost:5174). Usa otra ventana privada o **otro navegador**, porque
+   Keycloak recuerda la sesión del portal. Entra como `admin@motoria.demo`: en **Cobros** aparece
+   el pago y puedes **reembolsarlo** indicando un motivo. En **Solicitudes de informe** está la
+   solicitud del paso 4.
+
+### Detalles a tener en cuenta
+
+- **La sesión vive en memoria** (no en `localStorage`, por seguridad). Si recargas la página
+  (F5) o escribes una URL a mano, tendrás que volver a iniciar sesión. Navega con los enlaces.
+- La **certificación remota** exige las 14 fotos del protocolo, y la **inspección con aliado**
+  necesita un taller aliado registrado. Para ver un pago de punta a punta, el informe registral
+  es el camino más corto.
+- El precio justo se guarda en caché 10 minutos por anuncio.
+
+## Qué es real y qué es simulado
+
+| Componente | En el demo |
+| --- | --- |
+| Backend Quarkus, PostgreSQL, Redis, RabbitMQ, Keycloak (OIDC + PKCE), S3 | **Reales** (contenedores) |
+| Migraciones Flyway, catálogo de marcas y modelos | **Reales** |
+| Pasarela de pago | **Sandbox**: el botón "Pagar (simulado)" confirma el cobro con un webhook firmado. Solo se activa con el perfil `demo`. |
+| Registro Nacional, verificación de identidad, notarios, IA (descripciones, clasificador de fotos) | **Stubs**: respuestas fijas de prueba |
+| Correo y notificaciones | No se envían |
+
+## Reiniciar o apagar
+
+```bash
+docker compose down        # apaga y conserva los datos
+```
+
+```bash
+docker compose down -v     # apaga y BORRA todo (base de datos, fotos, secretos)
+```
+
+Para recargar los datos de ejemplo sin borrar lo demás (es idempotente):
+
+```bash
+docker compose run --rm seed
+```
+
+## Cómo está armado
+
+- `docker-compose.yml`: todos los servicios. Al arrancar, `secrets` genera claves aleatorias
+  (hash de identidad, cifrado de datos personales, secreto del sandbox de pagos) en un volumen
+  que solo lee el backend.
+- `keycloak/motoria-realm.json`: el realm `motoria`, con roles, clientes (backend confidencial;
+  portales públicos con PKCE S256) y usuarios de prueba.
+- `s3/s3.json`: identidades de SeaweedFS. El bucket `motoria-public` admite lectura anónima y
+  `motoria-private` no. Las fotos privadas se sirven con URLs prefirmadas.
+- `seed/seed.sql` y `seed/photos/`: perfiles, 26 vehículos con anuncios, fotos y precios de referencia.
+- Los portales (nginx) envían `/api/` al backend: mismo origen, sin CORS.
+- El emisor de los tokens es `http://localhost:8180/realms/motoria` tanto para el navegador como
+  para el backend. El backend descarga las claves por la red interna (`keycloak:8180`).
+
+Se usa **SeaweedFS** en lugar de MinIO porque las imágenes de MinIO ya no se publican en Docker Hub.
+El backend habla con cualquier S3 compatible.
+
+### Problemas frecuentes
+
+- **El backend no arranca y se reinicia**: casi siempre es falta de memoria. Sube la RAM de Docker Desktop.
+- **"Puerto ocupado"**: otro servicio usa 5173, 8080, etc. Detenlo o cambia el puerto de la
+  izquierda en `ports:`. Si cambias 8180 o 9000, cambia también `KC_HOSTNAME`, `QUARKUS_OIDC_TOKEN_ISSUER`,
+  `VITE_OIDC_AUTHORITY`, `MOTORIA_S3_PRESIGN_ENDPOINT`, `MOTORIA_MEDIA_PUBLIC_BASE_URL` y las URLs del seed.
+- **Las fotos no cargan**: revisa que `s3-init` haya terminado con código 0 (`docker compose logs s3-init`).
+- **Detrás de un proxy corporativo**, la compilación con Maven o npm puede fallar por certificados.
+  Compila fuera de Docker (`mvn package`, `npm run build`) o agrega el certificado de tu proxy a la imagen de compilación.
+
+## Créditos de las fotos
+
+Las 26 fotos de `seed/photos/` vienen de [Open Images](https://storage.googleapis.com/openimages/web/index.html)
+y tienen licencia **CC BY 2.0**. Los autores y las URLs originales están en `seed/photos/ATTRIBUTION.csv`.
+Las placas y las caras visibles se difuminaron.

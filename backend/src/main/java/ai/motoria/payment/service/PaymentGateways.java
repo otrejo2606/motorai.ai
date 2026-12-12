@@ -3,19 +3,26 @@ package ai.motoria.payment.service;
 import ai.motoria.payment.integration.PaymentGateway;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.configuration.ConfigUtils;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
+import java.util.List;
 import java.util.Optional;
+import org.jboss.logging.Logger;
 
 /**
  * The configured provider among the available adapters. At startup it refuses an unknown provider and the sandbox in
- * production (ISO 27001 A.8.31, separation of environments).
+ * production (ISO 27001 A.8.31, separation of environments). The only exception is the local demo, which runs the
+ * production build with the explicit "demo" profile (deploy/demo) and logs a warning.
  */
 @ApplicationScoped
 public class PaymentGateways {
+
+    static final String DEMO_PROFILE = "demo";
+    private static final Logger LOG = Logger.getLogger(PaymentGateways.class);
 
     @Inject
     Instance<PaymentGateway> gateways;
@@ -24,10 +31,10 @@ public class PaymentGateways {
     PaymentSettings settings;
 
     void check(@Observes StartupEvent event) {
-        validate(LaunchMode.current());
+        validate(LaunchMode.current(), ConfigUtils.getProfiles());
     }
 
-    void validate(LaunchMode mode) {
+    void validate(LaunchMode mode, List<String> profiles) {
         String provider = settings.provider();
         if (PaymentSettings.NONE.equals(provider)) {
             return;
@@ -36,7 +43,10 @@ public class PaymentGateways {
             throw new IllegalStateException("Unknown payment provider: " + provider);
         }
         if ("sandbox".equals(provider) && mode == LaunchMode.NORMAL) {
-            throw new IllegalStateException("The sandbox payment provider is not allowed in production");
+            if (!profiles.contains(DEMO_PROFILE)) {
+                throw new IllegalStateException("The sandbox payment provider is not allowed in production");
+            }
+            LOG.warn("Sandbox payments are enabled by the demo profile: no real money moves. Never use it in production.");
         }
     }
 

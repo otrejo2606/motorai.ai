@@ -141,7 +141,7 @@ export const es = {
     amount: 'Monto',
     concept: 'Concepto',
     status: 'Estado',
-    expiresAt: 'Puede pagar hasta el {{date}}.',
+    expiresAt: 'Plazo para pagar: {{date}}',
     payNow: 'Ir a pagar',
     waiting: 'Esperando la confirmación del proveedor de pago…',
     sandboxNotice: 'Entorno de prueba: no se cobra dinero real.',

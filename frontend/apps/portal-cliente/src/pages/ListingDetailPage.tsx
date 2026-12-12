@@ -68,6 +68,21 @@ export function ListingDetailPage() {
         <Link to="/search">{t('listing.backToSearch')}</Link>
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      {photos.length > 0 ? (
+        <section className="m-listing-gallery" aria-label={t('listing.photos')}>
+          {photos.map((photo, index) => (
+            <figure key={photo.slot} className={index === 0 ? 'm-listing-gallery__main' : 'm-listing-gallery__item'}>
+              <img
+                className="m-photo"
+                src={photo.publicUrl ?? ''}
+                alt={t('photoProtocol.slots.' + photo.slot + '.label')}
+                loading={index === 0 ? 'eager' : 'lazy'}
+              />
+              <figcaption>{t('photoProtocol.slots.' + photo.slot + '.label')}</figcaption>
+            </figure>
+          ))}
+        </section>
+      ) : null}
       {meta.length > 0 ? (
         <ul className="m-listing-meta" aria-label={t('listing.summaryLabel')}>
           {meta.map((item) => (
@@ -135,11 +150,13 @@ export function ListingDetailPage() {
               {t('listing.certifiedUntil', { date: format.date(data.certification.validUntil) })}
             </p>
             <p>{t('listing.certificationExplain.' + data.certification.level)}</p>
-            <p>
-              <Link to={'/inspections/' + encodeURIComponent(data.certification.inspectionId) + '/report'}>
-                {t('listing.viewReport')}
-              </Link>
-            </p>
+            {data.certification.inspectionId ? (
+              <p>
+                <Link to={'/inspections/' + encodeURIComponent(data.certification.inspectionId) + '/report'}>
+                  {t('listing.viewReport')}
+                </Link>
+              </p>
+            ) : null}
           </>
         ) : (
           <p>{t('listing.noCertification')}</p>
@@ -158,23 +175,6 @@ export function ListingDetailPage() {
         </>
       ) : null}
 
-      {photos.length > 0 ? (
-        <section aria-label={t('listing.photos')}>
-          <div className="m-grid">
-            {photos.map((photo) => (
-              <figure key={photo.slot} className="m-card">
-                <img
-                  className="m-photo"
-                  src={photo.publicUrl ?? ''}
-                  alt={t('photoProtocol.slots.' + photo.slot + '.label')}
-                  loading="lazy"
-                />
-                <figcaption>{t('photoProtocol.slots.' + photo.slot + '.label')}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       <div className="m-grid">
         <Card title={t('listing.verifiedTitle')}>

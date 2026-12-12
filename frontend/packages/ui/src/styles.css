@@ -302,6 +302,7 @@ img {
   .m-nav {
     display: flex;
     flex: 1;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -311,6 +312,15 @@ img {
 
   .m-nav__list {
     flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  /* Menús largos (backoffice): los enlaces no se parten en varias líneas; la lista pasa a otra fila. */
+  .m-nav__list .m-nav__link {
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 6px 10px;
   }
 
   .m-account__menu {
@@ -2099,5 +2109,50 @@ fieldset.m-choice {
   .m-swatch:not(:disabled):hover,
   .m-tab:hover {
     transform: none;
+  }
+}
+
+/* Galería del anuncio: la primera foto grande, arriba, y las demás en miniatura al lado o debajo. */
+.m-listing-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--m-space-2, 0.5rem);
+  margin: var(--m-space-3, 0.75rem) 0 var(--m-space-4, 1rem);
+}
+
+.m-listing-gallery figure {
+  margin: 0;
+  position: relative;
+}
+
+.m-listing-gallery__main {
+  grid-column: 1 / -1;
+}
+
+.m-listing-gallery__main .m-photo {
+  aspect-ratio: 16 / 9;
+  max-height: 520px;
+  border-radius: var(--m-radius-lg, var(--m-radius));
+}
+
+.m-listing-gallery figcaption {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(10 14 30 / 0.72);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .m-listing-gallery:has(.m-listing-gallery__item) {
+    grid-template-columns: 3fr 1fr;
+  }
+
+  .m-listing-gallery:has(.m-listing-gallery__item) .m-listing-gallery__main {
+    grid-column: 1;
+    grid-row: span 3;
   }
 }

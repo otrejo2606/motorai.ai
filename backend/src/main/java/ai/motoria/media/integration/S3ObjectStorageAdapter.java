@@ -46,6 +46,7 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
     private final Optional<String> bucket;
     private final Optional<String> publicBucket;
     private final Optional<String> endpoint;
+    private final Optional<String> presignEndpoint;
     private final boolean pathStyle;
     private final Optional<String> publicBaseUrl;
 
@@ -58,12 +59,14 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
             @ConfigProperty(name = "motoria.media.s3.bucket") Optional<String> bucket,
             @ConfigProperty(name = "motoria.media.s3.public-bucket") Optional<String> publicBucket,
             @ConfigProperty(name = "motoria.media.s3.endpoint") Optional<String> endpoint,
+            @ConfigProperty(name = "motoria.media.s3.presign-endpoint") Optional<String> presignEndpoint,
             @ConfigProperty(name = "motoria.media.s3.path-style", defaultValue = "false") boolean pathStyle,
             @ConfigProperty(name = "motoria.media.public-base-url") Optional<String> publicBaseUrl) {
         this.region = region;
         this.bucket = bucket;
         this.publicBucket = publicBucket;
         this.endpoint = endpoint;
+        this.presignEndpoint = presignEndpoint;
         this.pathStyle = pathStyle;
         this.publicBaseUrl = publicBaseUrl;
     }
@@ -224,10 +227,19 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
                     .region(Region.of(region))
                     .credentialsProvider(DefaultCredentialsProvider.create())
                     .serviceConfiguration(serviceConfiguration());
-            endpoint.filter(value -> !value.isBlank()).ifPresent(value -> builder.endpointOverride(URI.create(value)));
+            presignEndpoint().ifPresent(value -> builder.endpointOverride(URI.create(value)));
             presigner = builder.build();
         }
         return presigner;
+    }
+
+    /**
+     * The endpoint the presigned URLs point to: the browser uses them, so it can differ from the one the backend
+     * reaches (for example MinIO behind Docker: minio:9000 inside, localhost:9000 outside). Defaults to the endpoint.
+     */
+    Optional<String> presignEndpoint() {
+        return presignEndpoint.filter(value -> !value.isBlank())
+                .or(() -> endpoint.filter(value -> !value.isBlank()));
     }
 
     private S3Configuration serviceConfiguration() {
