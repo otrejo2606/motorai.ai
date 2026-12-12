@@ -2,14 +2,33 @@
    oscuro llega con prefers-color-scheme por los tokens y prefers-reduced-motion apaga transiciones al final. Los
    objetivos tactiles miden al menos 44 px. */
 
+/* Cabecera de la busqueda: titulo y barra de texto grande con icono. */
+.m-search-hero {
+  margin-bottom: 24px;
+}
+
 .m-search-bar {
-  margin: 0 0 16px;
+  position: relative;
+  max-width: 760px;
+  margin: 0;
+}
+
+.m-search-bar__icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--m-color-muted);
+  pointer-events: none;
 }
 
 .m-search-bar .m-input {
   width: 100%;
-  min-height: 48px;
-  font-size: 1rem;
+  min-height: 56px;
+  padding-left: 50px;
+  border-radius: 999px;
+  font-size: 1.0625rem;
+  box-shadow: var(--m-shadow-sm);
 }
 
 .m-search-layout {
@@ -28,14 +47,15 @@
 /* Panel lateral fijo del escritorio: se desplaza por dentro, los resultados quedan a la vista. */
 .m-search-aside {
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: 88px;
+  max-height: calc(100vh - 104px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 16px;
+  padding: 20px;
   border: 1px solid var(--m-color-border);
   border-radius: var(--m-radius-lg);
   background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-sm);
 }
 
 .m-search-aside__header {
@@ -154,6 +174,21 @@
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 16px;
+}
+
+@media (max-width: 959px) {
+  .m-search-quick {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding: 2px 16px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .m-search-quick .m-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }
 
 .m-search-quick .m-chip {
@@ -337,6 +372,8 @@
 .m-search-results__title {
   margin: 0;
   font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .m-search-sort {
@@ -380,7 +417,7 @@
 .m-search-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 20px;
   transition: opacity 160ms ease;
 }
 
@@ -399,49 +436,6 @@
 /* Resultados anteriores visibles mientras llega la respuesta nueva */
 .m-search-grid--updating {
   opacity: 0.6;
-}
-
-.m-search-card {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-  margin-bottom: 0;
-}
-
-.m-search-card__photo {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 0;
-}
-
-.m-search-card__photo--empty {
-  background: var(--m-color-primary-soft);
-}
-
-.m-search-card__body {
-  padding: 12px 16px 16px;
-}
-
-.m-search-card__price {
-  margin: 0 0 4px;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.m-search-card__facts {
-  margin: 0 0 8px;
-  color: var(--m-color-muted);
-}
-
-.m-search-card__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* Movil: barra con «Filtros (n)» y atajos; hoja inferior */

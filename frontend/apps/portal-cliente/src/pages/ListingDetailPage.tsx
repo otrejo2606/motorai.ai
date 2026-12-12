@@ -38,7 +38,7 @@ export function ListingDetailPage() {
     return (
       <>
         <ErrorAlert error={listing.error} />
-        <Link to="/">{t('listing.backToSearch')}</Link>
+        <Link to="/search">{t('listing.backToSearch')}</Link>
       </>
     );
   }
@@ -65,7 +65,7 @@ export function ListingDetailPage() {
   return (
     <article>
       <p>
-        <Link to="/">{t('listing.backToSearch')}</Link>
+        <Link to="/search">{t('listing.backToSearch')}</Link>
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
       {meta.length > 0 ? (

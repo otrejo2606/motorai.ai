@@ -1,0 +1,111 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { ListingSummary } from '@motoria/api';
+import { BodyTypeIcon, SpecFieldIcon, useFormat } from '@motoria/ui';
+import { appConfig } from '../config';
+import { CompareToggle } from '../pages/pricing/CompareToggle';
+import './listing-card.css';
+
+/** Sello sobre la foto: el nivel de certificacion si lo hay; si no, los datos registrales verificados. */
+function MediaSeal({ listing }: { listing: ListingSummary }) {
+  const { t } = useTranslation();
+  if (listing.certificationLevel) {
+    return (
+      <span className={'m-lcard__seal m-lcard__seal--' + listing.certificationLevel.toLowerCase()}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+        {t('certificationLevel.' + listing.certificationLevel)}
+      </span>
+    );
+  }
+  if (listing.trustLevel === 'REGISTRY_VERIFIED') {
+    return (
+      <span className="m-lcard__seal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M5 12l4 4 10-10" />
+        </svg>
+        {t('trust.REGISTRY_VERIFIED')}
+      </span>
+    );
+  }
+  return null;
+}
+
+/**
+ * Tarjeta de un anuncio en la busqueda y el inicio. Todo el bloque es clicable (enlace estirado sobre el titulo) y el
+ * boton de comparar queda por encima. El precio domina; los datos clave van con icono y a lo sumo dos etiquetas.
+ */
+export function ListingCard({ listing }: { listing: ListingSummary }) {
+  const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const name =
+    listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
+  const eyebrow = [listing.modelYear ? String(listing.modelYear) : '', listing.province ? t('province.' + listing.province) : '']
+    .filter(Boolean)
+    .join(' · ');
+  const tags = [
+    listing.taxPaid === true ? t('search.card.taxPaid') : '',
+    listing.inspectionCurrent === true ? t('search.card.inspectionCurrent') : '',
+    listing.acceptsTradeIn === true ? t('search.card.tradeIn') : '',
+  ]
+    .filter(Boolean)
+    .slice(0, 2);
+  return (
+    <article className="m-lcard">
+      <div className="m-lcard__media">
+        {listing.coverPhotoUrl ? (
+          <img className="m-lcard__img" src={listing.coverPhotoUrl} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <div className="m-lcard__img m-lcard__img--empty">
+            <BodyTypeIcon value={listing.bodyType ?? 'SEDAN'} size={56} />
+          </div>
+        )}
+        <MediaSeal listing={listing} />
+      </div>
+      <div className="m-lcard__body">
+        {eyebrow ? <p className="m-lcard__eyebrow">{eyebrow}</p> : null}
+        <h3 className="m-lcard__title">
+          <Link className="m-lcard__link" to={'/listings/' + encodeURIComponent(listing.id)}>
+            {name}
+          </Link>
+        </h3>
+        <p className="m-lcard__price">
+          <span>{format.price(listing.price, listing.currency)}</span>
+          {listing.negotiable ? <span className="m-lcard__nego">{t('search.card.negotiable')}</span> : null}
+        </p>
+        <ul className="m-lcard__specs">
+          {typeof listing.mileage === 'number' ? (
+            <li>
+              <SpecFieldIcon field="mileage" size={16} />
+              {t('listing.mileageValue', { value: format.number(listing.mileage) })}
+            </li>
+          ) : null}
+          {listing.fuel ? (
+            <li>
+              <SpecFieldIcon field="fuel" size={16} />
+              {t('fuel.' + listing.fuel)}
+            </li>
+          ) : null}
+          {listing.transmission ? (
+            <li>
+              <SpecFieldIcon field="transmission" size={16} />
+              {t('transmission.' + listing.transmission)}
+            </li>
+          ) : null}
+        </ul>
+        {tags.length > 0 ? (
+          <ul className="m-lcard__tags" aria-label={t('search.card.badges')}>
+            {tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="m-lcard__actions">
+          <CompareToggle listingId={listing.id} name={name} />
+        </div>
+      </div>
+    </article>
+  );
+}

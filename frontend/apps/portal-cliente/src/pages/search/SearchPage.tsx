@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   LISTING_SORTS,
@@ -18,22 +18,19 @@ import {
   type CatalogFacetCount,
   type ListingFacets,
   type ListingSort,
-  type ListingSummary,
 } from '@motoria/api';
 import {
-  Badge,
   Button,
-  CertificationBadge,
   ErrorAlert,
   Loading,
   PageTitle,
   Pagination,
-  TrustBadge,
   useFormat,
   useMediaQuery,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
-import { CompareToggle, CompareTray } from '../pricing/CompareToggle';
+import { CompareTray } from '../pricing/CompareToggle';
+import { ListingCard } from '../../components/ListingCard';
 import { QuickChips, SearchFilters, flagPatch, type SearchPatch } from './SearchFilters';
 import {
   FLAG_KEYS,
@@ -56,67 +53,6 @@ import './search.css';
 const DEBOUNCE_MS = 300;
 const DESKTOP_QUERY = '(min-width: 960px)';
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])';
-
-function ListingCard({ listing }: { listing: ListingSummary }) {
-  const { t } = useTranslation();
-  const format = useFormat(appConfig.currency);
-  const name =
-    listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
-  const facts = [
-    listing.modelYear ? String(listing.modelYear) : '',
-    typeof listing.mileage === 'number' ? t('listing.mileageValue', { value: format.number(listing.mileage) }) : '',
-    listing.fuel ? t('fuel.' + listing.fuel) : '',
-    listing.transmission ? t('transmission.' + listing.transmission) : '',
-    listing.province ? t('province.' + listing.province) : '',
-  ].filter(Boolean);
-  return (
-    <article className="m-card m-search-card">
-      {listing.coverPhotoUrl ? (
-        <img className="m-photo m-search-card__photo" src={listing.coverPhotoUrl} alt={name} loading="lazy" />
-      ) : (
-        <div className="m-search-card__photo m-search-card__photo--empty" aria-hidden="true" />
-      )}
-      <div className="m-search-card__body">
-        <h3 className="m-card__title">
-          <Link to={'/listings/' + encodeURIComponent(listing.id)}>{name}</Link>
-        </h3>
-        <p className="m-search-card__price">{format.price(listing.price, listing.currency)}</p>
-        {facts.length > 0 ? <p className="m-search-card__facts">{facts.join(' · ')}</p> : null}
-        <ul className="m-search-card__badges" aria-label={t('search.card.badges')}>
-          <li>
-            <TrustBadge level={listing.trustLevel} />
-          </li>
-          {listing.certificationLevel ? (
-            <li>
-              <CertificationBadge level={listing.certificationLevel} />
-            </li>
-          ) : null}
-          {listing.negotiable ? (
-            <li>
-              <Badge tone="info">{t('search.card.negotiable')}</Badge>
-            </li>
-          ) : null}
-          {listing.acceptsTradeIn === true ? (
-            <li>
-              <Badge tone="info">{t('search.card.tradeIn')}</Badge>
-            </li>
-          ) : null}
-          {listing.taxPaid === true ? (
-            <li>
-              <Badge tone="neutral">{t('search.card.taxPaid')}</Badge>
-            </li>
-          ) : null}
-          {listing.inspectionCurrent === true ? (
-            <li>
-              <Badge tone="neutral">{t('search.card.inspectionCurrent')}</Badge>
-            </li>
-          ) : null}
-        </ul>
-        <CompareToggle listingId={listing.id} name={name} />
-      </div>
-    </article>
-  );
-}
 
 interface ActiveChip {
   key: string;
@@ -410,34 +346,40 @@ export function SearchPage() {
 
   return (
     <>
-      <PageTitle subtitle={t('search.subtitle')}>{t('search.title')}</PageTitle>
+      <div className="m-search-hero">
+        <PageTitle subtitle={t('search.subtitle')}>{t('search.title')}</PageTitle>
 
-      <form
-        className="m-search-bar"
-        role="search"
-        aria-label={t('search.searchLabel')}
-        onSubmit={(event) => {
-          event.preventDefault();
-          update({ q: text });
-        }}
-      >
-        <label className="m-visually-hidden" htmlFor="search-text">
-          {t('search.textLabel')}
-        </label>
-        <input
-          id="search-text"
-          type="search"
-          className="m-input"
-          placeholder={t('search.textPlaceholder')}
-          maxLength={80}
-          autoComplete="off"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            update({ q: event.target.value });
+        <form
+          className="m-search-bar"
+          role="search"
+          aria-label={t('search.searchLabel')}
+          onSubmit={(event) => {
+            event.preventDefault();
+            update({ q: text });
           }}
-        />
-      </form>
+        >
+          <label className="m-visually-hidden" htmlFor="search-text">
+            {t('search.textLabel')}
+          </label>
+          <svg className="m-search-bar__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+          <input
+            id="search-text"
+            type="search"
+            className="m-input"
+            placeholder={t('search.textPlaceholder')}
+            maxLength={80}
+            autoComplete="off"
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              update({ q: event.target.value });
+            }}
+          />
+        </form>
+      </div>
 
       <div className="m-search-layout">
         {isDesktop ? (

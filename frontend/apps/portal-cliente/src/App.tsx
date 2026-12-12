@@ -1,9 +1,11 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
 import { PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
+import { HomePage } from './pages/home/HomePage';
+import { SiteFooter } from './components/SiteFooter';
 import { CertificationPage } from './pages/certify/CertificationPage';
 import { InspectionReportPage } from './pages/certify/InspectionReportPage';
 import { PartnerApplyPage } from './pages/partner/PartnerApplyPage';
@@ -31,15 +33,16 @@ export function App() {
   const isPartner = PARTNER_ROLES.some((role) => roles.includes(role));
 
   const nav: NavItem[] = [
-    { to: '/', label: t('nav.home'), end: true },
+    { to: '/search', label: t('nav.buy') },
     { to: '/compare', label: t('nav.compare') },
     { to: '/assistant', label: t('nav.assistant') },
   ];
+  const account: NavItem[] = [];
   if (isSeller) {
-    nav.push({ to: '/sell', label: t('nav.sell') }, { to: '/my-listings', label: t('nav.myListings') });
+    account.push({ to: '/my-listings', label: t('nav.myListings') });
   }
   if (auth.isAuthenticated) {
-    nav.push(
+    account.push(
       { to: '/my-appointments', label: t('nav.myAppointments') },
       { to: '/my-transfers', label: t('nav.myTransfers') },
       { to: '/profile', label: t('nav.profile') },
@@ -50,13 +53,27 @@ export function App() {
     );
   }
   if (isPartner) {
-    nav.push({ to: '/partner', label: t('nav.partnerPortal') });
+    account.push({ to: '/partner', label: t('nav.partnerPortal') });
   }
+  // «Vender» siempre visible: sin sesion o sin rol, /sell explica como empezar (RequireRole).
+  const cta = (
+    <Link className="m-btn m-btn--accent m-btn--pill m-nav__cta" to="/sell">
+      {t('nav.sellCta')}
+    </Link>
+  );
 
   return (
-    <AppShell brand={t('app.portalName')} nav={nav} actions={<AuthButtons allowSignUp />}>
+    <AppShell
+      brand={t('app.portalName')}
+      nav={nav}
+      cta={cta}
+      accountNav={account}
+      footer={<SiteFooter />}
+      actions={<AuthButtons allowSignUp />}
+    >
       <Routes>
-        <Route path="/" element={<SearchPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route

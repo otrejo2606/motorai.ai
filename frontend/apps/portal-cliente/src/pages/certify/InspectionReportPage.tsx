@@ -55,7 +55,7 @@ export function InspectionReportPage() {
     return (
       <>
         <ErrorAlert error={report.error} />
-        <Link to="/">{t('listing.backToSearch')}</Link>
+        <Link to="/search">{t('listing.backToSearch')}</Link>
       </>
     );
   }

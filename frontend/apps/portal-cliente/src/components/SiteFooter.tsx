@@ -1,0 +1,62 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { BrandMark } from '@motoria/ui';
+import './site-footer.css';
+
+/** Pie del portal: marca, enlaces por tema y la nota legal (Ley 8968). */
+export function SiteFooter() {
+  const { t } = useTranslation();
+  const columns = [
+    {
+      title: t('site.buyTitle'),
+      links: [
+        { to: '/search', label: t('site.search') },
+        { to: '/search?certified=true', label: t('site.certified') },
+        { to: '/compare', label: t('site.compare') },
+        { to: '/assistant', label: t('site.assistant') },
+      ],
+    },
+    {
+      title: t('site.sellTitle'),
+      links: [
+        { to: '/sell', label: t('site.sell') },
+        { to: '/my-listings', label: t('site.myListings') },
+      ],
+    },
+    {
+      title: t('site.companyTitle'),
+      links: [
+        { to: '/partners/apply', label: t('site.partner') },
+        { to: '/notary', label: t('site.notary') },
+      ],
+    },
+  ];
+  return (
+    <footer className="m-site-footer">
+      <div className="m-site-footer__inner">
+        <div className="m-site-footer__brand">
+          <Link to="/" className="m-site-footer__logo">
+            <BrandMark size={36} />
+            <span>{t('app.portalName')}</span>
+          </Link>
+          <p>{t('site.tagline')}</p>
+        </div>
+        <nav className="m-site-footer__nav" aria-label={t('site.footerNav')}>
+          {columns.map((column) => (
+            <div key={column.title}>
+              <h2 className="m-site-footer__title">{column.title}</h2>
+              <ul>
+                {column.links.map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to}>{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+      <p className="m-site-footer__legal">{t('site.legal', { year: new Date().getFullYear() })}</p>
+    </footer>
+  );
+}

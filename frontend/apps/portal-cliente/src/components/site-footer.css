@@ -1,0 +1,93 @@
+/* Pie del portal: tinta fija en ambos modos; los textos claros cumplen 4.5:1 sobre ella. */
+.m-site-footer {
+  padding: 48px 16px 24px;
+  background: #070c1a;
+  color: #c3cbe4;
+}
+
+.m-site-footer__inner {
+  display: grid;
+  gap: 32px;
+  max-width: var(--m-max-width);
+  margin: 0 auto;
+}
+
+.m-site-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.m-site-footer__brand p {
+  max-width: 320px;
+  margin: 8px 0 0;
+}
+
+.m-site-footer__nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.m-site-footer__title {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.m-site-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-site-footer ul a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c3cbe4;
+  text-decoration: none;
+}
+
+.m-site-footer ul a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.m-site-footer__legal {
+  max-width: var(--m-max-width);
+  margin: 32px auto 0;
+  padding-top: 20px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  color: #aeb8d6;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 1024px) {
+  .m-site-footer {
+    padding-inline: 24px;
+  }
+
+  .m-site-footer__inner,
+  .m-site-footer__legal {
+    max-width: calc(var(--m-max-width) - 48px);
+  }
+}
+
+@media (min-width: 768px) {
+  .m-site-footer__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .m-site-footer__nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

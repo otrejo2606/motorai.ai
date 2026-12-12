@@ -214,7 +214,7 @@ export function ComparePage() {
       <PageTitle subtitle={t('pricing.compare.subtitle')}>{t('pricing.compare.title')}</PageTitle>
       {ids.length < 2 ? (
         <EmptyState>
-          {t('pricing.compare.needMore')} <Link to="/">{t('nav.home')}</Link>
+          {t('pricing.compare.needMore')} <Link to="/search">{t('nav.home')}</Link>
         </EmptyState>
       ) : null}
       {comparison.isLoading ? <Loading /> : null}
