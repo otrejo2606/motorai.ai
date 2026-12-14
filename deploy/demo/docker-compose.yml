@@ -185,6 +185,12 @@ services:
       MOTORIA_AI_PROVIDER: stub
       MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub
       MOTORIA_PERSON_REGISTRY_PROVIDER: stub
+      # Respuestas de los registros simulados, alineadas con los usuarios de prueba: el dueño registral de
+      # cualquier placa es la cédula 100000001 (la que el vendedor guarda en su perfil) y el registro de
+      # personas devuelve el nombre de la compradora de prueba.
+      MOTORIA_USER_PERSON_REGISTRY_STUB_FULL_NAME: Ana Comprador
+      MOTORIA_VEHICLE_REGISTRY_STUB_OWNER_NAME: VENDEDOR DEMO
+      MOTORIA_VEHICLE_REGISTRY_STUB_OWNER_ID: "100000001"
       MOTORIA_PHOTO_CLASSIFIER_PROVIDER: stub
       MOTORIA_INSPECTION_VISION_PROVIDER: stub
     ports:

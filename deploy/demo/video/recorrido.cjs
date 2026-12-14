@@ -1,0 +1,560 @@
+// Recorrido completo de Motoria por capítulos. Cada capítulo es un contexto de navegador con su propio video.
+// Requiere el demo recién reiniciado: docker compose down -v && docker compose up -d
+// Uso: node video/recorrido.cjs [carpeta-salida] [capitulo-desde]
+// Deja un .webm por capítulo en <salida>/raw/NN/ y, si hay ffmpeg, el MP4 unido en <salida>/motoria-recorrido.mp4.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { makeSlotPhotos, makeIdImages } = require('./assets.cjs');
+
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, 'video-out'));
+const SLOTS = path.join(OUT, 'slots');
+const FROM = Number(process.argv[3] || 1);
+const SIZE = { width: 1440, height: 900 };
+const PORTAL = 'http://localhost:5173';
+const BO = 'http://localhost:5174';
+const PASSWORD = 'Demo2026!';
+const STATE_FILE = path.join(OUT, 'state.json');
+const state = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {};
+const saveState = () => fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+const problems = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- utilidades visuales ----------
+async function caption(p, text, sub = '') {
+  await p.evaluate(([t, s]) => {
+    let el = document.getElementById('__cap');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = '__cap';
+      el.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:2147483647;max-width:82%;padding:14px 26px;border-radius:16px;background:rgba(15,23,42,.9);color:#fff;font:600 22px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = t + (s ? '<div style="font-weight:400;font-size:17px;opacity:.88;margin-top:4px">' + s + '</div>' : '');
+  }, [text, sub]).catch(() => {});
+}
+async function card(p, kicker, title, sub, ms = 3200) {
+  await p.setContent(`<html><body style="margin:0;height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#1e3a8a,#4f46e5 60%,#7c3aed);font-family:system-ui,sans-serif;color:#fff">
+    <div style="text-align:center;max-width:1100px;padding:0 40px">
+      <div style="font-size:22px;letter-spacing:.18em;text-transform:uppercase;opacity:.8">${kicker}</div>
+      <div style="font-size:60px;font-weight:800;letter-spacing:-.03em;margin-top:10px">${title}</div>
+      <div style="font-size:25px;opacity:.92;margin-top:16px;line-height:1.45">${sub}</div></div></body></html>`);
+  await wait(ms);
+}
+async function scrollSlow(p, to, steps = 22) {
+  const from = await p.evaluate(() => scrollY);
+  for (let i = 1; i <= steps; i++) {
+    await p.evaluate((y) => scrollTo(0, y), from + ((to - from) * i) / steps);
+    await wait(55);
+  }
+}
+async function scrollToEl(p, loc, offset = 140) {
+  const y = await loc.first().evaluate((e, o) => e.getBoundingClientRect().top + scrollY - o, offset);
+  await scrollSlow(p, Math.max(0, y));
+}
+async function highlight(loc) {
+  await loc.first().evaluate((e) => {
+    e.style.outline = '4px solid #f97316';
+    e.style.outlineOffset = '4px';
+    e.style.borderRadius = e.style.borderRadius || '10px';
+    setTimeout(() => { e.style.outline = ''; }, 2600);
+  }).catch(() => {});
+}
+const settle = async (p, ms = 800) => { await p.waitForLoadState('networkidle').catch(() => {}); await wait(ms); };
+async function nav(p, url) {
+  await p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, url);
+  await settle(p, 900);
+  await scrollSlow(p, 0, 2);
+}
+async function navLink(p, name) {
+  const link = p.getByRole('link', { name, exact: true }).first();
+  await link.click();
+  await settle(p, 900);
+}
+
+// ---------- capítulos ----------
+async function chapter(b, n, file, fn) {
+  if (n < FROM) return;
+  const ctx = await b.newContext({ viewport: SIZE, locale: 'es-CR', recordVideo: { dir: path.join(OUT, 'raw', String(n).padStart(2, '0')), size: SIZE } });
+  ctx.setDefaultTimeout(12000);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => problems.push(`[cap ${n}] pageerror ${e.message}`));
+  p.on('response', (r) => { if (r.status() >= 500) problems.push(`[cap ${n}] ${r.status()} ${r.url()}`); });
+  const step = async (name, f) => {
+    try { await f(); } catch (e) {
+      problems.push(`[cap ${n}] ${name}: ${e.message.split('\n')[0]}`);
+      await p.screenshot({ path: path.join(OUT, `fail-${n}-${name.replace(/\W+/g, '_')}.png`) }).catch(() => {});
+    }
+  };
+  try { await fn(p, step); } catch (e) { problems.push(`[cap ${n}] ABORT ${e.message.split('\n')[0]}`); }
+  await ctx.close();
+  saveState();
+  console.log(`capítulo ${n} listo (${file})`);
+}
+async function login(p, base, user, label) {
+  await p.goto(base + '/');
+  await settle(p, 600);
+  await caption(p, 'Inicio de sesión', label);
+  await p.getByRole('button', { name: /iniciar sesión/i }).first().click();
+  await p.waitForSelector('#username');
+  await p.type('#username', user, { delay: 30 });
+  await p.type('#password', PASSWORD, { delay: 30 });
+  await wait(300);
+  await p.click('#kc-login');
+  await p.waitForURL(new RegExp('^' + base.replace(/[/.:]/g, '\\$&')));
+  await settle(p, 1200);
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const b = await chromium.launch({ slowMo: 50 });
+  // Fotos de cada toma derivadas de seed/photos (espejadas y recortadas) para que el detector de fotos reutilizadas no las marque.
+  if (!fs.existsSync(SLOTS) || fs.readdirSync(SLOTS).length < 14) await makeSlotPhotos(b, path.join(__dirname, '..', 'seed', 'photos'), SLOTS);
+  const slotFiles = fs.readdirSync(SLOTS).filter((f) => /\.(jpe?g|png)$/i.test(f)).sort().map((f) => path.join(SLOTS, f));
+
+  // 1. Portada y búsqueda, sin cuenta
+  await chapter(b, 1, 'comprador-anonimo', async (p, step) => {
+    await card(p, 'Motoria · demo local', 'Recorrido completo', 'Comprador · Vendedor · Certificación · Citas · Backoffice<br>Todo corre en Docker con datos de ejemplo', 4200);
+    await card(p, 'Capítulo 1', 'Buscar sin cuenta', 'Portada, filtros, comparador, ficha del anuncio e idiomas');
+    await step('portada', async () => {
+      await p.goto(PORTAL + '/'); await settle(p, 1200);
+      await caption(p, 'Portada', 'Anuncios cruzados con el Registro Nacional, con fotos guiadas e inspección');
+      await wait(2800); await scrollSlow(p, 620); await wait(1600); await scrollSlow(p, 1450); await wait(1600); await scrollSlow(p, 0); await wait(400);
+    });
+    await step('busqueda', async () => {
+      await caption(p, 'Búsqueda', 'Búsquedas rápidas o filtros por marca y precio');
+      const quick = p.getByRole('link', { name: 'SUV', exact: true }).or(p.getByRole('button', { name: 'SUV', exact: true })).first();
+      await highlight(quick); await wait(900); await quick.click(); await settle(p, 1200);
+      await caption(p, 'Filtros con conteos en vivo', 'Carrocería, tracción, combustible, transmisión, certificación…');
+      await wait(2000);
+      const diesel = p.locator('main button', { hasText: /^Diésel/ }).first();
+      await scrollToEl(p, diesel, 300); await highlight(diesel); await wait(600); await diesel.click(); await settle(p, 1200);
+      await scrollSlow(p, 0); await wait(1500);
+      const sort = p.getByLabel(/Ordenar por/).first();
+      await sort.selectOption({ label: 'Precio: menor a mayor' }).catch(() => {}); await settle(p, 1200);
+      await caption(p, 'Resultados ordenados por precio', 'Cada tarjeta muestra el nivel de confianza del anuncio');
+      await wait(2500);
+    });
+    await step('comparar', async () => {
+      const add = p.locator('main button.m-compare-toggle');
+      await caption(p, 'Comparador', 'Agregamos hasta 4 anuncios para verlos lado a lado');
+      for (let i = 0; i < 3 && i < await add.count(); i++) { await add.nth(i).scrollIntoViewIfNeeded(); await highlight(add.nth(i)); await add.nth(i).click(); await wait(900); }
+      await caption(p, 'La bandeja de comparación', 'Lleva directo al comparador con los anuncios elegidos');
+      await wait(1800);
+      await p.locator('a.m-compare-tray__go').click(); await settle(p, 1200);
+      await caption(p, 'Comparar anuncios', 'Las filas con valores distintos se resaltan');
+      await wait(3000); await scrollSlow(p, 600); await wait(2000); await scrollSlow(p, 1300); await wait(2000); await scrollSlow(p, 0);
+    });
+    await step('ficha', async () => {
+      await nav(p, '/listings/2e1f106a-6a8e-5a3c-9b8a-06e1b51f60dd');
+      await caption(p, 'Ficha del anuncio', 'Galería, datos del registro y sellos de confianza');
+      await wait(3000);
+      const fair = p.getByText(/precio justo estimado/i).first();
+      await scrollToEl(p, fair); await caption(p, 'Precio justo', 'Rango calculado con anuncios comparables y precios de referencia'); await wait(3500);
+      const conf = p.getByText(/nivel de confianza/i).first();
+      await scrollToEl(p, conf); await caption(p, 'Nivel de confianza', 'Datos registrales verificados + inspección certificada vigente'); await wait(3500);
+      await scrollSlow(p, (await p.evaluate(() => document.body.scrollHeight)) - 1700); await caption(p, 'Equipamiento y ficha técnica', 'Lo declarado por el vendedor se marca como tal'); await wait(3000);
+      await scrollSlow(p, 0);
+    });
+    await step('idioma', async () => {
+      const lang = p.locator('header select').first();
+      await highlight(lang); await caption(p, 'Español e inglés', 'Toda la interfaz está traducida (i18n)');
+      await wait(900); await lang.selectOption({ label: 'English' }); await settle(p, 1200); await wait(2600);
+      await lang.selectOption({ label: 'Español' }); await settle(p, 800); await wait(800);
+    });
+  });
+
+  // 2. Vendedor: cuenta, perfil, consentimientos
+  await chapter(b, 2, 'vendedor-cuenta', async (p, step) => {
+    await card(p, 'Capítulo 2', 'La cuenta del vendedor', 'Inicio de sesión con Keycloak, perfil, identidad y consentimientos (Ley 8968)');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Keycloak · OIDC con PKCE · vendedor@motoria.demo'));
+    await step('perfil', async () => {
+      await nav(p, '/profile');
+      await caption(p, 'Mi perfil', 'Nivel de identidad 2: documento y prueba de vida');
+      await wait(2200);
+      await p.getByLabel(/Tipo de identificación/).selectOption({ label: 'Cédula física' });
+      await p.getByLabel(/Número de identificación/).type('100000001', { delay: 90 });
+      const ph = p.getByLabel(/^Teléfono/); if (!(await ph.inputValue())) await ph.type('+506 8888 7777', { delay: 50 });
+      await caption(p, 'La cédula se guarda cifrada', 'Sirve para comprobar que el vendedor es el dueño registral');
+      await wait(1200); await p.getByRole('button', { name: 'Guardar' }).click(); await settle(p, 1200); await wait(2200);
+    });
+    await step('identidad', async () => {
+      await nav(p, '/identity');
+      await caption(p, 'Verificación de identidad', 'Documento por ambos lados + selfie con un código; la revisa un analista');
+      await wait(3500);
+    });
+    await step('consentimientos', async () => {
+      await nav(p, '/consents');
+      await caption(p, 'Consentimientos', 'El usuario decide qué datos comparte y puede revocarlos');
+      await wait(1800);
+      const grant = p.getByRole('button', { name: 'Otorgar' }).first();
+      await highlight(grant); await wait(700); await grant.click(); await settle(p, 1000); await wait(2200);
+      await scrollSlow(p, 500); await wait(1500); await scrollSlow(p, 0);
+    });
+    await step('mis anuncios', async () => {
+      await nav(p, '/my-listings');
+      await caption(p, 'Mis anuncios', 'Estado, nivel de confianza y acciones de cada anuncio');
+      await wait(3500);
+    });
+  });
+
+  // 3. Publicar un anuncio: el asistente de 10 pasos
+  await chapter(b, 3, 'vendedor-publica', async (p, step) => {
+    await card(p, 'Capítulo 3', 'Publicar un vehículo', 'Un asistente de 10 pasos: placa, datos, equipamiento, citas, fotos guiadas y Registro Nacional');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Sesión del vendedor'));
+    state.plate = state.plate || 'MTR' + Math.floor(100 + Math.random() * 899);
+    await step('placa', async () => {
+      await p.getByRole('link', { name: /vender mi carro/i }).first().click(); await settle(p, 1000);
+      await caption(p, 'Paso 1 · Placa', 'Con la placa, Motoria consulta el Registro Nacional');
+      await wait(1500); await p.locator('input[name=plate]').type(state.plate, { delay: 120 }); await wait(600);
+      await p.getByRole('button', { name: 'Continuar' }).click(); await settle(p, 1200);
+      const u = new URL(p.url()); state.vehicleId = u.searchParams.get('vehicleId');
+    });
+    await step('datos', async () => {
+      await caption(p, 'Paso 2 · Datos del anuncio', 'Lo que el registro no dice: precio, kilometraje, provincia…');
+      await p.locator('input[name=price]').type('11450000', { delay: 60 });
+      const m = p.getByLabel(/^Moneda/); const v = await m.locator('option').evaluateAll((os) => (os.find((o) => /CRC|Colones/i.test(o.textContent)) || {}).value); if (v) await m.selectOption(v);
+      await p.locator('input[name=mileage]').type('48000', { delay: 60 });
+      await p.getByLabel(/^Provincia/).selectOption({ label: 'Heredia' });
+      await p.getByLabel(/^Transmisión/).selectOption({ label: 'Automática' });
+      await p.getByLabel(/El precio es negociable/).check().catch(() => {});
+      await p.getByLabel(/^Estado general/).selectOption({ label: 'Muy bueno' }).catch(() => {});
+      await wait(600);
+      await p.getByRole('button', { name: 'Guardar borrador' }).click(); await settle(p, 1400);
+      state.listingId = new URL(p.url()).searchParams.get('listingId');
+      const sug = p.getByRole('button', { name: /sugerir título/i });
+      await scrollToEl(p, sug, 260);
+      await caption(p, 'Asistente de IA', 'Propone título y descripción solo con los datos de la ficha');
+      await highlight(sug); await sug.click(); await settle(p, 2500); await wait(2200);
+      const title = p.getByLabel(/^Título/);
+      await title.fill(''); await title.type('Toyota Corolla 2019 automático, único dueño', { delay: 35 });
+      const desc = p.getByLabel(/^Descripción/);
+      await desc.fill(''); await desc.type('Mantenimiento en agencia, llantas nuevas y marchamo al día. Se puede ver en un punto seguro de Motoria.', { delay: 12 });
+      await caption(p, 'El vendedor revisa y ajusta el texto', 'Nada se publica sin su confirmación');
+      await wait(1200);
+      await p.getByRole('button', { name: 'Guardar y continuar' }).click(); await settle(p, 1400);
+    });
+    await step('equipamiento', async () => {
+      await caption(p, 'Paso 3 · Equipamiento y ficha técnica', 'Más de 100 características agrupadas por categoría');
+      await wait(1500);
+      const pick = async (name) => { const b2 = p.locator('main button', { hasText: new RegExp('^' + name + '$') }).first(); if (await b2.count()) { await b2.scrollIntoViewIfNeeded(); await b2.click(); await wait(350); } };
+      const allDia = p.locator('main button', { hasText: /^Al día$/ });
+      for (let i = 0; i < Math.min(2, await allDia.count()); i++) { await allDia.nth(i).click(); await wait(400); }
+      for (const n of ['Sedán', 'Delantera \\(4x2\\)', 'Gris']) await pick(n);
+      await caption(p, 'Paso 3 · Equipamiento', 'Marchamo y RTV al día, carrocería, color y extras');
+      for (const n of ['Aire acondicionado', 'Vidrios eléctricos', 'Cierre central', 'Control crucero', 'Volante multifunción']) await pick(n);
+      await wait(1200);
+      await scrollSlow(p, 0); await wait(900);
+      await p.locator('main .m-stepper__btn', { hasText: 'Venta y citas' }).click(); await settle(p, 1200);
+    });
+    await step('venta y citas', async () => {
+      await caption(p, 'Paso 4 · Venta y citas', 'Traspaso con notario aliado y horario para mostrar el vehículo');
+      await p.getByLabel(/Incluir el traspaso/).check(); await wait(600);
+      await p.getByLabel('Se dividen en partes iguales').check().catch(() => {});
+      for (const d of ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']) { const c = p.getByLabel('Disponible el ' + d); await c.scrollIntoViewIfNeeded(); await c.check(); await wait(250); }
+      await wait(1500);
+      await p.getByRole('button', { name: 'Guardar y continuar' }).click(); await settle(p, 1400);
+    });
+    await step('fotos', async () => {
+      await caption(p, 'Paso 5 · Fotos guiadas', '14 tomas obligatorias; en el celular la cámara muestra la silueta de cada una');
+      await wait(2500);
+      const inputs = p.locator('main input[type=file]');
+      const n = await inputs.count();
+      for (let i = 0; i < n; i++) {
+        await inputs.nth(i).scrollIntoViewIfNeeded();
+        await inputs.nth(i).setInputFiles(slotFiles[i % slotFiles.length]);
+        await wait(900);
+        if (i === 1) await caption(p, 'Cada foto se valida al subirla', 'Resolución mínima, ángulo correcto (IA) y fotos repetidas');
+      }
+      await settle(p, 2000);
+      const ok = p.getByText(/foto correcta/i).first(); await scrollToEl(p, ok, 200); await wait(2500);
+      await p.getByRole('button', { name: 'Continuar' }).last().click(); await settle(p, 1800);
+    });
+    await step('registro', async () => {
+      await caption(p, 'Paso 6 · Registro Nacional', 'La ficha registral se obtiene en línea a partir de la placa');
+      await wait(3200);
+      await p.getByRole('button', { name: 'Continuar' }).last().click(); await settle(p, 1400);
+      await caption(p, 'Ficha registral verificada', 'Marca, modelo, año, gravámenes… y la titularidad');
+      await wait(2500);
+      const own = p.getByText(/propietario registral/i).first(); await scrollToEl(p, own, 300); await highlight(own);
+      await caption(p, '«Usted es el propietario registral»', 'La cédula del perfil coincide con el dueño en el registro');
+      await wait(3500);
+      await p.getByRole('button', { name: /confirmo que es mi vehículo/i }).click(); await settle(p, 1400);
+    });
+    await step('enviar', async () => {
+      await caption(p, 'Paso 10 · Enviar a revisión', 'Un analista revisa el anuncio antes de publicarlo');
+      await wait(2500);
+      await p.getByRole('button', { name: 'Enviar a revisión' }).click(); await settle(p, 1500); await wait(2800);
+    });
+  });
+
+  // 4. Backoffice: publicar, punto seguro y precios
+  await chapter(b, 4, 'backoffice-publica', async (p, step) => {
+    await card(p, 'Capítulo 4', 'Backoffice: revisión y operación', 'El equipo de Motoria publica el anuncio y prepara puntos seguros y precios de referencia');
+    await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin@motoria.demo (ADMIN)'));
+    await step('menu', async () => { await caption(p, 'Bandejas del equipo de operación', 'Cada acción queda en la bitácora de auditoría'); await wait(3200); });
+    await step('publicar', async () => {
+      await navLink(p, 'Anuncios');
+      await p.getByLabel(/Estado/).selectOption({ label: 'En revisión' }); await settle(p, 1000);
+      await caption(p, 'Anuncios en revisión', 'El analista ve la confianza del anuncio y lo publica');
+      await wait(2500);
+      const pub = p.getByRole('button', { name: 'Publicar' }).first(); await highlight(pub); await wait(800); await pub.click(); await settle(p, 1200);
+      await p.getByLabel(/Estado/).selectOption({ label: 'Publicado' }); await settle(p, 1000);
+      await caption(p, 'Publicado', 'Ya aparece en la búsqueda del portal'); await wait(2500);
+    });
+    await step('punto seguro', async () => {
+      await navLink(p, 'Puntos seguros');
+      await caption(p, 'Puntos seguros', 'Lugares de Motoria donde comprador y vendedor se reúnen');
+      await p.getByRole('button', { name: 'Agregar punto seguro' }).click(); await wait(800);
+      await p.getByLabel(/^Nombre/).type('Punto Seguro Motoria Escazú', { delay: 30 });
+      await p.getByLabel(/^Provincia/).selectOption({ label: 'San José' });
+      await p.getByLabel(/^Cantón/).type('Escazú', { delay: 30 });
+      await p.getByLabel(/^Dirección/).type('Centro comercial, parqueo nivel 1', { delay: 20 });
+      for (const d of ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']) { await p.getByLabel('Abierto el ' + d).check(); await wait(200); }
+      await wait(1000); await p.getByRole('button', { name: 'Guardar' }).click(); await settle(p, 1200); await wait(2500);
+    });
+    await step('precio referencia', async () => {
+      await navLink(p, 'Precios de referencia');
+      await caption(p, 'Precios de referencia', 'Arranque en frío del precio justo; nunca se editan, se retiran');
+      await wait(2000);
+      await p.getByRole('button', { name: 'Cargar precio de referencia' }).click(); await wait(900);
+      const fillSel = async (re, val) => { const f = p.getByLabel(re).first(); const tag = await f.evaluate((e) => e.tagName); if (tag === 'SELECT') { const o = await f.locator('option').evaluateAll((os, v) => (os.find((x) => x.textContent.trim().toLowerCase() === v.toLowerCase()) || {}).value, val); await f.selectOption(o); } else { await f.fill(val); } await wait(500); };
+      await fillSel(/^Marca/, 'Toyota'); await fillSel(/^Modelo/, 'Corolla');
+      await fillSel(/^Año/, '2019');
+      const set = async (re, v) => { const f = p.getByLabel(re).first(); if (await f.count()) await f.fill(v); };
+      await set(/^Kilometraje desde/, '20000'); await set(/^Kilometraje hasta/, '90000');
+      await set(/^Precio/, '11800000');
+      await set(/^Fuente declarada/, 'Promedio de agencias (demo)');
+      const today = new Date(); const iso = (d) => d.toISOString().slice(0, 10);
+      const next = new Date(today); next.setFullYear(today.getFullYear() + 1);
+      await set(/^Fecha de la fuente/, iso(today)); await set(/^Vigente desde/, iso(today)); await set(/^Vigente hasta/, iso(next));
+      await wait(1200); await p.getByRole('button', { name: 'Guardar' }).first().click(); await settle(p, 1200); await wait(2500);
+    });
+    await step('consumo', async () => {
+      await navLink(p, 'Consumo y mantenimiento');
+      await caption(p, 'Consumo y mantenimiento', 'El comparador los muestra por marca, modelo y año');
+      await p.getByRole('button', { name: 'Cargar dato' }).click(); await wait(800);
+      const fillSel = async (re, val) => { const f = p.getByLabel(re).first(); const tag = await f.evaluate((e) => e.tagName); if (tag === 'SELECT') { const o = await f.locator('option').evaluateAll((os, v) => (os.find((x) => x.textContent.trim().toLowerCase() === v.toLowerCase()) || {}).value, val); await f.selectOption(o); } else { await f.fill(val); } await wait(500); };
+      await fillSel(/^Marca/, 'Toyota'); await fillSel(/^Modelo/, 'Corolla');
+      await p.getByLabel(/^Año desde/).fill('2015'); await p.getByLabel(/^Año hasta/).fill('2022');
+      await p.getByLabel(/Consumo/).fill('15'); await p.getByLabel(/Mantenimiento por año/).fill('350000');
+      await p.getByLabel(/^Fuente declarada/).fill('Manual del fabricante (demo)');
+      await p.getByLabel(/^Fecha de la fuente/).fill('2026-11-01');
+      await wait(1000); await p.getByRole('button', { name: 'Guardar' }).first().click(); await settle(p, 1200); await wait(2500);
+    });
+  });
+
+  // 5. Certificación pagada
+  await chapter(b, 5, 'vendedor-certifica', async (p, step) => {
+    await card(p, 'Capítulo 5', 'Certificar el anuncio', 'Inspección con IA sobre las fotos del vendedor, revisada por un analista · cobro en línea');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Sesión del vendedor'));
+    await step('certificar', async () => {
+      await nav(p, '/my-listings');
+      await caption(p, 'Mis anuncios', 'El Toyota ya está publicado'); await wait(2200);
+      const row = p.getByRole('row', { name: /Toyota Corolla 2019/ }).first();
+      await highlight(row); await wait(900);
+      await row.getByRole('link', { name: 'Certificar' }).click(); await settle(p, 1200);
+      await caption(p, 'Dos modalidades', 'Con sus fotos (₡25 000, nivel Inspección IA) o en un taller aliado (₡45 000, Certificado Motoria)');
+      await wait(4000);
+      await p.getByRole('checkbox').first().check(); await wait(800);
+      await p.getByRole('button', { name: 'Pedir esta certificación' }).first().click(); await settle(p, 1500);
+    });
+    await step('pagar', async () => {
+      await caption(p, 'Cobro de la tarifa', 'Pasarela en modo de prueba: no se cobra dinero real');
+      await wait(3200);
+      await p.getByRole('button', { name: 'Pagar (simulado)' }).click();
+      await caption(p, 'Pago confirmado por webhook firmado', 'La inspección arranca sola: la IA analiza las 14 fotos');
+      await p.getByText(/pago recibido/i).first().waitFor({ timeout: 20000 });
+      await settle(p, 800); await wait(3200);
+    });
+  });
+
+  // 6. Backoffice: inspección con IA
+  await chapter(b, 6, 'backoffice-inspeccion', async (p, step) => {
+    await card(p, 'Capítulo 6', 'Inspección con IA', 'El modelo de visión propone daños y nivel; el analista decide');
+    await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · analista'));
+    await step('bandeja', async () => {
+      await navLink(p, 'Inspecciones');
+      await caption(p, 'Bandeja de inspecciones', 'Modalidad, nivel propuesto, confianza y motivo de revisión'); await wait(3000);
+      await p.locator('main a[href^="/inspections/"]').first().click(); await settle(p, 1500);
+    });
+    await step('detalle', async () => {
+      await caption(p, 'Resultado del modelo de visión', 'Placa, VIN, odómetro y daños por panel, con su severidad'); await wait(3500);
+      await scrollSlow(p, 700); await caption(p, 'Las 14 fotos, con su verificación', 'Ángulo, calidad y detección de fotos reutilizadas'); await wait(3500);
+      const lv = p.getByLabel('Nivel a otorgar'); await scrollToEl(p, lv, 320);
+      await lv.selectOption({ index: 1 }); await wait(500);
+      await p.getByLabel('Notas de la decisión').type('Fotos completas y nítidas; sin daños relevantes.', { delay: 25 });
+      await caption(p, 'Decisión del analista', 'Aprobar, pedir un nuevo análisis o rechazar con motivo'); await wait(1500);
+      const ap = p.getByRole('button', { name: 'Aprobar' }); await highlight(ap); await wait(700); await ap.click(); await settle(p, 1500);
+      await scrollSlow(p, 0); await caption(p, 'Inspección completada', 'El anuncio luce el sello «Inspección IA» por 90 días'); await wait(3000);
+    });
+  });
+
+  // 7. Comprador con cuenta: asistente, ficha certificada y cita
+  await chapter(b, 7, 'comprador-cita', async (p, step) => {
+    await card(p, 'Capítulo 7', 'El comprador', 'Asistente de compra, ficha certificada con precio justo y cita en un punto seguro');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'comprador@motoria.demo'));
+    await step('asistente', async () => {
+      await navLink(p, 'Asistente de compra').catch(() => nav(p, '/assistant'));
+      await caption(p, 'Asistente de compra', 'Presupuesto, uso y prioridades; ningún anuncio sube por ser patrocinado');
+      await p.getByLabel(/Presupuesto máximo/).type('13000000', { delay: 60 });
+      await p.getByLabel(/Uso principal/).selectOption({ label: 'Ciudad' }).catch(() => {});
+      for (const n of ['Certificado', 'Bajo consumo']) await p.getByLabel(n, { exact: true }).check().catch(() => {});
+      await wait(800); await p.getByRole('button', { name: 'Ver recomendaciones' }).click(); await settle(p, 1800);
+      const rec = p.getByText(/^Recomendaciones$/).first(); await scrollToEl(p, rec, 120);
+      await caption(p, 'Recomendaciones explicadas', 'Cada puesto dice por qué: precio justo, kilometraje, certificación…'); await wait(4000);
+      await scrollSlow(p, (await p.evaluate(() => scrollY)) + 600); await wait(2500);
+    });
+    await step('ficha', async () => {
+      await nav(p, '/listings/' + state.listingId);
+      await caption(p, 'El Toyota del vendedor', 'Publicado, con fotos guiadas y sello de inspección'); await wait(3200);
+      const fair = p.getByText(/precio justo estimado/i).first(); await scrollToEl(p, fair);
+      await caption(p, 'Precio justo', 'Ahora tiene datos: el precio de referencia que cargó el backoffice'); await wait(3500);
+      const ins = p.getByText(/inspección certificada/i).first(); await scrollToEl(p, ins);
+      await caption(p, 'Inspección IA vigente', 'Con enlace al informe de inspección'); await wait(3000);
+      const rep = p.getByRole('link', { name: /informe de inspección/i }).first();
+      if (await rep.count()) { await rep.click(); await settle(p, 1500); await caption(p, 'Informe de inspección', 'Lo que revisó la IA y lo que decidió el analista'); await wait(3500); await scrollSlow(p, 700); await wait(2000); await p.goBack(); await settle(p, 1200); }
+    });
+    await step('cita', async () => {
+      await scrollSlow(p, 0);
+      const ag = p.getByRole('button', { name: /Agendar cita/ }); await highlight(ag); await wait(600); await ag.click(); await settle(p, 1000);
+      await caption(p, 'Agendar una cita', 'En un punto seguro; no se comparten teléfonos hasta que Motoria confirma');
+      await wait(2000);
+      const sp = p.getByLabel(/Punto Seguro Motoria Escazú/).first(); if (await sp.count()) { await sp.check().catch(() => sp.click()); await settle(p, 1200); }
+      const day = p.locator('main').getByRole('radio').nth(1); if (await day.count()) { await day.check().catch(() => {}); await wait(600); }
+      const slot = p.locator('main button', { hasText: /^\d{1,2}:\d{2}/ }).first(); if (await slot.count()) { await slot.click(); await wait(600); }
+      await wait(1500);
+      await p.getByRole('button', { name: 'Solicitar la cita' }).click(); await settle(p, 1500);
+      await caption(p, 'Cita solicitada', 'Queda pendiente de confirmación por Motoria'); await wait(3000);
+    });
+    await step('mis citas', async () => {
+      await nav(p, '/my-appointments');
+      await caption(p, 'Mis citas', 'Como comprador y como vendedor, en hora de Costa Rica'); await wait(3500);
+    });
+  });
+
+  // 8. Backoffice: confirmar la cita
+  await chapter(b, 8, 'backoffice-citas', async (p, step) => {
+    await card(p, 'Capítulo 8', 'Coordinación de citas', 'El equipo confirma, propone otra hora o cancela con motivo');
+    await step('login', () => login(p, BO, 'backoffice@motoria.demo', 'backoffice@motoria.demo (BACKOFFICE)'));
+    await step('confirmar', async () => {
+      await navLink(p, 'Citas');
+      await caption(p, 'Citas vigentes', 'Comprador, vendedor, vehículo, punto seguro y hora'); await wait(3000);
+      const c = p.getByRole('button', { name: /^Confirmar/ }).first(); await highlight(c); await wait(800); await c.click(); await settle(p, 1200);
+      const again = p.getByRole('button', { name: /^Confirmar/ }).first(); if (await again.count() && await again.isVisible()) { await again.click().catch(() => {}); await settle(p, 1000); }
+      await caption(p, 'Cita confirmada', 'Ahora sí se comparten los datos de contacto entre las partes'); await wait(3200);
+    });
+  });
+
+  // 9. Vendedor: ve la cita confirmada
+  await chapter(b, 9, 'vendedor-cita', async (p, step) => {
+    await card(p, 'Capítulo 9', 'El vendedor recibe la cita', 'Y si la venta se concreta, el traspaso lo hace un notario aliado');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Sesión del vendedor'));
+    await step('citas', async () => {
+      await nav(p, '/my-appointments');
+      const vend = p.getByRole('button', { name: 'Como vendedor' }); if (await vend.count()) { await vend.click(); await settle(p, 1000); }
+      await caption(p, 'Mis citas · como vendedor', 'Confirmada, con punto seguro, hora y contacto del comprador'); await wait(4000);
+    });
+    await step('traspasos', async () => {
+      await nav(p, '/my-transfers');
+      await caption(p, 'Mis traspasos', 'Un notario aliado e independiente hace la escritura y la inscripción'); await wait(3200);
+    });
+  });
+
+  // 10. Aliados y notarios
+  await chapter(b, 10, 'aliados', async (p, step) => {
+    await card(p, 'Capítulo 10', 'Red de aliados y notarios', 'Talleres, autolavados y notarías se afilian desde el portal');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'comprador@motoria.demo'));
+    await step('identidad comprador', async () => {
+      await nav(p, '/profile');
+      await caption(p, 'Para vender, la compradora verifica su identidad', 'Primero registra su cédula en el perfil');
+      await p.getByLabel(/Tipo de identificación/).selectOption({ label: 'Cédula física' });
+      await p.getByLabel(/Número de identificación/).type('205550555', { delay: 70 });
+      await p.getByRole('button', { name: 'Guardar' }).click(); await settle(p, 1000); await wait(1200);
+      await nav(p, '/identity');
+      await p.getByRole('button', { name: 'Obtener mi código' }).click(); await settle(p, 1200);
+      const txt = await p.locator('main').innerText();
+      const code = (txt.match(/código de verificación[\s\S]*?\b([A-Z0-9]{6})\b/) || [])[1] || 'DEMO00';
+      await caption(p, 'Código de un solo uso: ' + code, 'Se escribe en un papel y aparece en la selfie junto al documento');
+      await wait(3000);
+      const imgs = await makeIdImages(b, path.join(OUT, 'id'), code);
+      const ins = p.locator('main input[type=file]');
+      for (const [i, k] of ['front', 'back', 'selfie'].entries()) { await ins.nth(i).scrollIntoViewIfNeeded(); await ins.nth(i).setInputFiles(imgs[k]); await wait(1500); }
+      await caption(p, 'Documento por ambos lados y selfie', 'Imágenes ficticias del demo, marcadas como tales');
+      await wait(2000);
+      await p.getByRole('button', { name: 'Enviar para revisión' }).click(); await settle(p, 1200);
+      await scrollSlow(p, 0); await caption(p, 'Verificación en revisión', 'La decide un analista en el backoffice'); await wait(2800);
+    });
+    await step('aliado', async () => {
+      await nav(p, '/partners/apply');
+      await caption(p, 'Afiliación de aliados', 'Toman fotos certificadas y hacen la revisión mecánica');
+      const f = async (re, v) => { const el = p.getByLabel(re).first(); await el.type(v, { delay: 18 }); };
+      await f(/^Nombre legal/, 'Taller La Sabana S.A.'); await f(/^Cédula jurídica/, '3101123456');
+      await p.getByLabel(/^Tipo/).first().selectOption({ label: 'Taller' }).catch(() => {});
+      await f(/^Dirección/, '200 m norte del Parque La Sabana');
+      await f(/^Latitud/, '9.9370'); await f(/^Longitud/, '-84.1000');
+      await f(/^Teléfono/, '+50622223333'); await f(/^Correo/, 'taller@example.com');
+      for (const n of ['Sesión de fotos certificada', 'Revisión mecánica con escáner']) await p.getByLabel(n).check().catch(() => {});
+      await scrollSlow(p, 900); await wait(1500);
+      await p.getByRole('button', { name: 'Enviar solicitud' }).click(); await settle(p, 1500);
+      await caption(p, 'Solicitud enviada', 'Un administrador revisa documentos y capacitación antes de activarlo'); await wait(3000);
+    });
+    await step('notario', async () => {
+      await nav(p, '/notary');
+      await caption(p, 'Notarios', 'Solicitud en 7 pasos: Colegio de Abogados, firma digital, póliza y documentos'); await wait(3800);
+    });
+  });
+
+  // 11. Backoffice: el resto de herramientas
+  await chapter(b, 11, 'backoffice-herramientas', async (p, step) => {
+    await card(p, 'Capítulo 11', 'Más herramientas del backoffice', 'Aliados, cobros, consulta de personas, catálogo, protocolo de fotos y trazabilidad');
+    await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin'));
+    const visit = async (link, title, sub, ms = 3200, extra) => { await step(link, async () => { await navLink(p, link); await caption(p, title, sub); await wait(ms); if (extra) await extra(); }); };
+    await visit('Identidad', 'Verificación de identidad', 'Código, documento, selfie y consulta al registro de personas', 3000, async () => {
+      for (const n of ['Ver Selfie con documento y código', 'Ver Documento: frente']) { const v = p.getByRole('button', { name: n }); if (await v.count()) { await v.click(); await settle(p, 1200); } }
+      await caption(p, 'El analista compara rostro, documento y código', 'Cada vista de una imagen queda registrada'); await scrollSlow(p, 500); await wait(3000);
+      const ap = p.getByRole('button', { name: 'Aprobar identidad' }); await scrollToEl(p, ap, 400); await highlight(ap); await wait(800); await ap.click(); await settle(p, 1200);
+      await caption(p, 'Identidad aprobada', 'La compradora ya puede publicar anuncios'); await wait(2500);
+    });
+    await visit('Aliados', 'Aliados', 'Aprobar, suspender y administrar la red', 1800, async () => {
+      const open = p.locator('main a[href^="/partners/"]').first(); if (await open.count()) { await open.click(); await settle(p, 1200); await caption(p, 'Solicitud del taller', 'Datos, ubicación, capacidad y servicios'); await wait(3000);
+        for (const n of [/Documentos verificados/, /Capacitación en el protocolo/]) await p.getByLabel(n).check().catch(() => {});
+        const ap = p.getByRole('button', { name: /Aprobar el aliado/ }); await scrollToEl(p, ap, 400); await highlight(ap); await wait(800); await ap.click().catch(() => {}); await settle(p, 1200);
+        await caption(p, 'Aliado activo', 'Ya puede recibir sesiones de fotos e inspecciones'); await wait(2500); }
+    });
+    await visit('Cobros', 'Cobros', 'Tarifas cobradas en línea; solo el ADMIN reembolsa', 3500);
+    await visit('Consulta de personas', 'Consulta de personas', 'A quién pertenece un documento, con motivo y bitácora', 2000, async () => {
+      await p.getByLabel(/Número de documento/).type('100000001', { delay: 50 });
+      await p.getByLabel(/Motivo de la consulta/).type('Revisión de la verificación de un vendedor', { delay: 15 });
+      await p.getByRole('button', { name: 'Consultar' }).click(); await settle(p, 1500); await wait(3000);
+    });
+    await visit('Precios justos y recomendaciones', 'Trazabilidad del precio justo', 'Cada estimación y recomendación queda registrada tal como se entregó', 3200, async () => { await scrollSlow(p, 700); await wait(2000); });
+    await visit('Catálogo de vehículos', 'Catálogo de vehículos', 'Marcas, modelos y versiones con los códigos oficiales', 3200);
+    await visit('Protocolo de fotos', 'Protocolo de fotos', 'Qué tomas se piden, en qué orden y cuáles son obligatorias', 3000);
+    await visit('Lista mecánica', 'Lista de revisión mecánica', 'Los puntos que revisa el taller y cuáles impiden el Certificado', 3000);
+    await visit('Traspasos', 'Traspasos', 'Asignación de notarios con habilitación y póliza vigentes', 2800);
+    await visit('Informes registrales', 'Informes registrales', 'Si no hay consulta en línea, la IA lee el PDF y el analista confirma', 2800);
+    await card(p, 'Motoria', 'Gracias', 'Demo local: <b>docker compose up --build</b><br>Portal localhost:5173 · Backoffice localhost:5174', 4000);
+  });
+
+  await b.close();
+  fs.writeFileSync(path.join(OUT, 'problems.txt'), problems.join('\n'));
+  console.log('PROBLEMAS:\n' + (problems.join('\n') || '(ninguno)'));
+
+  // Une los capítulos en un MP4 si ffmpeg está instalado.
+  const parts = fs.readdirSync(path.join(OUT, 'raw')).sort()
+    .map((d) => fs.readdirSync(path.join(OUT, 'raw', d)).filter((f) => f.endsWith('.webm')).map((f) => path.join(OUT, 'raw', d, f))[0])
+    .filter(Boolean);
+  const args = ['-y', '-loglevel', 'error'];
+  parts.forEach((f) => args.push('-i', f));
+  const fc = parts.map((_, i) => `[${i}:v]fps=30,scale=1440:900,setsar=1,format=yuv420p[v${i}];`).join('')
+    + parts.map((_, i) => `[v${i}]`).join('') + `concat=n=${parts.length}:v=1:a=0[out]`;
+  const mp4 = path.join(OUT, 'motoria-recorrido.mp4');
+  try {
+    execFileSync('ffmpeg', [...args, '-filter_complex', fc, '-map', '[out]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+    console.log('Video: ' + mp4);
+  } catch (e) {
+    console.log('No se pudo unir con ffmpeg (' + e.message + '). Los capítulos quedan en ' + path.join(OUT, 'raw'));
+  }
+})();

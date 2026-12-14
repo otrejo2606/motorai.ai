@@ -134,17 +134,39 @@ Las placas y las caras visibles se difuminaron.
 
 ## Grabar el video del recorrido
 
-Con el demo levantado y recién reiniciado (`docker compose down -v && docker compose up -d`),
-`video/record-demo.cjs` recorre el portal y el backoffice con Playwright, con subtítulos, y deja
-dos `.webm` (uno por parte):
+`video/recorrido.cjs` recorre todo el portal y el backoffice con Playwright, con subtítulos, en 11
+capítulos (unos 9 minutos):
+
+1. Buscar sin cuenta: portada, filtros, orden, comparador, ficha del anuncio e idiomas.
+2. Cuenta del vendedor: perfil con cédula, identidad, consentimientos y "Mis anuncios".
+3. Vender: el asistente completo (datos, título con IA, equipamiento, venta, 14 fotos, consulta registral, envío a revisión).
+4. Backoffice: publicar el anuncio, crear un punto seguro, cargar un precio de referencia y datos de consumo.
+5. El vendedor pide y paga (simulado) la certificación.
+6. Backoffice: el analista revisa la inspección y otorga el nivel.
+7. Comprador: asistente de compra, precio justo, informe de inspección y solicitud de cita.
+8. Backoffice: confirmar la cita.
+9. El vendedor ve la cita confirmada y sus traspasos.
+10. Comprador: verificación de identidad, solicitud de aliado (taller) y vista de notaría.
+11. Backoffice: aprobar identidad y aliado, cobros, consulta de personas y el resto de los módulos.
+
+El guion crea datos (placa, anuncio, cita, aliado), así que necesita el demo **recién reiniciado**:
 
 ```bash
+docker compose down -v && docker compose up -d
+# esperar a que el servicio seed termine (docker compose ps -a)
 npm i -D playwright && npx playwright install chromium
-node video/record-demo.cjs ./video
+node video/recorrido.cjs            # salida en video/video-out/
 ```
 
-Para unirlos en un MP4:
+Deja un `.webm` por capítulo en `video-out/raw/NN/` y, si `ffmpeg` está instalado, el MP4 unido en
+`video-out/motoria-recorrido.mp4`. Los pasos que fallen quedan en `video-out/problems.txt` con una captura.
+Para regrabar desde un capítulo: `node video/recorrido.cjs video/video-out 7` (usa `video-out/state.json`).
 
-```bash
-ffmpeg -i video/raw1/*.webm -i video/raw2/*.webm -filter_complex "[0:v][1:v]concat=n=2:v=1[v]" -map "[v]" -c:v libx264 -crf 23 motoria-demo.mp4
-```
+Notas:
+
+- Las fotos de las tomas se derivan de `seed/photos/` (espejadas y recortadas). Si se suben las mismas
+  fotos de otros anuncios, el detector de fotos reutilizadas las marca, y así debe ser.
+- Las imágenes de cédula y la selfie del capítulo 10 son **ficticias** ("DEMO, no es un documento
+  oficial"). Las genera `video/assets.cjs`.
+- Para que la consulta registral diga "Usted es el propietario registral", el vendedor guarda la cédula
+  `100000001` en su perfil, que es la que devuelve el registro simulado (ver `docker-compose.yml`).
