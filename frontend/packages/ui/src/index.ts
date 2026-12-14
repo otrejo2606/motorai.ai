@@ -26,6 +26,8 @@ export {
 export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
 export { AppShell, BrandMark, LanguageSwitcher, PageTitle } from './components/layout';
 export type { AppShellProps, NavItem } from './components/layout';
+export { AdminIcon, AdminShell } from './components/adminShell';
+export type { AdminIconName, AdminNavGroup, AdminNavItem, AdminShellProps } from './components/adminShell';
 export {
   AuthButtons,
   DEFAULT_ROLES_CLAIM,

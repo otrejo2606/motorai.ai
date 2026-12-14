@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
+import { AdminShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type AdminNavGroup } from '@motoria/ui';
 import { ADMIN_ROLES, STAFF_ROLES, oidcSettings } from './config';
 import { RegistryReviewsPage } from './pages/RegistryReviewsPage';
 import { RegistryReviewDetailPage } from './pages/RegistryReviewDetailPage';
@@ -28,6 +28,7 @@ import { RunningCostsPage } from './pages/RunningCostsPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { CatalogPendingPage } from './pages/CatalogPendingPage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { DashboardPage } from './pages/DashboardPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -51,40 +52,79 @@ export function App() {
   const roles = useRoles(oidcSettings.rolesClaim);
   const isAdmin = ADMIN_ROLES.some((role) => roles.includes(role));
 
-  const nav: NavItem[] = [];
-  if (STAFF_ROLES.some((role) => roles.includes(role))) {
-    nav.push(
-      { to: '/registry-reviews', label: t('backoffice.nav.registryReviews') },
-      { to: '/registry-requests', label: t('backoffice.nav.registryRequests') },
-      { to: '/identity-verifications', label: t('backoffice.nav.identity') },
-      { to: '/person-registry', label: t('backoffice.nav.personRegistry') },
-      { to: '/listings', label: t('backoffice.nav.listings') },
-      { to: '/photo-reviews', label: t('backoffice.nav.photoReviews') },
-      { to: '/inspections', label: t('backoffice.nav.inspections') },
-      { to: '/appointments', label: t('backoffice.nav.appointments') },
-      { to: '/transfers', label: t('backoffice.nav.transfers') },
-      { to: '/safe-points', label: t('backoffice.nav.safePoints') },
-      { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences') },
-      { to: '/payments', label: t('backoffice.nav.payments') },
+  const isStaff = STAFF_ROLES.some((role) => roles.includes(role));
+
+  // Menu lateral agrupado por tarea: primero las bandejas que esperan una decision, luego la operacion diaria, la red de
+  // aliados, las consultas y, solo para el ADMIN, la configuracion.
+  const groups: AdminNavGroup[] = [];
+  if (isStaff) {
+    groups.push(
+      {
+        id: 'home',
+        label: '',
+        items: [{ to: '/dashboard', label: t('backoffice.dashboard.nav'), icon: 'dashboard' }],
+      },
+      {
+        id: 'review',
+        label: t('backoffice.navGroups.review'),
+        items: [
+          { to: '/listings', label: t('backoffice.nav.listings'), icon: 'listings', hint: t('backoffice.navHints.listings') },
+          { to: '/inspections', label: t('backoffice.nav.inspections'), icon: 'inspection', hint: t('backoffice.navHints.inspections') },
+          { to: '/photo-reviews', label: t('backoffice.nav.photoReviews'), icon: 'photo', hint: t('backoffice.navHints.photoReviews') },
+          { to: '/identity-verifications', label: t('backoffice.nav.identity'), icon: 'identity', hint: t('backoffice.navHints.identity') },
+          { to: '/registry-reviews', label: t('backoffice.nav.registryReviews'), icon: 'registry', hint: t('backoffice.navHints.registryReviews') },
+          { to: '/registry-requests', label: t('backoffice.nav.registryRequests'), icon: 'request', hint: t('backoffice.navHints.registryRequests') },
+        ],
+      },
+      {
+        id: 'operations',
+        label: t('backoffice.navGroups.operations'),
+        items: [
+          { to: '/appointments', label: t('backoffice.nav.appointments'), icon: 'calendar', hint: t('backoffice.navHints.appointments') },
+          { to: '/transfers', label: t('backoffice.nav.transfers'), icon: 'transfer', hint: t('backoffice.navHints.transfers') },
+          { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
+          { to: '/safe-points', label: t('backoffice.nav.safePoints'), icon: 'pin', hint: t('backoffice.navHints.safePoints') },
+        ],
+      },
     );
+    if (isAdmin) {
+      groups.push({
+        id: 'network',
+        label: t('backoffice.navGroups.network'),
+        items: [
+          { to: '/partners', label: t('backoffice.nav.partners'), icon: 'partner', hint: t('backoffice.navHints.partners') },
+          { to: '/notaries', label: t('notary.nav.backoffice'), icon: 'notary', hint: t('backoffice.navHints.notaries') },
+        ],
+      });
+    }
+    groups.push({
+      id: 'insights',
+      label: t('backoffice.navGroups.insights'),
+      items: [
+        { to: '/person-registry', label: t('backoffice.nav.personRegistry'), icon: 'person', hint: t('backoffice.navHints.personRegistry') },
+        { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences'), icon: 'chart', hint: t('backoffice.navHints.pricingInferences') },
+      ],
+    });
   }
   if (isAdmin) {
-    nav.push(
-      { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol') },
-      { to: '/notaries', label: t('notary.nav.backoffice') },
-      { to: '/partners', label: t('backoffice.nav.partners') },
-      { to: '/checklist', label: t('backoffice.nav.checklist') },
-      { to: '/pricing/reference-prices', label: t('backoffice.nav.referencePrices') },
-      { to: '/pricing/running-costs', label: t('backoffice.nav.runningCosts') },
-      { to: '/catalog', label: t('catalog.nav.catalog') },
-      { to: '/catalog/pending', label: t('catalog.nav.pending') },
-    );
+    groups.push({
+      id: 'settings',
+      label: t('backoffice.navGroups.settings'),
+      items: [
+        { to: '/pricing/reference-prices', label: t('backoffice.nav.referencePrices'), icon: 'price', hint: t('backoffice.navHints.referencePrices') },
+        { to: '/pricing/running-costs', label: t('backoffice.nav.runningCosts'), icon: 'fuel', hint: t('backoffice.navHints.runningCosts') },
+        { to: '/catalog', label: t('catalog.nav.catalog'), icon: 'catalog', hint: t('backoffice.navHints.catalog'), end: true },
+        { to: '/catalog/pending', label: t('catalog.nav.pending'), icon: 'pending', hint: t('backoffice.navHints.catalogPending') },
+        { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol'), icon: 'protocol', hint: t('backoffice.navHints.photoProtocol') },
+        { to: '/checklist', label: t('backoffice.nav.checklist'), icon: 'checklist', hint: t('backoffice.navHints.checklist') },
+      ],
+    });
   }
 
   return (
-    <AppShell brand={t('app.backofficeName')} nav={nav} actions={<AuthButtons />}>
+    <AdminShell brand={t('app.backofficeName')} groups={groups} actions={<AuthButtons />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/registry-reviews" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/callback"
           element={
@@ -93,12 +133,13 @@ export function App() {
                 <Navigate to="/" replace />
               </RequireAuth>
             ) : auth.isAuthenticated ? (
-              <Navigate to="/registry-reviews" replace />
+              <Navigate to="/dashboard" replace />
             ) : (
               <Loading />
             )
           }
         />
+        <Route path="/dashboard" element={<Staff><DashboardPage groups={groups} /></Staff>} />
         <Route path="/registry-reviews" element={<Staff><RegistryReviewsPage /></Staff>} />
         <Route path="/registry-reviews/:vehicleId" element={<Staff><RegistryReviewDetailPage /></Staff>} />
         <Route path="/registry-requests" element={<Staff><RegistryRequestsPage /></Staff>} />
@@ -130,8 +171,8 @@ export function App() {
         <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
         <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />
         <Route path="/catalog/pending" element={<Admin><CatalogPendingPage /></Admin>} />
-        <Route path="*" element={<Navigate to="/registry-reviews" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </AppShell>
+    </AdminShell>
   );
 }

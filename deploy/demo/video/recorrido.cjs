@@ -293,7 +293,16 @@ async function login(p, base, user, label) {
   await chapter(b, 4, 'backoffice-publica', async (p, step) => {
     await card(p, 'Capítulo 4', 'Backoffice: revisión y operación', 'El equipo de Motoria publica el anuncio y prepara puntos seguros y precios de referencia');
     await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin@motoria.demo (ADMIN)'));
-    await step('menu', async () => { await caption(p, 'Bandejas del equipo de operación', 'Cada acción queda en la bitácora de auditoría'); await wait(3200); });
+    await step('menu', async () => {
+      await caption(p, 'Panel del backoffice', 'Menú lateral agrupado por tarea: revisión, operación, aliados, consultas y configuración');
+      await wait(3000); await scrollSlow(p, 600); await wait(1200);
+      await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await wait(800);
+      const burger = p.getByRole('button', { name: 'Menú' });
+      await highlight(burger); await burger.click(); await wait(900);
+      await caption(p, 'Menú plegable', 'El botón de hamburguesa deja solo los iconos y da más espacio a las tablas'); await wait(2600);
+      await burger.click(); await wait(900);
+      await caption(p, 'Cada acción queda en la bitácora de auditoría', 'Y cada sección exige su rol: operación o administración'); await wait(2400);
+    });
     await step('publicar', async () => {
       await navLink(p, 'Anuncios');
       await p.getByLabel(/Estado/).selectOption({ label: 'En revisión' }); await settle(p, 1000);
