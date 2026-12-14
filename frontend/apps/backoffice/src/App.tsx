@@ -29,6 +29,8 @@ import { CatalogPage } from './pages/CatalogPage';
 import { CatalogPendingPage } from './pages/CatalogPendingPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { SocialPostsPage } from './pages/SocialPostsPage';
+import { SocialPostDetailPage } from './pages/SocialPostDetailPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -84,6 +86,7 @@ export function App() {
           { to: '/transfers', label: t('backoffice.nav.transfers'), icon: 'transfer', hint: t('backoffice.navHints.transfers') },
           { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
           { to: '/safe-points', label: t('backoffice.nav.safePoints'), icon: 'pin', hint: t('backoffice.navHints.safePoints') },
+          { to: '/social-posts', label: t('backoffice.nav.socialPosts'), icon: 'social', hint: t('backoffice.navHints.socialPosts') },
         ],
       },
     );
@@ -151,6 +154,8 @@ export function App() {
         <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
+        <Route path="/social-posts" element={<Staff><SocialPostsPage /></Staff>} />
+        <Route path="/social-posts/:id" element={<Staff><SocialPostDetailPage /></Staff>} />
         <Route
           path="/photo-protocol"
           element={

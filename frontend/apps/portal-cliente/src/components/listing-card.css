@@ -201,3 +201,30 @@
     transform: none;
   }
 }
+
+/* Destacado pagado (add-promocion-redes): rotulo en la esquina opuesta al sello. */
+.m-lcard__featured,
+.m-featured-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--m-color-accent);
+  color: var(--m-color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.m-lcard__featured {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 50%);
+}
+
+.m-lcard__media:has(.m-lcard__featured) .m-lcard__seal {
+  max-width: calc(100% - 132px);
+}

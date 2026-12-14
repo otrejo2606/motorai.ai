@@ -13,8 +13,8 @@ import java.util.UUID;
  * @param features           codes of the declared equipment (VehicleFeature), in catalog order
  * @param certificationLevel level of the certificate only while it is valid; null otherwise
  * @param inspectionId       inspection of that valid certificate (to read its damages); null otherwise
- * @param sponsored          paid or featured listing. Motoria has no paid placement yet (the promotion module is empty),
- *                           so the listing adapter always sends false; the rules never rank by it (design D7)
+ * @param sponsored          listing featured now by a paid plan (add-promocion-redes); only a label for the buyer, the
+ *                           rules never rank by it (design D7)
  * @param statusChangedAt    last change of the listing; for a SOLD listing, the approximate sale date
  * @param catalogModelCode   catalog model (add-catalogo-vehiculos); null while not matched
  * @param catalogVersionCode catalog version; null while not matched or not chosen

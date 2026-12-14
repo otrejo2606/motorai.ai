@@ -19,6 +19,7 @@ import java.util.UUID;
  * drivetrain, body type, the declared marchamo and RTV, trade-in, negotiable price, condition and publication date.
  * Declared values are null when the seller did not declare them. add-inspeccion-ia-certificacion adds
  * {@code certificationLevel} and {@code certifiedUntil}, both null when the listing has no valid certificate.
+ * add-promocion-redes adds {@code featuredUntil}, null unless the listing is featured now.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -45,5 +46,6 @@ public record ListingSummaryResponse(
         VehicleCondition condition,
         Instant publishedAt,
         CertificationLevel certificationLevel,
-        Instant certifiedUntil) {
+        Instant certifiedUntil,
+        Instant featuredUntil) {
 }

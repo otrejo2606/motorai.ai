@@ -15,6 +15,8 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
+import { FeaturedBadge } from '../components/ListingCard';
+import { ShareButtons } from '../components/ShareButtons';
 import { BookingPanel } from './appointments/BookingPanel';
 import {
   DeclaredStatusBadges,
@@ -68,6 +70,11 @@ export function ListingDetailPage() {
         <Link to="/search">{t('listing.backToSearch')}</Link>
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      {data.featuredUntil ? (
+        <p>
+          <FeaturedBadge className="m-featured-badge" />
+        </p>
+      ) : null}
       {photos.length > 0 ? (
         <section className="m-listing-gallery" aria-label={t('listing.photos')}>
           {photos.map((photo, index) => (
@@ -131,6 +138,7 @@ export function ListingDetailPage() {
           <CompareToggle listingId={data.id} name={name} />
         </p>
       ) : null}
+      {data.status === 'PUBLISHED' ? <ShareButtons listingId={data.id} title={name + ' · ' + format.price(data.price, data.currency)} /> : null}
       {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
 

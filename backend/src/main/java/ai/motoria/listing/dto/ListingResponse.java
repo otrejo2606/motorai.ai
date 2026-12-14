@@ -59,5 +59,6 @@ public record ListingResponse(
         boolean includesNotarialTransfer,
         TransferCostPayer transferCostPayer,
         ListingCertificationResponse certification,
-        ListingCatalogResponse catalog) {
+        ListingCatalogResponse catalog,
+        Instant featuredUntil) {
 }

@@ -37,6 +37,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @Path("/listings")
@@ -72,6 +73,16 @@ public class ListingResource {
     @PermitAll
     public PageResponse<ListingSummaryResponse> search(@BeanParam ListingSearchRequest request) {
         return listingSearchService.search(request);
+    }
+
+    /**
+     * Featured strip of add-promocion-redes: published listings with a paid placement now, random order, at most 12.
+     */
+    @GET
+    @Path("/featured")
+    @PermitAll
+    public List<ListingSummaryResponse> featured(@QueryParam("limit") @DefaultValue("8") int limit) {
+        return listingSearchService.featured(limit);
     }
 
     /**

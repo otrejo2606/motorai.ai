@@ -31,6 +31,7 @@ import {
 import { appConfig } from '../../config';
 import { CompareTray } from '../pricing/CompareToggle';
 import { ListingCard } from '../../components/ListingCard';
+import { FeaturedStrip } from '../../components/FeaturedStrip';
 import { QuickChips, SearchFilters, flagPatch, type SearchPatch } from './SearchFilters';
 import {
   FLAG_KEYS,
@@ -412,6 +413,8 @@ export function SearchPage() {
               </Button>
             </div>
           ) : null}
+
+          {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
 
           <QuickChips state={draft} onChange={update} />
 

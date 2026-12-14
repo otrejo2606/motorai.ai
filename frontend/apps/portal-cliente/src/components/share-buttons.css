@@ -1,0 +1,103 @@
+/* Botones para compartir un anuncio (add-promocion-redes). Tokens de @motoria/ui; el modo oscuro llega por ellos. */
+
+.m-share {
+  margin: 16px 0;
+}
+
+.m-share__title {
+  margin: 0 0 8px;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.m-share__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-share__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.m-share__btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--m-color-primary) 45%, var(--m-color-border));
+}
+
+.m-share__btn:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-share__btn--native {
+  border-color: transparent;
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+}
+
+.m-share__btn--native:hover {
+  border-color: transparent;
+  background: var(--m-color-primary-strong);
+}
+
+.m-share__btn--whatsapp svg {
+  color: #128c4a;
+}
+
+.m-share__btn--facebook svg {
+  color: #1877f2;
+}
+
+.m-share__btn--done {
+  border-color: var(--m-color-success);
+  background: var(--m-color-success-soft);
+  color: var(--m-color-success);
+}
+
+.m-share__status {
+  min-height: 1.25em;
+  margin: 6px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .m-share__btn--whatsapp svg {
+    color: #3fd27e;
+  }
+
+  .m-share__btn--facebook svg {
+    color: #6aa8ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-share__btn {
+    transition: none;
+  }
+
+  .m-share__btn:hover {
+    transform: none;
+  }
+}

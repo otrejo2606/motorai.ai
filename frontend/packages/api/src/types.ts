@@ -325,6 +325,8 @@ export interface ListingSummary {
   /** add-inspeccion-ia-certificacion: nulos si el anuncio no tiene certificado vigente. */
   certificationLevel: CertificationLevel | null;
   certifiedUntil: IsoDateTime | null;
+  /** add-promocion-redes: fin del destacado pagado, solo mientras esta vigente; null si no esta destacado. */
+  featuredUntil?: IsoDateTime | null;
 }
 
 /** Conteo de un valor de una faceta (ListingFacetsResponse.FacetCount). */
@@ -500,6 +502,8 @@ export interface ListingDetail {
   certification: ListingCertification | null;
   /** add-catalogo-vehiculos: codigos del catalogo; null si ni la marca coincidio. Los nombres salen del catalogo. */
   catalog: ListingCatalogCodes | null;
+  /** add-promocion-redes: fin del destacado pagado, solo mientras esta vigente; null si no esta destacado. */
+  featuredUntil?: IsoDateTime | null;
 }
 
 /** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
@@ -1418,7 +1422,7 @@ export interface ChecklistItemUpdateRequest {
 export const CHARGE_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'] as const;
 export type ChargeStatus = (typeof CHARGE_STATUSES)[number];
 
-export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION'] as const;
+export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION', 'PROMOTION'] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
 /** Cobro de una tarifa de Motoria. checkoutUrl solo mientras se puede pagar. */
@@ -1437,4 +1441,89 @@ export interface Charge {
   /** Proveedor de desarrollo: el portal muestra un pago simulado. */
   sandbox: boolean;
   createdAt: IsoDateTime;
+}
+
+// ---------- Destacados y piezas para redes (add-promocion-redes) ----------
+
+/** Planes de destacado (PromotionPlan del backend). */
+export const PROMOTION_PLANS = ['FEATURED_7', 'FEATURED_15'] as const;
+export type PromotionPlan = (typeof PROMOTION_PLANS)[number];
+
+export const PROMOTION_STATUSES = ['AWAITING_PAYMENT', 'ACTIVE', 'EXPIRED', 'CANCELLED'] as const;
+export type PromotionStatus = (typeof PROMOTION_STATUSES)[number];
+
+export const SOCIAL_NETWORKS = ['INSTAGRAM', 'FACEBOOK', 'TIKTOK'] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
+export const SOCIAL_POST_STATUSES = ['PENDING_RENDER', 'DRAFT', 'APPROVED', 'PUBLISHED', 'REJECTED', 'FAILED'] as const;
+export type SocialPostStatus = (typeof SOCIAL_POST_STATUSES)[number];
+
+/** PORTRAIT es 4:5 (Instagram y Facebook); VERTICAL es 9:16 (TikTok). */
+export type SocialPostAspect = 'PORTRAIT' | 'VERTICAL';
+/** manual: el backoffice publica a mano y marca la pieza con su URL. */
+export type SocialPublisherKind = 'manual' | 'meta' | 'tiktok';
+
+export interface PromotionPlanOption {
+  plan: PromotionPlan;
+  days: number;
+  fee: number;
+}
+
+/** GET /promotions/options. available false sin proveedor de pago o sin tarifas; plans llega vacio entonces. */
+export interface PromotionOptions {
+  available: boolean;
+  currency: string;
+  plans: PromotionPlanOption[];
+  socialNetworks: SocialNetwork[];
+}
+
+/** Destacado de un anuncio. chargeId y checkoutUrl solo mientras espera el pago. */
+export interface Promotion {
+  id: Uuid;
+  listingId: Uuid;
+  plan: PromotionPlan;
+  days: number;
+  status: PromotionStatus;
+  fee: number;
+  currency: string;
+  startsAt: IsoDateTime | null;
+  endsAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+  chargeId: Uuid | null;
+  checkoutUrl: string | null;
+}
+
+/** acceptedFee es la tarifa que se mostro al vendedor; si cambio, PROMOTION_FEE_MISMATCH. */
+export interface CreatePromotionRequest {
+  plan: PromotionPlan;
+  acceptedFee: number;
+}
+
+/** Pieza para una red social; nada sale a la red sin que el backoffice la apruebe. */
+export interface SocialPost {
+  id: Uuid;
+  listingId: Uuid;
+  listingTitle: string;
+  promotionId: Uuid | null;
+  network: SocialNetwork;
+  status: SocialPostStatus;
+  caption: string;
+  imageUrls: string[];
+  aspect: SocialPostAspect;
+  publisher: SocialPublisherKind;
+  externalId: string | null;
+  externalUrl: string | null;
+  error: string | null;
+  rejectionReason: string | null;
+  createdAt: IsoDateTime;
+  createdBy: string;
+  reviewedBy: string | null;
+  reviewedAt: IsoDateTime | null;
+  publishedAt: IsoDateTime | null;
+}
+
+export interface SocialPostFilters {
+  status?: SocialPostStatus | '';
+  network?: SocialNetwork | '';
+  page?: number;
 }

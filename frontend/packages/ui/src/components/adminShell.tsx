@@ -67,6 +67,7 @@ const ADMIN_ICONS = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  social: <path d="M3 10v4h3l7 4V6L6 10zM6 14l1.5 5h2.5l-1-4.4M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10" />,
 } as const;
 
 export type AdminIconName = keyof typeof ADMIN_ICONS;

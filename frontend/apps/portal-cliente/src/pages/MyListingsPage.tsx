@@ -69,6 +69,12 @@ export function MyListingsPage() {
                   <td>{format.price(listing.price, listing.currency)}</td>
                   <td>
                     <Badge tone={STATUS_TONE[listing.status] ?? 'neutral'}>{t('listingStatus.' + listing.status)}</Badge>
+                    {listing.featuredUntil ? (
+                      <>
+                        {' '}
+                        <Badge tone="warning">{t('myListings.featuredUntil', { date: format.date(listing.featuredUntil) })}</Badge>
+                      </>
+                    ) : null}
                   </td>
                   <td>
                     <TrustBadge level={listing.trustLevel} /> <CertificationBadge level={listing.certificationLevel} />
@@ -103,6 +109,12 @@ export function MyListingsPage() {
                         <>
                           <Link className="m-btn m-btn--secondary" to={'/listings/' + encodeURIComponent(listing.id)}>
                             {t('myListings.view')}
+                          </Link>
+                          <Link
+                            className="m-btn m-btn--accent"
+                            to={'/my-listings/' + encodeURIComponent(listing.id) + '/promote'}
+                          >
+                            {t('myListings.promote')}
                           </Link>
                           <Button
                             variant="secondary"

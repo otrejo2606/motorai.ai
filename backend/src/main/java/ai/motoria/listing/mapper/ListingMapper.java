@@ -97,7 +97,8 @@ public interface ListingMapper {
                 listing.isIncludesNotarialTransfer(),
                 listing.getTransferCostPayer(),
                 toCertification(listing),
-                toCatalog(listing));
+                toCatalog(listing),
+                listing.featuredUntil(Instant.now()).orElse(null));
     }
 
     /**
@@ -223,6 +224,7 @@ public interface ListingMapper {
                 listing.getCondition(),
                 listing.getPublishedAt(),
                 active.orElse(null),
-                active.isPresent() ? listing.getCertifiedUntil() : null);
+                active.isPresent() ? listing.getCertifiedUntil() : null,
+                listing.featuredUntil(Instant.now()).orElse(null));
     }
 }

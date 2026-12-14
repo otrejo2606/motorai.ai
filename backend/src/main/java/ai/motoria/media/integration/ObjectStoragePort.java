@@ -19,6 +19,11 @@ public interface ObjectStoragePort {
      */
     byte[] read(String key, long maxBytes);
 
+    /**
+     * Reads a metadata-free public copy (add-promocion-redes); fails when it is larger than {@code maxBytes}.
+     */
+    byte[] readPublic(String key, long maxBytes);
+
     void putPrivate(String key, byte[] content, String contentType);
 
     void putPublic(String key, byte[] content, String contentType);

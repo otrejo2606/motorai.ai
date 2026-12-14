@@ -252,6 +252,10 @@ public class Listing {
     @Column(name = "certified_until")
     private Instant certifiedUntil;
 
+    /** End of the paid featured placement (add-promocion-redes); only the date decides whether it is featured now. */
+    @Column(name = "featured_until")
+    private Instant featuredUntil;
+
     protected Listing() {
     }
 
@@ -346,6 +350,29 @@ public class Listing {
         this.certifiedUntil = null;
         touch();
         return true;
+    }
+
+    /**
+     * The end of the featured placement while it is still in the future (add-promocion-redes).
+     */
+    public Optional<Instant> featuredUntil(Instant now) {
+        return featuredUntil != null && featuredUntil.isAfter(now) ? Optional.of(featuredUntil) : Optional.empty();
+    }
+
+    public boolean isFeatured(Instant now) {
+        return featuredUntil(now).isPresent();
+    }
+
+    /**
+     * Extends the featured placement; a later paid plan never shortens it.
+     */
+    public void featureUntil(Instant until) {
+        if (until == null) {
+            throw new IllegalArgumentException("until is required");
+        }
+        if (featuredUntil == null || until.isAfter(featuredUntil)) {
+            featuredUntil = until;
+        }
     }
 
     /**

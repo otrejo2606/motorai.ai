@@ -14,6 +14,7 @@ import { PartnerAppointmentsPage } from './pages/partner/PartnerAppointmentsPage
 import { PartnerCapturePage } from './pages/partner/PartnerCapturePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { MyListingsPage } from './pages/MyListingsPage';
+import { PromotePage } from './pages/promote/PromotePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ConsentsPage } from './pages/ConsentsPage';
 import { IdentityPage } from './pages/IdentityPage';
@@ -153,6 +154,14 @@ export function App() {
           element={
             <RequireRole anyOf={SELLER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
               <MyListingsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/my-listings/:listingId/promote"
+          element={
+            <RequireRole anyOf={SELLER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <PromotePage />
             </RequireRole>
           }
         />

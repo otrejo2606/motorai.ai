@@ -8,5 +8,7 @@ public enum ChargePurpose {
     /** "Que Motoria lo obtenga": Motoria buys the registry report. */
     REGISTRY_REQUEST,
     /** Certification inspection (remote AI analysis or a partner's session). */
-    INSPECTION
+    INSPECTION,
+    /** Featured placement of a listing for a number of days (add-promocion-redes). */
+    PROMOTION
 }

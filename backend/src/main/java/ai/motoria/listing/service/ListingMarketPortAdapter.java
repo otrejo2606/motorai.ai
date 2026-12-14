@@ -23,8 +23,9 @@ import java.util.UUID;
 
 /**
  * Implementation of {@link ListingMarketPort} owned by the listing module (add-comparador-precio, design D2). Read only.
- * Only PUBLISHED and SOLD listings leave the module; the certification travels only while it is valid. There is no paid
- * or featured placement in Motoria yet, so {@code sponsored} is always false (design D7).
+ * Only PUBLISHED and SOLD listings leave the module; the certification travels only while it is valid.
+ * {@code sponsored} is the paid featured placement of add-promocion-redes, only while it lasts: the buyer sees the
+ * label, and the recommendation rules never read it (design D7).
  */
 @ApplicationScoped
 public class ListingMarketPortAdapter implements ListingMarketPort {
@@ -110,7 +111,7 @@ public class ListingMarketPortAdapter implements ListingMarketPort {
                 certification.map(Enum::name).orElse(null),
                 certification.map(CertificationLevel::rank).orElse(0),
                 certification.isPresent() ? listing.getInspectionId() : null,
-                false,
+                listing.isFeatured(now),
                 cover,
                 listing.getPublishedAt(),
                 listing.getUpdatedAt(),

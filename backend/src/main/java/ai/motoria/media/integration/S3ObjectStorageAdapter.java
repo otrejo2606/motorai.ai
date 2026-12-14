@@ -129,8 +129,20 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
 
     @Override
     public byte[] read(String key, long maxBytes) {
+        return readFrom(privateBucket(), key, maxBytes);
+    }
+
+    @Override
+    public byte[] readPublic(String key, long maxBytes) {
+        String bucket = publicBucket.filter(value -> !value.isBlank())
+                .orElseThrow(() -> new DependencyUnavailableException(MediaErrorCodes.STORAGE_NOT_CONFIGURED,
+                        "The public bucket is not configured"));
+        return readFrom(bucket, key, maxBytes);
+    }
+
+    private byte[] readFrom(String bucket, String key, long maxBytes) {
         GetObjectRequest get = GetObjectRequest.builder()
-                .bucket(privateBucket())
+                .bucket(bucket)
                 .key(key)
                 .build();
         try (ResponseInputStream<GetObjectResponse> input = client().getObject(get)) {

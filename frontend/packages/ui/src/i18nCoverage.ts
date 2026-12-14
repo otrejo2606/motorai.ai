@@ -49,6 +49,12 @@ import type {
   CatalogSource,
   CatalogTransmission,
   CatalogVehicleType,
+  ChargePurpose,
+  PromotionPlan,
+  PromotionStatus,
+  SocialNetwork,
+  SocialPostStatus,
+  SocialPublisherKind,
 } from '@motoria/api';
 import type { Messages } from '@motoria/i18n';
 import type { DeclaredStatusKind } from './icons/FeatureIcon';
@@ -127,6 +133,13 @@ export const I18N_CATALOG_COVERAGE: {
   catalogDriveType: Same<keyof Messages['catalog']['driveType'], CatalogDriveType>;
   catalogTransmission: Same<keyof Messages['catalog']['transmission'], CatalogTransmission>;
   catalogImportError: Same<keyof Messages['catalog']['importError'], CatalogImportErrorCode>;
+  /** add-promocion-redes: conceptos de cobro, planes y estados del destacado, redes, estados y publicadores. */
+  chargePurpose: Same<keyof Messages['chargePurpose'], ChargePurpose>;
+  promotionPlan: Same<keyof Messages['promotionPlan'], PromotionPlan>;
+  promotionStatus: Same<keyof Messages['promotionStatus'], PromotionStatus>;
+  socialNetwork: Same<keyof Messages['socialNetwork'], SocialNetwork>;
+  socialPostStatus: Same<keyof Messages['socialPostStatus'], SocialPostStatus>;
+  socialPublisher: Same<keyof Messages['socialPosts']['publisherKind'], SocialPublisherKind>;
 } = {
   features: true,
   categories: true,
@@ -182,4 +195,10 @@ export const I18N_CATALOG_COVERAGE: {
   catalogDriveType: true,
   catalogTransmission: true,
   catalogImportError: true,
+  chargePurpose: true,
+  promotionPlan: true,
+  promotionStatus: true,
+  socialNetwork: true,
+  socialPostStatus: true,
+  socialPublisher: true,
 };

@@ -5,6 +5,7 @@ import { useListingFacets, useListings, type BodyType } from '@motoria/api';
 import { BodyTypeIcon, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
+import { FeaturedStrip } from '../../components/FeaturedStrip';
 import { emptySearch, toQuery, type SearchState } from '../search/searchState';
 import { searchHref as toSearchHref } from './searchLinks';
 import './home.css';
@@ -257,6 +258,8 @@ export function HomePage() {
           ))}
         </dl>
       </section>
+
+      <FeaturedStrip id="home-promoted-title" wrapperClassName="m-home-section" />
 
       <section className="m-home-section" aria-labelledby="home-body-title">
         <SectionHeader id="home-body-title" title={t('home.bodyTitle')} subtitle={t('home.bodySubtitle')} />

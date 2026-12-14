@@ -94,6 +94,27 @@ public class MediaPortAdapter implements MediaPort {
         return content;
     }
 
+    @Override
+    @Transactional
+    public byte[] readPublicCopy(UUID mediaId, String purpose) {
+        MediaObject media = findConfirmed(mediaId);
+        if (media.getPublicKey() == null) {
+            throw new NotFoundException(MediaErrorCodes.MEDIA_NOT_FOUND, "The media has no public copy");
+        }
+        byte[] content = objectStorage.readPublic(media.getPublicKey(), mediaPolicy.maxSize(media.getKind()));
+        mediaAccessService.logAccess(media.getId(), purpose);
+        return content;
+    }
+
+    @Override
+    public String publishPublicImage(String key, byte[] jpeg) {
+        if (key == null || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}") || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid public key");
+        }
+        objectStorage.putPublic(key, jpeg, MediaPolicy.JPEG);
+        return objectStorage.publicUrl(key);
+    }
+
     /**
      * Own transaction: a failure while rendering never marks the caller's transaction (for example the analyst's
      * review detail) for rollback, and the access log of the successful part is kept.

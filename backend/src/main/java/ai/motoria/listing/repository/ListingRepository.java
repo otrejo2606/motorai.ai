@@ -52,6 +52,19 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
     }
 
     /**
+     * Ids of published listings featured now (add-promocion-redes), in random order so that every paid placement gets
+     * its share of the strip.
+     */
+    @SuppressWarnings("unchecked")
+    public List<UUID> featuredIds(Instant now, int limit) {
+        Query query = getEntityManager().createNativeQuery(
+                "SELECT id FROM listing.listing WHERE status = 'PUBLISHED' AND featured_until > :now ORDER BY random()");
+        query.setParameter("now", now);
+        query.setMaxResults(limit);
+        return ((List<Object>) query.getResultList()).stream().map(ListingRepository::toUuid).toList();
+    }
+
+    /**
      * Listings with these ids, in the order of {@code ids} (the photos are loaded in batches by the entity mapping).
      */
     public List<Listing> findByIds(List<UUID> ids) {

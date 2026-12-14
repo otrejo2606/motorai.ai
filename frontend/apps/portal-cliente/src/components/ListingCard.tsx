@@ -33,6 +33,19 @@ function MediaSeal({ listing }: { listing: ListingSummary }) {
   return null;
 }
 
+/** Rotulo del destacado pagado (add-promocion-redes): solo se muestra; no cambia el orden de la busqueda. */
+export function FeaturedBadge({ className = 'm-lcard__featured' }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={className}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" />
+      </svg>
+      {t('featured.badge')}
+    </span>
+  );
+}
+
 /**
  * Tarjeta de un anuncio en la busqueda y el inicio. Todo el bloque es clicable (enlace estirado sobre el titulo) y el
  * boton de comparar queda por encima. El precio domina; los datos clave van con icono y a lo sumo dos etiquetas.
@@ -63,6 +76,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           </div>
         )}
         <MediaSeal listing={listing} />
+        {listing.featuredUntil ? <FeaturedBadge /> : null}
       </div>
       <div className="m-lcard__body">
         {eyebrow ? <p className="m-lcard__eyebrow">{eyebrow}</p> : null}

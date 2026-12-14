@@ -181,6 +181,8 @@ services:
       MOTORIA_REGISTRY_REQUEST_FEE: "7900"
       MOTORIA_INSPECTION_FEE_REMOTE: "25000"
       MOTORIA_INSPECTION_FEE_PARTNER: "45000"
+      MOTORIA_PROMOTION_FEE_FEATURED_7: "9900"
+      MOTORIA_PROMOTION_FEE_FEATURED_15: "16900"
       # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
       MOTORIA_AI_PROVIDER: stub
       MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub

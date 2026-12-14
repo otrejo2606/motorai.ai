@@ -97,7 +97,7 @@ function ExternalCheckout({ charge }: { charge: Charge }) {
 
 function ChargeOutcome({ charge }: { charge: Charge }) {
   const { t } = useTranslation();
-  const back = charge.purpose === 'INSPECTION' ? '/my-listings' : '/sell';
+  const back = charge.purpose === 'INSPECTION' || charge.purpose === 'PROMOTION' ? '/my-listings' : '/sell';
   const backLink = (
     <p>
       <Link to={back}>{t('payment.back' + charge.purpose)}</Link>

@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,6 +52,18 @@ public class ListingSearchService {
                 .toList();
         long total = ids.isEmpty() && page == 0 ? 0 : listingRepository.countMatching(filter);
         return new PageResponse<>(items, page, size, total);
+    }
+
+    /**
+     * The featured strip (add-promocion-redes): published listings featured now, in random order. It never changes the
+     * order of {@link #search}.
+     */
+    @Transactional
+    public List<ListingSummaryResponse> featured(int limit) {
+        int safe = Math.min(Math.max(limit, 1), 12);
+        return listingRepository.findByIds(listingRepository.featuredIds(Instant.now(), safe)).stream()
+                .map(listingMapper::toSummary)
+                .toList();
     }
 
     /**
