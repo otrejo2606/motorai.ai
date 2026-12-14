@@ -544,8 +544,8 @@ async function login(p, base, user, label) {
       await caption(p, 'Destacado vigente', 'Un plan nuevo empezaría cuando termine el actual'); await wait(3200);
     });
     await step('portada', async () => {
-      await nav(p, '/');
-      const strip = p.getByText('Destacados', { exact: true }).first(); await scrollToEl(p, strip, 120);
+      await p.goto(PORTAL + '/'); await settle(p, 1200);
+      const strip = p.getByText('Destacados', { exact: true }).first(); await strip.waitFor({ timeout: 15000 }); await scrollToEl(p, strip, 120);
       await caption(p, 'Franja «Destacados» en la portada', 'También aparece arriba de los resultados de búsqueda'); await wait(3500);
       await p.locator('a[href^="/listings/"]').filter({ hasText: 'Toyota Corolla 2019' }).first().click(); await settle(p, 1400);
       await caption(p, 'Rótulo «Destacado» en la ficha', 'Y botones para compartir por WhatsApp, Facebook, X o copiando el enlace'); await wait(2500);
