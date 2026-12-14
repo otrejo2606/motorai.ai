@@ -56,7 +56,7 @@ Las cuentas nuevas reciben los roles BUYER y SELLER.
    la galería, los datos del registro, la certificación y el **precio justo** (rango de referencia).
 3. **Inicia sesión** como `vendedor@motoria.demo`. En **Mis anuncios** aparecen sus 4 anuncios.
 4. **Vender.** Registra un vehículo nuevo y elige que *Motoria obtenga el informe registral*
-   (₡15 000). La solicitud queda *pendiente de pago*.
+   (₡7 900). La solicitud queda *pendiente de pago*.
 5. **Pagar.** En la pantalla del cobro, pulsa **"Pagar (simulado)"**. El cobro pasa a *Pagado*
    y la solicitud sigue su curso.
 6. **Backoffice** (http://localhost:5174). Usa otra ventana privada o **otro navegador**, porque

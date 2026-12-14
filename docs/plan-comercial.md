@@ -45,7 +45,7 @@ Qué sí se le puede pedir al notario (**a validar con abogado** antes de firmar
 | Fotos profesionales en aliado | Vendedor | ₡12 000 | ₡13 560 | Aliado ₡7 000 | ₡4 525 (38 %) |
 | Certificación remota (fotos del vendedor + IA + analista) | Vendedor | ₡25 000 | ₡28 250 | IA y analista ~₡2 500 | ₡21 511 (86 %) |
 | Certificación en aliado (fotos + revisión mecánica + OBD + IA) | Vendedor | ₡45 000 | ₡50 850 | Aliado ₡24 000 + ₡2 500 | ₡16 720 (37 %) |
-| Informe registral "que Motoria lo obtenga" | Vendedor | ₡15 000 | ₡16 950 | Informe ~₡6 000 (por verificar) | ₡8 407 (56 %) |
+| Informe registral "que Motoria lo obtenga" | Vendedor | ₡6 991 | **₡7 900** | Informe ~₡4 000 + operador ~₡700 | ₡2 015 (29 %) |
 | Traspaso digital | Comprador y vendedor | ₡35 000 | ₡39 550 | Operación ~₡4 000 | ₡29 616 (85 %) |
 | Citas en punto seguro | — | Gratis | — | Aliado ₡2 500 por cita realizada | Se paga con el traspaso |
 
@@ -53,8 +53,13 @@ La certificación la paga **el vendedor**: es quien gana vendiendo más rápido 
 informe gratis; eso es lo que atrae compradores. (Puerta 0.8 abierta: devolverle al vendedor parte de la certificación
 si vende por Motoria con traspaso digital, para empujar el cierre dentro de la plataforma.)
 
-Los montos de certificación e informe ya están en el demo (`MOTORIA_INSPECTION_FEE_REMOTE=25000`,
-`MOTORIA_INSPECTION_FEE_PARTNER=45000`, `MOTORIA_REGISTRY_REQUEST_FEE=15000`).
+El informe registral se cobra **casi al costo**: el Registro lo vende por menos de ₡4 000 y el vendedor siempre puede
+subir el suyo gratis. "Que Motoria lo obtenga" es solo comodidad (el operador lo compra, la IA lo lee y el analista lo
+confirma); el negocio no está ahí sino en lo que destraba: certificación, confianza del comprador y traspaso.
+Propuesta: **incluido sin cargo** en la certificación en aliado.
+
+Los montos de certificación e informe están en el demo (`MOTORIA_INSPECTION_FEE_REMOTE=25000`,
+`MOTORIA_INSPECTION_FEE_PARTNER=45000`, `MOTORIA_REGISTRY_REQUEST_FEE=7900`).
 
 ## 4. Lo que se le paga a los aliados (talleres y autolavados)
 
@@ -89,14 +94,14 @@ con traspaso digital y 400 citas realizadas.
 | Fotos en aliado | 150 | ₡1 800 000 | ₡1 050 000 | ₡71 190 | ₡678 810 |
 | Certificación remota | 120 | ₡3 000 000 | — | ₡418 650 | ₡2 581 350 |
 | Certificación en aliado | 180 | ₡8 100 000 | ₡4 320 000 | ₡770 355 | ₡3 009 645 |
-| Informe registral | 225 | ₡3 375 000 | — | ₡1 483 481 | ₡1 891 519 |
+| Informe registral | 225 | ₡1 572 975 | — | ₡1 119 600 | ₡453 375 |
 | Traspaso digital | 90 | ₡3 150 000 | — | ₡484 582 | ₡2 665 418 |
 | Citas en punto seguro | 400 | — | ₡1 000 000 | — | −₡1 000 000 |
-| **Total** | | **₡20 910 000** | **₡6 370 000** | **₡3 331 990** | **₡11 208 010** |
+| **Total** | | **₡19 107 975** | **₡6 370 000** | **₡2 968 109** | **₡9 769 866** |
 
 \* Pasarela (3,5 % del cobro con IVA), IA, tiempo del analista, costo del informe.
 
-La contribución (~₡11,2 M, ~USD 22 000 al mes) debe cubrir los costos fijos: equipo, nube, soporte y mercadeo.
+La contribución (~₡9,8 M, ~USD 19 500 al mes) debe cubrir los costos fijos: equipo, nube, soporte y mercadeo.
 Seguros (NEXUS Broker), crédito bancario y la API de datos para bancos y aseguradoras son ingresos adicionales que
 dependen de convenios todavía sin cifras.
 
@@ -105,7 +110,7 @@ dependen de convenios todavía sin cifras.
 1. Aprobar o cambiar las tarifas de la sección 3 (puerta 0.3 de `add-cobros-motoria`).
 2. Abogado: confirmar que la suscripción fija del notario no choca con el artículo 166 ni con los Lineamientos de la
    Dirección Nacional de Notariado; y la base legal de la tarifa de traspaso.
-3. Costo real del informe registral en rnpdigital.com.
+3. Confirmar el costo exacto del informe registral en rnpdigital.com (dato del dueño: menos de ₡4 000).
 4. Contrato modelo con aliados: pago por servicio, bono y descuento, liquidación quincenal, factura electrónica.
 5. Proveedor de pagos (puerta 0.2) y facturación electrónica de Hacienda (puerta 0.7), obligatoria antes de cobrar.
 6. Política de reembolso (puerta 0.4) y si la certificación se devuelve en parte al vender por Motoria (puerta 0.8).

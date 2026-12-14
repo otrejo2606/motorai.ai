@@ -178,7 +178,7 @@ services:
       MOTORIA_MEDIA_PUBLIC_BASE_URL: http://localhost:9000/motoria-public
       # Cobros de Motoria con el simulador (colones).
       MOTORIA_PAYMENT_PROVIDER: sandbox
-      MOTORIA_REGISTRY_REQUEST_FEE: "15000"
+      MOTORIA_REGISTRY_REQUEST_FEE: "7900"
       MOTORIA_INSPECTION_FEE_REMOTE: "25000"
       MOTORIA_INSPECTION_FEE_PARTNER: "45000"
       # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
