@@ -115,7 +115,7 @@ async function login(p, base, user, label) {
 
   // 1. Portada y búsqueda, sin cuenta
   await chapter(b, 1, 'comprador-anonimo', async (p, step) => {
-    await card(p, 'Motoria · demo local', 'Recorrido completo', 'Comprador · Vendedor · Certificación · Citas · Backoffice<br>Todo corre en Docker con datos de ejemplo', 4200);
+    await card(p, 'Motoria · demo local', 'Recorrido completo', 'Comprador · Vendedor · Certificación · Citas · Destacados y redes · Backoffice<br>Todo corre en Docker con datos de ejemplo', 4200);
     await card(p, 'Capítulo 1', 'Buscar sin cuenta', 'Portada, filtros, comparador, ficha del anuncio e idiomas');
     await step('portada', async () => {
       await p.goto(PORTAL + '/'); await settle(p, 1200);
@@ -515,9 +515,84 @@ async function login(p, base, user, label) {
     });
   });
 
-  // 11. Backoffice: el resto de herramientas
-  await chapter(b, 11, 'backoffice-herramientas', async (p, step) => {
-    await card(p, 'Capítulo 11', 'Más herramientas del backoffice', 'Aliados, cobros, consulta de personas, catálogo, protocolo de fotos y trazabilidad');
+  // 11. Vendedor: destacar el anuncio y compartirlo
+  await chapter(b, 11, 'vendedor-destaca', async (p, step) => {
+    await card(p, 'Capítulo 11', 'Destacar y compartir', 'Plan pagado de 7 o 15 días · franja de destacados · vista previa al compartir');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Sesión del vendedor'));
+    await step('destacar', async () => {
+      await nav(p, '/my-listings');
+      await caption(p, 'Mis anuncios', 'Cada anuncio publicado se puede destacar'); await wait(2200);
+      const row = p.getByRole('row', { name: /Toyota Corolla 2019/ }).first();
+      await highlight(row); await wait(900);
+      await row.getByRole('link', { name: 'Destacar' }).click(); await settle(p, 1200);
+      await caption(p, 'Qué incluye', 'Lugar en la franja «Destacados», rótulo en la tarjeta y una publicación en las redes de Motoria'); await wait(4200);
+      const plan = p.getByText('Destacado 7 días').first(); await highlight(plan); await plan.click(); await wait(900);
+      await caption(p, 'Destacado 7 días · ₡9 900', 'El orden de los resultados no cambia: el destacado va en su propia franja'); await wait(2600);
+      await p.getByRole('checkbox').first().check(); await wait(700);
+      await p.getByRole('button', { name: 'Destacar y pagar' }).click(); await settle(p, 1500);
+    });
+    await step('pagar', async () => {
+      await caption(p, 'Cobro de la tarifa', 'Pasarela en modo de prueba: no se cobra dinero real'); await wait(2800);
+      await p.getByRole('button', { name: 'Pagar (simulado)' }).click();
+      await p.getByText(/pago recibido/i).first().waitFor({ timeout: 20000 }); await settle(p, 800);
+      await caption(p, 'Pago confirmado', 'El anuncio queda destacado 7 días y se preparan las piezas para redes'); await wait(3000);
+    });
+    await step('vigente', async () => {
+      await nav(p, '/my-listings');
+      const row = p.getByRole('row', { name: /Toyota Corolla 2019/ }).first();
+      await row.getByRole('link', { name: 'Destacar' }).click(); await settle(p, 1200);
+      await caption(p, 'Destacado vigente', 'Un plan nuevo empezaría cuando termine el actual'); await wait(3200);
+    });
+    await step('portada', async () => {
+      await nav(p, '/');
+      const strip = p.getByText('Destacados', { exact: true }).first(); await scrollToEl(p, strip, 120);
+      await caption(p, 'Franja «Destacados» en la portada', 'También aparece arriba de los resultados de búsqueda'); await wait(3500);
+      await p.locator('a[href^="/listings/"]').filter({ hasText: 'Toyota Corolla 2019' }).first().click(); await settle(p, 1400);
+      await caption(p, 'Rótulo «Destacado» en la ficha', 'Y botones para compartir por WhatsApp, Facebook, X o copiando el enlace'); await wait(2500);
+      const share = p.getByText(/compartir/i).first(); if (await share.count()) { await scrollToEl(p, share, 300); await highlight(share); }
+      await wait(3200);
+    });
+    await step('vista previa', async () => {
+      await card(p, 'Al compartir el enlace', 'Vista previa con foto y datos', 'WhatsApp, Facebook, Telegram o X leen la etiqueta Open Graph del anuncio:<br>título, precio, año, kilometraje, provincia y la foto de frente', 4200);
+    });
+  });
+
+  // 12. Backoffice: piezas para Instagram, Facebook y TikTok
+  await chapter(b, 12, 'backoffice-redes', async (p, step) => {
+    await card(p, 'Capítulo 12', 'Redes sociales', 'Cada destacado pagado genera piezas para Instagram, Facebook y TikTok<br>Nada se publica sin la aprobación de una persona');
+    await step('login', () => login(p, BO, 'backoffice@motoria.demo', 'backoffice@motoria.demo (BACKOFFICE)'));
+    await step('bandeja', async () => {
+      await navLink(p, 'Redes sociales');
+      await caption(p, 'Piezas para redes', 'Una por red: Instagram y Facebook en 4:5, TikTok en 9:16'); await wait(3500);
+      const row = p.getByRole('row', { name: /Instagram/ }).first(); await highlight(row); await wait(900);
+      await row.getByRole('link', { name: 'Abrir' }).click();
+      await settle(p, 1500);
+    });
+    await step('detalle', async () => {
+      const regen = p.getByRole('button', { name: 'Regenerar imágenes' });
+      if (await p.getByText('Sin imágenes todavía').count()) { await regen.click(); await settle(p, 4000); }
+      await caption(p, 'Carrusel generado por Motoria', 'Portada con precio y datos, fotos de venta y tarjeta de cierre con el enlace'); await wait(2500);
+      const next = p.getByRole('button', { name: /siguiente|next/i }).first();
+      for (let i = 0; i < 8; i++) { if (await next.count()) { await next.click().catch(() => {}); await wait(700); } }
+      await caption(p, 'Nunca salen el VIN, el odómetro, el motor ni las llantas', 'Solo los ángulos que venden el carro'); await wait(3000);
+      const text = p.getByLabel('Texto de la publicación'); await highlight(text);
+      await caption(p, 'Texto con precio, datos, enlace y hashtags', 'El equipo lo puede corregir antes de aprobar'); await wait(3500);
+      const ap = p.getByRole('button', { name: /^Aprobar/ }).first(); await highlight(ap); await wait(800); await ap.click(); await settle(p, 1500);
+      await caption(p, 'Pieza aprobada', 'Con las cuentas conectadas se publica por la API de Meta o TikTok; si no, a mano'); await wait(3200);
+      const url = p.locator('input[type="url"], input[name*="url" i]').first();
+      if (await url.count()) {
+        await scrollToEl(p, url, 300);
+        await url.type('https://www.instagram.com/p/MOTORIA-DEMO/', { delay: 20 });
+        await p.getByRole('button', { name: 'Marcar como publicada' }).click(); await settle(p, 1500);
+        await scrollSlow(p, 0);
+        await caption(p, 'Publicada', 'Queda el enlace, quién la aprobó y quién la publicó'); await wait(3200);
+      }
+    });
+  });
+
+  // 13. Backoffice: el resto de herramientas
+  await chapter(b, 13, 'backoffice-herramientas', async (p, step) => {
+    await card(p, 'Capítulo 13', 'Más herramientas del backoffice', 'Aliados, cobros, consulta de personas, catálogo, protocolo de fotos y trazabilidad');
     await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin'));
     const visit = async (link, title, sub, ms = 3200, extra) => { await step(link, async () => { await navLink(p, link); await caption(p, title, sub); await wait(ms); if (extra) await extra(); }); };
     await visit('Identidad', 'Verificación de identidad', 'Código, documento, selfie y consulta al registro de personas', 3000, async () => {
