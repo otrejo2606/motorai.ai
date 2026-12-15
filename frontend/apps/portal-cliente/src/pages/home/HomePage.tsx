@@ -1,3 +1,4 @@
+import { usePageMeta } from '../../seo';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -185,6 +186,7 @@ function SectionHeader({ id, title, subtitle, action }: { id: string; title: str
 
 export function HomePage() {
   const { t } = useTranslation();
+  usePageMeta({ title: t('seo.homeTitle'), description: t('seo.defaultDescription'), canonicalPath: '/' });
   const location = useLocation();
   const format = useFormat(appConfig.currency);
   const baseQuery = useMemo(() => toQuery(emptySearch(appConfig.currency), 1), []);

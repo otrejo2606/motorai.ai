@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '@motoria/ui';
+import { PROVINCE_SLUGS } from '../seo';
 import './site-footer.css';
 
 /** Pie del portal: marca, enlaces por tema y la nota legal (Ley 8968). */
@@ -14,6 +15,17 @@ export function SiteFooter() {
         { to: '/search?certified=true', label: t('site.certified') },
         { to: '/compare', label: t('site.compare') },
         { to: '/assistant', label: t('site.assistant') },
+      ],
+    },
+    {
+      // add-seo-portal: enlaces internos a las paginas por provincia que los buscadores indexan.
+      title: t('site.usedCars'),
+      links: [
+        { to: '/carros', label: t('site.allUsed') },
+        ...['SAN_JOSE', 'ALAJUELA', 'HEREDIA', 'CARTAGO', 'GUANACASTE', 'PUNTARENAS', 'LIMON'].map((code) => ({
+          to: '/carros/provincia/' + PROVINCE_SLUGS[code],
+          label: t('site.inProvince', { province: t('province.' + code) }),
+        })),
       ],
     },
     {

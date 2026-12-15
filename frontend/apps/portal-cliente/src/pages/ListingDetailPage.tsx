@@ -30,6 +30,7 @@ import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
 import { FinancingCard } from './credit/FinancingCard';
+import { metaDescription, usePageMeta } from '../seo';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -37,6 +38,30 @@ export function ListingDetailPage() {
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
+  const seoData = listing.data;
+  const seoName = seoData
+    ? seoData.title || [seoData.brand, seoData.model, seoData.modelYear].filter(Boolean).join(' ')
+    : '';
+  usePageMeta(
+    seoData
+      ? {
+          title: t('seo.listingTitle', { name: seoName, price: format.price(seoData.price, seoData.currency) }),
+          description: metaDescription(
+            [
+              format.price(seoData.price, seoData.currency),
+              seoData.modelYear,
+              seoData.mileage !== null ? t('listing.mileageValue', { value: format.number(seoData.mileage) }) : null,
+              seoData.province ? t('province.' + seoData.province) : null,
+              seoData.description,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          canonicalPath: '/listings/' + seoData.id,
+          noindex: seoData.status !== 'PUBLISHED',
+        }
+      : null,
+  );
 
   if (listing.isLoading) return <Loading />;
   if (listing.error || !listing.data) {

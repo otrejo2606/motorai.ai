@@ -143,6 +143,17 @@ export const es = {
     notary: 'Notarios',
     legal: '© {{year}} Motoria. Datos personales tratados conforme a la Ley 8968.',
     footerNav: 'Enlaces del sitio',
+    usedCars: 'Carros usados',
+    allUsed: 'Todos los carros usados',
+    inProvince: 'Carros en {{province}}',
+  },
+  seo: {
+    defaultTitle: 'Motoria: carros usados verificados en Costa Rica',
+    defaultDescription:
+      'Compre y venda carros usados en Costa Rica con identidad verificada, placa revisada en el Registro Nacional, inspección con IA, traspaso con notario y financiamiento con varios bancos.',
+    homeTitle: 'Carros usados en venta en Costa Rica | Motoria',
+    searchTitle: 'Buscar carros usados en Costa Rica | Motoria',
+    listingTitle: '{{name}} en venta · {{price}} | Motoria',
   },
   payment: {
     title: 'Pago',

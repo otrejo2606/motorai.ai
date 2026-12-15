@@ -40,6 +40,8 @@ import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
 import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
 import { BankPortalPage } from './pages/bank/BankPortalPage';
 import { BankApplicationPage } from './pages/bank/BankApplicationPage';
+import { CarrosRedirect } from './pages/search/CarrosRedirect';
+import { RouteMetaDefaults } from './seo';
 
 export function App() {
   const { t } = useTranslation();
@@ -103,9 +105,13 @@ export function App() {
       }
     >
       <ReferralCapture />
+      <RouteMetaDefaults />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
+        {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
+        <Route path="/carros/*" element={<CarrosRedirect />} />
+        <Route path="/carros" element={<CarrosRedirect />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}
         <Route path="/listings/:id/financing" element={<CreditSimulatorPage />} />

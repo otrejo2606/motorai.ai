@@ -1,0 +1,184 @@
+package ai.motoria.promotion.service;
+
+import ai.motoria.common.port.ListingSeoPort;
+import ai.motoria.common.port.ListingSeoPort.SeoListing;
+import ai.motoria.common.port.ListingSeoPort.SeoModelCount;
+import ai.motoria.common.port.ListingSeoPort.SeoProvinceCount;
+import ai.motoria.common.port.ListingSeoPort.SeoSitemapEntry;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * add-seo-portal: pages for search engines with the public data of published listings, structured data, landing pages
+ * per make, model and province, 404 for empty pages, sitemap and robots.txt.
+ */
+class SeoPageServiceTest {
+
+    private final ListingSeoPort port = mock(ListingSeoPort.class);
+    private SeoPageService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new SeoPageService();
+        service.listings = port;
+        service.settings = PromotionFixtures.settings();
+    }
+
+    private static SeoListing hilux(UUID id, String description) {
+        return new SeoListing(id, "Toyota Hilux 2018", description, "Toyota", "Hilux", "TOYOTA", "TOYOTA.HILUX", 2018,
+                85000, new BigDecimal("18500000.00"), "CRC", "HEREDIA", "MANUAL", "DIESEL", "AI_INSPECTED",
+                Instant.parse("2026-12-01T10:00:00Z"), List.of("https://cdn.motoria.test/public/front.jpg"));
+    }
+
+    @Test
+    void theListingPageHasTitleCanonicalStructuredDataAndBreadcrumbs() {
+        UUID id = UUID.randomUUID();
+        when(port.published(id)).thenReturn(Optional.of(hilux(id, "Un dueño, mantenimiento en agencia.")));
+
+        SeoPageService.Page page = service.listing(id);
+
+        assertEquals(200, page.status());
+        String html = page.html();
+        assertTrue(html.contains("<title>Toyota Hilux 2018 en venta · ₡18 500 000 | Motoria</title>"));
+        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoria.cr/listings/" + id + "\">"));
+        assertTrue(html.contains("<h1>Toyota Hilux 2018</h1>"));
+        assertTrue(html.contains("\"@type\":\"Car\""));
+        assertTrue(html.contains("\"price\":\"18500000\""));
+        assertTrue(html.contains("\"priceCurrency\":\"CRC\""));
+        assertTrue(html.contains("\"unitCode\":\"KMT\""));
+        assertTrue(html.contains("\"@type\":\"BreadcrumbList\""));
+        assertTrue(html.contains("href=\"https://motoria.cr/carros/toyota/hilux\""));
+        assertTrue(html.contains("Inspeccionado con IA"));
+        assertFalse(html.contains("noindex"));
+    }
+
+    @Test
+    void sellerTextCannotBreakTheHtmlNorTheJsonLd() {
+        UUID id = UUID.randomUUID();
+        when(port.published(id)).thenReturn(Optional.of(hilux(id, "</script><script>alert(1)</script>\"")));
+
+        String html = service.listing(id).html();
+
+        assertFalse(html.contains("<script>alert"));
+        assertTrue(html.contains("\\u003c/script\\u003e"));
+        assertTrue(html.contains("&lt;/script&gt;"));
+    }
+
+    @Test
+    void anUnpublishedListingIsNotFoundAndNotIndexed() {
+        UUID id = UUID.randomUUID();
+        when(port.published(id)).thenReturn(Optional.empty());
+
+        SeoPageService.Page page = service.listing(id);
+
+        assertEquals(404, page.status());
+        assertTrue(page.html().contains("<meta name=\"robots\" content=\"noindex\">"));
+    }
+
+    @Test
+    void theModelPageListsTheCarsOfThatModel() {
+        UUID id = UUID.randomUUID();
+        when(port.modelCounts()).thenReturn(List.of(new SeoModelCount("TOYOTA", "TOYOTA.HILUX", "Toyota", "Hilux", 3)));
+        when(port.publishedList("TOYOTA", "TOYOTA.HILUX", null, SeoPageService.LIST_SIZE))
+                .thenReturn(List.of(hilux(id, "")));
+
+        SeoPageService.Page page = service.model("toyota", "hilux");
+
+        assertEquals(200, page.status());
+        assertTrue(page.html().contains("<h1>Toyota Hilux usados en venta en Costa Rica</h1>"));
+        assertTrue(page.html().contains("\"@type\":\"ItemList\""));
+        assertTrue(page.html().contains("https://motoria.cr/listings/" + id));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/carros/toyota/hilux\">"));
+    }
+
+    @Test
+    void theMakePageLinksEveryModel() {
+        when(port.modelCounts()).thenReturn(List.of(
+                new SeoModelCount("TOYOTA", "TOYOTA.HILUX", "Toyota", "Hilux", 3),
+                new SeoModelCount("TOYOTA", "TOYOTA.RAV4", "Toyota", "RAV4", 2),
+                new SeoModelCount("MAZDA", "MAZDA.CX-5", "Mazda", "CX-5", 1)));
+        when(port.publishedList("TOYOTA", null, null, SeoPageService.LIST_SIZE))
+                .thenReturn(List.of(hilux(UUID.randomUUID(), "")));
+
+        String html = service.make("toyota").html();
+
+        assertTrue(html.contains("5 Toyota publicados"));
+        assertTrue(html.contains("href=\"https://motoria.cr/carros/toyota/rav4\""));
+        assertFalse(html.contains("cx-5"));
+    }
+
+    @Test
+    void emptyOrInvalidLandingPagesAreNotFound() {
+        when(port.modelCounts()).thenReturn(List.of());
+        assertEquals(404, service.make("toyota").status());
+        assertEquals(404, service.make("../etc").status());
+        assertEquals(404, service.model("toyota", "Hilux").status());
+        assertEquals(404, service.province("narnia").status());
+        verify(port, never()).publishedList(eq("../ETC"), isNull(), isNull(), anyInt());
+    }
+
+    @Test
+    void theProvincePageUsesTheProvinceCode() {
+        when(port.publishedList(null, null, "SAN_JOSE", SeoPageService.LIST_SIZE))
+                .thenReturn(List.of(hilux(UUID.randomUUID(), "")));
+        when(port.provinceCounts()).thenReturn(List.of(new SeoProvinceCount("SAN_JOSE", 7)));
+
+        SeoPageService.Page page = service.province("san-jose");
+
+        assertEquals(200, page.status());
+        assertTrue(page.html().contains("<h1>Carros usados en venta en San José</h1>"));
+        assertTrue(page.html().contains("7 carros publicados en San José"));
+    }
+
+    @Test
+    void theSitemapListsLandingPagesAndListings() {
+        UUID id = UUID.randomUUID();
+        when(port.modelCounts()).thenReturn(List.of(new SeoModelCount("TOYOTA", "TOYOTA.HILUX", "Toyota", "Hilux", 3)));
+        when(port.provinceCounts()).thenReturn(List.of(new SeoProvinceCount("HEREDIA", 3)));
+        when(port.sitemapEntries(SeoPageService.SITEMAP_LISTINGS))
+                .thenReturn(List.of(new SeoSitemapEntry(id, Instant.parse("2026-12-01T10:00:00Z"))));
+
+        String xml = service.sitemap();
+
+        assertTrue(xml.startsWith("<?xml"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/carros</loc>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/carros/toyota</loc>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/carros/toyota/hilux</loc>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/carros/provincia/heredia</loc>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/listings/" + id + "</loc><lastmod>2026-12-01</lastmod>"));
+    }
+
+    @Test
+    void robotsKeepsPrivateAreasOutAndPointsToTheSitemap() {
+        String robots = service.robots();
+
+        assertTrue(robots.contains("Disallow: /api/"));
+        assertTrue(robots.contains("Disallow: /my-listings"));
+        assertTrue(robots.contains("Disallow: /credit/"));
+        assertTrue(robots.contains("Sitemap: https://motoria.cr/sitemap.xml"));
+    }
+
+    @Test
+    void longDescriptionsAreCutAtAWord() {
+        String text = SeoPageService.truncate("palabra ".repeat(40));
+        assertTrue(text.length() <= SeoPageService.DESCRIPTION_MAX + 1);
+        assertTrue(text.endsWith("…"));
+    }
+}

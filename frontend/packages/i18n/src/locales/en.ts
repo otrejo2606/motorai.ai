@@ -144,6 +144,17 @@ export const en: Messages = {
     notary: 'Notaries',
     legal: '© {{year}} Motoria. Personal data processed under Law 8968.',
     footerNav: 'Site links',
+    usedCars: 'Used cars',
+    allUsed: 'All used cars',
+    inProvince: 'Cars in {{province}}',
+  },
+  seo: {
+    defaultTitle: 'Motoria: verified used cars in Costa Rica',
+    defaultDescription:
+      'Buy and sell used cars in Costa Rica with verified identity, plate checked against the National Registry, AI inspection, notarial transfer and financing from several banks.',
+    homeTitle: 'Used cars for sale in Costa Rica | Motoria',
+    searchTitle: 'Search used cars in Costa Rica | Motoria',
+    listingTitle: '{{name}} for sale · {{price}} | Motoria',
   },
   payment: {
     title: 'Payment',

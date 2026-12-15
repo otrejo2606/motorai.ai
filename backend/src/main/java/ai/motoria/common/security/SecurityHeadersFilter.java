@@ -10,11 +10,19 @@ public class SecurityHeadersFilter implements ContainerResponseFilter {
 
     @Override
     public void filter(ContainerRequestContext requestContext, ContainerResponseContext responseContext) {
-        responseContext.getHeaders().add("Content-Security-Policy", "default-src 'self'");
-        responseContext.getHeaders().add("X-Content-Type-Options", "nosniff");
-        responseContext.getHeaders().add("X-Frame-Options", "DENY");
-        responseContext.getHeaders().add("Referrer-Policy", "strict-origin-when-cross-origin");
-        responseContext.getHeaders().add("Permissions-Policy", "geolocation=(), microphone=()");
-        responseContext.getHeaders().add("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        // A resource may set a narrower policy of its own (the HTML pages for robots: add-seo-portal, add-promocion-redes);
+        // adding a second header would intersect both and block what the resource allows.
+        defaultHeader(responseContext, "Content-Security-Policy", "default-src 'self'");
+        defaultHeader(responseContext, "X-Content-Type-Options", "nosniff");
+        defaultHeader(responseContext, "X-Frame-Options", "DENY");
+        defaultHeader(responseContext, "Referrer-Policy", "strict-origin-when-cross-origin");
+        defaultHeader(responseContext, "Permissions-Policy", "geolocation=(), microphone=()");
+        defaultHeader(responseContext, "Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+
+    private static void defaultHeader(ContainerResponseContext responseContext, String name, String value) {
+        if (!responseContext.getHeaders().containsKey(name)) {
+            responseContext.getHeaders().add(name, value);
+        }
     }
 }

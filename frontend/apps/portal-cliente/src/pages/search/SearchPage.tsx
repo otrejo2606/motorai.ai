@@ -1,3 +1,4 @@
+import { usePageMeta } from '../../seo';
 import {
   useCallback,
   useEffect,
@@ -278,6 +279,7 @@ function FilterSheet({
 
 export function SearchPage() {
   const { t } = useTranslation();
+  usePageMeta({ title: t('seo.searchTitle'), description: t('seo.defaultDescription'), canonicalPath: '/search' });
   const isDesktop = useMediaQuery(DESKTOP_QUERY, true);
   const [searchParams, setSearchParams] = useSearchParams();
   const defaultCurrency = appConfig.currency;
