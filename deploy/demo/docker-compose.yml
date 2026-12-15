@@ -219,7 +219,10 @@ services:
       - ./seed/seed.sql:/seed/seed.sql:ro
 
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
+  # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:
+  #   docker compose --profile videos up
   video-worker:
+    profiles: ["videos"]
     build:
       context: ../../marketing/tiktok
     image: motoria-video-worker:demo

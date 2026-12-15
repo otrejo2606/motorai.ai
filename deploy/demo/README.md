@@ -94,6 +94,18 @@ docker compose up --no-build
   es el camino más corto.
 - El precio justo se guarda en caché 10 minutos por anuncio.
 
+## Videos para redes (opcional)
+
+El generador de videos va aparte porque su imagen pesa unos 4 GB (navegador, ffmpeg y voces). Para usarlo:
+
+```bash
+docker compose --profile videos up --no-build
+```
+
+En el backoffice, **Videos para redes**: cree un video, grabe cada escena con su voz (o use la voz generada), pulse
+**Generar video** y descárguelo para TikTok, Reels o Shorts. También puede generarlo una vez y luego **grabar su voz
+encima** del video en una sola toma. El navegador pedirá permiso para el micrófono.
+
 ## Qué es real y qué es simulado
 
 | Componente | En el demo |
