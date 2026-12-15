@@ -3,9 +3,10 @@
  * Videos de TikTok con avatar animado de Motoria (1080x1920, 30 cuadros por segundo).
  *
  *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
- *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>]
+ *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>] [--grabacion <audio>]
  *   node render.cjs consejos <salida.mp4> [mismas opciones]
  *
+ * Con --grabacion el video usa la voz grabada por la persona (el guion leido de corrido, con una pausa entre escenas).
  * Con --voces (o MOTORIA_VOCES) el video sale con voz generada en el equipo (voz.py) y la boca del avatar se mueve con
  * la voz. Sin voces, sale en silencio y el .txt sirve para el "Texto a voz" de TikTok.
  *
@@ -37,10 +38,11 @@ function forVoice(text) {
 }
 
 /** Genera la voz de cada escena con voz.py y alarga las escenas que lo necesiten. */
-function addVoice(video, modelDir, work) {
+function addVoice(video, voice, work) {
   const linesFile = path.join(work, 'frases.json');
   fs.writeFileSync(linesFile, JSON.stringify(video.scenes.map((scene) => forVoice(scene.say))));
-  const output = execFileSync('python3', [path.join(HERE, 'voz.py'), modelDir, linesFile, work, String(FPS)],
+  const source = voice.recording ? ['--grabacion', voice.recording] : [voice.model];
+  const output = execFileSync('python3', [path.join(HERE, 'voz.py'), ...source, linesFile, work, String(FPS)],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const lines = JSON.parse(output);
   video.scenes.forEach((scene, index) => {
@@ -167,9 +169,9 @@ function consejos(url) {
   return { tag: 'Consejo Motoria', scenes, post };
 }
 
-async function render(video, out, avatarName, voiceDir) {
+async function render(video, out, avatarName, voice) {
   const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'motoria-tiktok-'));
-  if (voiceDir) addVoice(video, voiceDir, frames);
+  if (voice) addVoice(video, voice, frames);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -244,6 +246,12 @@ async function main() {
     console.error('No encuentro el modelo de voz:', voiceDir);
     process.exit(2);
   }
+  const recordingFile = option(args, '--grabacion', '');
+  if (recordingFile && !fs.existsSync(recordingFile)) {
+    console.error('No encuentro la grabación:', recordingFile);
+    process.exit(2);
+  }
+  const voice = recordingFile ? { recording: path.resolve(recordingFile) } : voiceDir ? { model: voiceDir } : null;
   let video;
   let out;
   if (kind === 'carro-semana' && args[1] && args[2]) {
@@ -253,13 +261,13 @@ async function main() {
     video = consejos(url);
     out = args[1];
   } else {
-    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador] [--voces carpeta] [--voz modelo]\n'
+    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador] [--voces carpeta] [--voz modelo] [--grabacion audio]\n'
       + '     node render.cjs consejos <salida.mp4> [mismas opciones]');
     process.exit(2);
   }
   // Los titulos son textos fijos (admiten <em>); los datos del anuncio los escapa la plantilla.
   out = path.resolve(out);
-  await render(video, out, avatarName, voiceDir);
+  await render(video, out, avatarName, voice);
   fs.writeFileSync(out.replace(/\.mp4$/, '') + '.txt', script(video));
   console.log('Listo:', out);
 }

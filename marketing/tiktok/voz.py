@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Voz para los videos de TikTok, generada en el equipo con una voz neuronal Piper (sherpa-onnx).
+"""Voz para los videos de TikTok: generada en el equipo con una voz neuronal Piper (sherpa-onnx), o tomada de una
+grabacion de la persona.
 
     python3 voz.py <carpeta-del-modelo> <frases.json> <carpeta-salida> [fps]
+    python3 voz.py --grabacion <audio> <frases.json> <carpeta-salida> [fps]
+
+Con --grabacion, el audio (m4a, mp3, ogg, opus, wav...) trae el guion completo leido de corrido, con una pausa entre
+escena y escena. Se limpia (filtro de graves, reduccion de ruido, volumen parejo) y se corta en las pausas mas largas,
+una frase por escena.
 
 frases.json es una lista de textos, uno por escena. Por cada frase deja <carpeta-salida>/frase-N.wav y escribe en la
 salida estandar un JSON con la duracion de cada frase y, por cuadro, si la boca va abierta (1) o cerrada (0) segun el
@@ -15,12 +21,15 @@ import json
 import os
 import sys
 
+import subprocess
+import tempfile
+
 import numpy as np
-import sherpa_onnx
 import soundfile as sf
 
 
 def load(model_dir):
+    import sherpa_onnx
     onnx = [f for f in glob.glob(os.path.join(model_dir, '*.onnx'))]
     if len(onnx) != 1:
         raise SystemExit(f'Se esperaba un solo .onnx en {model_dir}')
@@ -56,25 +65,75 @@ def mouth(samples, rate, fps):
     return opened.tolist()
 
 
+def synthesize(model_dir, lines):
+    tts = load(model_dir)
+    for text in lines:
+        audio = tts.generate(text, sid=0, speed=1.1)
+        yield np.asarray(audio.samples, dtype=np.float32), audio.sample_rate
+
+
+def recording(audio_file, count, rate=44100):
+    """Corta la grabacion en `count` frases por las pausas mas largas."""
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = os.path.join(tmp, 'limpia.wav')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', audio_file, '-ac', '1', '-ar', str(rate),
+                        '-af', 'highpass=f=80,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5', clean], check=True)
+        samples, rate = sf.read(clean, dtype='float32')
+    window = int(rate * 0.02)
+    frames = len(samples) // window
+    rms = np.array([np.sqrt(np.mean(np.square(samples[i * window:(i + 1) * window]))) for i in range(frames)])
+    threshold = max(0.01, 0.12 * float(np.percentile(rms, 90)))
+    voiced = rms > threshold
+    if not voiced.any():
+        raise SystemExit('La grabacion no tiene voz audible')
+    first, last = int(np.argmax(voiced)), int(len(voiced) - np.argmax(voiced[::-1]))
+    # Pausas: tramos sin voz dentro de la grabacion, de mas larga a mas corta.
+    gaps = []
+    i = first
+    while i < last:
+        if not voiced[i]:
+            j = i
+            while j < last and not voiced[j]:
+                j += 1
+            gaps.append((j - i, i, j))
+            i = j
+        else:
+            i += 1
+    gaps = sorted(sorted(gaps, reverse=True)[:count - 1], key=lambda g: g[1])
+    if len(gaps) < count - 1:
+        raise SystemExit(f'Se esperaban {count} frases separadas por pausas y encontre {len(gaps) + 1}')
+    bounds = [first] + [x for _, a, b in gaps for x in (a, b)] + [last]
+    pad = 3  # 60 ms de aire a cada lado
+    for k in range(count):
+        a, b = max(0, bounds[2 * k] - pad), min(frames, bounds[2 * k + 1] + pad)
+        yield samples[a * window:b * window], rate
+
+
 def main():
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    if len(args) < 3 or (args[0] == '--grabacion' and len(args) < 4):
         raise SystemExit(__doc__)
-    model_dir, lines_file, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
-    fps = int(sys.argv[4]) if len(sys.argv) > 4 else 30
+    source = None
+    if args[0] == '--grabacion':
+        source = args[1]
+        args = args[2:]
+    else:
+        model_dir = args[0]
+        args = args[1:]
+    lines_file, out_dir = args[0], args[1]
+    fps = int(args[2]) if len(args) > 2 else 30
     with open(lines_file, encoding='utf-8') as fh:
         lines = json.load(fh)
-    tts = load(model_dir)
     os.makedirs(out_dir, exist_ok=True)
+    clips = recording(source, len(lines)) if source else synthesize(model_dir, lines)
     result = []
-    for index, text in enumerate(lines):
-        audio = tts.generate(text, sid=0, speed=1.1)
-        samples = np.asarray(audio.samples, dtype=np.float32)
+    for index, (samples, rate) in enumerate(clips):
         path = os.path.join(out_dir, f'frase-{index}.wav')
-        sf.write(path, samples, audio.sample_rate)
+        sf.write(path, samples, rate)
         result.append({
             'file': path,
-            'duration': len(samples) / audio.sample_rate,
-            'mouth': mouth(samples, audio.sample_rate, fps),
+            'duration': len(samples) / rate,
+            'mouth': mouth(samples, rate, fps),
         })
     json.dump(result, sys.stdout)
 

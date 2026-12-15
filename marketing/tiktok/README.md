@@ -52,6 +52,16 @@ node render.cjs consejos salida.mp4 --avatar fundador --voces ./voces
 Otra voz con `--voz <carpeta del modelo>`. Las escenas se alargan si la frase no cabe. Siglas y dominios se leen
 como se pronuncian («motoria punto ce erre», «inteligencia artificial»).
 
+### Con la voz de una persona
+
+Grabe el guion de corrido (el del `.txt`), con una pausa de unos 2 segundos entre escena y escena, y páselo con
+`--grabacion`. El audio se limpia (graves, ruido, volumen parejo) y se corta en las pausas más largas, una frase por
+escena; la boca del avatar sigue esa voz.
+
+```bash
+node render.cjs consejos salida.mp4 --avatar fundador --grabacion mi-voz.m4a
+```
+
 Cada video genera además:
 
 - `salida.txt`: guion de voz y texto sugerido para la publicación (con hashtags).
