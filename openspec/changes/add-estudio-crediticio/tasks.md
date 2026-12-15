@@ -22,5 +22,5 @@ Migración **V63**. Base: `feat/catalogo-vehiculos`.
 - [x] 2.2 Backoffice: bancos y condiciones, solicitudes de crédito.
 
 ## 3. Pruebas y demo
-- [ ] 3.1 Backend `mvn test`; frontend typecheck, vitest y build.
-- [ ] 3.2 Demo: rol `BANK`, `banco@motoria.demo`, tres bancos ficticios; capítulo en el video.
+- [x] 3.1 Backend `mvn test`; frontend typecheck, vitest y build.
+- [x] 3.2 Demo: rol `BANK`, `banco@motoria.demo`, tres bancos ficticios; capítulo en el video.

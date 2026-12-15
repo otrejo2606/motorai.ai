@@ -49,6 +49,26 @@ Todos usan la contraseña **`Demo2026!`**.
 También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de inicio de sesión.
 Las cuentas nuevas reciben los roles BUYER y SELLER.
 
+
+### Sin compilar: con las imágenes listas
+
+Si recibió `motoria-demo-imagenes.tar.gz` (backend, portal y backoffice ya construidos), no hace falta Maven ni npm:
+
+```bash
+docker load -i motoria-demo-imagenes.tar.gz
+cd deploy/demo
+docker compose up --no-build
+```
+
+Las demás imágenes (PostgreSQL, Redis, RabbitMQ, Keycloak, SeaweedFS) se descargan de Docker Hub la primera vez.
+
+### Volver a empezar con datos limpios
+
+```bash
+docker compose down -v
+docker compose up --no-build
+```
+
 ## Recorrido sugerido (10 minutos)
 
 1. **Portada** (http://localhost:5173). Hay 26 anuncios publicados con fotos reales, con distintos
