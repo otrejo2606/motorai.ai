@@ -3,7 +3,7 @@
  * Videos de TikTok con avatar animado de Motoria (1080x1920, 30 cuadros por segundo).
  *
  *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
- *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>] [--grabacion <audio>]
+ *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>] [--grabacion <audio>] [--tts google]
  *   node render.cjs consejos <salida.mp4> [mismas opciones]
  *
  * Con --grabacion el video usa la voz grabada por la persona (el guion leido de corrido, con una pausa entre escenas).
@@ -14,6 +14,7 @@
  * los une con ffmpeg. Junto al video deja <salida>.txt con el guion para la voz (la voz de texto de TikTok o la de una
  * persona) y el texto sugerido de la publicacion. El video sale sin musica: en TikTok se agrega un sonido en tendencia.
  */
+const { googleSpeak, provider } = require('./tts.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -179,6 +180,10 @@ async function render(video, out, avatarName, voice) {
   const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'motoria-tiktok-'));
   let browser;
   try {
+    if (voice && voice.google) {
+      // Voz natural con acento latino neutro (tts.cjs); luego se trata como una grabación por escena.
+      voice = { recordings: await googleSpeak(video.scenes.map((scene) => forVoice(scene.say)), avatarName, frames) };
+    }
     if (voice) addVoice(video, voice, frames);
     browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -259,7 +264,9 @@ async function main() {
     console.error('No encuentro la grabación:', recordingFile);
     process.exit(2);
   }
-  const voice = recordingFile ? { recording: path.resolve(recordingFile) } : voiceDir ? { model: voiceDir } : null;
+  const useGoogle = option(args, '--tts', provider()) === 'google';
+  const voice = recordingFile ? { recording: path.resolve(recordingFile) }
+    : useGoogle ? { google: true } : voiceDir ? { model: voiceDir } : null;
   let video;
   let out;
   if (kind === 'carro-semana' && args[1] && args[2]) {

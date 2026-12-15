@@ -52,6 +52,23 @@ node render.cjs consejos salida.mp4 --avatar fundador --voces ./voces
 Otra voz con `--voz <carpeta del modelo>`. Las escenas se alargan si la frase no cabe. Siglas y dominios se leen
 como se pronuncian («motoria punto ce erre», «inteligencia artificial»).
 
+### Voz natural con acento neutro (opcional)
+
+Las voces Piper son gratis y locales, pero suenan robóticas y la masculina tiene acento mexicano. Para una voz natural
+con acento latino neutro, el generador puede usar Google Cloud Text-to-Speech (voces `es-US` Chirp 3 HD):
+
+| Variable | Valor |
+|---|---|
+| `MOTORIA_TTS_PROVIDER` | `google` |
+| `MOTORIA_GOOGLE_TTS_API_KEY` | llave de API restringida a Text-to-Speech, desde el gestor de secretos |
+| `MOTORIA_TTS_VOICE_FOUNDER` | por defecto `es-US-Chirp3-HD-Charon` (masculina) |
+| `MOTORIA_TTS_VOICE_MORA` | por defecto `es-US-Chirp3-HD-Kore` (femenina) |
+| `MOTORIA_TTS_RATE` | velocidad 0.8–1.2, por defecto 1.0 |
+
+Solo se envía el texto del guion (datos públicos del anuncio). Un video usa unos 300 caracteres: el costo es de
+centavos y Google da una cuota gratis cada mes. Desde la línea de comandos: `--tts google`.
+Si se graba con "Mi voz", no se usa ninguna voz generada.
+
 ### Con la voz de una persona
 
 Grabe el guion de corrido (el del `.txt`), con una pausa de unos 2 segundos entre escena y escena, y páselo con

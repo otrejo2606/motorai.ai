@@ -28,6 +28,7 @@ WORKDIR /app
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export npm_config_cafile=/run/secrets/extra_ca; fi \
     && npm init -y >/dev/null && npm install --omit=dev playwright@1.63.0 && npm cache clean --force
+COPY tts.cjs ./
 COPY avatar ./avatar
 COPY template.html render.cjs voz.py worker.cjs ./
 

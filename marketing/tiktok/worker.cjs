@@ -13,11 +13,13 @@
  *   MOTORIA_VIDEO_WORKER_SECRET  el mismo secreto que tiene el backend (32 caracteres o más)
  *   MOTORIA_VOCES                carpeta con los modelos vits-piper, para los videos con voz generada
  *   MOTORIA_WORKER_POLL_SECONDS  cada cuánto pregunta si hay trabajo (por defecto 5)
+ *   MOTORIA_TTS_PROVIDER         google para la voz natural con acento neutro (ver tts.cjs); por defecto piper
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { render, VOICES } = require('./render.cjs');
+const { provider } = require('./tts.cjs');
 
 const API = (process.env.MOTORIA_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 const SECRET = process.env.MOTORIA_VIDEO_WORKER_SECRET || '';
@@ -75,6 +77,8 @@ async function voiceFor(job, work) {
     }
     return { recordings: files };
   }
+  // Voz natural de Google (acento latino neutro) si está configurada; si no, las voces Piper locales.
+  if (provider() === 'google') return { google: true };
   if (!VOICES_DIR) throw new Error('MOTORIA_VOCES no está configurado: no hay voz generada');
   const model = path.join(VOICES_DIR, VOICES[AVATARS[job.avatar]] || VOICES.mora);
   if (!fs.existsSync(model)) throw new Error('No encuentro el modelo de voz ' + path.basename(model));
