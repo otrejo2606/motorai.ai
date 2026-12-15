@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<title>Motoria · TikTok</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    font-family: Inter, system-ui, sans-serif; color: #0e1526;
+    background: radial-gradient(1200px 900px at 80% -10%, #4f6bff 0%, #2546e8 38%, #101a3a 100%);
+  }
+  .layer { position: absolute; inset: 0; }
+  .logo { position: absolute; top: 80px; left: 70px; display: flex; align-items: center; gap: 20px; color: #fff;
+    font-weight: 800; font-size: 54px; letter-spacing: -1px; }
+  .logo svg { width: 84px; height: 84px; }
+  .tag { position: absolute; top: 86px; right: 70px; background: #ff7a3d; color: #1a0d05; font-weight: 800;
+    font-size: 36px; padding: 14px 28px; border-radius: 999px; }
+  #avatar { position: absolute; width: 760px; left: 160px; top: 520px; transform-origin: 50% 100%; }
+  #avatar svg { width: 100%; height: auto; display: block; }
+  .caption { position: absolute; left: 70px; right: 70px; bottom: 170px; text-align: center; color: #fff;
+    font-weight: 800; font-size: 64px; line-height: 1.15; text-shadow: 0 4px 24px rgba(0,0,0,.45); }
+  .caption span { background: rgba(7,12,26,.55); padding: 6px 18px; border-radius: 18px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .title { position: absolute; left: 70px; right: 70px; top: 250px; color: #fff; font-weight: 900; font-size: 92px;
+    line-height: 1.02; letter-spacing: -2px; }
+  .title em { font-style: normal; color: #ff7a3d; }
+  .card { position: absolute; left: 70px; right: 70px; top: 300px; background: #fff; border-radius: 40px;
+    overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.35); }
+  .card img { width: 100%; height: 600px; object-fit: cover; display: block; }
+  .card .body { padding: 36px 44px 44px; }
+  .card h2 { margin: 0; font-size: 64px; letter-spacing: -1px; }
+  .card .price { margin-top: 10px; font-size: 76px; font-weight: 900; color: #2546e8; letter-spacing: -1px; }
+  .card .meta { margin-top: 14px; font-size: 40px; color: #4f5b70; }
+  .card .badge { display: inline-block; margin-top: 22px; background: #e8f6f1; color: #05775a; font-weight: 800;
+    font-size: 36px; padding: 10px 24px; border-radius: 999px; }
+  .checks { position: absolute; left: 70px; right: 70px; top: 470px; display: grid; gap: 30px; }
+  .check { display: flex; align-items: center; gap: 30px; background: #fff; border-radius: 32px; padding: 34px 40px;
+    font-size: 50px; font-weight: 800; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .check i { flex: none; width: 84px; height: 84px; border-radius: 50%; background: #05775a; display: grid;
+    place-items: center; }
+  .tip i { background: #ff7a3d; color: #1a0d05; font-style: normal; font-size: 46px; font-weight: 900; }
+  .check small { display: block; font-size: 36px; font-weight: 600; color: #4f5b70; margin-top: 6px; }
+  .cta { position: absolute; left: 70px; right: 70px; top: 300px; text-align: center; color: #fff; }
+  .cta .url { display: inline-block; margin-top: 40px; background: #fff; color: #2546e8; font-weight: 900;
+    font-size: 84px; padding: 26px 56px; border-radius: 999px; letter-spacing: -1px; }
+  .cta p { font-size: 50px; font-weight: 700; margin: 34px 0 0; opacity: .95; }
+  .bubble { position: absolute; background: #fff; color: #0e1526; font-weight: 800; font-size: 46px; padding: 26px 34px;
+    border-radius: 34px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .bubble::after { content: ''; position: absolute; bottom: -26px; left: 70px; border: 16px solid transparent;
+    border-top: 26px solid #fff; }
+</style>
+</head>
+<body>
+  <div class="layer" id="stage"></div>
+  <div class="logo">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fff"/>
+      <path d="M9 29V12l11 12 11-12v17" fill="none" stroke="#2546e8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="31" cy="29" r="3" fill="#ff7a3d"/></svg>
+    Motoria
+  </div>
+  <div class="tag" id="tag"></div>
+  <div id="avatar"></div>
+  <div class="caption" id="caption"></div>
+<script>
+/*
+ * Plantilla de videos de TikTok con Mora, la asesora de Motoria. render.cjs inyecta window.VIDEO (escenas) y el SVG
+ * del avatar, y llama a window.renderAt(t) para cada cuadro: todo depende solo de t, asi el video es exacto.
+ */
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let built = null;
+
+function build() {
+  const video = window.VIDEO;
+  document.getElementById('avatar').innerHTML = window.AVATAR_SVG;
+  const stage = document.getElementById('stage');
+  let start = 0;
+  video.scenes.forEach((scene, index) => {
+    scene.start = start;
+    scene.end = start + scene.duration;
+    start = scene.end;
+    const el = document.createElement('div');
+    el.className = 'layer';
+    el.id = 'scene-' + index;
+    el.style.opacity = 0;
+    el.innerHTML = sceneHtml(scene);
+    stage.appendChild(el);
+    scene.el = el;
+  });
+  video.total = start;
+  built = video;
+}
+
+function sceneHtml(scene) {
+  switch (scene.type) {
+    case 'hook':
+      return `<div class="title">${scene.title}</div>`;
+    case 'car':
+      return `<div class="card"><img src="${esc(scene.photo)}" alt="">
+        <div class="body"><h2>${esc(scene.name)}</h2><div class="price">${esc(scene.price)}</div>
+        <div class="meta">${esc(scene.meta)}</div>${scene.badge ? `<span class="badge">✓ ${esc(scene.badge)}</span>` : ''}</div></div>`;
+    case 'checks':
+    case 'tips':
+      return `<div class="title" style="top:250px;font-size:76px">${scene.title}</div><div class="checks" style="top:${scene.type === 'tips' ? 470 : 470}px">` +
+        scene.items.map((item, i) => `<div class="check ${scene.type === 'tips' ? 'tip' : ''}" data-i="${i}">
+          <i>${scene.type === 'tips' ? i + 1 : '<svg width="48" height="48" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>
+          <div>${esc(item.text)}${item.note ? `<small>${esc(item.note)}</small>` : ''}</div></div>`).join('') + '</div>';
+    case 'cta':
+      return `<div class="cta"><div class="title" style="position:static">${scene.title}</div>
+        <div class="url">${esc(scene.url)}</div><p>${esc(scene.note)}</p></div>`;
+    default:
+      return '';
+  }
+}
+
+/* Posicion del avatar por escena: grande al centro, o pequeno en una esquina mientras se ve otra cosa. */
+const AVATAR_POSES = {
+  center: { left: 160, top: 640, width: 760 },
+  low: { left: 230, top: 980, width: 620 },
+  corner: { left: -40, top: 1290, width: 430 },
+};
+
+function renderAt(t) {
+  if (!built) build();
+  const video = built;
+  const scene = video.scenes.find((s) => t >= s.start && t < s.end) || video.scenes[video.scenes.length - 1];
+  const local = t - scene.start;
+
+  // Fundido y entrada de cada escena.
+  for (const s of video.scenes) {
+    const l = t - s.start;
+    const visible = t >= s.start - 0.001 && t < s.end + 0.25;
+    const fadeIn = ease(l / 0.35);
+    const fadeOut = 1 - ease((t - s.end) / 0.25);
+    s.el.style.opacity = visible ? Math.min(fadeIn, fadeOut) : 0;
+    s.el.style.transform = `translateY(${(1 - ease(l / 0.45)) * 60}px)`;
+    s.el.querySelectorAll('.check').forEach((item) => {
+      const i = Number(item.dataset.i);
+      const p = ease((l - 0.5 - i * 0.9) / 0.4);
+      item.style.opacity = p;
+      item.style.transform = `translateX(${(1 - p) * -120}px) scale(${0.96 + 0.04 * p})`;
+    });
+    const card = s.el.querySelector('.card');
+    if (card) card.style.transform = `scale(${0.92 + 0.08 * ease(l / 0.5)})`;
+  }
+
+  // Avatar: interpola entre la pose anterior y la de la escena.
+  const index = video.scenes.indexOf(scene);
+  const from = AVATAR_POSES[(video.scenes[index - 1] || scene).avatar || 'center'];
+  const to = AVATAR_POSES[scene.avatar || 'center'];
+  const k = ease(local / 0.5);
+  const pose = {
+    left: from.left + (to.left - from.left) * k,
+    top: from.top + (to.top - from.top) * k,
+    width: from.width + (to.width - from.width) * k,
+  };
+  const bob = Math.sin(t * 2.4) * 8;
+  const avatar = document.getElementById('avatar');
+  avatar.style.left = pose.left + 'px';
+  avatar.style.top = pose.top + bob + 'px';
+  avatar.style.width = pose.width + 'px';
+  avatar.style.transform = `rotate(${Math.sin(t * 1.3) * 1.2}deg)`;
+
+  // Habla: la boca se abre y cierra mientras hay texto, con un ritmo irregular.
+  const speaking = local > 0.25 && local < scene.duration - 0.35;
+  const syllable = Math.floor(t * 9);
+  const open = speaking && (syllable * 7 + Math.floor(t * 3)) % 3 !== 0;
+  avatar.querySelector('#mora-mouth-open').style.display = open ? '' : 'none';
+  avatar.querySelector('#mora-mouth-closed').style.display = open ? 'none' : '';
+
+  // Parpadeo cada 3,2 s.
+  const blink = (t % 3.2) < 0.12;
+  avatar.querySelector('#mora-eyes').setAttribute('transform', blink ? 'translate(0 300) scale(1 0.1) translate(0 -300)' : '');
+
+  // Saludo con la mano en las escenas que lo piden; si no, la mano baja.
+  const hand = avatar.querySelector('#mora-hand');
+  if (scene.wave) {
+    hand.style.display = '';
+    hand.setAttribute('transform', `rotate(${Math.sin(t * 9) * 14} 470 640)`);
+  } else {
+    hand.style.display = 'none';
+  }
+
+  // Cejas un poco arriba al empezar cada escena (expresion).
+  const brows = avatar.querySelector('#mora-brows');
+  brows.setAttribute('transform', `translate(0 ${-6 * (1 - ease(local / 0.6))})`);
+
+  document.getElementById('tag').textContent = scene.tag || video.tag || '';
+  document.getElementById('caption').innerHTML = scene.caption ? `<span>${esc(scene.caption)}</span>` : '';
+  return video.total;
+}
+
+window.renderAt = renderAt;
+window.videoLength = () => { if (!built) build(); return built.total; };
+</script>
+</body>
+</html>
