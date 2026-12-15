@@ -1,0 +1,6 @@
+*.mp4
+*.jpg
+*.txt
+voces
+node_modules
+__pycache__

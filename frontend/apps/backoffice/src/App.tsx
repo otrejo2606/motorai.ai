@@ -31,6 +31,8 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SocialPostsPage } from './pages/SocialPostsPage';
 import { SocialPostDetailPage } from './pages/SocialPostDetailPage';
+import { SocialVideosPage } from './pages/SocialVideosPage';
+import { SocialVideoDetailPage } from './pages/SocialVideoDetailPage';
 import { BanksPage } from './pages/BanksPage';
 import { CreditApplicationsPage } from './pages/CreditApplicationsPage';
 
@@ -89,6 +91,7 @@ export function App() {
           { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
           { to: '/safe-points', label: t('backoffice.nav.safePoints'), icon: 'pin', hint: t('backoffice.navHints.safePoints') },
           { to: '/social-posts', label: t('backoffice.nav.socialPosts'), icon: 'social', hint: t('backoffice.navHints.socialPosts') },
+          { to: '/social-videos', label: t('backoffice.nav.socialVideos'), icon: 'video', hint: t('backoffice.navHints.socialVideos') },
           { to: '/financing/banks', label: t('backoffice.nav.banks'), icon: 'bank', hint: t('backoffice.navHints.banks') },
           { to: '/financing/credit-applications', label: t('backoffice.nav.creditApplications'), icon: 'credit', hint: t('backoffice.navHints.creditApplications') },
         ],
@@ -160,6 +163,8 @@ export function App() {
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
         <Route path="/social-posts" element={<Staff><SocialPostsPage /></Staff>} />
         <Route path="/social-posts/:id" element={<Staff><SocialPostDetailPage /></Staff>} />
+        <Route path="/social-videos" element={<Staff><SocialVideosPage /></Staff>} />
+        <Route path="/social-videos/:id" element={<Staff><SocialVideoDetailPage /></Staff>} />
         <Route path="/financing/banks" element={<Staff><BanksPage canEdit={isAdmin} /></Staff>} />
         <Route path="/financing/credit-applications" element={<Staff><CreditApplicationsPage /></Staff>} />
         <Route

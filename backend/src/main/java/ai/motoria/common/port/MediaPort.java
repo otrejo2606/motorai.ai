@@ -33,6 +33,20 @@ public interface MediaPort {
      */
     List<UUID> ensurePdfPageImages(UUID pdfMediaId);
 
+    /**
+     * Files Motoria generates or receives for its own marketing (add-videos-redes: voice recordings and rendered
+     * videos), kept in the private bucket under {@code generated/}. They are not media objects: the caller chooses the
+     * key from ids, never from user text, and authorizes every access.
+     */
+    void storeGeneratedFile(String key, byte[] content, String contentType);
+
+    byte[] readGeneratedFile(String key, long maxBytes);
+
+    /** Short-lived URL to read a generated file from the browser (for example to preview a video). */
+    MediaReadUrl generatedFileReadUrl(String key);
+
+    void deleteGeneratedFile(String key);
+
     MediaReadUrl createReadUrl(UUID mediaId, String purpose);
 
     /**

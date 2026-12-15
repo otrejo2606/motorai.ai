@@ -71,6 +71,32 @@ El carro de la semana se lee de la API pública del portal (solo anuncios public
 Las afirmaciones del video son funciones de la plataforma ("En Motoria usted puede…"),
 no garantías sobre el carro.
 
+## Desde el backoffice (recomendado)
+
+Backoffice → **Videos para redes**:
+
+1. **Nuevo video**: elija "Carro de la semana" (pegue el id del anuncio publicado) o "Consejos de compra", el avatar
+   (Fundador o Mora) y la voz ("Mi voz" o "Voz generada").
+2. **Guion**: revise lo que dice la voz y el subtítulo de cada escena; puede corregirlo.
+3. **Grabar**: en cada escena pulse *Grabar*, lea el texto del teleprompter después del 3-2-1 y pulse *Detener*.
+   Escúchelo y repítalo si quiere. Sus pausas se respetan; solo se recorta el silencio del principio y del final.
+4. **Generar video**: en menos de un minuto queda listo. Descargue el MP4 y la portada.
+5. Suba el **mismo MP4** a TikTok, Reels de Instagram, Reels de Facebook y Shorts de YouTube, y pegue el texto que
+   Motoria sugiere para cada red.
+
+El video lo arma `worker.cjs`, que corre en su propio contenedor (`Dockerfile` de esta carpeta, servicio
+`video-worker` del demo). Variables:
+
+| Variable | Para qué |
+|---|---|
+| `MOTORIA_API_URL` | URL del backend (por defecto `http://localhost:8080`) |
+| `MOTORIA_VIDEO_WORKER_SECRET` | secreto compartido con el backend, 32 caracteres o más; viene del gestor de secretos |
+| `MOTORIA_VOCES` | carpeta con las voces Piper (en la imagen: `/voces`) |
+| `MOTORIA_WORKER_POLL_SECONDS` | cada cuánto pregunta si hay trabajo (por defecto 5) |
+
+Detrás de un proxy con certificado propio, construya la imagen pasando el certificado como secreto:
+`docker build --secret id=extra_ca,src=ca.crt -t motoria-video-worker .`
+
 ## Cómo publicar
 
 1. Suba el MP4 desde la app de TikTok.

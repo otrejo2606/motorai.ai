@@ -29,6 +29,10 @@ services:
           chmod 644 "$$f"
           echo "Llaves del demo generadas"
         fi
+        # Secreto del generador de videos (add-videos-redes), también para volúmenes creados antes.
+        if ! grep -q MOTORIA_VIDEO_WORKER_SECRET "$$f"; then
+          echo "MOTORIA_VIDEO_WORKER_SECRET=$$(head -c 32 /dev/urandom | base64 | tr -d '\n')" >> "$$f"
+        fi
     volumes:
       - secrets:/secrets
 
@@ -213,6 +217,26 @@ services:
     command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
+
+  # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
+  video-worker:
+    build:
+      context: ../../marketing/tiktok
+    image: motoria-video-worker:demo
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    entrypoint:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec node worker.cjs
+    environment:
+      MOTORIA_API_URL: http://backend:8080
+    volumes:
+      - secrets:/secrets:ro
+    restart: unless-stopped
 
   portal:
     build:

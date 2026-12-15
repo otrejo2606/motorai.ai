@@ -38,8 +38,8 @@ export interface ApiClientConfig {
 interface RequestOptions {
   query?: Record<string, QueryParam>;
   body?: unknown;
-  /** Cuerpo de texto tal cual (por ejemplo un CSV), con su Content-Type. */
-  rawBody?: { text: string; contentType: string };
+  /** Cuerpo tal cual (un CSV, o el audio grabado de una escena), con su Content-Type. */
+  rawBody?: { text: string | Blob; contentType: string };
 }
 
 function statusToCode(status: number): string {
@@ -107,6 +107,11 @@ export class ApiClient {
     return this.request<T>(method, path, { rawBody: { text, contentType } });
   }
 
+  /** Envia un archivo binario sin convertir (la voz grabada de una escena, add-videos-redes). */
+  sendBlob<T>(method: string, path: string, blob: Blob, contentType: string): Promise<T> {
+    return this.request<T>(method, path, { rawBody: { text: blob, contentType } });
+  }
+
   /** Descarga binaria con el token (por ejemplo el PDF del informe de inspeccion, F2). */
   async blob(path: string, query?: Record<string, QueryValue>): Promise<Blob> {
     const headers: Record<string, string> = { Accept: 'application/pdf, application/json' };
@@ -144,7 +149,7 @@ export class ApiClient {
     if (token) {
       headers['Authorization'] = 'Bearer ' + token;
     }
-    let body: string | undefined;
+    let body: string | Blob | undefined;
     if (options.rawBody) {
       headers['Content-Type'] = options.rawBody.contentType;
       body = options.rawBody.text;

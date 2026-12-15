@@ -1982,3 +1982,64 @@ export interface CreditOversightItem {
   sentAt: IsoDateTime;
   decidedAt: IsoDateTime | null;
 }
+
+// ---------- Videos para redes (add-videos-redes) ----------
+
+export const SOCIAL_VIDEO_KINDS = ['LISTING', 'TIPS'] as const;
+export type SocialVideoKind = (typeof SOCIAL_VIDEO_KINDS)[number];
+export const SOCIAL_VIDEO_AVATARS = ['FOUNDER', 'MORA'] as const;
+export type SocialVideoAvatar = (typeof SOCIAL_VIDEO_AVATARS)[number];
+export const SOCIAL_VIDEO_VOICES = ['RECORDED', 'SYNTHETIC'] as const;
+export type SocialVideoVoice = (typeof SOCIAL_VIDEO_VOICES)[number];
+export const SOCIAL_VIDEO_STATUSES = ['DRAFT', 'QUEUED', 'RENDERING', 'READY', 'FAILED'] as const;
+export type SocialVideoStatus = (typeof SOCIAL_VIDEO_STATUSES)[number];
+/** Redes donde sirve el mismo video vertical: TikTok, Reels de Instagram y Facebook, y Shorts de YouTube. */
+export const VIDEO_NETWORKS = ['TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE'] as const;
+export type VideoNetwork = (typeof VIDEO_NETWORKS)[number];
+
+/** Una escena del guion: lo que dice la voz y el subtítulo; recorded indica si ya tiene la voz de una persona. */
+export interface SocialVideoScene {
+  index: number;
+  type: string;
+  tag: string | null;
+  say: string;
+  caption: string;
+  recorded: boolean;
+}
+
+export interface SocialVideo {
+  id: Uuid;
+  kind: SocialVideoKind;
+  listingId: Uuid | null;
+  listingTitle: string | null;
+  avatar: SocialVideoAvatar;
+  voice: SocialVideoVoice;
+  status: SocialVideoStatus;
+  scenes: SocialVideoScene[];
+  /** Texto sugerido de la publicación en cada red. */
+  posts: Partial<Record<VideoNetwork, string>>;
+  durationMs: number | null;
+  attempts: number;
+  error: string | null;
+  renderedAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+  createdBy: string;
+  updatedAt: IsoDateTime;
+}
+
+export interface CreateSocialVideoRequest {
+  kind: SocialVideoKind;
+  listingId?: Uuid | null;
+  avatar: SocialVideoAvatar;
+  voice: SocialVideoVoice;
+}
+
+export interface MediaUrl {
+  url: string;
+  expiresAt: IsoDateTime;
+}
+
+export interface SocialVideoFilters {
+  status?: SocialVideoStatus | '';
+  page?: number;
+}

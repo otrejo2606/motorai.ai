@@ -22,6 +22,16 @@ public final class PromotionErrorCodes {
     public static final String PROMOTION_CREDIT_NOT_AVAILABLE = "PROMOTION_CREDIT_NOT_AVAILABLE";
     public static final String ROUNDUP_NOT_ENOUGH_LISTINGS = "ROUNDUP_NOT_ENOUGH_LISTINGS";
 
+    // add-videos-redes
+    public static final String SOCIAL_VIDEO_NOT_FOUND = "SOCIAL_VIDEO_NOT_FOUND";
+    public static final String SOCIAL_VIDEO_INVALID_STATE = "SOCIAL_VIDEO_INVALID_STATE";
+    public static final String SOCIAL_VIDEO_MISSING_RECORDINGS = "SOCIAL_VIDEO_MISSING_RECORDINGS";
+    public static final String SOCIAL_VIDEO_LISTING_REQUIRED = "SOCIAL_VIDEO_LISTING_REQUIRED";
+    public static final String SOCIAL_VIDEO_LISTING_WITHOUT_PHOTO = "SOCIAL_VIDEO_LISTING_WITHOUT_PHOTO";
+    public static final String SOCIAL_VIDEO_INVALID_AUDIO = "SOCIAL_VIDEO_INVALID_AUDIO";
+    public static final String SOCIAL_VIDEO_INVALID_FILE = "SOCIAL_VIDEO_INVALID_FILE";
+    public static final String SOCIAL_VIDEO_WORKER_UNAUTHORIZED = "SOCIAL_VIDEO_WORKER_UNAUTHORIZED";
+
     private PromotionErrorCodes() {
     }
 }

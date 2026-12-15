@@ -26,9 +26,11 @@ import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -64,6 +66,9 @@ public class MediaPortAdapter implements MediaPort {
 
     @Inject
     PerceptualHashService perceptualHashService;
+
+    @ConfigProperty(name = "motoria.media.read-url-ttl", defaultValue = "PT5M")
+    Duration generatedReadUrlTtl;
 
     @ConfigProperty(name = "motoria.media.pdf.max-pages", defaultValue = "10")
     int maxPdfPages;
@@ -113,6 +118,35 @@ public class MediaPortAdapter implements MediaPort {
         }
         objectStorage.putPublic(key, jpeg, MediaPolicy.JPEG);
         return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public void storeGeneratedFile(String key, byte[] content, String contentType) {
+        objectStorage.putPrivate(generatedKey(key), Objects.requireNonNull(content), Objects.requireNonNull(contentType));
+    }
+
+    @Override
+    public byte[] readGeneratedFile(String key, long maxBytes) {
+        return objectStorage.read(generatedKey(key), maxBytes);
+    }
+
+    @Override
+    public MediaReadUrl generatedFileReadUrl(String key) {
+        PresignedUrl presigned = objectStorage.presignRead(generatedKey(key), generatedReadUrlTtl);
+        return new MediaReadUrl(null, presigned.url(), presigned.expiresAt());
+    }
+
+    @Override
+    public void deleteGeneratedFile(String key) {
+        objectStorage.delete(generatedKey(key));
+    }
+
+    private static String generatedKey(String key) {
+        if (key == null || !key.startsWith("generated/") || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}")
+                || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid generated file key");
+        }
+        return key;
     }
 
     /**

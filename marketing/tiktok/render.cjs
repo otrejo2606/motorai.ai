@@ -41,7 +41,13 @@ function forVoice(text) {
 function addVoice(video, voice, work) {
   const linesFile = path.join(work, 'frases.json');
   fs.writeFileSync(linesFile, JSON.stringify(video.scenes.map((scene) => forVoice(scene.say))));
-  const source = voice.recording ? ['--grabacion', voice.recording] : [voice.model];
+  let source = [voice.model];
+  if (voice.recording) source = ['--grabacion', voice.recording];
+  if (voice.recordings) {
+    const list = path.join(work, 'grabaciones.json');
+    fs.writeFileSync(list, JSON.stringify(voice.recordings));
+    source = ['--grabaciones', list];
+  }
   const output = execFileSync('python3', [path.join(HERE, 'voz.py'), ...source, linesFile, work, String(FPS)],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const lines = JSON.parse(output);
@@ -171,9 +177,10 @@ function consejos(url) {
 
 async function render(video, out, avatarName, voice) {
   const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'motoria-tiktok-'));
-  if (voice) addVoice(video, voice, frames);
-  const browser = await chromium.launch();
+  let browser;
   try {
+    if (voice) addVoice(video, voice, frames);
+    browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
     const avatar = fs.readFileSync(path.join(HERE, 'avatar', avatarName + '.svg'), 'utf8');
     await page.addInitScript(([v, a]) => { window.VIDEO = v; window.AVATAR_SVG = a; }, [video, avatar]);
@@ -192,8 +199,9 @@ async function render(video, out, avatarName, voice) {
       '-movflags', '+faststart', out]);
     await page.evaluate((t) => window.renderAt(t), 1.8);
     await page.screenshot({ path: out.replace(/\.mp4$/, '') + '-portada.jpg', type: 'jpeg', quality: 90 });
+    return total;
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
     fs.rmSync(frames, { recursive: true, force: true });
   }
 }
@@ -272,4 +280,8 @@ async function main() {
   console.log('Listo:', out);
 }
 
-main().catch((error) => { console.error(error.message || error); process.exit(1); });
+module.exports = { render, forVoice, VOICES, FPS };
+
+if (require.main === module) {
+  main().catch((error) => { console.error(error.message || error); process.exit(1); });
+}

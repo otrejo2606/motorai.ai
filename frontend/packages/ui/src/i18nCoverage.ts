@@ -54,6 +54,11 @@ import type {
   PromotionStatus,
   SocialNetwork,
   SocialPostStatus,
+  SocialVideoAvatar,
+  SocialVideoKind,
+  SocialVideoStatus,
+  SocialVideoVoice,
+  VideoNetwork,
   SocialPublisherKind,
   ListingStatus,
   NotificationType,
@@ -154,6 +159,12 @@ export const I18N_CATALOG_COVERAGE: {
   socialNetwork: Same<keyof Messages['socialNetwork'], SocialNetwork>;
   socialPostStatus: Same<keyof Messages['socialPostStatus'], SocialPostStatus>;
   socialPublisher: Same<keyof Messages['socialPosts']['publisherKind'], SocialPublisherKind>;
+  /** add-videos-redes: estados, tipos, avatares, voces y redes del video. */
+  socialVideoStatus: Same<keyof Messages['socialVideoStatus'], SocialVideoStatus>;
+  socialVideoKind: Same<keyof Messages['socialVideoKind'], SocialVideoKind>;
+  socialVideoAvatar: Same<keyof Messages['socialVideoAvatar'], SocialVideoAvatar>;
+  socialVideoVoice: Same<keyof Messages['socialVideoVoice'], SocialVideoVoice>;
+  videoNetwork: Same<keyof Messages['videoNetwork'], VideoNetwork>;
   /**
    * add-captacion-mercado: estados del anuncio (suma PAUSED), origen del destacado y de los creditos, venta, tipos de
    * aviso, tipos y temas de pieza y avisos del texto importado.
@@ -234,6 +245,11 @@ export const I18N_CATALOG_COVERAGE: {
   socialNetwork: true,
   socialPostStatus: true,
   socialPublisher: true,
+  socialVideoStatus: true,
+  socialVideoKind: true,
+  socialVideoAvatar: true,
+  socialVideoVoice: true,
+  videoNetwork: true,
   listingStatus: true,
   promotionSource: true,
   promotionCreditSource: true,
