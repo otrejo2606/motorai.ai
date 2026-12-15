@@ -5,6 +5,11 @@ grabacion de la persona.
     python3 voz.py <carpeta-del-modelo> <frases.json> <carpeta-salida> [fps]
     python3 voz.py --grabacion <audio> <frases.json> <carpeta-salida> [fps]
     python3 voz.py --grabaciones <lista.json> <frases.json> <carpeta-salida> [fps]
+    python3 voz.py --doblaje <audio> <tiempos.json> <carpeta-salida> [fps]
+
+Con --doblaje, el audio es una sola toma grabada mirando el video ya hecho ("voz encima"). tiempos.json trae los
+segundos de cada escena de ese video; el audio se limpia sin recortar nada (para no perder la sincronia) y se corta
+justo en esos tiempos, una frase por escena con la duracion exacta de la escena.
 
 Con --grabaciones, lista.json trae un audio por escena (lo que se graba en el backoffice). Cada uno se limpia igual y
 solo se recorta el silencio del principio y del final: las pausas que la persona hace al hablar se respetan.
@@ -144,15 +149,44 @@ def recording(audio_file, count, rate=44100):
         yield samples[a * window:b * window], rate
 
 
+def overdub(audio_file, timeline):
+    """Una toma sobre el video: se completa con silencio o se corta al largo del video y se parte por escena."""
+    samples, rate = clean(audio_file)
+    total = int(round(sum(timeline) * rate))
+    if len(samples) < total:
+        samples = np.concatenate([samples, np.zeros(total - len(samples), dtype=np.float32)])
+    start = 0.0
+    for seconds in timeline:
+        a, b = int(round(start * rate)), int(round((start + seconds) * rate))
+        yield samples[a:b], rate
+        start += seconds
+
+
 def main():
     args = sys.argv[1:]
-    if len(args) < 3 or (args[0] in ('--grabacion', '--grabaciones') and len(args) < 4):
+    if len(args) < 3 or (args[0] in ('--grabacion', '--grabaciones', '--doblaje') and len(args) < 4):
         raise SystemExit(__doc__)
     source = None
     files = None
     if args[0] == '--grabacion':
         source = args[1]
         args = args[2:]
+    elif args[0] == '--doblaje':
+        source = args[1]
+        with open(args[2], encoding='utf-8') as fh:
+            timeline = [float(x) for x in json.load(fh)]
+        out_dir = args[3]
+        fps = int(args[4]) if len(args) > 4 else 30
+        if not timeline or any(x <= 0 for x in timeline):
+            raise SystemExit('tiempos.json debe traer los segundos de cada escena')
+        os.makedirs(out_dir, exist_ok=True)
+        result = []
+        for index, (samples, rate) in enumerate(overdub(source, timeline)):
+            path = os.path.join(out_dir, f'frase-{index}.wav')
+            sf.write(path, samples, rate)
+            result.append({'file': path, 'duration': len(samples) / rate, 'mouth': mouth(samples, rate, fps)})
+        json.dump(result, sys.stdout)
+        return
     elif args[0] == '--grabaciones':
         with open(args[1], encoding='utf-8') as fh:
             files = json.load(fh)

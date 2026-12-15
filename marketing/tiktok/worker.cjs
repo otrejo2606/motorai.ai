@@ -66,6 +66,12 @@ async function prepare(job, work) {
 }
 
 async function voiceFor(job, work) {
+  if (job.overdub) {
+    const audio = await call('GET', `/internal/social-videos/${job.id}/overdub`, { binary: true });
+    const file = path.join(work, 'voz-encima.audio');
+    fs.writeFileSync(file, audio.bytes);
+    return { overdub: file, timeline: job.timeline };
+  }
   if (job.voice === 'RECORDED') {
     const files = [];
     for (let index = 0; index < job.spec.scenes.length; index++) {
@@ -99,7 +105,9 @@ async function process_(job) {
     await call('PUT', `/internal/social-videos/${job.id}/cover`,
       { body: fs.readFileSync(path.join(work, 'video-portada.jpg')), type: 'image/jpeg' });
     await call('POST', `/internal/social-videos/${job.id}/rendered`,
-      { body: JSON.stringify({ durationMs: Math.round(total * 1000) }), type: 'application/json' });
+      { body: JSON.stringify({ durationMs: Math.round(total * 1000),
+        sceneSeconds: video.scenes.map((scene) => Math.round(scene.duration * 1000) / 1000) }),
+      type: 'application/json' });
     log('Video', job.id, 'listo en', Math.round((Date.now() - started) / 1000), 's');
   } catch (error) {
     log('Video', job.id, 'falló:', error.message);

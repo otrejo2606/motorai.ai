@@ -42,6 +42,21 @@ function forVoice(text) {
 function addVoice(video, voice, work) {
   const linesFile = path.join(work, 'frases.json');
   fs.writeFileSync(linesFile, JSON.stringify(video.scenes.map((scene) => forVoice(scene.say))));
+  if (voice.overdub) {
+    // Voz encima del video ya hecho: se respetan los tiempos de cada escena y solo cambian el audio y la boca.
+    const timeFile = path.join(work, 'tiempos.json');
+    fs.writeFileSync(timeFile, JSON.stringify(voice.timeline));
+    if (voice.timeline.length !== video.scenes.length) throw new Error('Los tiempos no calzan con las escenas');
+    const output = execFileSync('python3', [path.join(HERE, 'voz.py'), '--doblaje', voice.overdub, timeFile, work,
+      String(FPS)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    JSON.parse(output).forEach((line, index) => {
+      const scene = video.scenes[index];
+      scene.voice = { start: 0, mouth: line.mouth };
+      scene.voiceFile = line.file;
+      scene.duration = voice.timeline[index];
+    });
+    return;
+  }
   let source = [voice.model];
   if (voice.recording) source = ['--grabacion', voice.recording];
   if (voice.recordings) {

@@ -40,3 +40,16 @@
 #### Scenario: Textos
 - WHEN el video está listo
 - THEN el backoffice muestra el MP4 vertical, la portada y el texto sugerido para TikTok, Instagram, Facebook y YouTube
+
+### Requirement: Voz encima del video terminado
+#### Scenario: Grabar encima
+- GIVEN un video ya generado (con sus tiempos por escena)
+- WHEN el personal mira el video sin sonido y graba su voz en una sola toma
+- THEN el video vuelve a la cola, el generador respeta los tiempos de cada escena, reemplaza el audio y mueve la boca
+  del avatar con esa voz
+#### Scenario: Sin video previo
+- WHEN se intenta grabar encima de un video nunca generado
+- THEN falla con SOCIAL_VIDEO_INVALID_STATE
+#### Scenario: El texto cambia
+- WHEN se edita una escena, se graba una escena o se cambia el tipo de voz
+- THEN la voz encima se borra, porque ya no calza con el guion

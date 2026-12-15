@@ -84,6 +84,14 @@ public class SocialVideo extends AuditableEntity {
     @Column(name = "error", length = MAX_ERROR)
     private String error;
 
+    /** Seconds of each scene in the last rendered video, comma separated; the timeline a voice-over follows. */
+    @Column(name = "timeline", length = 400)
+    private String timeline;
+
+    /** One-take recording made while watching the rendered video; replaces the voice of every scene. */
+    @Column(name = "overdub_key", length = 300)
+    private String overdubKey;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -150,8 +158,46 @@ public class SocialVideo extends AuditableEntity {
         return previous.isEmpty() || previous.equals(key) ? null : previous;
     }
 
+    /**
+     * Stores a voice recorded over the finished video and queues it again with the same timeline. Returns the
+     * voice-over it replaces, if any.
+     */
+    public String overdub(String key) {
+        requireEditable();
+        if (!canOverdub()) {
+            throw new IllegalStateException("Render the video once before recording over it");
+        }
+        String previous = overdubKey;
+        overdubKey = Objects.requireNonNull(key);
+        queue();
+        return previous == null || previous.equals(key) ? null : previous;
+    }
+
+    /** Back to the voice of each scene; returns the dropped voice-over. */
+    public String dropOverdub() {
+        requireEditable();
+        String previous = overdubKey;
+        if (previous != null) {
+            overdubKey = null;
+            backToDraft();
+        }
+        return previous;
+    }
+
+    /** A voice-over needs the timeline of a rendered video. */
+    public boolean canOverdub() {
+        return timeline != null && !timeline.isBlank() && videoKey != null;
+    }
+
+    public List<Double> timelineSeconds() {
+        if (timeline == null || timeline.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(timeline.split(",")).map(Double::valueOf).toList();
+    }
+
     public List<Integer> missingRecordings() {
-        if (voice != SocialVideoVoice.RECORDED) {
+        if (voice != SocialVideoVoice.RECORDED || overdubKey != null) {
             return List.of();
         }
         List<String> keys = audioKeyList();
@@ -182,7 +228,20 @@ public class SocialVideo extends AuditableEntity {
     }
 
     public void rendered(String newVideoKey, String newCoverKey, Integer newDurationMs, Instant now) {
+        rendered(newVideoKey, newCoverKey, newDurationMs, List.of(), now);
+    }
+
+    /** The worker also reports how long each scene lasted, so a voice can be recorded over this exact video. */
+    public void rendered(String newVideoKey, String newCoverKey, Integer newDurationMs, List<Double> sceneSeconds,
+                         Instant now) {
         requireStatus(SocialVideoStatus.RENDERING);
+        if (sceneSeconds != null && sceneSeconds.size() == audioKeyList().size()
+                && sceneSeconds.stream().allMatch(s -> s != null && s >= 0.5 && s <= 120)) {
+            timeline = String.join(",", sceneSeconds.stream()
+                    .map(s -> String.valueOf(Math.round(s * 1000) / 1000.0)).toList());
+        } else if (overdubKey == null) {
+            timeline = null;
+        }
         videoKey = Objects.requireNonNull(newVideoKey);
         coverKey = Objects.requireNonNull(newCoverKey);
         durationMs = newDurationMs;
@@ -298,5 +357,9 @@ public class SocialVideo extends AuditableEntity {
 
     public String getError() {
         return error;
+    }
+
+    public String getOverdubKey() {
+        return overdubKey;
     }
 }

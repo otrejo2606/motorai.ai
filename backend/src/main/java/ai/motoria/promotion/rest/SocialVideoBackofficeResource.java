@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -86,6 +87,28 @@ public class SocialVideoBackofficeResource {
     @Path("/{id}/scenes/{index}/recording-url")
     public VideoViews.MediaUrl recordingUrl(@PathParam("id") UUID id, @PathParam("index") int index) {
         return service.recordingUrl(id, index);
+    }
+
+    /** Voice recorded in one take while watching the finished video; the video is queued again with it. */
+    @PUT
+    @Path("/{id}/overdub")
+    @Consumes({"audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/aac",
+            MediaType.APPLICATION_OCTET_STREAM})
+    public VideoViews.SocialVideo overdub(@PathParam("id") UUID id,
+                                          @HeaderParam(HttpHeaders.CONTENT_TYPE) String contentType, byte[] audio) {
+        return service.overdub(id, contentType, audio);
+    }
+
+    @DELETE
+    @Path("/{id}/overdub")
+    public VideoViews.SocialVideo removeOverdub(@PathParam("id") UUID id) {
+        return service.removeOverdub(id);
+    }
+
+    @GET
+    @Path("/{id}/overdub-url")
+    public VideoViews.MediaUrl overdubUrl(@PathParam("id") UUID id) {
+        return service.overdubUrl(id);
     }
 
     @POST

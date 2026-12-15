@@ -52,6 +52,14 @@ public class SocialVideoWorkerResource {
     }
 
     @GET
+    @Path("/{id}/overdub")
+    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    public byte[] overdub(@HeaderParam(VideoWorkerAuth.HEADER) String token, @PathParam("id") UUID id) {
+        auth.check(token);
+        return service.workerOverdub(id);
+    }
+
+    @GET
     @Path("/{id}/scenes/{index}/photo")
     @Produces("image/jpeg")
     public byte[] photo(@HeaderParam(VideoWorkerAuth.HEADER) String token, @PathParam("id") UUID id,

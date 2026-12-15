@@ -27,7 +27,7 @@ public final class VideoViews {
                               SocialVideoAvatar avatar, SocialVideoVoice voice, SocialVideoStatus status,
                               List<Scene> scenes, Map<String, String> posts, Integer durationMs, int attempts,
                               String error, Instant renderedAt, Instant createdAt, String createdBy,
-                              Instant updatedAt) {
+                              Instant updatedAt, boolean overdubbed, boolean canOverdub, List<Double> timeline) {
     }
 
     public record Scene(int index, String type, String tag, String say, String caption, boolean recorded) {
@@ -38,6 +38,6 @@ public final class VideoViews {
 
     /** What a worker needs to render a video it has just taken. */
     public record WorkerJob(UUID id, SocialVideoAvatar avatar, SocialVideoVoice voice, VideoSpec spec,
-                            List<Boolean> recorded) {
+                            List<Boolean> recorded, List<Double> timeline, boolean overdub) {
     }
 }

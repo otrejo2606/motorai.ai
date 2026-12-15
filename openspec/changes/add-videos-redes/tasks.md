@@ -10,3 +10,4 @@
 - [x] i18n es/en y cobertura de enums
 - [x] Pruebas: dominio y servicio, recursos (roles y token), hooks del frontend
 - [x] Demo: servicio `video-worker` y secreto generado
+- [x] Voz encima del video terminado (V65): una toma sobre el video, mismos tiempos, boca con la nueva voz

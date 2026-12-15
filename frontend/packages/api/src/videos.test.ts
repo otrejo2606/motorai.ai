@@ -30,3 +30,21 @@ describe('videos para redes', () => {
     expect(pickRecordingType(() => false)).toBeNull();
   });
 });
+
+describe('voz encima del video', () => {
+  it('ubica la escena por segundo según los tiempos del video', async () => {
+    const { sceneAt } = await import('./videos');
+    expect(sceneAt([3, 5, 2], 0)).toBe(0);
+    expect(sceneAt([3, 5, 2], 3)).toBe(1);
+    expect(sceneAt([3, 5, 2], 9.9)).toBe(2);
+    expect(sceneAt([3, 5, 2], 50)).toBe(2);
+    expect(sceneAt([], 1)).toBe(0);
+  });
+
+  it('con voz encima no faltan grabaciones', async () => {
+    const { socialVideoActions } = await import('./videos');
+    const scenes = [{ index: 0, type: 'hook', tag: null, say: 'a', caption: 'a', recorded: false }];
+    expect(socialVideoActions({ status: 'DRAFT', voice: 'RECORDED', scenes }).missing).toEqual([0]);
+    expect(socialVideoActions({ status: 'DRAFT', voice: 'RECORDED', scenes, overdubbed: true }).canRender).toBe(true);
+  });
+});

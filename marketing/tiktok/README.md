@@ -98,6 +98,9 @@ Backoffice → **Videos para redes**:
 3. **Grabar**: en cada escena pulse *Grabar*, lea el texto del teleprompter después del 3-2-1 y pulse *Detener*.
    Escúchelo y repítalo si quiere. Sus pausas se respetan; solo se recorta el silencio del principio y del final.
 4. **Generar video**: en menos de un minuto queda listo. Descargue el MP4 y la portada.
+   **Otra forma: voz encima.** Genere el video una vez (por ejemplo con la voz generada) y en *Poner su voz encima del
+   video* pulse *Grabar encima*: el video corre sin sonido con el texto de cada escena al lado y usted habla en una sola
+   toma. Motoria lo genera de nuevo con los mismos tiempos, su voz y la boca del avatar siguiéndola.
 5. Suba el **mismo MP4** a TikTok, Reels de Instagram, Reels de Facebook y Shorts de YouTube, y pegue el texto que
    Motoria sugiere para cada red.
 

@@ -46,6 +46,8 @@ import java.util.UUID;
 public class SocialVideoService {
 
     static final long MAX_AUDIO_BYTES = 5L * 1024 * 1024;
+    /** A voice-over covers the whole video (up to about a minute). */
+    static final long MAX_OVERDUB_BYTES = 10L * 1024 * 1024;
     static final long MAX_VIDEO_BYTES = 18L * 1024 * 1024;
     static final long MAX_COVER_BYTES = 2L * 1024 * 1024;
     static final List<String> NETWORKS = List.of("TIKTOK", "INSTAGRAM", "FACEBOOK", "YOUTUBE");
@@ -123,16 +125,22 @@ public class SocialVideoService {
         }
         String dropped = guard(() -> video.editScene(index, write(spec.withScene(index, scene.withText(say, caption)))));
         deleteQuietly(dropped);
+        // The voice-over said the old text: it no longer matches.
+        deleteQuietly(guard(video::dropOverdub));
         return toView(video, lookup(video));
     }
 
     @Transactional
     public VideoViews.SocialVideo changeVoice(UUID id, VideoRequests.ChangeVoice request) {
         SocialVideo video = locked(id);
+        boolean voiceChanges = video.getVoice() != request.voice();
         guard(() -> {
             video.changeVoice(request.avatar(), request.voice());
             return null;
         });
+        if (voiceChanges) {
+            deleteQuietly(guard(video::dropOverdub));
+        }
         return toView(video, lookup(video));
     }
 
@@ -151,7 +159,51 @@ public class SocialVideoService {
         mediaPort.storeGeneratedFile(key, audio, type);
         String previous = guard(() -> video.recordScene(index, key));
         deleteQuietly(previous);
+        deleteQuietly(guard(video::dropOverdub));
         return toView(video, lookup(video));
+    }
+
+    /**
+     * Stores a voice recorded in one take while watching the finished video, and queues the video again: the worker
+     * keeps the timeline, replaces the audio and moves the mouth of the avatar with this voice.
+     */
+    @Transactional
+    public VideoViews.SocialVideo overdub(UUID id, String contentType, byte[] audio) {
+        String type = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT).split(";")[0].strip();
+        String extension = AUDIO_TYPES.get(type);
+        if (extension == null || audio == null || audio.length < 1024 || audio.length > MAX_OVERDUB_BYTES) {
+            throw new BusinessRuleException(PromotionErrorCodes.SOCIAL_VIDEO_INVALID_AUDIO,
+                    "The recording must be audio of at most 10 MB");
+        }
+        SocialVideo video = locked(id);
+        if (!video.canOverdub()) {
+            throw new InvalidStateException(PromotionErrorCodes.SOCIAL_VIDEO_INVALID_STATE,
+                    "Render the video once before recording over it");
+        }
+        if (video.getKind() == SocialVideoKind.LISTING) {
+            publishedListing(video.getListingId());
+        }
+        String key = "generated/social-videos/" + video.getId() + "/encima-" + UUID.randomUUID() + "." + extension;
+        mediaPort.storeGeneratedFile(key, audio, type);
+        String previous = guard(() -> video.overdub(key));
+        deleteQuietly(previous);
+        return toView(video, lookup(video));
+    }
+
+    /** Back to the voice of each scene (recorded or generated). */
+    @Transactional
+    public VideoViews.SocialVideo removeOverdub(UUID id) {
+        SocialVideo video = locked(id);
+        deleteQuietly(guard(video::dropOverdub));
+        return toView(video, lookup(video));
+    }
+
+    public VideoViews.MediaUrl overdubUrl(UUID id) {
+        SocialVideo video = find(id);
+        if (video.getOverdubKey() == null) {
+            throw new NotFoundException(PromotionErrorCodes.SOCIAL_VIDEO_NOT_FOUND, "The video has no voice-over");
+        }
+        return url(mediaPort.generatedFileReadUrl(video.getOverdubKey()));
     }
 
     public VideoViews.MediaUrl recordingUrl(UUID id, int index) {
@@ -210,8 +262,10 @@ public class SocialVideoService {
         return repository.nextQueued().map(video -> {
             video.claim(now);
             List<Boolean> recorded = video.audioKeyList().stream().map(key -> !key.isEmpty()).toList();
+            boolean overdub = video.getOverdubKey() != null;
             return new VideoViews.WorkerJob(video.getId(), video.getAvatar(), video.getVoice(), read(video.getSpec()),
-                    video.getVoice() == SocialVideoVoice.RECORDED ? recorded : List.of());
+                    video.getVoice() == SocialVideoVoice.RECORDED && !overdub ? recorded : List.of(),
+                    overdub ? video.timelineSeconds() : List.of(), overdub);
         });
     }
 
@@ -222,6 +276,14 @@ public class SocialVideoService {
             throw new NotFoundException(PromotionErrorCodes.SOCIAL_VIDEO_NOT_FOUND, "The scene has no recording");
         }
         return mediaPort.readGeneratedFile(keys.get(index), MAX_AUDIO_BYTES);
+    }
+
+    public byte[] workerOverdub(UUID id) {
+        SocialVideo video = rendering(id);
+        if (video.getOverdubKey() == null) {
+            throw new NotFoundException(PromotionErrorCodes.SOCIAL_VIDEO_NOT_FOUND, "The video has no voice-over");
+        }
+        return mediaPort.readGeneratedFile(video.getOverdubKey(), MAX_OVERDUB_BYTES);
     }
 
     /** Only the photo the script of this video points to: the worker cannot read other media through this path. */
@@ -256,7 +318,8 @@ public class SocialVideoService {
         String oldVideo = video.getVideoKey();
         String oldCover = video.getCoverKey();
         video.rendered(resultKey(video, "video"), resultKey(video, "cover"),
-                request == null ? null : request.durationMs(), clock.instant());
+                request == null ? null : request.durationMs(),
+                request == null || request.sceneSeconds() == null ? List.of() : request.sceneSeconds(), clock.instant());
         if (oldVideo != null && !oldVideo.equals(video.getVideoKey())) {
             deleteQuietly(oldVideo);
             deleteQuietly(oldCover);
@@ -372,7 +435,8 @@ public class SocialVideoService {
         return new VideoViews.SocialVideo(video.getId(), video.getKind(), video.getListingId(),
                 listing == null ? null : listing.title(), video.getAvatar(), video.getVoice(), video.getStatus(),
                 scenes, posts, video.getDurationMs(), video.getAttempts(), video.getError(), video.getRenderedAt(),
-                video.getCreatedAt(), video.getCreatedBy(), video.getUpdatedAt());
+                video.getCreatedAt(), video.getCreatedBy(), video.getUpdatedAt(), video.getOverdubKey() != null,
+                video.canOverdub(), video.timelineSeconds());
     }
 
     VideoSpec read(String json) {

@@ -1,5 +1,7 @@
 package ai.motoria.promotion.dto;
 
+import java.util.List;
+
 import ai.motoria.promotion.domain.SocialVideoAvatar;
 import ai.motoria.promotion.domain.SocialVideoKind;
 import ai.motoria.promotion.domain.SocialVideoVoice;
@@ -29,7 +31,8 @@ public final class VideoRequests {
     public record ChangeVoice(@NotNull SocialVideoAvatar avatar, @NotNull SocialVideoVoice voice) {
     }
 
-    public record Rendered(@PositiveOrZero Integer durationMs) {
+    /** sceneSeconds: how long each scene lasted, so a voice can be recorded over the video later. */
+    public record Rendered(@PositiveOrZero Integer durationMs, @Size(max = 20) List<Double> sceneSeconds) {
     }
 
     public record Failed(@Size(max = 500) String error) {

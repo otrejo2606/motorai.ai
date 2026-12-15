@@ -26,6 +26,18 @@ export const VIDEO_SAY_MAX = 400;
 export const VIDEO_CAPTION_MAX = 120;
 /** Límite del backend para una grabación (5 MB). */
 export const VIDEO_RECORDING_MAX_BYTES = 5 * 1024 * 1024;
+/** Límite del backend para la voz encima del video (10 MB). */
+export const VIDEO_OVERDUB_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Escena que se ve en el segundo `seconds` del video, según los tiempos del último video generado. */
+export function sceneAt(timeline: readonly number[], seconds: number): number {
+  let end = 0;
+  for (let index = 0; index < timeline.length; index++) {
+    end += timeline[index];
+    if (seconds < end) return index;
+  }
+  return Math.max(0, timeline.length - 1);
+}
 
 const WORKING: readonly SocialVideoStatus[] = ['QUEUED', 'RENDERING'];
 
@@ -34,9 +46,10 @@ export function isVideoWorking(status: SocialVideoStatus): boolean {
 }
 
 /** Qué se puede hacer con un video según su estado y sus grabaciones. */
-export function socialVideoActions(video: Pick<SocialVideo, 'status' | 'voice' | 'scenes'>) {
+export function socialVideoActions(video: Pick<SocialVideo, 'status' | 'voice' | 'scenes'> & { overdubbed?: boolean }) {
   const editable = video.status === 'DRAFT' || video.status === 'READY' || video.status === 'FAILED';
-  const missing = video.voice === 'RECORDED' ? video.scenes.filter((scene) => !scene.recorded).map((s) => s.index) : [];
+  // Con voz encima no hace falta la grabación de cada escena.
+  const missing = video.voice === 'RECORDED' && !video.overdubbed ? video.scenes.filter((scene) => !scene.recorded).map((s) => s.index) : [];
   return {
     editable,
     missing,
@@ -81,10 +94,11 @@ export function useSocialVideo(id: Uuid | undefined) {
 }
 
 /** URL temporal del video, la portada o una grabación; se pide de nuevo cuando el video cambia. */
-export function useSocialVideoMedia(id: Uuid | undefined, what: 'video' | 'cover' | `recording-${number}` | null,
+export function useSocialVideoMedia(id: Uuid | undefined,
+                                    what: 'video' | 'cover' | 'overdub' | `recording-${number}` | null,
                                     version: string | undefined) {
   const client = useApiClient();
-  const path = what === 'video' ? 'video-url' : what === 'cover' ? 'cover-url'
+  const path = what === 'video' ? 'video-url' : what === 'cover' ? 'cover-url' : what === 'overdub' ? 'overdub-url'
     : what ? `scenes/${seg(what.slice('recording-'.length))}/recording-url` : '';
   return useQuery({
     queryKey: [...videoKeys.media(id ?? '', what ?? ''), version ?? ''],
@@ -139,6 +153,27 @@ export function useRecordVideoScene(id: Uuid) {
     mutationFn: (input: { index: number; audio: Blob }) =>
       client.sendBlob<SocialVideo>('PUT', `/backoffice/social-videos/${seg(id)}/scenes/${input.index}/recording`,
         input.audio, (input.audio.type || 'audio/webm').split(';')[0]),
+    onSuccess: store,
+  });
+}
+
+/** Voz grabada en una sola toma mirando el video terminado; el backend lo vuelve a generar con ella. */
+export function useOverdubSocialVideo(id: Uuid) {
+  const client = useApiClient();
+  const store = useStoreVideo();
+  return useMutation({
+    mutationFn: (audio: Blob) =>
+      client.sendBlob<SocialVideo>('PUT', `/backoffice/social-videos/${seg(id)}/overdub`, audio,
+        (audio.type || 'audio/webm').split(';')[0]),
+    onSuccess: store,
+  });
+}
+
+export function useRemoveOverdub(id: Uuid) {
+  const client = useApiClient();
+  const store = useStoreVideo();
+  return useMutation({
+    mutationFn: () => client.delete<SocialVideo>(`/backoffice/social-videos/${seg(id)}/overdub`),
     onSuccess: store,
   });
 }

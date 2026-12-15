@@ -2025,6 +2025,12 @@ export interface SocialVideo {
   createdAt: IsoDateTime;
   createdBy: string;
   updatedAt: IsoDateTime;
+  /** Tiene una voz grabada encima del video terminado (una sola toma). */
+  overdubbed: boolean;
+  /** Ya hay un video generado sobre el cual grabar la voz. */
+  canOverdub: boolean;
+  /** Segundos de cada escena del último video generado. */
+  timeline: number[];
 }
 
 export interface CreateSocialVideoRequest {

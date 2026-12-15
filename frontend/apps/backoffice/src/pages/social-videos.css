@@ -187,3 +187,16 @@
     opacity: 0;
   }
 }
+
+/* Voz encima del video: el video a la izquierda y el texto de la escena actual al lado. */
+.m-video-overdub {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 700px) {
+  .m-video-overdub {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+}

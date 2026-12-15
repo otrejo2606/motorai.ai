@@ -201,12 +201,88 @@ class SocialVideoServiceTest {
         service.workerUpload(id, "video", mp4);
         service.workerUpload(id, "cover", jpeg);
         assertThrows(BusinessRuleException.class, () -> service.workerUpload(id, "video", jpeg));
-        service.workerRendered(id, new VideoRequests.Rendered(21000));
+        service.workerRendered(id, new VideoRequests.Rendered(21000, List.of(3.8, 6.9, 10.8, 6.7)));
 
         assertEquals(SocialVideoStatus.READY, stored.getStatus());
         assertEquals("generated/social-videos/" + id + "/" + now.toEpochMilli() + "-video.mp4", stored.getVideoKey());
         assertTrue(service.videoUrl(id).url().contains("-video.mp4"));
         assertThrows(InvalidStateException.class, () -> service.workerUpload(id, "video", mp4));
+    }
+
+    /** Renders a synthetic-voice listing video to READY with a known timeline. */
+    private UUID renderedVideo() {
+        UUID id = listingVideo(SocialVideoVoice.SYNTHETIC).id();
+        service.render(id);
+        stored.claim(now);
+        stored.rendered("generated/social-videos/" + id + "/1-video.mp4", "generated/social-videos/" + id + "/1-portada.jpg",
+                28200, List.of(3.8, 6.9, 10.8, 6.7), now);
+        return id;
+    }
+
+    @Test
+    void voiceOverNeedsARenderedVideoAndQueuesItWithTheSameTimeline() {
+        UUID draft = listingVideo(SocialVideoVoice.SYNTHETIC).id();
+        assertThrows(InvalidStateException.class, () -> service.overdub(draft, "audio/webm", audio()));
+
+        UUID id = renderedVideo();
+        VideoViews.SocialVideo view = service.overdub(id, "audio/webm;codecs=opus", audio());
+        assertTrue(view.overdubbed());
+        assertEquals(SocialVideoStatus.QUEUED, view.status());
+        assertEquals(List.of(3.8, 6.9, 10.8, 6.7), view.timeline());
+        verify(mediaPort).storeGeneratedFile(startsWith("generated/social-videos/" + id + "/encima-"), any(), eq("audio/webm"));
+
+        when(repository.nextQueued()).thenReturn(Optional.of(stored));
+        when(repository.rendering()).thenReturn(List.of());
+        VideoViews.WorkerJob job = service.claim().orElseThrow();
+        assertTrue(job.overdub());
+        assertEquals(List.of(3.8, 6.9, 10.8, 6.7), job.timeline());
+        when(mediaPort.readGeneratedFile(eq(stored.getOverdubKey()), any(Long.class))).thenReturn(new byte[]{7});
+        assertArrayEquals(new byte[]{7}, service.workerOverdub(id));
+    }
+
+    @Test
+    void recordedVoiceWithAVoiceOverNeedsNoSceneRecordings() {
+        UUID id = listingVideo(SocialVideoVoice.RECORDED).id();
+        for (int i = 0; i < 4; i++) {
+            service.record(id, i, "audio/webm", audio());
+        }
+        service.render(id);
+        stored.claim(now);
+        stored.rendered("v.mp4", "c.jpg", 20000, List.of(3.0, 5.0, 7.0, 5.0), now);
+        service.overdub(id, "audio/ogg", audio());
+        assertTrue(stored.missingRecordings().isEmpty());
+        assertEquals(SocialVideoStatus.QUEUED, stored.getStatus());
+    }
+
+    @Test
+    void changingTheTextOrRemovingDropsTheVoiceOver() {
+        UUID id = renderedVideo();
+        service.overdub(id, "audio/webm", audio());
+        stored.claim(now);
+        stored.rendered("v2.mp4", "c2.jpg", 28200, List.of(3.8, 6.9, 10.8, 6.7), now);
+        String key = stored.getOverdubKey();
+        assertNotNull(key);
+
+        VideoViews.Scene first = service.get(id).scenes().get(0);
+        VideoViews.SocialVideo edited = service.editScene(id, 0, new VideoRequests.EditScene(first.say() + " Pura vida.", first.caption()));
+        assertFalse(edited.overdubbed());
+        verify(mediaPort).deleteGeneratedFile(key);
+        // The timeline of the last video is kept: a new voice-over can be recorded after rendering again.
+        assertTrue(edited.canOverdub());
+
+        service.overdub(id, "audio/webm", audio());
+        stored.claim(now);
+        stored.rendered("v3.mp4", "c3.jpg", 28200, List.of(3.8, 6.9, 10.8, 6.7), now);
+        assertFalse(service.removeOverdub(id).overdubbed());
+        assertEquals(SocialVideoStatus.DRAFT, stored.getStatus());
+    }
+
+    @Test
+    void voiceOverMustBeAudioOfAtMostTenMegabytes() {
+        UUID id = renderedVideo();
+        assertThrows(BusinessRuleException.class, () -> service.overdub(id, "video/mp4", audio()));
+        assertThrows(BusinessRuleException.class,
+                () -> service.overdub(id, "audio/webm", new byte[(int) SocialVideoService.MAX_OVERDUB_BYTES + 1]));
     }
 
     @Test

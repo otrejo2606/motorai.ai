@@ -6,13 +6,17 @@ import {
   SOCIAL_VIDEO_VOICES,
   VIDEO_CAPTION_MAX,
   VIDEO_NETWORKS,
+  VIDEO_OVERDUB_MAX_BYTES,
   VIDEO_RECORDING_MAX_BYTES,
   VIDEO_SAY_MAX,
   isVideoWorking,
   pickRecordingType,
+  sceneAt,
   socialVideoActions,
   useChangeVideoVoice,
   useEditVideoScene,
+  useOverdubSocialVideo,
+  useRemoveOverdub,
   useRecordVideoScene,
   useRenderSocialVideo,
   useSocialVideo,
@@ -348,6 +352,207 @@ function ResultCard({ video }: { video: SocialVideo }) {
   );
 }
 
+type OverdubState =
+  | { phase: 'idle' }
+  | { phase: 'countdown'; left: number }
+  | { phase: 'recording'; seconds: number };
+
+/**
+ * Voz encima del video terminado: el video corre sin sonido, el texto de la escena actual se ve grande y se graba una
+ * sola toma. El generador respeta los tiempos del video y cambia el audio y la boca del avatar.
+ */
+function OverdubCard({ video, editable }: { video: SocialVideo; editable: boolean }) {
+  const { t } = useTranslation();
+  const upload = useOverdubSocialVideo(video.id);
+  const remove = useRemoveOverdub(video.id);
+  const file = useSocialVideoMedia(video.id, video.canOverdub ? 'video' : null, video.renderedAt ?? undefined);
+  const current = useSocialVideoMedia(video.id, video.overdubbed ? 'overdub' : null, video.updatedAt);
+  const player = useRef<HTMLVideoElement | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const cancelled = useRef(false);
+  const [state, setState] = useState<OverdubState>({ phase: 'idle' });
+  const [scene, setScene] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const src = mediaUrl(file.data?.url);
+
+  const release = () => {
+    window.clearInterval(timer.current);
+    stream.current?.getTracks().forEach((track) => track.stop());
+    stream.current = null;
+  };
+
+  useEffect(
+    () => () => {
+      cancelled.current = true;
+      if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
+      release();
+    },
+    [],
+  );
+
+  const startTake = (media: MediaStream, mimeType: string) => {
+    const element = player.current;
+    if (!element) return;
+    const chunks: Blob[] = [];
+    const rec = new MediaRecorder(media, { mimeType });
+    rec.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    rec.onstop = () => {
+      release();
+      element.pause();
+      setState({ phase: 'idle' });
+      if (cancelled.current) return;
+      const audio = new Blob(chunks, { type: rec.mimeType || mimeType });
+      if (audio.size > VIDEO_OVERDUB_MAX_BYTES) {
+        setProblem(t('socialVideos.overdub.tooLong'));
+        return;
+      }
+      upload.mutate(audio);
+    };
+    recorder.current = rec;
+    element.muted = true;
+    element.currentTime = 0;
+    // La grabación arranca cuando el video realmente empieza a correr, para que la voz calce con las escenas.
+    element.onplaying = () => {
+      element.onplaying = null;
+      rec.start();
+      const started = Date.now();
+      setState({ phase: 'recording', seconds: 0 });
+      timer.current = window.setInterval(
+        () => setState({ phase: 'recording', seconds: Math.floor((Date.now() - started) / 1000) }),
+        250,
+      );
+    };
+    element.onended = () => {
+      if (rec.state !== 'inactive') rec.stop();
+    };
+    void element.play();
+  };
+
+  const start = async () => {
+    setProblem(null);
+    upload.reset();
+    cancelled.current = false;
+    const mimeType =
+      typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia
+        ? null
+        : pickRecordingType((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      setProblem(t('socialVideos.recorder.unsupported'));
+      return;
+    }
+    try {
+      stream.current = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
+    } catch {
+      setProblem(t('socialVideos.recorder.micDenied'));
+      return;
+    }
+    let left = COUNTDOWN_SECONDS;
+    setScene(0);
+    setState({ phase: 'countdown', left });
+    timer.current = window.setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        setState({ phase: 'countdown', left });
+        return;
+      }
+      window.clearInterval(timer.current);
+      if (stream.current) startTake(stream.current, mimeType);
+    }, 1000);
+  };
+
+  const cancel = () => {
+    cancelled.current = true;
+    if (recorder.current && recorder.current.state !== 'inactive') {
+      recorder.current.stop();
+    } else {
+      release();
+      player.current?.pause();
+      setState({ phase: 'idle' });
+    }
+  };
+
+  if (!video.canOverdub && !video.overdubbed) {
+    return (
+      <Card title={t('socialVideos.overdub.title')}>
+        <p className="m-text-muted">{t('socialVideos.overdub.needsRender')}</p>
+      </Card>
+    );
+  }
+  const busy = state.phase !== 'idle';
+  const say = video.scenes[scene]?.say ?? '';
+  return (
+    <Card title={t('socialVideos.overdub.title')}>
+      <p className="m-text-muted">{t('socialVideos.overdub.hint')}</p>
+      {video.overdubbed ? <Alert tone="success">{t('socialVideos.overdub.active')}</Alert> : null}
+      <div className="m-video-overdub">
+        {src ? (
+          <video
+            ref={player}
+            className="m-video-player"
+            muted
+            playsInline
+            preload="auto"
+            src={src}
+            onTimeUpdate={(event) => setScene(sceneAt(video.timeline, event.currentTarget.currentTime))}
+          />
+        ) : (
+          <Loading />
+        )}
+        <div className="m-video-recorder">
+          <p className="m-video-recorder__label">{t('socialVideos.overdub.now')}</p>
+          <blockquote className={'m-video-prompter' + (busy ? ' m-video-prompter--live' : '')}>{say}</blockquote>
+          <div className="m-video-recorder__bar">
+            {busy ? (
+              <>
+                <span className="m-video-recorder__live" role="status" aria-live="polite">
+                  {state.phase === 'countdown'
+                    ? t('socialVideos.overdub.countdown', { n: state.left })
+                    : t('socialVideos.overdub.recording', { seconds: state.seconds })}
+                </span>
+                <Button variant="secondary" onClick={cancel}>
+                  {t('socialVideos.overdub.stop')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  disabled={!editable || !src || upload.isPending}
+                  loading={upload.isPending}
+                  onClick={() => void start()}
+                >
+                  {video.overdubbed ? t('socialVideos.overdub.redo') : t('socialVideos.overdub.record')}
+                </Button>
+                {video.overdubbed ? (
+                  <Button
+                    variant="secondary"
+                    disabled={!editable}
+                    loading={remove.isPending}
+                    onClick={() => remove.mutate()}
+                  >
+                    {t('socialVideos.overdub.remove')}
+                  </Button>
+                ) : null}
+              </>
+            )}
+            {video.overdubbed && !busy && mediaUrl(current.data?.url) ? (
+              <audio className="m-video-recorder__audio" controls preload="none" src={mediaUrl(current.data?.url)} />
+            ) : null}
+          </div>
+          {upload.isPending ? <p className="m-text-muted">{t('socialVideos.overdub.uploading')}</p> : null}
+          {problem ? <Alert tone="error">{problem}</Alert> : null}
+          <ErrorAlert error={upload.error ?? remove.error} />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function PostText({ network, text }: { network: VideoNetwork; text: string }) {
   const { t } = useTranslation();
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -426,6 +631,7 @@ export function SocialVideoDetailPage() {
       <ErrorAlert error={render.error} />
 
       <ResultCard video={data} />
+      <OverdubCard video={data} editable={actions.editable && !working} />
 
       <div className="m-video-layout">
         <Card title={t('socialVideos.script')}>
