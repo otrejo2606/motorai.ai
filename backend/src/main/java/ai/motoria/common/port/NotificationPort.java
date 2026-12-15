@@ -1,0 +1,35 @@
+package ai.motoria.common.port;
+
+import java.util.LinkedHashMap;
+import java.util.UUID;
+
+/**
+ * Notifications to a person (add-captacion-mercado D2), implemented by the notification module: an entry in their
+ * inbox in the caller's transaction and, after the commit, an e-mail if they keep e-mails on.
+ */
+public interface NotificationPort {
+
+    /**
+     * @param title already in Spanish, plain text (at most 160 characters)
+     * @param body  plain text (at most 600 characters)
+     * @param link  portal path starting with "/" (never an external address), or null
+     */
+    default void notify(UUID userId, NotificationType type, String title, String body, String link) {
+        notify(userId, type, title, body, link, new LinkedHashMap<>());
+    }
+
+    /**
+     * @param emailLinks extra buttons only for the e-mail, label to portal path (for example the one-click "Ya lo vendí")
+     */
+    void notify(UUID userId, NotificationType type, String title, String body, String link,
+                LinkedHashMap<String, String> emailLinks);
+
+    enum NotificationType {
+        AVAILABILITY_CHECK,
+        LISTING_PAUSED,
+        SAVED_SEARCH_MATCH,
+        PRICE_DROP,
+        REFERRAL_REWARD,
+        FEATURED_GRANTED
+    }
+}

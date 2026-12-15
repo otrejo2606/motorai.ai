@@ -25,4 +25,9 @@ public class ListingPromotionRepository implements PanacheRepositoryBase<Listing
         return find("status = ?1 and endsAt <= ?2", Sort.ascending("endsAt"), PromotionStatus.ACTIVE, now)
                 .page(0, limit).stream().map(ListingPromotion::getId).toList();
     }
+
+    /** add-captacion-mercado D8: a listing gets each free placement (welcome, certification) only once. */
+    public boolean existsForSource(UUID listingId, ai.motoria.promotion.domain.PromotionSource source) {
+        return count("listingId = ?1 and source = ?2", listingId, source) > 0;
+    }
 }

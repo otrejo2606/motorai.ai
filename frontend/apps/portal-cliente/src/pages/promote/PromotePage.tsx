@@ -5,6 +5,8 @@ import {
   safeCheckoutUrl,
   useCreatePromotion,
   useListing,
+  usePromotionCredits,
+  useRedeemPromotionCredit,
   useListingPromotions,
   usePromotionOptions,
   type PromotionPlan,
@@ -36,6 +38,8 @@ export function PromotePage() {
   const create = useCreatePromotion();
   const [plan, setPlan] = useState<PromotionPlan | ''>('');
   const [accepted, setAccepted] = useState(false);
+  const credits = usePromotionCredits();
+  const redeem = useRedeemPromotionCredit();
 
   if (listing.isLoading || options.isLoading) return <Loading />;
   if (!listing.data || !options.data) return <ErrorAlert error={listing.error ?? options.error} />;
@@ -45,6 +49,7 @@ export function PromotePage() {
   const selected = opts.plans.find((item) => item.plan === plan) ?? null;
   const promotions = history.data ?? [];
   const pending = promotions.find((item) => item.status === 'AWAITING_PAYMENT' && item.chargeId) ?? null;
+  const available = (credits.data ?? []).filter((credit) => credit.status === 'AVAILABLE');
   const networks = opts.socialNetworks.map((network) => t('socialNetwork.' + network)).join(', ');
 
   const submit = () => {
@@ -71,7 +76,8 @@ export function PromotePage() {
       <PageTitle subtitle={t('promote.subtitle')}>
         {t('promote.title')}: {name}
       </PageTitle>
-      <ErrorAlert error={create.error} />
+      <ErrorAlert error={create.error ?? redeem.error} />
+      {redeem.isSuccess ? <Alert tone="success" title={t('market.credits.redeemed')} /> : null}
 
       {data.featuredUntil ? (
         <Alert tone="success" title={t('promote.featuredNow', { date: format.date(data.featuredUntil) })} />
@@ -86,6 +92,29 @@ export function PromotePage() {
             {t('payment.payNow')}
           </Link>
         </Alert>
+      ) : null}
+
+      {data.status === 'PUBLISHED' && available.length > 0 ? (
+        <Card title={t('market.credits.freeTitle')}>
+          <p>{t('market.credits.freeBody')}</p>
+          <ul className="m-credit-list">
+            {available.map((credit) => (
+              <li key={credit.id}>
+                <span>
+                  <strong>{t('promote.planDays', { days: credit.days })}</strong> · {t('promotionCreditSource.' + credit.source)} ·{' '}
+                  {t('market.credits.expires', { date: format.date(credit.expiresAt) })}
+                </span>
+                <Button
+                  loading={redeem.isPending && redeem.variables?.creditId === credit.id}
+                  disabled={redeem.isPending}
+                  onClick={() => listingId && redeem.mutate({ listingId, creditId: credit.id })}
+                >
+                  {t('market.credits.use')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
 
       {!opts.available ? (
@@ -153,6 +182,7 @@ export function PromotePage() {
               <thead>
                 <tr>
                   <th scope="col">{t('promote.columns.plan')}</th>
+                  <th scope="col">{t('market.credits.columns.source')}</th>
                   <th scope="col">{t('promote.columns.status')}</th>
                   <th scope="col">{t('promote.columns.fee')}</th>
                   <th scope="col">{t('promote.columns.period')}</th>
@@ -163,6 +193,7 @@ export function PromotePage() {
                 {promotions.map((item) => (
                   <tr key={item.id}>
                     <td>{t('promotionPlan.' + item.plan)}</td>
+                    <td>{t('promotionSource.' + (item.source ?? 'PAID'))}</td>
                     <td>
                       <Badge tone={STATUS_TONE[item.status] ?? 'neutral'}>{t('promotionStatus.' + item.status)}</Badge>
                     </td>

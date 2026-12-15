@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ROUNDUP_THEMES,
   SOCIAL_NETWORKS,
   SOCIAL_POST_STATUSES,
   httpsUrl,
+  useCreateRoundup,
   useCreateSocialPost,
   useSocialPosts,
+  type RoundupTheme,
   type SocialNetwork,
+  type SocialPost,
   type SocialPostStatus,
 } from '@motoria/api';
 import {
@@ -97,6 +101,62 @@ function CreateSocialPostForm() {
   );
 }
 
+/** Titulo de una pieza en la bandeja: el anuncio, o el tema del resumen (add-captacion-mercado). */
+export function useSocialPostLabel() {
+  const { t } = useTranslation();
+  return (post: Pick<SocialPost, 'kind' | 'theme' | 'listingTitle' | 'listingIds'>) => {
+    if (post.kind === 'ROUNDUP') {
+      const theme = post.theme ? t('roundupTheme.' + post.theme) : t('socialPostKind.ROUNDUP');
+      return t('socialPosts.roundup.label', { theme, count: post.listingIds?.length ?? 0 });
+    }
+    return post.listingTitle ?? t('socialPosts.roundup.noListing');
+  };
+}
+
+/** Resumen semanal con anuncios reales (design D9): el backend elige hasta 5 y genera las imagenes. */
+function CreateRoundupForm() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const create = useCreateRoundup();
+  const networkOptions = useEnumOptions(SOCIAL_NETWORKS, 'socialNetwork');
+  const themeOptions = useEnumOptions(ROUNDUP_THEMES, 'roundupTheme');
+  const [theme, setTheme] = useState<RoundupTheme>('NEW_THIS_WEEK');
+  const [network, setNetwork] = useState<SocialNetwork>('INSTAGRAM');
+
+  return (
+    <Card title={t('socialPosts.roundup.createTitle')}>
+      <p className="m-text-muted">{t('socialPosts.roundup.createHint')}</p>
+      <form
+        className="m-form m-social-create"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          create.mutate({ theme, network }, { onSuccess: (post) => navigate('/social-posts/' + encodeURIComponent(post.id)) });
+        }}
+      >
+        <SelectField
+          label={t('socialPosts.roundup.theme')}
+          options={themeOptions}
+          value={theme}
+          onChange={(event) => setTheme(event.target.value as RoundupTheme)}
+        />
+        <SelectField
+          label={t('socialPosts.network')}
+          options={networkOptions}
+          value={network}
+          onChange={(event) => setNetwork(event.target.value as SocialNetwork)}
+        />
+        <div className="m-actions">
+          <Button type="submit" loading={create.isPending}>
+            {t('socialPosts.roundup.create')}
+          </Button>
+        </div>
+        <ErrorAlert error={create.error} />
+      </form>
+    </Card>
+  );
+}
+
 /** Bandeja de piezas para redes (add-promocion-redes, design D3): nada sale a la red sin aprobacion. */
 export function SocialPostsPage() {
   const { t } = useTranslation();
@@ -109,6 +169,7 @@ export function SocialPostsPage() {
   const statusOptions = useEnumOptions(SOCIAL_POST_STATUSES, 'socialPostStatus');
   const networkOptions = useEnumOptions(SOCIAL_NETWORKS, 'socialNetwork');
   const items = posts.data?.items ?? [];
+  const label = useSocialPostLabel();
 
   const setFilters = (next: { status?: string; network?: string; page?: number }) => {
     const params: Record<string, string> = {};
@@ -150,6 +211,7 @@ export function SocialPostsPage() {
               <tr>
                 <th scope="col">{t('socialPosts.columns.image')}</th>
                 <th scope="col">{t('socialPosts.columns.network')}</th>
+                <th scope="col">{t('socialPosts.columns.kind')}</th>
                 <th scope="col">{t('socialPosts.columns.listing')}</th>
                 <th scope="col">{t('socialPosts.columns.status')}</th>
                 <th scope="col">{t('socialPosts.columns.createdAt')}</th>
@@ -174,7 +236,8 @@ export function SocialPostsPage() {
                       )}
                     </td>
                     <td>{t('socialNetwork.' + post.network)}</td>
-                    <td>{post.listingTitle}</td>
+                    <td>{t('socialPostKind.' + (post.kind ?? 'LISTING'))}</td>
+                    <td>{label(post)}</td>
                     <td>
                       <Badge tone={SOCIAL_STATUS_TONE[post.status]}>{t('socialPostStatus.' + post.status)}</Badge>
                     </td>
@@ -200,6 +263,7 @@ export function SocialPostsPage() {
         />
       ) : null}
       <CreateSocialPostForm />
+      <CreateRoundupForm />
     </>
   );
 }

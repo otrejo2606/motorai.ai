@@ -1,5 +1,7 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.common.signal.ListingCertifiedSignal;
+import jakarta.enterprise.event.Event;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.repository.ListingRepository;
@@ -24,6 +26,9 @@ public class ListingCertificationService {
     @Inject
     ListingRepository listingRepository;
 
+    @Inject
+    Event<ListingCertifiedSignal> listingCertifiedSignal;
+
     @Transactional
     public boolean apply(UUID listingId, UUID certificationId, UUID inspectionId, String status, String level,
                          Instant validUntil) {
@@ -38,9 +43,21 @@ public class ListingCertificationService {
             if (parsed.isEmpty() || validUntil == null) {
                 throw new IllegalArgumentException("An ACTIVE certification needs a level and a validity");
             }
-            return listing.applyCertification(certificationId, inspectionId, parsed.get(), validUntil);
+            boolean applied = listing.applyCertification(certificationId, inspectionId, parsed.get(), validUntil);
+            if (applied && includesFeaturedPlacement(parsed.get())
+                    && listing.getStatus() == ai.motoria.common.domain.ListingStatus.PUBLISHED) {
+                // add-captacion-mercado D8: a workshop certificate includes a featured placement (once per listing).
+                listingCertifiedSignal.fire(new ListingCertifiedSignal(listingId, listing.getSellerId(),
+                        parsed.get().name()));
+            }
+            return applied;
         }
         return listing.clearCertification(certificationId);
+    }
+
+    /** Only a certificate from a partner workshop includes the placement, not the AI inspection alone. */
+    static boolean includesFeaturedPlacement(CertificationLevel level) {
+        return level == CertificationLevel.PARTNER_INSPECTED || level == CertificationLevel.MOTORIA_CERTIFIED;
     }
 
     private static Optional<CertificationLevel> parse(String level) {

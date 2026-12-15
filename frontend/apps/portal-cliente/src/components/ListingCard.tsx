@@ -4,6 +4,8 @@ import type { ListingSummary } from '@motoria/api';
 import { BodyTypeIcon, SpecFieldIcon, useFormat } from '@motoria/ui';
 import { appConfig } from '../config';
 import { CompareToggle } from '../pages/pricing/CompareToggle';
+import { FavoriteButton } from './FavoriteButton';
+import { PriceDropBadge } from './PriceDrop';
 import './listing-card.css';
 
 /** Sello sobre la foto: el nivel de certificacion si lo hay; si no, los datos registrales verificados. */
@@ -89,6 +91,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           <span>{format.price(listing.price, listing.currency)}</span>
           {listing.negotiable ? <span className="m-lcard__nego">{t('search.card.negotiable')}</span> : null}
         </p>
+        <PriceDropBadge listing={listing} />
         <ul className="m-lcard__specs">
           {typeof listing.mileage === 'number' ? (
             <li>
@@ -118,6 +121,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         ) : null}
         <div className="m-lcard__actions">
           <CompareToggle listingId={listing.id} name={name} />
+          <FavoriteButton listingId={listing.id} name={name} compact />
         </div>
       </div>
     </article>

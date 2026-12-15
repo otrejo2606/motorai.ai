@@ -32,6 +32,7 @@ import { appConfig } from '../../config';
 import { CompareTray } from '../pricing/CompareToggle';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
+import { SaveSearchButton } from '../market/SaveSearchButton';
 import { QuickChips, SearchFilters, flagPatch, type SearchPatch } from './SearchFilters';
 import {
   FLAG_KEYS,
@@ -422,6 +423,7 @@ export function SearchPage() {
             <h2 id="search-results-title" className="m-search-results__title" aria-live="polite">
               {total === null ? t('search.resultsLoading') : t('search.results', { count: total, value: format.number(total) })}
             </h2>
+            <SaveSearchButton searchParams={searchParams} />
             <label className="m-search-sort">
               <span>{t('search.sortLabel')}</span>
               <select

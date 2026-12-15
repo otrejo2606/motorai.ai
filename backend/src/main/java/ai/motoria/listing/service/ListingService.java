@@ -23,7 +23,9 @@ import ai.motoria.listing.integration.AiPriceIntegration;
 import ai.motoria.listing.mapper.ListingMapper;
 import ai.motoria.listing.repository.ListingRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
+import ai.motoria.common.signal.ListingPublishedSignal;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.owasp.html.HtmlPolicyBuilder;
@@ -63,6 +65,9 @@ public class ListingService {
 
     @Inject
     CurrentUser currentUser;
+
+    @Inject
+    Event<ListingPublishedSignal> listingPublishedSignal;
 
     @Audited
     public ListingResponse create(CreateListingRequest request) {
@@ -119,12 +124,16 @@ public class ListingService {
             throw new ListingInvalidStateException("Listing must be in state PENDING_REVIEW but was " + listing.getStatus());
         }
         listingPublicationGuard.assertPublishable(listing);
+        boolean firstPublication = !listingRepository.sellerPublishedBefore(listing.getSellerId(), listing.getId())
+                && listing.getPublishedAt() == null;
         try {
             listing.publish();
         } catch (IllegalStateException exception) {
             throw new ListingInvalidStateException(exception.getMessage());
         }
         listingEventProducer.listingPublished(listing);
+        // add-captacion-mercado D7/D8: welcome placement and referral reward, in this same transaction.
+        listingPublishedSignal.fire(new ListingPublishedSignal(listing.getId(), listing.getSellerId(), firstPublication));
         return view(listing, true);
     }
 

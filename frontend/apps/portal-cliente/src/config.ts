@@ -36,6 +36,9 @@ export const appConfig = {
 
 export const SELLER_ROLES = ['SELLER', 'DEALER', 'ADMIN'];
 
+/** Carga masiva por CSV (add-captacion-mercado, design D6). */
+export const DEALER_ROLES = ['DEALER', 'ADMIN'];
+
 /** Operador de un aliado (F2): agenda del dia y captura certificada. */
 export const PARTNER_ROLES = ['PARTNER'];
 

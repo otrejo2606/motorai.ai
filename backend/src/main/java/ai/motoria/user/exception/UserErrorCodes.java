@@ -27,6 +27,12 @@ public final class UserErrorCodes {
     public static final String PERSON_REGISTRY_ID_TYPE_UNSUPPORTED = "PERSON_REGISTRY_ID_TYPE_UNSUPPORTED";
     public static final String PERSON_REGISTRY_ID_NUMBER_INVALID = "PERSON_REGISTRY_ID_NUMBER_INVALID";
 
+    // add-captacion-mercado D7
+    public static final String REFERRAL_CODE_INVALID = "REFERRAL_CODE_INVALID";
+    public static final String REFERRAL_ALREADY_SET = "REFERRAL_ALREADY_SET";
+    public static final String REFERRAL_TOO_LATE = "REFERRAL_TOO_LATE";
+    public static final String REFERRAL_SELF = "REFERRAL_SELF";
+
     private UserErrorCodes() {
     }
 }

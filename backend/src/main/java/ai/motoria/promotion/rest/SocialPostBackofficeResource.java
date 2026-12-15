@@ -66,6 +66,15 @@ public class SocialPostBackofficeResource {
         return socialPostService.editCaption(postId, request.caption());
     }
 
+    /** add-captacion-mercado D9: a roundup of up to five published listings of a theme. */
+    @POST
+    @Path("/roundups")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response createRoundup(@Valid @NotNull PromotionRequests.CreateRoundup request) {
+        return Response.status(Response.Status.CREATED)
+                .entity(socialPostService.createRoundup(request.theme(), request.network())).build();
+    }
+
     @POST
     @Path("/{postId}/render")
     public PromotionViews.SocialPost render(@PathParam("postId") UUID postId) {

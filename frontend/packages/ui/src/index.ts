@@ -24,6 +24,8 @@ export {
   useErrorMessage,
 } from './components/feedback';
 export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
+export { Dialog } from './components/dialog';
+export type { DialogProps } from './components/dialog';
 export { AppShell, BrandMark, LanguageSwitcher, PageTitle } from './components/layout';
 export type { AppShellProps, NavItem } from './components/layout';
 export { AdminIcon, AdminShell } from './components/adminShell';

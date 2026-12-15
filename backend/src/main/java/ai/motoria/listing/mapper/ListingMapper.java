@@ -98,7 +98,12 @@ public interface ListingMapper {
                 listing.getTransferCostPayer(),
                 toCertification(listing),
                 toCatalog(listing),
-                listing.featuredUntil(Instant.now()).orElse(null));
+                listing.featuredUntil(Instant.now()).orElse(null),
+                priceDropShown(listing) ? listing.getPreviousPrice() : null,
+                priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
+                listing.getAvailabilityConfirmedAt(),
+                listing.getPausedAt(),
+                listing.getSoldVia());
     }
 
     /**
@@ -225,6 +230,19 @@ public interface ListingMapper {
                 listing.getPublishedAt(),
                 active.orElse(null),
                 active.isPresent() ? listing.getCertifiedUntil() : null,
-                listing.featuredUntil(Instant.now()).orElse(null));
+                listing.featuredUntil(Instant.now()).orElse(null),
+                priceDropShown(listing) ? listing.getPreviousPrice() : null,
+                priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
+                listing.getAvailabilityConfirmedAt(),
+                listing.getPausedAt(),
+                listing.getSoldVia());
     }
+
+    /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */
+    static boolean priceDropShown(Listing listing) {
+        return listing.getPriceDroppedAt() != null && listing.getPreviousPrice() != null
+                && listing.getPriceDroppedAt().isAfter(Instant.now().minus(PRICE_DROP_LABEL));
+    }
+
+    java.time.Duration PRICE_DROP_LABEL = java.time.Duration.ofDays(14);
 }

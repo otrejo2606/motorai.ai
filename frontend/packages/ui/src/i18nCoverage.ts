@@ -55,6 +55,15 @@ import type {
   SocialNetwork,
   SocialPostStatus,
   SocialPublisherKind,
+  ListingStatus,
+  NotificationType,
+  ParseWarning,
+  PromotionCreditSource,
+  PromotionCreditStatus,
+  PromotionSource,
+  RoundupTheme,
+  SocialPostKind,
+  SoldVia,
 } from '@motoria/api';
 import type { Messages } from '@motoria/i18n';
 import type { DeclaredStatusKind } from './icons/FeatureIcon';
@@ -140,6 +149,19 @@ export const I18N_CATALOG_COVERAGE: {
   socialNetwork: Same<keyof Messages['socialNetwork'], SocialNetwork>;
   socialPostStatus: Same<keyof Messages['socialPostStatus'], SocialPostStatus>;
   socialPublisher: Same<keyof Messages['socialPosts']['publisherKind'], SocialPublisherKind>;
+  /**
+   * add-captacion-mercado: estados del anuncio (suma PAUSED), origen del destacado y de los creditos, venta, tipos de
+   * aviso, tipos y temas de pieza y avisos del texto importado.
+   */
+  listingStatus: Same<keyof Messages['listingStatus'], ListingStatus>;
+  promotionSource: Same<keyof Messages['promotionSource'], PromotionSource>;
+  promotionCreditSource: Same<keyof Messages['promotionCreditSource'], PromotionCreditSource>;
+  promotionCreditStatus: Same<keyof Messages['promotionCreditStatus'], PromotionCreditStatus>;
+  soldVia: Same<keyof Messages['soldVia'], SoldVia>;
+  notificationType: Same<keyof Messages['notificationType'], NotificationType>;
+  socialPostKind: Same<keyof Messages['socialPostKind'], SocialPostKind>;
+  roundupTheme: Same<keyof Messages['roundupTheme'], RoundupTheme>;
+  parseWarning: Same<keyof Messages['parseWarning'], ParseWarning>;
 } = {
   features: true,
   categories: true,
@@ -201,4 +223,13 @@ export const I18N_CATALOG_COVERAGE: {
   socialNetwork: true,
   socialPostStatus: true,
   socialPublisher: true,
+  listingStatus: true,
+  promotionSource: true,
+  promotionCreditSource: true,
+  promotionCreditStatus: true,
+  soldVia: true,
+  notificationType: true,
+  socialPostKind: true,
+  roundupTheme: true,
+  parseWarning: true,
 };

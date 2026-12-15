@@ -1,8 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMarkListingSold, useMyListings, useSubmitListingForReview, type ListingStatus } from '@motoria/api';
 import {
+  availabilityReference,
+  needsAvailabilityCheck,
+  useConfirmAvailability,
+  useMyListings,
+  useReactivateListing,
+  useSubmitListingForReview,
+  type ListingStatus,
+  type ListingSummary,
+} from '@motoria/api';
+import {
+  Alert,
   Badge,
   Button,
   CertificationBadge,
@@ -13,19 +23,30 @@ import {
   Pagination,
   TrustBadge,
   useFormat,
+  useRoles,
   type Tone,
 } from '@motoria/ui';
-import { appConfig } from '../config';
+import { DEALER_ROLES, appConfig, oidcSettings } from '../config';
+import { PriceDialog, SoldDialog } from './market/ListingDialogs';
+import './market/market.css';
 import { resumePath } from './sell/wizard';
 
 const STATUS_TONE: Record<ListingStatus, Tone | 'neutral'> = {
   DRAFT: 'neutral',
   PENDING_REVIEW: 'info',
   PUBLISHED: 'success',
+  PAUSED: 'warning',
   SOLD: 'neutral',
   EXPIRED: 'warning',
   REJECTED: 'error',
 };
+
+interface DialogTarget {
+  id: string;
+  price: number;
+  currency: string;
+  name: string;
+}
 
 export function MyListingsPage() {
   const { t } = useTranslation();
@@ -33,17 +54,33 @@ export function MyListingsPage() {
   const [page, setPage] = useState(0);
   const listings = useMyListings(page);
   const submit = useSubmitListingForReview();
-  const markSold = useMarkListingSold();
+  const confirm = useConfirmAvailability();
+  const reactivate = useReactivateListing();
+  const roles = useRoles(oidcSettings.rolesClaim);
+  const isDealer = DEALER_ROLES.some((role) => roles.includes(role));
+  const [selling, setSelling] = useState<DialogTarget | null>(null);
+  const [repricing, setRepricing] = useState<DialogTarget | null>(null);
   const items = listings.data?.items ?? [];
+  const nameOf = (listing: ListingSummary) =>
+    listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
+  const target = (listing: ListingSummary): DialogTarget => ({
+    id: listing.id,
+    price: listing.price,
+    currency: listing.currency,
+    name: nameOf(listing),
+  });
 
   return (
     <>
       <PageTitle>{t('myListings.title')}</PageTitle>
-      <p>
+      <p className="m-actions">
         <Link to="/sell">{t('myListings.new')}</Link>
+        {isDealer ? <Link to="/dealer/import">{t('market.dealerImport.link')}</Link> : null}
       </p>
       {listings.isLoading ? <Loading /> : null}
-      <ErrorAlert error={listings.error ?? submit.error ?? markSold.error} />
+      <ErrorAlert error={listings.error ?? submit.error ?? confirm.error ?? reactivate.error} />
+      {confirm.isSuccess ? <Alert tone="success" title={t('market.availability.confirmed')} /> : null}
+      {reactivate.isSuccess ? <Alert tone="success" title={t('market.paused.reactivated')} /> : null}
       {listings.data && items.length === 0 ? <EmptyState>{t('myListings.empty')}</EmptyState> : null}
       {items.length > 0 ? (
         <div className="m-table-wrap">
@@ -61,12 +98,18 @@ export function MyListingsPage() {
             <tbody>
               {items.map((listing) => (
                 <tr key={listing.id}>
+                  <td>{nameOf(listing)}</td>
                   <td>
-                    {listing.title ||
-                      [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') ||
-                      t('listing.untitled')}
+                    {format.price(listing.price, listing.currency)}
+                    {typeof listing.previousPrice === 'number' && listing.priceDroppedAt ? (
+                      <span className="m-field__hint m-mylist__note">
+                        {t('market.price.previousOn', {
+                          price: format.price(listing.previousPrice, listing.currency),
+                          date: format.date(listing.priceDroppedAt),
+                        })}
+                      </span>
+                    ) : null}
                   </td>
-                  <td>{format.price(listing.price, listing.currency)}</td>
                   <td>
                     <Badge tone={STATUS_TONE[listing.status] ?? 'neutral'}>{t('listingStatus.' + listing.status)}</Badge>
                     {listing.featuredUntil ? (
@@ -74,6 +117,23 @@ export function MyListingsPage() {
                         {' '}
                         <Badge tone="warning">{t('myListings.featuredUntil', { date: format.date(listing.featuredUntil) })}</Badge>
                       </>
+                    ) : null}
+                    {listing.status === 'PAUSED' ? (
+                      <span className="m-field__hint m-mylist__note">
+                        {listing.pausedAt
+                          ? t('market.paused.explainOn', { date: format.date(listing.pausedAt) })
+                          : t('market.paused.explain')}
+                      </span>
+                    ) : null}
+                    {listing.status === 'PUBLISHED' && availabilityReference(listing) ? (
+                      <span className="m-field__hint m-mylist__note">
+                        {listing.availabilityConfirmedAt
+                          ? t('market.availability.lastConfirmed', { date: format.date(listing.availabilityConfirmedAt) })
+                          : t('market.availability.publishedOn', { date: format.date(availabilityReference(listing) ?? '') })}
+                      </span>
+                    ) : null}
+                    {listing.status === 'SOLD' && listing.soldVia ? (
+                      <span className="m-field__hint m-mylist__note">{t('soldVia.' + listing.soldVia)}</span>
                     ) : null}
                   </td>
                   <td>
@@ -105,6 +165,22 @@ export function MyListingsPage() {
                           {t('myListings.submit')}
                         </Button>
                       ) : null}
+                      {listing.status === 'PUBLISHED' && needsAvailabilityCheck(listing) ? (
+                        <Button
+                          loading={confirm.isPending && confirm.variables === listing.id}
+                          onClick={() => confirm.mutate(listing.id)}
+                        >
+                          {t('market.availability.confirm')}
+                        </Button>
+                      ) : null}
+                      {listing.status === 'PAUSED' ? (
+                        <Button
+                          loading={reactivate.isPending && reactivate.variables === listing.id}
+                          onClick={() => reactivate.mutate(listing.id)}
+                        >
+                          {t('market.paused.reactivate')}
+                        </Button>
+                      ) : null}
                       {listing.status === 'PUBLISHED' ? (
                         <>
                           <Link className="m-btn m-btn--secondary" to={'/listings/' + encodeURIComponent(listing.id)}>
@@ -116,11 +192,20 @@ export function MyListingsPage() {
                           >
                             {t('myListings.promote')}
                           </Link>
-                          <Button
-                            variant="secondary"
-                            loading={markSold.isPending && markSold.variables === listing.id}
-                            onClick={() => markSold.mutate(listing.id)}
+                        </>
+                      ) : null}
+                      {listing.status === 'PUBLISHED' || listing.status === 'PAUSED' ? (
+                        <>
+                          <Link
+                            className="m-btn m-btn--secondary"
+                            to={'/my-listings/' + encodeURIComponent(listing.id) + '/stats'}
                           >
+                            {t('market.stats.link')}
+                          </Link>
+                          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setRepricing(target(listing))}>
+                            {t('market.price.change')}
+                          </Button>
+                          <Button variant="secondary" aria-haspopup="dialog" onClick={() => setSelling(target(listing))}>
                             {t('myListings.markSold')}
                           </Button>
                         </>
@@ -144,6 +229,8 @@ export function MyListingsPage() {
       {listings.data && listings.data.total > listings.data.size ? (
         <Pagination page={listings.data.page} size={listings.data.size} total={listings.data.total} onChange={setPage} />
       ) : null}
+      {selling ? <SoldDialog key={selling.id} listing={selling} onClose={() => setSelling(null)} /> : null}
+      {repricing ? <PriceDialog key={repricing.id} listing={repricing} onClose={() => setRepricing(null)} /> : null}
     </>
   );
 }

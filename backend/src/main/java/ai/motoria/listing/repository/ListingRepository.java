@@ -26,7 +26,7 @@ import java.util.UUID;
 public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
 
     private static final List<ListingStatus> ACTIVE_STATUSES =
-            List.of(ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW, ListingStatus.PUBLISHED);
+            List.of(ListingStatus.DRAFT, ListingStatus.PENDING_REVIEW, ListingStatus.PUBLISHED, ListingStatus.PAUSED);
 
     /**
      * Ids of the published listings that match, in the requested order, for one page (pages from 0).
@@ -170,5 +170,45 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
 
     static long toLong(Object value) {
         return value instanceof Number number ? number.longValue() : 0L;
+    }
+
+    // ---------- add-captacion-mercado ----------
+
+    /** The seller had published another listing before (the welcome placement is only for the first one). */
+    public boolean sellerPublishedBefore(UUID sellerId, UUID exceptListingId) {
+        return count("sellerId = ?1 and id <> ?2 and publishedAt is not null", sellerId, exceptListingId) > 0;
+    }
+
+    /**
+     * Published listings whose availability cycle started before {@code cycleBefore} and that were not reminded
+     * after {@code remindedBefore}: they get the next "¿sigue disponible?" reminder (D1).
+     */
+    public List<UUID> dueForAvailabilityReminder(Instant cycleBefore, Instant remindedBefore, int maxReminders, int limit) {
+        return getEntityManager().createQuery("""
+                        select l.id from Listing l
+                        where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+                          and coalesce(l.availabilityConfirmedAt, l.publishedAt) < :cycleBefore
+                          and l.availabilityReminders < :max
+                          and (l.availabilityRemindedAt is null or l.availabilityRemindedAt < :remindedBefore)
+                        order by l.publishedAt""", UUID.class)
+                .setParameter("cycleBefore", cycleBefore)
+                .setParameter("remindedBefore", remindedBefore)
+                .setParameter("max", maxReminders)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
+    /** Published listings that used every reminder and stayed silent for the gap after the last one (D1). */
+    public List<UUID> dueForPause(Instant remindedBefore, int maxReminders, int limit) {
+        return getEntityManager().createQuery("""
+                        select l.id from Listing l
+                        where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+                          and l.availabilityReminders >= :max
+                          and l.availabilityRemindedAt < :remindedBefore
+                        order by l.availabilityRemindedAt""", UUID.class)
+                .setParameter("remindedBefore", remindedBefore)
+                .setParameter("max", maxReminders)
+                .setMaxResults(limit)
+                .getResultList();
     }
 }

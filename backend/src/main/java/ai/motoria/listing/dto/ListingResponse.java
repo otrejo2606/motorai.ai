@@ -1,5 +1,6 @@
 package ai.motoria.listing.dto;
 
+import ai.motoria.listing.domain.SoldVia;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.listing.domain.Fuel;
@@ -60,5 +61,10 @@ public record ListingResponse(
         TransferCostPayer transferCostPayer,
         ListingCertificationResponse certification,
         ListingCatalogResponse catalog,
-        Instant featuredUntil) {
+        Instant featuredUntil,
+        BigDecimal previousPrice,
+        Instant priceDroppedAt,
+        Instant availabilityConfirmedAt,
+        Instant pausedAt,
+        SoldVia soldVia) {
 }

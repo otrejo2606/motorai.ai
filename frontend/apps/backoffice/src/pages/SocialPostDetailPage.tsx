@@ -10,6 +10,7 @@ import {
   usePublishSocialPost,
   useRejectSocialPost,
   useRenderSocialPost,
+  useListing,
   useSocialPost,
   useUpdateSocialPostCaption,
   type SocialPost,
@@ -17,7 +18,7 @@ import {
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, TextAreaField, TextField, useFormat } from '@motoria/ui';
 import { appConfig } from '../config';
 import { RejectForm } from '../components/RejectForm';
-import { SOCIAL_STATUS_TONE } from './SocialPostsPage';
+import { SOCIAL_STATUS_TONE, useSocialPostLabel } from './SocialPostsPage';
 import './social-posts.css';
 
 /** Vista previa de las imagenes con la proporcion de la red: 4:5 (PORTRAIT) o 9:16 (VERTICAL). */
@@ -193,6 +194,20 @@ function ManualPublish({ post }: { post: SocialPost }) {
   );
 }
 
+/** Un anuncio del resumen: el titulo si el anuncio sigue publicado; si no, el id. */
+function RoundupListing({ listingId }: { listingId: string }) {
+  const { t } = useTranslation();
+  const listing = useListing(listingId);
+  const data = listing.data;
+  const name = data ? data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') : null;
+  return (
+    <li>
+      {name || t('listing.untitled')} <code className="m-code">{listingId}</code>
+      {data ? <span className="m-text-muted"> · {t('listingStatus.' + data.status)}</span> : null}
+    </li>
+  );
+}
+
 /** Detalle de una pieza: vista previa, texto, aprobacion y publicacion (add-promocion-redes, design D3 y D4). */
 export function SocialPostDetailPage() {
   const { id } = useParams();
@@ -204,6 +219,7 @@ export function SocialPostDetailPage() {
   const publish = usePublishSocialPost();
   const reject = useRejectSocialPost();
   const [rejecting, setRejecting] = useState(false);
+  const label = useSocialPostLabel();
 
   if (post.isLoading) return <Loading />;
   if (!post.data) {
@@ -226,12 +242,14 @@ export function SocialPostDetailPage() {
         <Link to="/social-posts">{t('socialPosts.back')}</Link>
       </p>
       <PageTitle subtitle={t('socialPosts.publisher', { publisher: t('socialPosts.publisherKind.' + data.publisher) })}>
-        {t('socialPosts.detailTitle', { network, title: data.listingTitle })}
+        {t('socialPosts.detailTitle', { network, title: label(data) })}
       </PageTitle>
       <p className="m-social-meta">
         <Badge tone={SOCIAL_STATUS_TONE[data.status]}>{t('socialPostStatus.' + data.status)}</Badge>
         <span>{t('socialPosts.createdBy', { user: data.createdBy })}</span>
         <span>{t('socialPosts.createdAt', { date: format.dateTime(data.createdAt) })}</span>
+        <Badge tone="neutral">{t('socialPostKind.' + (data.kind ?? 'LISTING'))}</Badge>
+        {data.theme ? <span>{t('socialPosts.roundup.themeValue', { theme: t('roundupTheme.' + data.theme) })}</span> : null}
         {data.promotionId ? <span>{t('socialPosts.fromPromotion')}</span> : null}
         {data.reviewedBy && data.reviewedAt ? (
           <span>{t('socialPosts.reviewedBy', { user: data.reviewedBy, date: format.dateTime(data.reviewedAt) })}</span>
@@ -270,6 +288,19 @@ export function SocialPostDetailPage() {
           <ImageCarousel post={data} />
         </Card>
         <div className="m-social-detail__side">
+          {data.kind === 'ROUNDUP' ? (
+            <Card title={t('socialPosts.roundup.listingsTitle')}>
+              {(data.listingIds ?? []).length > 0 ? (
+                <ol className="m-social-roundup">
+                  {(data.listingIds ?? []).map((listingId) => (
+                    <RoundupListing key={listingId} listingId={listingId} />
+                  ))}
+                </ol>
+              ) : (
+                <p className="m-text-muted">{t('socialPosts.roundup.noListings')}</p>
+              )}
+            </Card>
+          ) : null}
           <Card title={t('socialPosts.captionTitle')}>
             <CaptionEditor post={data} editable={actions.editCaption} />
           </Card>

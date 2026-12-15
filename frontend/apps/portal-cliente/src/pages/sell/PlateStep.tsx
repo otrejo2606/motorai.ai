@@ -6,6 +6,7 @@ import { useCreateVehicle } from '@motoria/api';
 import { Button, Card, ErrorAlert, TextField, useFieldError } from '@motoria/ui';
 import { appConfig } from '../../config';
 import type { WizardProps } from './wizard';
+import { ImportTextPanel } from './ImportTextPanel';
 
 const plateSchema = z.object({
   plate: z
@@ -40,25 +41,28 @@ export function PlateStep({ go }: WizardProps) {
   };
 
   return (
-    <Card title={t('sell.plate.title')}>
-      <form className="m-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <p>{t('sell.plate.body')}</p>
-        <TextField
-          label={t('sell.plate.label')}
-          hint={t('sell.plate.hint')}
-          autoComplete="off"
-          autoCapitalize="characters"
-          required
-          error={fieldError(formState.errors.plate)}
-          {...register('plate')}
-        />
-        <ErrorAlert error={createVehicle.error} />
-        <div className="m-actions">
-          <Button type="submit" loading={createVehicle.isPending}>
-            {t('common.continue')}
-          </Button>
-        </div>
-      </form>
-    </Card>
+    <>
+      <Card title={t('sell.plate.title')}>
+        <form className="m-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <p>{t('sell.plate.body')}</p>
+          <TextField
+            label={t('sell.plate.label')}
+            hint={t('sell.plate.hint')}
+            autoComplete="off"
+            autoCapitalize="characters"
+            required
+            error={fieldError(formState.errors.plate)}
+            {...register('plate')}
+          />
+          <ErrorAlert error={createVehicle.error} />
+          <div className="m-actions">
+            <Button type="submit" loading={createVehicle.isPending}>
+              {t('common.continue')}
+            </Button>
+          </div>
+        </form>
+      </Card>
+      <ImportTextPanel />
+    </>
   );
 }

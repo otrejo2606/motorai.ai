@@ -88,6 +88,114 @@ public final class SocialImageRenderer {
         return slides;
     }
 
+    /**
+     * A weekly roundup carousel (add-captacion-mercado D9): a title card listing the vehicles, the cover of each one and
+     * a closing call to action. Items whose photo cannot be decoded are listed but get no cover slide.
+     */
+    public static List<byte[]> renderRoundup(String heading, String subtitle, List<Content> items, List<byte[]> covers,
+                                             SocialAspect aspect, String linkText) {
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("A roundup needs listings");
+        }
+        List<byte[]> slides = new ArrayList<>();
+        slides.add(jpeg(roundupTitle(heading, subtitle, items, aspect)));
+        for (int index = 0; index < items.size(); index++) {
+            BufferedImage photo = index < covers.size() && covers.get(index) != null ? decode(covers.get(index)) : null;
+            if (photo != null) {
+                slides.add(jpeg(cover(items.get(index), photo, aspect)));
+            }
+        }
+        slides.add(jpeg(roundupClosing(aspect, linkText)));
+        return slides;
+    }
+
+    static BufferedImage roundupTitle(String heading, String subtitle, List<Content> items, SocialAspect aspect) {
+        int width = aspect.width();
+        int height = aspect.height();
+        BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = graphics(canvas);
+        g.setPaint(new GradientPaint(0, 0, INK_2, width, height, INK));
+        g.fillRect(0, 0, width, height);
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+        g.setPaint(new GradientPaint(0, height, ACCENT, width / 2f, height / 2f, new Color(255, 122, 61, 0)));
+        g.fillOval(-width / 3, height / 2, width, height);
+        g.setComposite(AlphaComposite.SrcOver);
+        brand(g, 64, 64);
+        int x = 72;
+        int y = 250;
+        g.setColor(Color.WHITE);
+        g.setFont(BOLD.deriveFont(76f));
+        for (String line : wrap(g.getFontMetrics(), heading, width - 2 * x, 3)) {
+            g.drawString(line, x, y);
+            y += 88;
+        }
+        if (subtitle != null && !subtitle.isBlank()) {
+            g.setFont(MEDIUM.deriveFont(36f));
+            g.setColor(MUTED);
+            for (String line : wrap(g.getFontMetrics(), subtitle, width - 2 * x, 2)) {
+                g.drawString(line, x, y + 8);
+                y += 48;
+            }
+        }
+        y += 50;
+        int rowHeight = 112;
+        int available = (height - 80 - y) / rowHeight;
+        int rows = Math.max(0, Math.min(items.size(), available));
+        for (int index = 0; index < rows; index++) {
+            Content item = items.get(index);
+            g.setColor(new Color(255, 255, 255, 18));
+            g.fill(new RoundRectangle2D.Float(x - 8, y, width - 2 * x + 16, rowHeight - 16, 32, 32));
+            g.setPaint(new GradientPaint(x, y, BRAND_LIGHT, x + 64, y + 64, BRAND));
+            g.fillOval(x + 16, y + 16, 64, 64);
+            g.setColor(Color.WHITE);
+            g.setFont(BOLD.deriveFont(34f));
+            String number = String.valueOf(index + 1);
+            g.drawString(number, x + 48 - g.getFontMetrics().stringWidth(number) / 2, y + 60);
+            g.setFont(BOLD.deriveFont(36f));
+            FontMetrics metrics = g.getFontMetrics();
+            int priceWidth = metrics.stringWidth(item.price());
+            g.drawString(ellipsize(metrics, item.title(), width - 2 * x - 140 - priceWidth - 24), x + 100, y + 60);
+            g.setColor(new Color(159, 178, 255));
+            g.drawString(item.price(), width - x - 20 - priceWidth, y + 60);
+            y += rowHeight;
+        }
+        g.dispose();
+        return canvas;
+    }
+
+    static BufferedImage roundupClosing(SocialAspect aspect, String linkText) {
+        int width = aspect.width();
+        int height = aspect.height();
+        BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = graphics(canvas);
+        g.setPaint(new GradientPaint(0, 0, INK_2, width, height, INK));
+        g.fillRect(0, 0, width, height);
+        brand(g, 64, 64);
+        int x = 72;
+        g.setColor(Color.WHITE);
+        g.setFont(BOLD.deriveFont(64f));
+        int y = height / 2 - 120;
+        for (String line : wrap(g.getFontMetrics(), "Encuentre el suyo en Motoria", width - 2 * x, 2)) {
+            g.drawString(line, x, y);
+            y += 76;
+        }
+        g.setFont(MEDIUM.deriveFont(34f));
+        g.setColor(MUTED);
+        g.drawString("Vendedores verificados · Placa consultada", x, y + 10);
+        int ctaHeight = 132;
+        int ctaY = height - 96 - ctaHeight;
+        g.setPaint(new GradientPaint(x, ctaY, BRAND_LIGHT, width - x, ctaY + ctaHeight, BRAND));
+        g.fill(new RoundRectangle2D.Float(x - 8, ctaY, width - 2 * x + 16, ctaHeight, 40, 40));
+        g.setColor(Color.WHITE);
+        g.setFont(BOLD.deriveFont(44f));
+        g.drawString("Ver todos", x + 32, ctaY + 62);
+        g.setFont(MEDIUM.deriveFont(30f));
+        g.setColor(new Color(226, 232, 255));
+        g.drawString(ellipsize(g.getFontMetrics(), linkText, width - 2 * x - 64), x + 32, ctaY + 106);
+        g.dispose();
+        return canvas;
+    }
+
     // ---------- Slides ----------
 
     static BufferedImage cover(Content content, BufferedImage photo, SocialAspect aspect) {

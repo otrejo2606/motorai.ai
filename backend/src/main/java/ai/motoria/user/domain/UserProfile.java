@@ -57,7 +57,46 @@ public class UserProfile extends AuditableEntity {
     @Column(name = "verification_reference", length = 120)
     private String verificationReference;
 
+    /** add-captacion-mercado D7: this person's own code, created the first time it is asked for. */
+    @Column(name = "referral_code", length = 12)
+    private String referralCode;
+
+    @Column(name = "referred_by")
+    private UUID referredBy;
+
+    @Column(name = "referred_at")
+    private java.time.Instant referredAt;
+
     protected UserProfile() {
+    }
+
+    public void assignReferralCode(String code) {
+        if (referralCode == null) {
+            referralCode = Objects.requireNonNull(code);
+        }
+    }
+
+    public void referredBy(UUID referrer, java.time.Instant now) {
+        if (referredBy != null) {
+            throw new IllegalStateException("Already referred");
+        }
+        if (referrer.equals(id)) {
+            throw new IllegalArgumentException("Self referral");
+        }
+        referredBy = referrer;
+        referredAt = now;
+    }
+
+    public String getReferralCode() {
+        return referralCode;
+    }
+
+    public UUID getReferredBy() {
+        return referredBy;
+    }
+
+    public java.time.Instant getReferredAt() {
+        return referredAt;
     }
 
     public static UserProfile create(UUID id, String email, String countryCode) {

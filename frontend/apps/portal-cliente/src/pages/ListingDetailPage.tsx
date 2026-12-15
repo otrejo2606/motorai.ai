@@ -17,6 +17,8 @@ import {
 import { appConfig } from '../config';
 import { FeaturedBadge } from '../components/ListingCard';
 import { ShareButtons } from '../components/ShareButtons';
+import { FavoriteButton } from '../components/FavoriteButton';
+import { PriceDropBadge } from '../components/PriceDrop';
 import { BookingPanel } from './appointments/BookingPanel';
 import {
   DeclaredStatusBadges,
@@ -73,6 +75,11 @@ export function ListingDetailPage() {
       {data.featuredUntil ? (
         <p>
           <FeaturedBadge className="m-featured-badge" />
+        </p>
+      ) : null}
+      {data.status === 'PUBLISHED' ? (
+        <p>
+          <PriceDropBadge listing={data} />
         </p>
       ) : null}
       {photos.length > 0 ? (
@@ -135,7 +142,7 @@ export function ListingDetailPage() {
       ) : null}
       {data.status === 'PUBLISHED' ? (
         <p>
-          <CompareToggle listingId={data.id} name={name} />
+          <CompareToggle listingId={data.id} name={name} /> <FavoriteButton listingId={data.id} name={name} />
         </p>
       ) : null}
       {data.status === 'PUBLISHED' ? <ShareButtons listingId={data.id} title={name + ' · ' + format.price(data.price, data.currency)} /> : null}

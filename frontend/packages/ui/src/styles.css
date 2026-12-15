@@ -2561,3 +2561,110 @@ fieldset.m-choice {
     transform: none;
   }
 }
+
+/* Dialogo modal (add-captacion-mercado). */
+.m-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.m-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+
+.m-dialog__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 90vh;
+  border-radius: var(--m-radius-lg, 18px);
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  box-shadow: var(--m-shadow-lg);
+}
+
+.m-dialog__panel:focus {
+  outline: none;
+}
+
+.m-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-dialog__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.m-dialog__close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--m-color-text);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.m-dialog__close:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+}
+
+.m-dialog__body {
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.m-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-choice-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.m-choice-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  cursor: pointer;
+}
+
+.m-choice-list label:has(input:checked) {
+  border-color: var(--m-color-primary);
+  background: var(--m-color-primary-soft);
+}
+
+.m-choice-list input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--m-color-primary);
+}

@@ -21,3 +21,4 @@ export * from './pricing';
 export * from './catalog';
 export * from './payments';
 export * from './promotion';
+export * from './market';

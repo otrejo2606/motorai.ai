@@ -120,6 +120,6 @@ public class PromotionService {
         return new PromotionViews.Promotion(promotion.getId(), promotion.getListingId(), promotion.getPlan(),
                 promotion.getDays(), promotion.getStatus(), promotion.getFee(), promotion.getCurrency(),
                 promotion.getStartsAt(), promotion.getEndsAt(), promotion.getCreatedAt(), promotion.getChargeId(),
-                checkoutUrl);
+                checkoutUrl, promotion.getSource());
     }
 }

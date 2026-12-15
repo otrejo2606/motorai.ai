@@ -46,6 +46,29 @@ public class ListingPromotionPortAdapter implements ListingPromotionPort {
                 .featureUntil(until);
     }
 
+    @Override
+    @Transactional
+    public List<UUID> roundupCandidates(String theme, java.math.BigDecimal maxPrice, String currency, int limit) {
+        Instant now = Instant.now();
+        String condition = switch (theme) {
+            case "CERTIFIED_WEEK" -> "l.certifiedUntil > :now";
+            case "UNDER_BUDGET" -> "l.price <= :maxPrice and l.currency = :currency";
+            case "NEW_THIS_WEEK" -> "l.publishedAt > :since";
+            default -> throw new IllegalArgumentException("Unknown theme " + theme);
+        };
+        var query = listingRepository.getEntityManager().createQuery("""
+                select l.id from Listing l
+                where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+                  and exists (select p.id from ListingPhoto p where p.listing = l and p.publicUrl is not null)
+                  and""" + " " + condition + " order by l.publishedAt desc", UUID.class);
+        switch (theme) {
+            case "CERTIFIED_WEEK" -> query.setParameter("now", now);
+            case "UNDER_BUDGET" -> query.setParameter("maxPrice", maxPrice).setParameter("currency", currency);
+            default -> query.setParameter("since", now.minus(java.time.Duration.ofDays(7)));
+        }
+        return query.setMaxResults(limit).getResultList();
+    }
+
     static ListingPromotionSnapshot toSnapshot(Listing listing) {
         Instant now = Instant.now();
         List<ListingPromotionSnapshot.Photo> photos = listing.getPhotos().stream()

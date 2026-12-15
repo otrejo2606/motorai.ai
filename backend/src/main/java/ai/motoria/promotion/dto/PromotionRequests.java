@@ -35,4 +35,11 @@ public final class PromotionRequests {
 
     public record MarkPublished(@NotBlank @Size(max = 500) String externalUrl) {
     }
+
+    /** add-captacion-mercado D7: use a free featured credit on a published listing. */
+    public record RedeemCredit(@NotNull UUID creditId) {
+    }
+
+    public record CreateRoundup(@NotNull ai.motoria.promotion.domain.RoundupTheme theme, @NotNull SocialNetwork network) {
+    }
 }

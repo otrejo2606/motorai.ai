@@ -590,9 +590,118 @@ async function login(p, base, user, label) {
     });
   });
 
-  // 13. Backoffice: el resto de herramientas
-  await chapter(b, 13, 'backoffice-herramientas', async (p, step) => {
-    await card(p, 'Capítulo 13', 'Más herramientas del backoffice', 'Aliados, cobros, consulta de personas, catálogo, protocolo de fotos y trazabilidad');
+  // 13. Comprador: guardar favoritos y crear alertas
+  await chapter(b, 13, 'comprador-guarda', async (p, step) => {
+    await card(p, 'Capítulo 13', 'Guardar y recibir avisos', 'Favoritos con aviso de «Bajó de precio» y alertas de búsqueda');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'Sesión del comprador'));
+    await step('alerta', async () => {
+      await nav(p, '/search?brand=Toyota');
+      await caption(p, 'Una búsqueda que vale la pena repetir', 'Toyota, con los filtros que el comprador eligió'); await wait(2600);
+      const create = p.getByRole('button', { name: 'Crear alerta' }).first(); await highlight(create); await wait(800); await create.click(); await wait(900);
+      const name = p.getByLabel('Nombre de la alerta'); await name.fill(''); await name.type('Toyota para la familia', { delay: 40 });
+      await caption(p, 'Crear alerta', 'Cada 15 minutos revisamos si se publicó algo nuevo que calce'); await wait(2200);
+      await p.getByRole('button', { name: 'Guardar alerta' }).click(); await settle(p, 1200); await wait(1800);
+    });
+    await step('favorito', async () => {
+      await nav(p, '/listings/19214cf5-e06b-531a-9557-9c023cfad35b');
+      await caption(p, 'Guardar en favoritos', 'Con el corazón de la ficha o de la tarjeta'); await wait(2000);
+      const heart = p.getByRole('button', { name: /Guardar en favoritos/ }).first(); await highlight(heart); await wait(800); await heart.click(); await settle(p, 900);
+      await caption(p, 'Guardado', 'Si el vendedor baja el precio, le avisamos'); await wait(2500);
+    });
+    await step('listas', async () => {
+      await nav(p, '/favorites'); await caption(p, 'Favoritos', 'Los carros que guardó, siempre a mano'); await wait(3000);
+      await nav(p, '/alerts'); await caption(p, 'Alertas de búsqueda', 'Pausar, renombrar o eliminar · máximo 10'); await wait(3200);
+    });
+  });
+
+  // 14. Vendedor: vigente hasta la venta, precio, estadísticas, referidos e importar
+  await chapter(b, 14, 'vendedor-vigencia', async (p, step) => {
+    await card(p, 'Capítulo 14', 'Su anuncio, vigente hasta que lo venda', 'Sin vencimientos: cada 30 días un «¿sigue disponible?» de un clic<br>Estadísticas, cambio de precio, referidos e importar desde otro sitio');
+    await step('login', () => login(p, PORTAL, 'vendedor@motoria.demo', 'Sesión del vendedor'));
+    await step('avisos', async () => {
+      await nav(p, '/notifications');
+      await caption(p, 'Notificaciones', 'En la campana, y por correo si lo tiene activado'); await wait(2600);
+      const item = p.getByText(/sigue disponible\?/).first(); if (await item.count()) { await highlight(item); }
+      await caption(p, '«¿Sigue disponible?»', 'El correo trae dos botones: «Sí, sigue disponible» y «Ya lo vendí»'); await wait(3600);
+    });
+    await step('reactivar', async () => {
+      await nav(p, '/my-listings');
+      const row = p.getByRole('row', { name: /Ford Escape 2017/ }).first(); await scrollToEl(p, row, 300); await highlight(row);
+      await caption(p, 'Si no responde, se pausa: no se borra', 'Deja de salir en la búsqueda hasta que lo reactive'); await wait(3400);
+      const re = row.getByRole('button', { name: 'Reactivar' }); await highlight(re); await wait(700); await re.click(); await settle(p, 1200);
+      await caption(p, 'Reactivado con un clic', 'Vuelve a la búsqueda con todo lo que tenía'); await wait(2600);
+    });
+    await step('precio', async () => {
+      const row = p.getByRole('row', { name: /Honda Civic 2013/ }).first(); await scrollToEl(p, row, 300); await highlight(row);
+      await row.getByRole('button', { name: 'Cambiar precio' }).click(); await wait(900);
+      await caption(p, 'Cambiar el precio', 'Si baja, avisamos a quienes lo guardaron y la tarjeta dice «Bajó de precio» 14 días'); await wait(2800);
+      const input = p.getByLabel(/Precio nuevo/); await input.fill(''); await input.type('8200000', { delay: 60 }); await wait(800);
+      await p.getByRole('button', { name: 'Guardar precio' }).click(); await settle(p, 1200);
+      await caption(p, 'Precio actualizado', 'Queda el precio anterior a la vista: «Antes ₡8 700 000»'); await wait(3000);
+    });
+    await step('estadisticas', async () => {
+      const row = p.getByRole('row', { name: /Honda Civic 2013/ }).first();
+      await row.getByRole('link', { name: 'Estadísticas' }).click(); await settle(p, 1400);
+      await caption(p, 'Estadísticas del anuncio', 'Vistas por día, personas que lo guardaron y comparación con carros similares'); await wait(3200);
+      await scrollSlow(p, 600); await caption(p, 'Sugerencia de precio', 'Dónde está su precio frente al rango recomendado'); await wait(3200);
+    });
+    await step('referidos', async () => {
+      await nav(p, '/referrals');
+      await caption(p, 'Referidos', 'Cuando alguien que usted invitó publica, gana 7 días de destacado gratis'); await wait(3600);
+    });
+    await step('importar', async () => {
+      await nav(p, '/sell');
+      const sum = p.getByText('¿Ya lo tiene publicado en otro lado? Pegue el texto').first(); await sum.click(); await wait(800);
+      await caption(p, '¿Ya lo tiene publicado en otro lado?', 'Pegue el texto: Motoria no visita enlaces ni copia de otros sitios'); await wait(2200);
+      const ta = p.getByLabel('Texto del anuncio');
+      await ta.fill('Vendo Toyota RAV4 2019 automática, gasolina, 62.000 km. Precio ₡15.900.000 conversable. Estoy en Cartago. Más fotos en https://otro-sitio.example/123');
+      await wait(900);
+      await p.getByRole('button', { name: 'Analizar texto' }).click(); await settle(p, 1200);
+      const found = p.getByText('Esto encontramos').first(); if (await found.count()) { await scrollToEl(p, found, 200); await highlight(found); }
+      await caption(p, 'Esto encontramos', 'Precio, kilometraje, provincia y más quedan pre-llenados para revisar'); await wait(3800);
+    });
+  });
+
+  // 15. Comprador: el aviso de «Bajó de precio»
+  await chapter(b, 15, 'comprador-avisos', async (p, step) => {
+    await card(p, 'Capítulo 15', 'Bajó de precio', 'El comprador recibe el aviso del carro que guardó');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'Sesión del comprador'));
+    await step('aviso', async () => {
+      const bell = p.getByRole('link', { name: /Notificaciones/ }).first(); await highlight(bell); await wait(1200);
+      await nav(p, '/notifications');
+      const item = p.getByText(/Bajó de precio/).first(); await highlight(item);
+      await caption(p, 'Bajó de precio: Honda Civic 2013', 'De ₡8 700 000 a ₡8 200 000'); await wait(3200);
+      await item.click().catch(() => {}); await settle(p, 1400);
+      await caption(p, 'La ficha muestra el precio anterior', 'Rótulo «Bajó de precio» durante 14 días'); await wait(3200);
+      await nav(p, '/favorites'); await caption(p, 'También en Favoritos', 'Y en las tarjetas de búsqueda'); await wait(3000);
+    });
+  });
+
+  // 16. Backoffice: resumen semanal para redes
+  await chapter(b, 16, 'backoffice-resumen', async (p, step) => {
+    await card(p, 'Capítulo 16', 'Resúmenes para redes', 'Contenido orgánico semanal: certificados, bajo presupuesto o nuevos de la semana<br>También se preparan solos cada lunes, y una persona los aprueba');
+    await step('login', () => login(p, BO, 'backoffice@motoria.demo', 'backoffice@motoria.demo (BACKOFFICE)'));
+    await step('crear', async () => {
+      await navLink(p, 'Redes sociales');
+      const box = p.locator('form').filter({ has: p.getByRole('button', { name: 'Crear resumen' }) }).first();
+      await scrollToEl(p, box, 300); await highlight(box);
+      await box.getByLabel('Tema').selectOption({ label: 'Certificados de la semana' }); await wait(700);
+      await caption(p, 'Crear resumen', 'Hasta 5 anuncios reales del tema elegido'); await wait(2200);
+      await box.getByRole('button', { name: 'Crear resumen' }).click(); await settle(p, 1500);
+    });
+    await step('carrusel', async () => {
+      const regen = p.getByRole('button', { name: 'Regenerar imágenes' });
+      if (await p.getByText('Sin imágenes todavía').count()) { await regen.click(); await settle(p, 5000); }
+      await caption(p, 'Carrusel del resumen', 'Portada con la lista, una foto por carro y cierre con el enlace'); await wait(2500);
+      const next = p.getByRole('button', { name: /siguiente|next/i }).first();
+      for (let i = 0; i < 7; i++) { if (await next.count()) { await next.click().catch(() => {}); await wait(800); } }
+      await caption(p, 'Nada se publica sin aprobación', 'Igual que las piezas de los destacados'); await wait(3000);
+    });
+  });
+
+  // 17. Backoffice: el resto de herramientas
+  await chapter(b, 17, 'backoffice-herramientas', async (p, step) => {
+    await card(p, 'Capítulo 17', 'Más herramientas del backoffice', 'Aliados, cobros, consulta de personas, catálogo, protocolo de fotos y trazabilidad');
     await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin'));
     const visit = async (link, title, sub, ms = 3200, extra) => { await step(link, async () => { await navLink(p, link); await caption(p, title, sub); await wait(ms); if (extra) await extra(); }); };
     await visit('Identidad', 'Verificación de identidad', 'Código, documento, selfie y consulta al registro de personas', 3000, async () => {

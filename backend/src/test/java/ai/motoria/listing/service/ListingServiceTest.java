@@ -326,7 +326,8 @@ class ListingServiceTest {
                 false,
                 null,
                 null,
-                null, null);
+                null, null,
+                null, null, null, null, null);
     }
 
     private ListingEquipmentRequest equipment(List<String> features, String extra) {

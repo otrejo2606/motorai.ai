@@ -59,6 +59,10 @@ public class ListingPromotion extends AuditableEntity {
     @Column(name = "ends_at")
     private Instant endsAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false, length = 20)
+    private PromotionSource source = PromotionSource.PAID;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -77,6 +81,32 @@ public class ListingPromotion extends AuditableEntity {
         promotion.fee = Objects.requireNonNull(fee);
         promotion.currency = Objects.requireNonNull(currency);
         promotion.status = PromotionStatus.AWAITING_PAYMENT;
+        return promotion;
+    }
+
+    /**
+     * A placement Motoria gives (add-captacion-mercado D8): no fee, no charge, active from {@code from}.
+     */
+    public static ListingPromotion granted(UUID listingId, UUID sellerId, int days, PromotionSource source,
+                                           String currency, Instant from) {
+        if (source == PromotionSource.PAID) {
+            throw new IllegalArgumentException("A granted placement cannot be PAID");
+        }
+        if (days < 1 || days > 30) {
+            throw new IllegalArgumentException("days must be between 1 and 30");
+        }
+        ListingPromotion promotion = new ListingPromotion();
+        promotion.id = UUID.randomUUID();
+        promotion.listingId = Objects.requireNonNull(listingId);
+        promotion.sellerId = Objects.requireNonNull(sellerId);
+        promotion.plan = days <= PromotionPlan.FEATURED_7.days() ? PromotionPlan.FEATURED_7 : PromotionPlan.FEATURED_15;
+        promotion.days = days;
+        promotion.fee = BigDecimal.ZERO;
+        promotion.currency = Objects.requireNonNull(currency);
+        promotion.source = source;
+        promotion.status = PromotionStatus.ACTIVE;
+        promotion.startsAt = Objects.requireNonNull(from);
+        promotion.endsAt = from.plus(Duration.ofDays(days));
         return promotion;
     }
 
@@ -146,6 +176,10 @@ public class ListingPromotion extends AuditableEntity {
 
     public PromotionStatus getStatus() {
         return status;
+    }
+
+    public PromotionSource getSource() {
+        return source;
     }
 
     public UUID getChargeId() {

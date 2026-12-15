@@ -20,4 +20,12 @@ public interface VehicleRegistryPort {
      */
     void recordObservedDiscrepancy(UUID vehicleId, UUID inspectionId, String key, String registryValue,
                                    String observedValue);
+
+    /**
+     * Registers a plate (or finds the vehicle already registered) for the dealer import (add-captacion-mercado D6).
+     * Same rules as {@code POST /vehicles}: invalid plates fail with the vehicle module's error code.
+     *
+     * @return the vehicle id
+     */
+    UUID registerPlate(String countryCode, String plate);
 }

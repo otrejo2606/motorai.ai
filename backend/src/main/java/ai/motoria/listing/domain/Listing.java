@@ -256,6 +256,33 @@ public class Listing {
     @Column(name = "featured_until")
     private Instant featuredUntil;
 
+    /** add-captacion-mercado D1: last time the seller said the vehicle is still for sale. */
+    @Column(name = "availability_confirmed_at")
+    private Instant availabilityConfirmedAt;
+
+    @Column(name = "availability_reminders", nullable = false)
+    private int availabilityReminders;
+
+    @Column(name = "availability_reminded_at")
+    private Instant availabilityRemindedAt;
+
+    @Column(name = "paused_at")
+    private Instant pausedAt;
+
+    @Column(name = "sold_at")
+    private Instant soldAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sold_via", length = 20)
+    private SoldVia soldVia;
+
+    /** add-captacion-mercado D3: price before the last drop, while the "price dropped" label applies. */
+    @Column(name = "previous_price")
+    private BigDecimal previousPrice;
+
+    @Column(name = "price_dropped_at")
+    private Instant priceDroppedAt;
+
     protected Listing() {
     }
 
@@ -502,7 +529,87 @@ public class Listing {
     }
 
     public boolean isActive() {
-        return status == ListingStatus.DRAFT || status == ListingStatus.PENDING_REVIEW || status == ListingStatus.PUBLISHED;
+        return status == ListingStatus.DRAFT || status == ListingStatus.PENDING_REVIEW || status == ListingStatus.PUBLISHED
+                || status == ListingStatus.PAUSED;
+    }
+
+    // ---------- add-captacion-mercado D1: valid until sold ----------
+
+    /** Start of the current availability cycle: the last confirmation, or the publication. */
+    public Instant availabilityCycleStart() {
+        if (availabilityConfirmedAt != null && (publishedAt == null || availabilityConfirmedAt.isAfter(publishedAt))) {
+            return availabilityConfirmedAt;
+        }
+        return publishedAt;
+    }
+
+    /** The seller says it is still for sale: the cycle starts again. */
+    public void confirmAvailability(Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a published or paused listing can be confirmed, it was " + status);
+        }
+        availabilityConfirmedAt = now;
+        availabilityReminders = 0;
+        availabilityRemindedAt = null;
+        if (status == ListingStatus.PAUSED) {
+            status = ListingStatus.PUBLISHED;
+            pausedAt = null;
+        }
+        touch();
+    }
+
+    public void reactivate(Instant now) {
+        if (status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a paused listing can be reactivated, it was " + status);
+        }
+        confirmAvailability(now);
+    }
+
+    public void availabilityReminderSent(Instant now) {
+        ensureState(ListingStatus.PUBLISHED);
+        availabilityReminders++;
+        availabilityRemindedAt = now;
+    }
+
+    /** Hidden, never deleted: the seller did not answer the reminders. */
+    public void pauseForSilence(Instant now) {
+        ensureState(ListingStatus.PUBLISHED);
+        status = ListingStatus.PAUSED;
+        pausedAt = now;
+        touch();
+    }
+
+    // ---------- add-captacion-mercado D3: price changes of a published listing ----------
+
+    /**
+     * @return true when the price went down (the people who saved it are told)
+     */
+    public boolean changePublishedPrice(BigDecimal newPrice, Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a published or paused listing can change its price, it was " + status);
+        }
+        if (newPrice == null || newPrice.signum() <= 0) {
+            throw new IllegalArgumentException("The price must be positive");
+        }
+        if (price != null && newPrice.compareTo(price) == 0) {
+            throw new IllegalArgumentException("The price did not change");
+        }
+        boolean dropped = price != null && newPrice.compareTo(price) < 0;
+        if (dropped) {
+            // The label compares with the highest recent price, so two small drops still show the full drop.
+            previousPrice = priceDroppedAt != null && previousPrice != null ? previousPrice.max(price) : price;
+            priceDroppedAt = now;
+        } else {
+            previousPrice = null;
+            priceDroppedAt = null;
+        }
+        price = newPrice;
+        // Changing the price is also a sign the vehicle is still for sale.
+        availabilityConfirmedAt = now;
+        availabilityReminders = 0;
+        availabilityRemindedAt = null;
+        touch();
+        return dropped;
     }
 
     public void attachPhoto(String slot, UUID mediaId, String publicUrl) {
@@ -562,8 +669,18 @@ public class Listing {
     }
 
     public void markSold() {
-        ensureState(ListingStatus.PUBLISHED);
+        markSold(null, Instant.now());
+    }
+
+    /** add-captacion-mercado D1: a paused listing can also be marked sold; how it was sold is optional. */
+    public void markSold(SoldVia via, Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Listing must be in state PUBLISHED but was " + status);
+        }
         this.status = ListingStatus.SOLD;
+        this.soldAt = now;
+        this.soldVia = via;
+        this.pausedAt = null;
         touch();
     }
 
@@ -723,6 +840,38 @@ public class Listing {
 
     public TransferCostPayer getTransferCostPayer() {
         return transferCostPayer;
+    }
+
+    public Instant getAvailabilityConfirmedAt() {
+        return availabilityConfirmedAt;
+    }
+
+    public int getAvailabilityReminders() {
+        return availabilityReminders;
+    }
+
+    public Instant getAvailabilityRemindedAt() {
+        return availabilityRemindedAt;
+    }
+
+    public Instant getPausedAt() {
+        return pausedAt;
+    }
+
+    public Instant getSoldAt() {
+        return soldAt;
+    }
+
+    public SoldVia getSoldVia() {
+        return soldVia;
+    }
+
+    public BigDecimal getPreviousPrice() {
+        return previousPrice;
+    }
+
+    public Instant getPriceDroppedAt() {
+        return priceDroppedAt;
     }
 
     public Instant getPublishedAt() {

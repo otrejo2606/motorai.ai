@@ -1,5 +1,6 @@
 package ai.motoria.promotion.dto;
 
+import ai.motoria.promotion.domain.PromotionSource;
 import ai.motoria.promotion.domain.PromotionPlan;
 import ai.motoria.promotion.domain.PromotionStatus;
 import ai.motoria.promotion.domain.SocialAspect;
@@ -33,7 +34,7 @@ public final class PromotionViews {
      */
     public record Promotion(UUID id, UUID listingId, PromotionPlan plan, int days, PromotionStatus status, BigDecimal fee,
                             String currency, Instant startsAt, Instant endsAt, Instant createdAt, UUID chargeId,
-                            String checkoutUrl) {
+                            String checkoutUrl, PromotionSource source) {
     }
 
     /**
@@ -43,6 +44,12 @@ public final class PromotionViews {
                              SocialPostStatus status, String caption, List<String> imageUrls, SocialAspect aspect,
                              String publisher, String externalId, String externalUrl, String error,
                              String rejectionReason, Instant createdAt, String createdBy, String reviewedBy,
-                             Instant reviewedAt, Instant publishedAt) {
+                             Instant reviewedAt, Instant publishedAt, String kind, String theme,
+                             List<UUID> listingIds) {
+    }
+
+    /** add-captacion-mercado D7: free featured days to use on any published listing. */
+    public record Credit(UUID id, int days, PromotionSource source, String status, Instant expiresAt,
+                         Instant createdAt) {
     }
 }

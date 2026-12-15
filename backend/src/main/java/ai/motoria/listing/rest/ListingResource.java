@@ -6,6 +6,17 @@ import ai.motoria.listing.dto.CopySuggestionResponse;
 import ai.motoria.listing.dto.ListingCatalogRequest;
 import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingFacetsResponse;
+import ai.motoria.listing.dto.ListingLifecycleViews;
+import ai.motoria.listing.dto.ListingImportViews;
+import ai.motoria.listing.dto.ListingStatsResponse;
+import ai.motoria.listing.service.ListingStatsService;
+import ai.motoria.listing.service.ListingImportService;
+import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.security.ClientAddress;
+import ai.motoria.listing.service.ListingAvailabilityService;
+import ai.motoria.listing.service.ListingViewCounter;
+import io.vertx.core.http.HttpServerRequest;
+import jakarta.ws.rs.core.Context;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -47,6 +58,18 @@ public class ListingResource {
 
     @Inject
     ListingService listingService;
+
+    @Inject
+    ListingAvailabilityService listingAvailabilityService;
+
+    @Inject
+    ListingViewCounter listingViewCounter;
+
+    @Inject
+    ListingStatsService listingStatsService;
+
+    @Inject
+    ListingImportService listingImportService;
 
     @Inject
     ListingSearchService listingSearchService;
@@ -98,8 +121,13 @@ public class ListingResource {
     @GET
     @Path("/{listingId}")
     @PermitAll
-    public ListingResponse getById(@PathParam("listingId") UUID listingId) {
-        return listingService.getById(listingId);
+    public ListingResponse getById(@PathParam("listingId") UUID listingId, @Context HttpServerRequest httpRequest) {
+        ListingResponse listing = listingService.getById(listingId);
+        // Public views only: the owner and the backoffice see sellerId, so they are not counted (add-captacion-mercado D3).
+        if (listing.sellerId() == null && listing.status() == ListingStatus.PUBLISHED && httpRequest != null) {
+            listingViewCounter.record(listingId, ClientAddress.resolve(httpRequest), httpRequest.getHeader("User-Agent"));
+        }
+        return listing;
     }
 
     @PUT
@@ -182,5 +210,61 @@ public class ListingResource {
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public ListingResponse requestCertification(@PathParam("listingId") UUID listingId) {
         return listingService.requestCertification(listingId);
+    }
+
+    // ---------- add-captacion-mercado D1/D3 ----------
+
+    @POST
+    @Path("/{listingId}/availability/confirm")
+    @Consumes(MediaType.WILDCARD)
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse confirmAvailability(@PathParam("listingId") UUID listingId) {
+        return listingAvailabilityService.confirm(listingId);
+    }
+
+    @POST
+    @Path("/{listingId}/reactivate")
+    @Consumes(MediaType.WILDCARD)
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse reactivate(@PathParam("listingId") UUID listingId) {
+        return listingAvailabilityService.reactivate(listingId);
+    }
+
+    @POST
+    @Path("/{listingId}/sold")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse sold(@PathParam("listingId") UUID listingId, ListingLifecycleViews.SoldRequest request) {
+        return listingAvailabilityService.markSold(listingId, request == null ? null : request.soldVia());
+    }
+
+    @POST
+    @Path("/{listingId}/sold")
+    @Consumes(MediaType.WILDCARD)
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse soldWithoutBody(@PathParam("listingId") UUID listingId) {
+        return listingAvailabilityService.markSold(listingId, null);
+    }
+
+    @PUT
+    @Path("/{listingId}/price")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse changePrice(@PathParam("listingId") UUID listingId,
+                                       @Valid @NotNull ListingLifecycleViews.PriceRequest request) {
+        return listingAvailabilityService.changePrice(listingId, request.price());
+    }
+
+    @GET
+    @Path("/{listingId}/stats")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingStatsResponse stats(@PathParam("listingId") UUID listingId) {
+        return listingStatsService.stats(listingId);
+    }
+
+    /** Reads a pasted listing into a suggestion; nothing is stored and links are never opened (D6). */
+    @POST
+    @Path("/import/parse")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingImportViews.ParsedListing parseImport(@Valid @NotNull ListingImportViews.ParseRequest request) {
+        return listingImportService.parseText(request.text());
     }
 }

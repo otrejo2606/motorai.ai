@@ -1,5 +1,6 @@
 package ai.motoria.listing.dto;
 
+import ai.motoria.listing.domain.SoldVia;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.CertificationLevel;
@@ -20,6 +21,8 @@ import java.util.UUID;
  * Declared values are null when the seller did not declare them. add-inspeccion-ia-certificacion adds
  * {@code certificationLevel} and {@code certifiedUntil}, both null when the listing has no valid certificate.
  * add-promocion-redes adds {@code featuredUntil}, null unless the listing is featured now.
+ * add-captacion-mercado adds {@code previousPrice} and {@code priceDroppedAt} (only during the 14 days the «Bajó de
+ * precio» label is shown), {@code availabilityConfirmedAt}, {@code pausedAt} and {@code soldVia}.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -47,5 +50,10 @@ public record ListingSummaryResponse(
         Instant publishedAt,
         CertificationLevel certificationLevel,
         Instant certifiedUntil,
-        Instant featuredUntil) {
+        Instant featuredUntil,
+        BigDecimal previousPrice,
+        Instant priceDroppedAt,
+        Instant availabilityConfirmedAt,
+        Instant pausedAt,
+        SoldVia soldVia) {
 }

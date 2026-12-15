@@ -32,8 +32,20 @@ public class SocialPost extends AuditableEntity {
     @Column(name = "id", nullable = false)
     private UUID id;
 
-    @Column(name = "listing_id", nullable = false)
+    /** Null for a roundup (add-captacion-mercado D9), which lists several listings in {@code listingIds}. */
+    @Column(name = "listing_id")
     private UUID listingId;
+
+    @Column(name = "kind", nullable = false, length = 20)
+    private String kind = "LISTING";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "theme", length = 30)
+    private RoundupTheme theme;
+
+    /** Comma-separated listing ids of a roundup, in carousel order. */
+    @Column(name = "listing_ids")
+    private String listingIds;
 
     @Column(name = "promotion_id")
     private UUID promotionId;
@@ -93,6 +105,52 @@ public class SocialPost extends AuditableEntity {
         post.status = SocialPostStatus.PENDING_RENDER;
         post.caption = limit(Objects.requireNonNull(caption), MAX_CAPTION);
         return post;
+    }
+
+    /** A weekly roundup of several published listings (add-captacion-mercado D9). */
+    public static SocialPost pendingRoundup(RoundupTheme theme, List<UUID> listings, SocialNetwork network,
+                                            String caption) {
+        if (listings == null || listings.isEmpty()) {
+            throw new IllegalArgumentException("A roundup needs listings");
+        }
+        SocialPost post = new SocialPost();
+        post.id = UUID.randomUUID();
+        post.kind = "ROUNDUP";
+        post.theme = Objects.requireNonNull(theme);
+        post.listingIds = String.join(",", listings.stream().map(UUID::toString).toList());
+        post.network = Objects.requireNonNull(network);
+        post.status = SocialPostStatus.PENDING_RENDER;
+        post.caption = limit(Objects.requireNonNull(caption), MAX_CAPTION);
+        return post;
+    }
+
+    public boolean isRoundup() {
+        return "ROUNDUP".equals(kind);
+    }
+
+    /** The listing the post is about; for a roundup, the first one listed. */
+    public UUID leadListingId() {
+        if (listingId != null) {
+            return listingId;
+        }
+        List<UUID> ids = getListingIds();
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
+    public List<UUID> getListingIds() {
+        if (listingIds == null || listingIds.isBlank()) {
+            return listingId == null ? List.of() : List.of(listingId);
+        }
+        return Arrays.stream(listingIds.split(",")).map(String::trim).filter(v -> !v.isEmpty()).map(UUID::fromString)
+                .toList();
+    }
+
+    public String getKind() {
+        return kind;
+    }
+
+    public RoundupTheme getTheme() {
+        return theme;
     }
 
     /** Images can be (re)generated before publication; new images always need a new approval. */

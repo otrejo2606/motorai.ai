@@ -18,6 +18,10 @@ public final class PromotionErrorCodes {
     public static final String SOCIAL_PUBLISHER_MANUAL = "SOCIAL_PUBLISHER_MANUAL";
     public static final String SOCIAL_POST_INVALID_URL = "SOCIAL_POST_INVALID_URL";
 
+    // add-captacion-mercado D7/D8/D9
+    public static final String PROMOTION_CREDIT_NOT_AVAILABLE = "PROMOTION_CREDIT_NOT_AVAILABLE";
+    public static final String ROUNDUP_NOT_ENOUGH_LISTINGS = "ROUNDUP_NOT_ENOUGH_LISTINGS";
+
     private PromotionErrorCodes() {
     }
 }

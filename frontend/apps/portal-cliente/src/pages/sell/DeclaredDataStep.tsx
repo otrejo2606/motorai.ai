@@ -29,6 +29,7 @@ import {
 import { appConfig } from '../../config';
 import { CatalogChoiceCard } from './CatalogChoiceCard';
 import type { WizardProps } from './wizard';
+import { takeImportPrefill } from './importPrefill';
 
 const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
 
@@ -104,6 +105,16 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
     },
   });
 
+  // Borrador nuevo: lo que se detecto en el texto pegado en el primer paso (add-captacion-mercado, design D6).
+  const [imported, setImported] = useState(false);
+  useEffect(() => {
+    if (listingId) return;
+    const prefill = takeImportPrefill();
+    const entries = Object.entries(prefill) as [keyof DataValues, DataValues[keyof DataValues]][];
+    for (const [key, value] of entries) setValue(key, value, { shouldDirty: true });
+    if (entries.length > 0) setImported(true);
+  }, [listingId, setValue]);
+
   // Al retomar un borrador, el dueno obtiene su anuncio completo con GET /listings/{id} (D9.1 punto 2).
   const loaded = listing.data;
   useEffect(() => {
@@ -161,6 +172,7 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
       {!editable && loaded ? (
         <Alert tone="info" title={t('sell.data.notEditable', { status: t('listingStatus.' + loaded.status) })} />
       ) : null}
+      {imported ? <Alert tone="info" title={t('market.import.applied')} /> : null}
       <Card title={t('sell.data.title')}>
         <p>{t('sell.data.body')}</p>
         <div className="m-form-grid">

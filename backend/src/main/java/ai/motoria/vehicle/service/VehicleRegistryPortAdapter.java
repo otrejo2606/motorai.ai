@@ -1,5 +1,6 @@
 package ai.motoria.vehicle.service;
 
+import ai.motoria.vehicle.dto.RegisterVehicleRequest;
 import ai.motoria.common.port.OwnershipMatch;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
@@ -26,6 +27,9 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
 
     @Inject
     VehicleRepository vehicleRepository;
+
+    @Inject
+    VehicleService vehicleService;
 
     @Inject
     VehicleMapper vehicleMapper;
@@ -78,5 +82,10 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
             return null;
         }
         return value.length() <= MAX_VALUE ? value : value.substring(0, MAX_VALUE);
+    }
+
+    @Override
+    public UUID registerPlate(String countryCode, String plate) {
+        return vehicleService.register(new RegisterVehicleRequest(countryCode, plate)).id();
     }
 }

@@ -44,4 +44,17 @@ public final class ListingErrorCodes {
 
     private ListingErrorCodes() {
     }
+
+    // add-captacion-mercado
+    public static final String LISTING_NOT_PAUSED = "LISTING_NOT_PAUSED";
+    public static final String LISTING_PRICE_UNCHANGED = "LISTING_PRICE_UNCHANGED";
+    public static final String AVAILABILITY_TOKEN_INVALID = "AVAILABILITY_TOKEN_INVALID";
+    public static final String AVAILABILITY_TOKEN_EXPIRED = "AVAILABILITY_TOKEN_EXPIRED";
+    public static final String SAVED_SEARCH_LIMIT = "SAVED_SEARCH_LIMIT";
+    public static final String SAVED_SEARCH_INVALID = "SAVED_SEARCH_INVALID";
+    public static final String SAVED_SEARCH_NOT_FOUND = "SAVED_SEARCH_NOT_FOUND";
+    public static final String FAVORITE_LISTING_NOT_AVAILABLE = "FAVORITE_LISTING_NOT_AVAILABLE";
+    public static final String IMPORT_TEXT_EMPTY = "IMPORT_TEXT_EMPTY";
+    public static final String IMPORT_CSV_INVALID = "IMPORT_CSV_INVALID";
+    public static final String IMPORT_CSV_TOO_LARGE = "IMPORT_CSV_TOO_LARGE";
 }

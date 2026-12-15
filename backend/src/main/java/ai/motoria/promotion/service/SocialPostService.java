@@ -1,5 +1,8 @@
 package ai.motoria.promotion.service;
 
+import ai.motoria.promotion.domain.RoundupTheme;
+import java.math.BigDecimal;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
@@ -95,14 +98,14 @@ public class SocialPostService {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
         List<PromotionViews.SocialPost> items = postRepository.page(status, network, safePage, safeSize).stream()
-                .map(post -> toView(post, listingPort.find(post.getListingId()).orElse(null)))
+                .map(post -> toView(post, lookup(post)))
                 .toList();
         return new PageResponse<>(items, safePage, safeSize, postRepository.countMatching(status, network));
     }
 
     public PromotionViews.SocialPost get(UUID postId) {
         SocialPost post = postRepository.findByIdOptional(postId).orElseThrow(SocialPostService::notFound);
-        return toView(post, listingPort.find(post.getListingId()).orElse(null));
+        return toView(post, lookup(post));
     }
 
     @Audited
@@ -119,6 +122,10 @@ public class SocialPostService {
         if (!post.canRender()) {
             throw invalidState();
         }
+        if (post.isRoundup()) {
+            renderRoundupInto(post);
+            return toView(post, null);
+        }
         ListingPromotionSnapshot listing = publishedListing(post.getListingId());
         renderInto(post, listing);
         return toView(post, listing);
@@ -129,6 +136,10 @@ public class SocialPostService {
     public void renderPending(UUID postId) {
         SocialPost post = postRepository.findByIdOptional(postId, LockModeType.PESSIMISTIC_WRITE).orElse(null);
         if (post == null || post.getStatus() != SocialPostStatus.PENDING_RENDER) {
+            return;
+        }
+        if (post.isRoundup()) {
+            renderRoundupInto(post);
             return;
         }
         Optional<ListingPromotionSnapshot> listing = listingPort.find(post.getListingId());
@@ -143,7 +154,7 @@ public class SocialPostService {
     @Transactional
     public PromotionViews.SocialPost approve(UUID postId) {
         SocialPost post = locked(postId);
-        ListingPromotionSnapshot listing = publishedListing(post.getListingId());
+        ListingPromotionSnapshot listing = post.isRoundup() ? null : publishedListing(post.getListingId());
         guard(() -> post.approve(reviewer(), Instant.now()));
         return toView(post, listing);
     }
@@ -165,7 +176,7 @@ public class SocialPostService {
         if (!post.canPublish()) {
             throw invalidState();
         }
-        ListingPromotionSnapshot listing = publishedListing(post.getListingId());
+        ListingPromotionSnapshot listing = post.isRoundup() ? null : publishedListing(post.getListingId());
         SocialPublisher publisher = publishers.forNetwork(post.getNetwork())
                 .orElseThrow(() -> new BusinessRuleException(PromotionErrorCodes.SOCIAL_PUBLISHER_MANUAL,
                         "This network is published by hand: post it and record the link"));
@@ -212,7 +223,7 @@ public class SocialPostService {
     private PromotionViews.SocialPost change(UUID postId, Consumer<SocialPost> action) {
         SocialPost post = locked(postId);
         guard(() -> action.accept(post));
-        return toView(post, listingPort.find(post.getListingId()).orElse(null));
+        return toView(post, lookup(post));
     }
 
     private void renderInto(SocialPost post, ListingPromotionSnapshot listing) {
@@ -320,10 +331,115 @@ public class SocialPostService {
 
     PromotionViews.SocialPost toView(SocialPost post, ListingPromotionSnapshot listing) {
         return new PromotionViews.SocialPost(post.getId(), post.getListingId(),
-                listing == null ? null : listing.title(), post.getPromotionId(), post.getNetwork(), post.getStatus(),
+                listing == null || post.isRoundup() ? null : listing.title(), post.getPromotionId(), post.getNetwork(), post.getStatus(),
                 post.getCaption(), post.images(), post.getNetwork().aspect(),
                 publishers.nameFor(post.getNetwork()).toLowerCase(Locale.ROOT), post.getExternalId(),
                 post.getExternalUrl(), post.getError(), post.getRejectionReason(), post.getCreatedAt(),
-                post.getCreatedBy(), post.getReviewedBy(), post.getReviewedAt(), post.getPublishedAt());
+                post.getCreatedBy(), post.getReviewedBy(), post.getReviewedAt(), post.getPublishedAt(),
+                post.getKind(), post.getTheme() == null ? null : post.getTheme().name(), post.getListingIds());
+    }
+
+    // ---------- add-captacion-mercado D9: weekly roundups ----------
+
+    static final int ROUNDUP_MAX = 5;
+    static final int ROUNDUP_MIN = 2;
+
+    /** Creates a roundup draft with up to five published listings of the theme; it is rendered by the job. */
+    @Audited
+    @Transactional
+    public PromotionViews.SocialPost createRoundup(RoundupTheme theme, SocialNetwork network) {
+        List<UUID> ids = listingPort.roundupCandidates(theme.name(), roundupBudget, settings.currency(), ROUNDUP_MAX);
+        if (ids.size() < ROUNDUP_MIN) {
+            throw new BusinessRuleException(PromotionErrorCodes.ROUNDUP_NOT_ENOUGH_LISTINGS,
+                    "There are not enough published listings for this roundup");
+        }
+        SocialPost post = SocialPost.pendingRoundup(theme, ids, network, roundupCaption(theme, ids.size()));
+        postRepository.persist(post);
+        return toView(post, null);
+    }
+
+    /** Weekly job: one roundup per configured network, skipped when there are not enough listings. */
+    @Transactional
+    public int createWeeklyRoundups(RoundupTheme theme) {
+        List<UUID> ids = listingPort.roundupCandidates(theme.name(), roundupBudget, settings.currency(), ROUNDUP_MAX);
+        if (ids.size() < ROUNDUP_MIN) {
+            return 0;
+        }
+        int created = 0;
+        for (SocialNetwork network : settings.networks()) {
+            postRepository.persist(SocialPost.pendingRoundup(theme, ids, network, roundupCaption(theme, ids.size())));
+            created++;
+        }
+        return created;
+    }
+
+    @ConfigProperty(name = "motoria.promotion.roundup.budget", defaultValue = "8000000")
+    BigDecimal roundupBudget;
+
+    private void renderRoundupInto(SocialPost post) {
+        List<SocialImageRenderer.Content> items = new ArrayList<>();
+        List<byte[]> covers = new ArrayList<>();
+        for (UUID id : post.getListingIds()) {
+            Optional<ListingPromotionSnapshot> found = listingPort.find(id);
+            if (found.isEmpty() || !found.get().isPublished()) {
+                continue;
+            }
+            items.add(content(found.get()));
+            byte[] cover = null;
+            List<ListingPromotionSnapshot.Photo> photos = socialPhotos(found.get());
+            if (!photos.isEmpty()) {
+                try {
+                    cover = mediaPort.readPublicCopy(photos.get(0).mediaId(), "SOCIAL_POST");
+                } catch (RuntimeException exception) {
+                    Log.warnv("promotion.social.photo-unreadable post={0} listing={1}", post.getId(), id);
+                }
+            }
+            covers.add(cover);
+        }
+        if (items.size() < ROUNDUP_MIN) {
+            post.renderFailed("not enough published listings");
+            return;
+        }
+        try {
+            List<byte[]> images = SocialImageRenderer.renderRoundup(roundupHeading(post.getTheme()),
+                    roundupSubtitle(post.getTheme()), items, covers, post.getNetwork().aspect(),
+                    settings.portalBaseUrl().replaceFirst("^https?://", ""));
+            String batch = Long.toString(Instant.now().toEpochMilli(), 36);
+            List<String> urls = new ArrayList<>();
+            for (int index = 0; index < images.size(); index++) {
+                urls.add(mediaPort.publishPublicImage(
+                        "social/" + post.getId() + "/" + batch + "-" + (index + 1) + ".jpg", images.get(index)));
+            }
+            post.rendered(urls);
+        } catch (RuntimeException exception) {
+            Log.warnv(exception, "promotion.social.render-failed post={0}", post.getId());
+            post.renderFailed(exception.getClass().getSimpleName());
+        }
+    }
+
+    private ListingPromotionSnapshot lookup(SocialPost post) {
+        return post.isRoundup() ? null : listingPort.find(post.getListingId()).orElse(null);
+    }
+
+    static String roundupHeading(RoundupTheme theme) {
+        return switch (theme) {
+            case CERTIFIED_WEEK -> "Certificados de la semana";
+            case UNDER_BUDGET -> "Buenos carros con presupuesto";
+            case NEW_THIS_WEEK -> "Recién llegados a Motoria";
+        };
+    }
+
+    String roundupSubtitle(RoundupTheme theme) {
+        return switch (theme) {
+            case CERTIFIED_WEEK -> "Revisados por talleres aliados";
+            case UNDER_BUDGET -> "Hasta " + SocialLabels.price(roundupBudget, settings.currency());
+            case NEW_THIS_WEEK -> "Publicados en los últimos 7 días";
+        };
+    }
+
+    private String roundupCaption(RoundupTheme theme, int count) {
+        String caption = roundupHeading(theme) + " 🚗\n\n" + count + " opciones con vendedor verificado y placa consultada. "
+                + roundupSubtitle(theme) + ".\n\nVéalas todas en " + settings.portalBaseUrl() + "\n\n" + settings.hashtags();
+        return caption.length() > SocialPost.MAX_CAPTION ? caption.substring(0, SocialPost.MAX_CAPTION) : caption;
     }
 }

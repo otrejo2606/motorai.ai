@@ -50,7 +50,7 @@ export interface PageParams {
 
 // ---------- Catalogos ----------
 
-export const LISTING_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'SOLD', 'EXPIRED', 'REJECTED'] as const;
+export const LISTING_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'PAUSED', 'SOLD', 'EXPIRED', 'REJECTED'] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const TRUST_LEVELS = ['NONE', 'REGISTRY_VERIFIED'] as const;
@@ -327,6 +327,12 @@ export interface ListingSummary {
   certifiedUntil: IsoDateTime | null;
   /** add-promocion-redes: fin del destacado pagado, solo mientras esta vigente; null si no esta destacado. */
   featuredUntil?: IsoDateTime | null;
+  /** add-captacion-mercado: rotulo «Bajó de precio», vigencia y venta. */
+  previousPrice?: number | null;
+  priceDroppedAt?: IsoDateTime | null;
+  availabilityConfirmedAt?: IsoDateTime | null;
+  pausedAt?: IsoDateTime | null;
+  soldVia?: SoldVia | null;
 }
 
 /** Conteo de un valor de una faceta (ListingFacetsResponse.FacetCount). */
@@ -504,6 +510,12 @@ export interface ListingDetail {
   catalog: ListingCatalogCodes | null;
   /** add-promocion-redes: fin del destacado pagado, solo mientras esta vigente; null si no esta destacado. */
   featuredUntil?: IsoDateTime | null;
+  /** add-captacion-mercado: rotulo «Bajó de precio», vigencia y venta. */
+  previousPrice?: number | null;
+  priceDroppedAt?: IsoDateTime | null;
+  availabilityConfirmedAt?: IsoDateTime | null;
+  pausedAt?: IsoDateTime | null;
+  soldVia?: SoldVia | null;
 }
 
 /** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
@@ -1491,6 +1503,8 @@ export interface Promotion {
   createdAt: IsoDateTime;
   chargeId: Uuid | null;
   checkoutUrl: string | null;
+  /** add-captacion-mercado: PAID o un destacado gratis (bienvenida, referido, certificacion). */
+  source?: PromotionSource;
 }
 
 /** acceptedFee es la tarifa que se mostro al vendedor; si cambio, PROMOTION_FEE_MISMATCH. */
@@ -1502,8 +1516,12 @@ export interface CreatePromotionRequest {
 /** Pieza para una red social; nada sale a la red sin que el backoffice la apruebe. */
 export interface SocialPost {
   id: Uuid;
-  listingId: Uuid;
-  listingTitle: string;
+  /** add-captacion-mercado: LISTING (un anuncio) o ROUNDUP (resumen de varios; listingId y listingTitle nulos). */
+  kind?: SocialPostKind;
+  theme?: RoundupTheme | null;
+  listingIds?: Uuid[];
+  listingId: Uuid | null;
+  listingTitle: string | null;
   promotionId: Uuid | null;
   network: SocialNetwork;
   status: SocialPostStatus;
@@ -1527,3 +1545,163 @@ export interface SocialPostFilters {
   network?: SocialNetwork | '';
   page?: number;
 }
+
+// ---------- Captacion de mercado (add-captacion-mercado) ----------
+
+export const SOLD_VIA = ['MOTORIA', 'ELSEWHERE', 'NOT_SAYING'] as const;
+export type SoldVia = (typeof SOLD_VIA)[number];
+
+export const NOTIFICATION_TYPES = [
+  'AVAILABILITY_CHECK',
+  'LISTING_PAUSED',
+  'SAVED_SEARCH_MATCH',
+  'PRICE_DROP',
+  'REFERRAL_REWARD',
+  'FEATURED_GRANTED',
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Aviso de la bandeja. title y body llegan en espanol desde el backend y se muestran como texto plano. */
+export interface Notification {
+  id: Uuid;
+  type: NotificationType;
+  title: string;
+  body: string;
+  /** Ruta del portal ('/...'); se usa solo si es interna (safeNotificationLink). */
+  link: string | null;
+  createdAt: IsoDateTime;
+  readAt: IsoDateTime | null;
+}
+
+export interface NotificationPreferences {
+  emailEnabled: boolean;
+}
+
+export interface ListingStatsDay {
+  day: IsoDate;
+  views: number;
+}
+
+export interface ListingStats {
+  listingId: Uuid;
+  views7d: number;
+  views30d: number;
+  viewsTotal: number;
+  /** 30 dias, del mas antiguo al mas reciente. */
+  daily: ListingStatsDay[];
+  favorites: number;
+  similarAvgViews30d: number | null;
+  similarCount: number;
+  priceMin: number | null;
+  priceMax: number | null;
+  price: number;
+  currency: Currency;
+  /** Porcentaje del precio sobre el centro del rango recomendado (8 = 8 % arriba). */
+  pricePosition: number | null;
+  featuredUntil: IsoDateTime | null;
+  publishedAt: IsoDateTime | null;
+  availabilityConfirmedAt: IsoDateTime | null;
+}
+
+export const PARSE_WARNINGS = [
+  'URL_IGNORED',
+  'PRICE_NOT_FOUND',
+  'YEAR_NOT_FOUND',
+  'BRAND_NOT_FOUND',
+  'MILEAGE_NOT_FOUND',
+] as const;
+export type ParseWarning = (typeof PARSE_WARNINGS)[number];
+
+/** Sugerencias del texto pegado; el vendedor las revisa en el asistente normal. */
+export interface ParsedListing {
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  price: number | null;
+  currency: Currency | null;
+  mileage: number | null;
+  transmission: 'MANUAL' | 'AUTOMATIC' | 'CVT' | null;
+  fuel: Fuel | null;
+  province: Province | null;
+  negotiable: boolean | null;
+  title: string | null;
+  description: string | null;
+  warnings: ParseWarning[];
+}
+
+export interface ImportReportRow {
+  row: number;
+  plate: string | null;
+  status: 'CREATED' | 'FAILED';
+  listingId: Uuid | null;
+  errorCode: string | null;
+  message: string | null;
+}
+
+export interface ImportReport {
+  total: number;
+  created: number;
+  failed: number;
+  rows: ImportReportRow[];
+}
+
+export const AVAILABILITY_ACTIONS = ['CONFIRM', 'SOLD'] as const;
+export type AvailabilityAction = (typeof AVAILABILITY_ACTIONS)[number];
+
+/** GET /listing-availability/{token}: publico; nunca cambia nada. */
+export interface AvailabilityLink {
+  listingId: Uuid;
+  title: string | null;
+  price: number;
+  currency: string;
+  status: ListingStatus;
+  action: AvailabilityAction;
+  expiresAt: IsoDateTime;
+}
+
+export interface AvailabilityResult {
+  listingId: Uuid;
+  status: ListingStatus;
+}
+
+/** Alerta de busqueda: params son los parametros de la URL de /search (sin page, size ni sort). */
+export interface SavedSearch {
+  id: Uuid;
+  name: string;
+  params: Record<string, string[]>;
+  active: boolean;
+  createdAt: IsoDateTime;
+  lastCheckedAt: IsoDateTime | null;
+}
+
+export interface Referral {
+  code: string;
+  link: string;
+  invited: number;
+  rewarded: number;
+  maxRewardsPerMonth: number;
+}
+
+export const PROMOTION_SOURCES = ['PAID', 'WELCOME', 'REFERRAL', 'CERTIFICATION'] as const;
+export type PromotionSource = (typeof PROMOTION_SOURCES)[number];
+
+export const PROMOTION_CREDIT_SOURCES = ['REFERRAL', 'WELCOME', 'CERTIFICATION'] as const;
+export type PromotionCreditSource = (typeof PROMOTION_CREDIT_SOURCES)[number];
+
+export const PROMOTION_CREDIT_STATUSES = ['AVAILABLE', 'USED', 'EXPIRED'] as const;
+export type PromotionCreditStatus = (typeof PROMOTION_CREDIT_STATUSES)[number];
+
+export interface PromotionCredit {
+  id: Uuid;
+  days: number;
+  source: PromotionCreditSource;
+  status: PromotionCreditStatus;
+  expiresAt: IsoDateTime;
+  createdAt: IsoDateTime;
+}
+
+export const SOCIAL_POST_KINDS = ['LISTING', 'ROUNDUP'] as const;
+export type SocialPostKind = (typeof SOCIAL_POST_KINDS)[number];
+
+export const ROUNDUP_THEMES = ['CERTIFIED_WEEK', 'UNDER_BUDGET', 'NEW_THIS_WEEK'] as const;
+export type RoundupTheme = (typeof ROUNDUP_THEMES)[number];

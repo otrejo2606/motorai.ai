@@ -4,6 +4,7 @@ import ai.motoria.common.security.Roles;
 import ai.motoria.promotion.dto.PromotionRequests;
 import ai.motoria.promotion.dto.PromotionViews;
 import ai.motoria.promotion.service.PromotionService;
+import ai.motoria.promotion.service.PromotionGrants;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -32,6 +33,9 @@ public class ListingPromotionResource {
     @Inject
     PromotionService promotionService;
 
+    @Inject
+    PromotionGrants promotionGrants;
+
     @POST
     public Response create(@PathParam("listingId") UUID listingId,
                            @Valid @NotNull PromotionRequests.CreatePromotion request) {
@@ -41,5 +45,13 @@ public class ListingPromotionResource {
     @GET
     public List<PromotionViews.Promotion> list(@PathParam("listingId") UUID listingId) {
         return promotionService.listForListing(listingId);
+    }
+
+    /** add-captacion-mercado D7: use a free featured credit on this listing. */
+    @POST
+    @Path("/redeem")
+    public PromotionViews.Promotion redeem(@PathParam("listingId") UUID listingId,
+                                           @Valid @NotNull PromotionRequests.RedeemCredit request) {
+        return promotionGrants.redeem(listingId, request.creditId());
     }
 }

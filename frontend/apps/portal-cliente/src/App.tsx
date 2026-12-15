@@ -2,7 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
-import { PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
+import { DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
 import { PaymentPage } from './pages/payments/PaymentPage';
@@ -26,6 +26,15 @@ import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AssistantPage } from './pages/pricing/AssistantPage';
 import { ComparePage } from './pages/pricing/ComparePage';
+import { NotificationBell } from './pages/market/NotificationBell';
+import { NotificationsPage } from './pages/market/NotificationsPage';
+import { ReferralCapture } from './pages/market/ReferralCapture';
+import { FavoritesPage } from './pages/market/FavoritesPage';
+import { AlertsPage } from './pages/market/AlertsPage';
+import { ReferralsPage } from './pages/market/ReferralsPage';
+import { ListingStatsPage } from './pages/market/ListingStatsPage';
+import { DealerImportPage } from './pages/market/DealerImportPage';
+import { AvailabilityPage } from './pages/market/AvailabilityPage';
 
 export function App() {
   const { t } = useTranslation();
@@ -45,6 +54,10 @@ export function App() {
   }
   if (auth.isAuthenticated) {
     account.push(
+      { to: '/notifications', label: t('nav.notifications') },
+      { to: '/favorites', label: t('nav.favorites') },
+      { to: '/alerts', label: t('nav.alerts') },
+      { to: '/referrals', label: t('nav.referrals') },
       { to: '/my-appointments', label: t('nav.myAppointments') },
       { to: '/my-transfers', label: t('nav.myTransfers') },
       { to: '/profile', label: t('nav.profile') },
@@ -71,13 +84,69 @@ export function App() {
       cta={cta}
       accountNav={account}
       footer={<SiteFooter />}
-      actions={<AuthButtons allowSignUp />}
+      actions={
+        <>
+          <NotificationBell />
+          <AuthButtons allowSignUp />
+        </>
+      }
     >
+      <ReferralCapture />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route path="/compare" element={<ComparePage />} />
+        {/* Enlace de un clic del correo «¿Sigue disponible?»: publico, solo lee al abrir. */}
+        <Route path="/availability/:token" element={<AvailabilityPage />} />
+        <Route
+          path="/notifications"
+          element={
+            <RequireAuth>
+              <NotificationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/favorites"
+          element={
+            <RequireAuth>
+              <FavoritesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/alerts"
+          element={
+            <RequireAuth>
+              <AlertsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/referrals"
+          element={
+            <RequireAuth>
+              <ReferralsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/my-listings/:listingId/stats"
+          element={
+            <RequireRole anyOf={SELLER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <ListingStatsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/dealer/import"
+          element={
+            <RequireRole anyOf={DEALER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <DealerImportPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="/payments/:chargeId"
           element={
