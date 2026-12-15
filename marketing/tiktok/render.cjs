@@ -2,7 +2,7 @@
 /*
  * Videos de TikTok con Mora, la asesora de Motoria (1080x1920, 30 cuadros por segundo).
  *
- *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
+ *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr] [--avatar fundador]
  *   node render.cjs consejos <salida.mp4> [--url motoria.cr]
  *
  * Toma los datos publicos del anuncio desde la API de Motoria, arma las escenas, dibuja cada cuadro con Playwright y
@@ -135,12 +135,12 @@ function consejos(url) {
   return { tag: 'Consejo Motoria', scenes, post };
 }
 
-async function render(video, out) {
+async function render(video, out, avatarName) {
   const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'motoria-tiktok-'));
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-    const avatar = fs.readFileSync(path.join(HERE, 'avatar', 'mora.svg'), 'utf8');
+    const avatar = fs.readFileSync(path.join(HERE, 'avatar', avatarName + '.svg'), 'utf8');
     await page.addInitScript(([v, a]) => { window.VIDEO = v; window.AVATAR_SVG = a; }, [video, avatar]);
     await page.goto('file://' + path.join(HERE, 'template.html'));
     const total = await page.evaluate(() => window.videoLength());
@@ -178,6 +178,11 @@ async function main() {
   const args = process.argv.slice(2);
   const kind = args[0];
   const url = option(args, '--url', 'motoria.cr');
+  const avatarName = option(args, '--avatar', 'mora');
+  if (!/^[a-z0-9-]+$/.test(avatarName) || !fs.existsSync(path.join(HERE, 'avatar', avatarName + '.svg'))) {
+    console.error('Avatar no encontrado en avatar/:', avatarName);
+    process.exit(2);
+  }
   let video;
   let out;
   if (kind === 'carro-semana' && args[1] && args[2]) {
@@ -187,13 +192,13 @@ async function main() {
     video = consejos(url);
     out = args[1];
   } else {
-    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio]\n'
-      + '     node render.cjs consejos <salida.mp4> [--url dominio]');
+    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador]\n'
+      + '     node render.cjs consejos <salida.mp4> [--url dominio] [--avatar mora|fundador]');
     process.exit(2);
   }
   // Los titulos son textos fijos (admiten <em>); los datos del anuncio los escapa la plantilla.
   out = path.resolve(out);
-  await render(video, out);
+  await render(video, out, avatarName);
   fs.writeFileSync(out.replace(/\.mp4$/, '') + '.txt', script(video));
   console.log('Listo:', out);
 }

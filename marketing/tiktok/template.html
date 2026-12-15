@@ -168,15 +168,15 @@ function renderAt(t) {
   const speaking = local > 0.25 && local < scene.duration - 0.35;
   const syllable = Math.floor(t * 9);
   const open = speaking && (syllable * 7 + Math.floor(t * 3)) % 3 !== 0;
-  avatar.querySelector('#mora-mouth-open').style.display = open ? '' : 'none';
-  avatar.querySelector('#mora-mouth-closed').style.display = open ? 'none' : '';
+  avatar.querySelector('#av-mouth-open').style.display = open ? '' : 'none';
+  avatar.querySelector('#av-mouth-closed').style.display = open ? 'none' : '';
 
   // Parpadeo cada 3,2 s.
   const blink = (t % 3.2) < 0.12;
-  avatar.querySelector('#mora-eyes').setAttribute('transform', blink ? 'translate(0 300) scale(1 0.1) translate(0 -300)' : '');
+  avatar.querySelector('#av-eyes').setAttribute('transform', blink ? 'translate(0 300) scale(1 0.1) translate(0 -300)' : '');
 
   // Saludo con la mano en las escenas que lo piden; si no, la mano baja.
-  const hand = avatar.querySelector('#mora-hand');
+  const hand = avatar.querySelector('#av-hand');
   if (scene.wave) {
     hand.style.display = '';
     hand.setAttribute('transform', `rotate(${Math.sin(t * 9) * 14} 470 640)`);
@@ -185,7 +185,7 @@ function renderAt(t) {
   }
 
   // Cejas un poco arriba al empezar cada escena (expresion).
-  const brows = avatar.querySelector('#mora-brows');
+  const brows = avatar.querySelector('#av-brows');
   brows.setAttribute('transform', `translate(0 ${-6 * (1 - ease(local / 0.6))})`);
 
   document.getElementById('tag').textContent = scene.tag || video.tag || '';

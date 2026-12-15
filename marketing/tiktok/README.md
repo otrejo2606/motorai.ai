@@ -1,4 +1,4 @@
-# Videos para TikTok con "Mora", la asesora de Motoria
+# Videos para TikTok con avatar animado
 
 Generador de videos verticales (1080×1920, 30 fps, MP4 H.264) con un avatar original
 animado. No usa servicios pagados: HTML + Playwright + ffmpeg.
@@ -7,20 +7,23 @@ animado. No usa servicios pagados: HTML + Playwright + ffmpeg.
 
 | Archivo | Qué es |
 |---|---|
-| `avatar/mora.svg` | Avatar original. Capas animables: `#mora-head`, `#mora-eyes`, `#mora-brows`, `#mora-mouth-closed`, `#mora-mouth-open`, `#mora-hand` |
+| `avatar/fundador.svg` | Caricatura del fundador, hecha a partir de su foto (`--avatar fundador`) |
+| `avatar/mora.svg` | "Mora", asesora ficticia (`--avatar mora`, por defecto) |
 | `template.html` | Escenas (`hook`, `car`, `checks`, `tips`, `cta`), animación determinista con `renderAt(t)` |
 | `render.cjs` | Captura cuadro por cuadro y codifica con ffmpeg |
+
+Todo avatar nuevo es un SVG de 600×760 con estas capas: `#av-head`, `#av-eyes` (ojos centrados en y=300), `#av-brows`, `#av-mouth-closed`, `#av-mouth-open` (oculta al inicio), `#av-hand` (gira en 470,640).
 
 ## Uso
 
 Requiere Node 18+, Playwright con Chromium y ffmpeg.
 
 ```bash
-node render.cjs carro-semana <listingId> salida.mp4 --api http://localhost:5173/api --url motoria.cr
+node render.cjs carro-semana <listingId> salida.mp4 --api http://localhost:5173/api --url motoria.cr --avatar fundador
 ```
 
 ```bash
-node render.cjs consejos salida.mp4
+node render.cjs consejos salida.mp4 --avatar fundador
 ```
 
 Cada video genera además:
@@ -45,4 +48,4 @@ lunes y viernes un consejo. Responda comentarios con video.
 ## Pendiente de confirmar
 
 - Dominio que aparece en el cierre (por defecto `motoria.cr`; cámbielo con `--url`).
-- Nombre y estilo del avatar.
+- Si se publica con el avatar del fundador, con Mora o alternando ambos.

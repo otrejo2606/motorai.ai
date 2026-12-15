@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" role="img" aria-labelledby="mora-title">
   <title id="mora-title">Mora, la asesora de Motoria</title>
   <!--
-    Avatar original de Motoria para TikTok. Capas con id para animar: #mora-head (cabeza), #mora-eyes (parpadeo),
-    #mora-mouth-closed / #mora-mouth-open (habla), #mora-hand (saludo), #mora-brows (expresion).
+    Avatar original de Motoria para TikTok. Capas con id para animar: #av-head (cabeza), #av-eyes (parpadeo),
+    #av-mouth-closed / #av-mouth-open (habla), #av-hand (saludo), #av-brows (expresion).
     Colores de la marca: azul #2546e8, naranja #ff7a3d, tinta #070c1a.
   -->
   <defs>
@@ -17,7 +17,7 @@
   </defs>
 
   <!-- Torso -->
-  <g id="mora-body">
+  <g id="av-body">
     <path d="M70 760 C 80 590, 170 515, 300 515 C 430 515, 520 590, 530 760 Z" fill="url(#mora-jacket)"/>
     <!-- camisa -->
     <path d="M250 518 L300 615 L350 518 Z" fill="#ffffff"/>
@@ -36,7 +36,7 @@
   </g>
 
   <!-- Mano que saluda (rota desde la muñeca) -->
-  <g id="mora-hand" transform="rotate(0 470 600)">
+  <g id="av-hand" transform="rotate(0 470 600)">
     <path d="M500 760 C 500 690, 480 640, 470 600" fill="none" stroke="#1a34b8" stroke-width="58" stroke-linecap="round"/>
     <g transform="translate(470 560)">
       <rect x="-34" y="-40" width="68" height="74" rx="30" fill="url(#mora-skin)"/>
@@ -49,7 +49,7 @@
   </g>
 
   <!-- Cabeza -->
-  <g id="mora-head">
+  <g id="av-head">
     <!-- pelo de atras: rizos -->
     <g fill="#2b1912">
       <circle cx="300" cy="215" r="150"/>
@@ -77,12 +77,12 @@
     <circle cx="232" cy="196" r="30" fill="#2b1912"/>
     <circle cx="372" cy="192" r="32" fill="#2b1912"/>
     <!-- cejas -->
-    <g id="mora-brows" fill="none" stroke="#2b1912" stroke-width="9" stroke-linecap="round">
+    <g id="av-brows" fill="none" stroke="#2b1912" stroke-width="9" stroke-linecap="round">
       <path d="M232 262 Q 255 248 278 258"/>
       <path d="M322 258 Q 345 248 368 262"/>
     </g>
     <!-- ojos -->
-    <g id="mora-eyes">
+    <g id="av-eyes">
       <g class="mora-eye">
         <ellipse cx="256" cy="300" rx="21" ry="24" fill="#ffffff"/>
         <circle cx="258" cy="303" r="14" fill="#3b2418"/>
@@ -102,10 +102,10 @@
     <circle cx="232" cy="362" r="20" fill="#ff7a3d" opacity="0.22"/>
     <circle cx="368" cy="362" r="20" fill="#ff7a3d" opacity="0.22"/>
     <!-- boca -->
-    <g id="mora-mouth-closed">
+    <g id="av-mouth-closed">
       <path d="M262 395 Q 300 428 338 395" fill="none" stroke="#7a2f22" stroke-width="8" stroke-linecap="round"/>
     </g>
-    <g id="mora-mouth-open" style="display:none">
+    <g id="av-mouth-open" style="display:none">
       <path d="M262 392 Q 300 392 338 392 Q 334 440 300 442 Q 266 440 262 392 Z" fill="#5a1d16"/>
       <path d="M270 393 L330 393 L327 405 L273 405 Z" fill="#ffffff"/>
       <ellipse cx="300" cy="428" rx="20" ry="9" fill="#e06a5a"/>
