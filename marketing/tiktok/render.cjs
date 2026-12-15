@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /*
- * Videos de TikTok con Mora, la asesora de Motoria (1080x1920, 30 cuadros por segundo).
+ * Videos de TikTok con avatar animado de Motoria (1080x1920, 30 cuadros por segundo).
  *
- *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr] [--avatar fundador]
- *   node render.cjs consejos <salida.mp4> [--url motoria.cr]
+ *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
+ *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>]
+ *   node render.cjs consejos <salida.mp4> [mismas opciones]
+ *
+ * Con --voces (o MOTORIA_VOCES) el video sale con voz generada en el equipo (voz.py) y la boca del avatar se mueve con
+ * la voz. Sin voces, sale en silencio y el .txt sirve para el "Texto a voz" de TikTok.
  *
  * Toma los datos publicos del anuncio desde la API de Motoria, arma las escenas, dibuja cada cuadro con Playwright y
  * los une con ffmpeg. Junto al video deja <salida>.txt con el guion para la voz (la voz de texto de TikTok o la de una
@@ -17,6 +21,34 @@ const { chromium } = require('playwright');
 
 const FPS = 30;
 const HERE = __dirname;
+/** Voz de cada avatar (modelos vits-piper de sherpa-onnx, licencias libres). */
+const VOICES = { mora: 'vits-piper-es_MX-claude-high', fundador: 'vits-piper-es_MX-ald-medium' };
+/** La voz empieza un poco despues del corte y deja aire al final de cada escena. */
+const VOICE_LEAD = 0.3;
+const VOICE_TAIL = 0.45;
+
+/** Texto que lee la voz: siglas y dominios dichos como se pronuncian. */
+function forVoice(text) {
+  return text
+    .replace(/\b([a-z0-9-]+)\.cr\b/gi, '$1 punto ce erre')
+    .replace(/\bIA\b/g, 'inteligencia artificial')
+    .replace(/\bRTV\b/g, 'erre te ve')
+    .replace(/₡/g, '');
+}
+
+/** Genera la voz de cada escena con voz.py y alarga las escenas que lo necesiten. */
+function addVoice(video, modelDir, work) {
+  const linesFile = path.join(work, 'frases.json');
+  fs.writeFileSync(linesFile, JSON.stringify(video.scenes.map((scene) => forVoice(scene.say))));
+  const output = execFileSync('python3', [path.join(HERE, 'voz.py'), modelDir, linesFile, work, String(FPS)],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const lines = JSON.parse(output);
+  video.scenes.forEach((scene, index) => {
+    scene.voice = { start: VOICE_LEAD, mouth: lines[index].mouth };
+    scene.voiceFile = lines[index].file;
+    scene.duration = Math.max(scene.duration, VOICE_LEAD + lines[index].duration + VOICE_TAIL);
+  });
+}
 
 const PROVINCES = {
   SAN_JOSE: 'San José', ALAJUELA: 'Alajuela', CARTAGO: 'Cartago', HEREDIA: 'Heredia',
@@ -135,8 +167,9 @@ function consejos(url) {
   return { tag: 'Consejo Motoria', scenes, post };
 }
 
-async function render(video, out, avatarName) {
+async function render(video, out, avatarName, voiceDir) {
   const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'motoria-tiktok-'));
+  if (voiceDir) addVoice(video, voiceDir, frames);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -152,8 +185,8 @@ async function render(video, out, avatarName) {
       await page.screenshot({ path: path.join(frames, String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 90 });
     }
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frames, '%05d.jpg'),
-      '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest',
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-b:a', '96k',
+      ...audioArgs(video, total),
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'medium', '-c:a', 'aac', '-b:a', '128k',
       '-movflags', '+faststart', out]);
     await page.evaluate((t) => window.renderAt(t), 1.8);
     await page.screenshot({ path: out.replace(/\.mp4$/, '') + '-portada.jpg', type: 'jpeg', quality: 90 });
@@ -161,6 +194,28 @@ async function render(video, out, avatarName) {
     await browser.close();
     fs.rmSync(frames, { recursive: true, force: true });
   }
+}
+
+/** Pista de audio: la voz de cada escena en su momento, o silencio si no hay voz. */
+function audioArgs(video, total) {
+  const voiced = video.scenes.filter((scene) => scene.voiceFile);
+  if (!voiced.length) return ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest'];
+  const inputs = [];
+  const filters = [];
+  let start = 0;
+  let n = 0;
+  for (const scene of video.scenes) {
+    if (scene.voiceFile) {
+      n += 1;
+      inputs.push('-i', scene.voiceFile);
+      const delay = Math.round((start + scene.voice.start) * 1000);
+      filters.push(`[${n}:a]aresample=44100,adelay=${delay}|${delay}[v${n}]`);
+    }
+    start += scene.duration;
+  }
+  const labels = voiced.map((_, i) => `[v${i + 1}]`).join('');
+  filters.push(`${labels}amix=inputs=${voiced.length}:normalize=0,pan=stereo|c0=c0|c1=c0,apad,atrim=0:${total.toFixed(3)},loudnorm=I=-14:TP=-1.5[a]`);
+  return [...inputs, '-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[a]'];
 }
 
 function script(video) {
@@ -183,6 +238,12 @@ async function main() {
     console.error('Avatar no encontrado en avatar/:', avatarName);
     process.exit(2);
   }
+  const voicesRoot = option(args, '--voces', process.env.MOTORIA_VOCES || '');
+  const voiceDir = voicesRoot ? path.join(voicesRoot, option(args, '--voz', VOICES[avatarName] || VOICES.mora)) : null;
+  if (voiceDir && !fs.existsSync(voiceDir)) {
+    console.error('No encuentro el modelo de voz:', voiceDir);
+    process.exit(2);
+  }
   let video;
   let out;
   if (kind === 'carro-semana' && args[1] && args[2]) {
@@ -192,13 +253,13 @@ async function main() {
     video = consejos(url);
     out = args[1];
   } else {
-    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador]\n'
-      + '     node render.cjs consejos <salida.mp4> [--url dominio] [--avatar mora|fundador]');
+    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador] [--voces carpeta] [--voz modelo]\n'
+      + '     node render.cjs consejos <salida.mp4> [mismas opciones]');
     process.exit(2);
   }
   // Los titulos son textos fijos (admiten <em>); los datos del anuncio los escapa la plantilla.
   out = path.resolve(out);
-  await render(video, out, avatarName);
+  await render(video, out, avatarName, voiceDir);
   fs.writeFileSync(out.replace(/\.mp4$/, '') + '.txt', script(video));
   console.log('Listo:', out);
 }
