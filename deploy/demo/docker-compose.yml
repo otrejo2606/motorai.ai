@@ -77,10 +77,12 @@ services:
       - s3data:/data
       - ./s3/s3.json:/etc/seaweedfs/s3.json:ro
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9000/healthz || exit 1"]
+      # 127.0.0.1 y no localhost: en Docker Desktop (Windows/Mac) localhost puede resolver a ::1 y fallar.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/healthz || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 30
+      retries: 60
+      start_period: 60s
 
   s3-init:
     image: amazon/aws-cli:2.22.0

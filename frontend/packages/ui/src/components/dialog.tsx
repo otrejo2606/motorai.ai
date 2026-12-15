@@ -11,13 +11,15 @@ export interface DialogProps {
   children: ReactNode;
   /** Botones al pie (por ejemplo Cancelar y Confirmar). */
   footer?: ReactNode;
+  /** «wide» para contenido tabular (por ejemplo la tabla de amortización). */
+  size?: 'default' | 'wide';
 }
 
 /**
  * Dialogo modal (add-captacion-mercado), con el mismo manejo de foco que la hoja de filtros de la busqueda: el foco
  * entra al dialogo, queda atrapado con Tab, Escape cierra y al cerrar vuelve al elemento que lo abrio.
  */
-export function Dialog({ open, title, onClose, children, footer }: DialogProps) {
+export function Dialog({ open, title, onClose, children, footer, size = 'default' }: DialogProps) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -60,7 +62,7 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
   return (
     <div className="m-dialog" onKeyDown={onKeyDown}>
       <div className="m-dialog__backdrop" aria-hidden="true" onClick={onClose} />
-      <div ref={panel} className="m-dialog__panel" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={panel} className={size === 'wide' ? 'm-dialog__panel m-dialog__panel--wide' : 'm-dialog__panel'} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="m-dialog__header">
           <h2 id={titleId} className="m-dialog__title">
             {title}

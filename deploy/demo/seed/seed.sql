@@ -168,4 +168,18 @@ INSERT INTO ai.reference_price (id, country_code, brand, model, model_year, mile
 UPDATE listing.listing SET status = 'PAUSED', availability_reminders = 2,
     availability_reminded_at = now() - interval '8 days', paused_at = now() - interval '1 day'
 WHERE id = 'b61f801e-7088-5c9f-adf9-f12354abed6d' AND status = 'PUBLISHED';
+-- add-estudio-crediticio: bancos ficticios del demo, sus líneas de crédito y la operadora del Banco Aurora.
+INSERT INTO usr.user_profile (id, full_name, phone, email, country_code, identity_level, created_at, created_by, updated_at, updated_by) VALUES ('11111111-1111-4111-8111-000000000005', 'Marta Solís', '+50622220000', 'banco@motoria.demo', 'CR', 'LEVEL_1', now(), 'demo-seed', now(), 'demo-seed') ON CONFLICT (id) DO NOTHING;
+INSERT INTO financing.bank (id, name, contact_email, website, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('33333333-3333-4333-8333-000000000001', 'Banco Aurora (demo)', 'credito@aurora.demo', NULL, true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('33333333-3333-4333-8333-000000000002', 'Financiera Cordillera (demo)', 'autos@cordillera.demo', NULL, true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('33333333-3333-4333-8333-000000000003', 'Cooperativa del Valle (demo)', 'prestamos@valle.demo', NULL, true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO financing.loan_product (id, bank_id, name, currency, annual_rate, rate_type, min_down_payment_pct, min_term_months, max_term_months, max_debt_ratio_pct, origination_fee_pct, min_amount, max_amount, max_vehicle_age_years, min_employment_months, active, notes, created_at, created_by, updated_at, updated_by) VALUES
+    ('44444444-4444-4444-8444-000000000001', '33333333-3333-4333-8333-000000000001', 'Prendario en colones', 'CRC', 9.950, 'VARIABLE', 20, 12, 96, 40, 1.50, 1000000, 40000000, 15, 6, true, 'Tasa variable revisable cada 6 meses. Pide orden patronal o constancia salarial.', now(), 'demo-seed', now(), 'demo-seed'),
+    ('44444444-4444-4444-8444-000000000002', '33333333-3333-4333-8333-000000000001', 'Prendario en dólares', 'USD', 7.500, 'FIXED', 20, 12, 84, 40, 1.00, 2000, 80000, 12, 6, true, NULL, now(), 'demo-seed', now(), 'demo-seed'),
+    ('44444444-4444-4444-8444-000000000003', '33333333-3333-4333-8333-000000000002', 'Crédito vehicular', 'CRC', 13.500, 'FIXED', 10, 12, 72, 45, 2.00, 500000, NULL, 20, 3, true, 'Acepta trabajadores independientes con 3 meses de actividad.', now(), 'demo-seed', now(), 'demo-seed'),
+    ('44444444-4444-4444-8444-000000000004', '33333333-3333-4333-8333-000000000003', 'Ahorro y crédito', 'CRC', 11.250, 'VARIABLE', 15, 12, 84, 35, 0, NULL, 30000000, 18, 12, true, 'Solo para asociados.', now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO financing.bank_operator (bank_id, user_id) VALUES ('33333333-3333-4333-8333-000000000001', '11111111-1111-4111-8111-000000000005') ON CONFLICT DO NOTHING;
 COMMIT;

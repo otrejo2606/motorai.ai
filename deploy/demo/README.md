@@ -44,6 +44,7 @@ Todos usan la contraseña **`Demo2026!`**.
 | `comprador@motoria.demo` | BUYER | Buscar, guardar, contactar |
 | `backoffice@motoria.demo` | BACKOFFICE | Revisar solicitudes, anuncios, inspecciones |
 | `admin@motoria.demo` | ADMIN, BACKOFFICE | Todo lo anterior más reembolsar cobros |
+| `banco@motoria.demo` | BANK | Portal del banco (Banco Aurora, ficticio): condiciones de crédito y solicitudes de precalificación |
 
 También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de inicio de sesión.
 Las cuentas nuevas reciben los roles BUYER y SELLER.

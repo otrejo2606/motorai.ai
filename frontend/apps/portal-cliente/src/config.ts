@@ -42,6 +42,9 @@ export const DEALER_ROLES = ['DEALER', 'ADMIN'];
 /** Operador de un aliado (F2): agenda del dia y captura certificada. */
 export const PARTNER_ROLES = ['PARTNER'];
 
+/** Operador de un banco aliado (add-estudio-crediticio): solicitudes de precalificacion y condiciones de credito. */
+export const BANK_ROLES = ['BANK'];
+
 /**
  * Captura guiada de fotos (add-captura-guiada-fotos, design D8 y D9). MediaPipe se carga desde un CDN con version fija;
  * VITE_MEDIAPIPE_BASE_URL vacia apaga la deteccion en el dispositivo (queda la silueta con captura manual). La CSP del

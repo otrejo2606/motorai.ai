@@ -728,6 +728,125 @@ async function login(p, base, user, label) {
     await visit('Lista mecánica', 'Lista de revisión mecánica', 'Los puntos que revisa el taller y cuáles impiden el Certificado', 3000);
     await visit('Traspasos', 'Traspasos', 'Asignación de notarios con habilitación y póliza vigentes', 2800);
     await visit('Informes registrales', 'Informes registrales', 'Si no hay consulta en línea, la IA lee el PDF y el analista confirma', 2800);
+  });
+
+  // 18. Comprador: perfil financiero mínimo, simulador por banco, amortización y solicitud de precalificación
+  const WRANGLER = '/listings/7fbc59dd-384c-5e23-a650-bfc23c84d53d';
+  const bankCard = (p, title) => p.locator('.m-card').filter({ hasText: title }).first();
+  await chapter(b, 18, 'comprador-credito', async (p, step) => {
+    await card(p, 'Capítulo 18', 'Estudio crediticio', 'Perfil financiero mínimo, cuota y capacidad de endeudamiento en cada banco, tabla de amortización y precalificación');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'Sesión de la compradora'));
+    await step('simulador-sin-perfil', async () => {
+      await nav(p, WRANGLER);
+      const link = p.getByRole('link', { name: 'Calcular cuota' }).first(); await scrollToEl(p, link, 300);
+      await caption(p, 'Financiamiento en la ficha', 'Cada anuncio calcula la cuota con los bancos aliados'); await highlight(link); await wait(2200);
+      await link.click(); await settle(p, 1500);
+      await caption(p, 'Simulador de crédito', 'Prima y plazo · una tarjeta por cada línea de crédito, con sus condiciones'); await wait(3000);
+      await scrollSlow(p, 700); await wait(2200);
+      await caption(p, 'Condiciones de cada banco', 'Prima mínima, plazo, antigüedad del carro, monto: si no se cumplen, lo dice'); await wait(2600);
+      await scrollSlow(p, 0);
+      const cta = p.getByRole('link', { name: 'Completar mi perfil financiero' }).first(); await highlight(cta); await wait(800);
+      await caption(p, '¿Le alcanza la cuota?', 'Para saberlo, pedimos lo mínimo: ingresos, gastos y deudas'); await wait(2400);
+    });
+    await step('consentimiento', async () => {
+      await nav(p, '/consents');
+      const grant = p.locator('.m-card').filter({ hasText: 'Envío a entidades financieras' }).getByRole('button', { name: 'Otorgar' });
+      await scrollToEl(p, grant, 300); await caption(p, 'Consentimiento', 'Solo se comparte con el banco que ella elija, cuando lo pida'); await highlight(grant); await wait(1800);
+      await grant.click(); await settle(p, 1000); await wait(1500);
+    });
+    await step('perfil', async () => {
+      await nav(p, '/credit/profile');
+      await caption(p, 'Mi perfil financiero', 'Solo lo necesario para la capacidad de endeudamiento · nada de edad, sexo ni estado civil'); await wait(2800);
+      const fill = async (label, v) => { const f = p.getByLabel(new RegExp('^' + label)).first(); await f.fill(''); await f.type(v, { delay: 35 }); };
+      await fill('Ingreso neto mensual', '850000');
+      await fill('Otros ingresos mensuales', '50000');
+      await fill('Gastos mensuales', '420000');
+      await fill('Pagos mensuales de deudas actuales', '60000');
+      await p.getByLabel(/^Tipo de ingreso/).first().selectOption('SALARIED').catch(() => {});
+      await fill('Meses en su trabajo o actividad actual', '30');
+      await wait(800);
+      const save = p.getByRole('button', { name: 'Guardar perfil' }); await highlight(save); await wait(700); await save.click(); await settle(p, 1200);
+      await caption(p, 'Perfil guardado', 'Ingreso total, gastos y deudas, y lo que le queda cada mes'); await scrollSlow(p, 500); await wait(3000); await scrollSlow(p, 0);
+    });
+    await step('capacidad', async () => {
+      await nav(p, WRANGLER + '/financing'); await wait(1500);
+      await caption(p, 'Ahora con su capacidad', 'Con 20 % de prima, la cuota supera lo que su presupuesto permite'); await scrollSlow(p, 520); await wait(3600);
+      await caption(p, 'La prima que le haría falta', 'El tope de endeudamiento del banco y lo que le queda del presupuesto: gana el menor'); await wait(3000);
+      await scrollSlow(p, 0);
+      const down = p.getByLabel(/^Prima/).first(); await highlight(down); await down.fill(''); await down.type('12000000', { delay: 40 }); await settle(p, 1800);
+      await caption(p, 'Con ₡12 000 000 de prima', 'Ahora la cuota le alcanza en los tres bancos'); await wait(1500);
+    });
+    await step('comparativa', async () => {
+      const table = p.getByRole('table', { name: 'Comparativa de financiamientos' }); await scrollToEl(p, table, 260);
+      await caption(p, 'Comparativa de financiamientos', 'Todos los bancos lado a lado, con la misma prima y el mismo plazo'); await highlight(table); await wait(3600);
+      await caption(p, 'Menor cuota y menor costo total', 'El crédito en dólares se compara con el tipo de cambio de referencia'); await wait(3200);
+      await p.getByLabel('Ordenar por').selectOption('creditCost'); await wait(1200);
+      await caption(p, 'Ordenar por costo del crédito', 'Intereses más comisión: lo que realmente cuesta cada opción'); await wait(3200);
+      await scrollSlow(p, 1100); await wait(1500);
+    });
+    await step('amortizacion', async () => {
+      const aurora = bankCard(p, 'Banco Aurora (demo) · Prendario en colones'); await scrollToEl(p, aurora, 160);
+      const btn = aurora.getByRole('button', { name: 'Ver tabla de amortización' }); await highlight(btn); await wait(800); await btn.click(); await settle(p, 1200);
+      await caption(p, 'Tabla de amortización', 'Sistema francés: cuota fija, interés, abono a capital y saldo de cada mes'); await wait(3200);
+      await p.locator('.m-dialog__body').evaluate((d) => d.scrollTo({ top: d.scrollHeight, behavior: 'smooth' })).catch(() => {}); await wait(2800);
+      await p.locator('.m-dialog__footer').getByRole('button', { name: 'Cerrar' }).click(); await wait(600);
+    });
+    await step('solicitar', async () => {
+      const aurora = bankCard(p, 'Banco Aurora (demo) · Prendario en colones'); await scrollToEl(p, aurora, 160);
+      const apply = aurora.getByRole('button', { name: 'Solicitar precalificación' }); await highlight(apply); await wait(800); await apply.click(); await wait(900);
+      await caption(p, 'Solicitar precalificación', 'Exige identidad verificada · se envía solo a ese banco'); await wait(3000);
+      await p.getByRole('button', { name: 'Enviar solicitud' }).click(); await settle(p, 1500);
+      await caption(p, 'Mis solicitudes de crédito', 'Enviada al Banco Aurora · el banco decide'); await wait(3200);
+    });
+  });
+
+  // 19. Banco: ve la solicitud con el presupuesto, preaprueba con condiciones y administra sus líneas de crédito
+  await chapter(b, 19, 'banco-decide', async (p, step) => {
+    await card(p, 'Capítulo 19', 'Portal del banco', 'El banco carga sus condiciones, estudia la solicitud y decide');
+    await step('login', () => login(p, PORTAL, 'banco@motoria.demo', 'Sesión de la operadora del Banco Aurora'));
+    await step('solicitudes', async () => {
+      await nav(p, '/bank');
+      await caption(p, 'Solicitudes del Banco Aurora', 'Solo las que recibió su banco'); await wait(3000);
+      const open = p.getByRole('link', { name: /^Abrir/ }).first(); await highlight(open); await wait(800); await open.click(); await settle(p, 1500);
+      await caption(p, 'La solicitud', 'Vehículo, prima, monto, plazo, tasa y cuota calculada'); await wait(3000);
+      await scrollSlow(p, 500); await caption(p, 'Presupuesto de la compradora', 'Ingresos, gastos, deudas, ratio de endeudamiento e identidad verificada'); await wait(3600);
+      await caption(p, 'Motoria no consulta el CIC ni aprueba', 'El banco hace su análisis y registra la decisión'); await wait(2600);
+    });
+    await step('decision', async () => {
+      const rate = p.getByLabel('Tasa ofrecida (%)'); await scrollToEl(p, rate, 300); await rate.fill(''); await rate.type('9.5', { delay: 60 });
+      await p.getByLabel('Plazo ofrecido (meses)').type('60', { delay: 60 });
+      await p.getByLabel('Nota para el comprador').type('Preaprobado. Traiga la orden patronal y la constancia salarial a cualquier sucursal.', { delay: 12 });
+      const ok = p.getByRole('button', { name: 'Preaprobar' }); await highlight(ok); await wait(800); await ok.click(); await settle(p, 1500);
+      await caption(p, 'Preaprobada', 'Le avisamos a la compradora'); await wait(2800);
+    });
+    await step('condiciones', async () => {
+      await nav(p, '/bank');
+      const tab = p.getByRole('tab', { name: 'Condiciones' }).or(p.getByRole('button', { name: 'Condiciones' })).first(); await tab.click(); await settle(p, 1000);
+      await caption(p, 'Condiciones del banco', 'Prima mínima, tasa, plazos, tope de endeudamiento y comisión · el banco las mantiene al día'); await wait(3600);
+    });
+  });
+
+  // 20. Comprador: aviso y oferta del banco
+  await chapter(b, 20, 'comprador-preaprobado', async (p, step) => {
+    await card(p, 'Capítulo 20', 'La respuesta del banco', 'Aviso en la campana y las condiciones ofrecidas');
+    await step('login', () => login(p, PORTAL, 'comprador@motoria.demo', 'Sesión de la compradora'));
+    await step('aviso', async () => {
+      await nav(p, '/notifications'); await caption(p, '¡Precalificado!', 'El aviso llega a la campana y por correo'); await wait(3000);
+      await nav(p, '/credit/applications'); await caption(p, 'Oferta del banco', 'Tasa, plazo y la nota del banco para formalizar'); await wait(3800);
+    });
+  });
+
+  // 21. Backoffice: bancos aliados y seguimiento de solicitudes
+  await chapter(b, 21, 'backoffice-credito', async (p, step) => {
+    await card(p, 'Capítulo 21', 'Bancos y crédito en el backoffice', 'Registro de bancos, operadores y condiciones; seguimiento sin datos de ingresos');
+    await step('login', () => login(p, BO, 'admin@motoria.demo', 'Backoffice · admin'));
+    await step('bancos', async () => {
+      await navLink(p, 'Bancos y crédito'); await caption(p, 'Bancos aliados', 'Operadores con el rol de banco y sus líneas de crédito'); await wait(3200);
+      await scrollSlow(p, 700); await wait(2400); await scrollSlow(p, 0);
+    });
+    await step('solicitudes', async () => {
+      await navLink(p, 'Solicitudes de crédito'); await caption(p, 'Solicitudes de crédito', 'Estado de cada solicitud, sin ingresos ni contacto del comprador'); await wait(3400);
+    });
     await card(p, 'Motoria', 'Gracias', 'Demo local: <b>docker compose up --build</b><br>Portal localhost:5173 · Backoffice localhost:5174', 4000);
   });
 

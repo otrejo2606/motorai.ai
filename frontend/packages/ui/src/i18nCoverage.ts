@@ -64,6 +64,11 @@ import type {
   RoundupTheme,
   SocialPostKind,
   SoldVia,
+  CapacityResult,
+  CreditApplicationStatus,
+  EmploymentType,
+  LoanIssue,
+  RateType,
 } from '@motoria/api';
 import type { Messages } from '@motoria/i18n';
 import type { DeclaredStatusKind } from './icons/FeatureIcon';
@@ -162,6 +167,12 @@ export const I18N_CATALOG_COVERAGE: {
   socialPostKind: Same<keyof Messages['socialPostKind'], SocialPostKind>;
   roundupTheme: Same<keyof Messages['roundupTheme'], RoundupTheme>;
   parseWarning: Same<keyof Messages['parseWarning'], ParseWarning>;
+  /** add-estudio-crediticio: tipo de tasa, tipo de ingreso, capacidad de pago, estados y avisos del simulador. */
+  creditRateType: Same<keyof Messages['credit']['rateType'], RateType>;
+  creditEmploymentType: Same<keyof Messages['credit']['employmentType'], EmploymentType>;
+  creditCapacity: Same<keyof Messages['credit']['capacity'], CapacityResult>;
+  creditStatus: Same<keyof Messages['credit']['status'], CreditApplicationStatus>;
+  creditIssue: Same<keyof Messages['credit']['issue'], LoanIssue>;
 } = {
   features: true,
   categories: true,
@@ -232,4 +243,9 @@ export const I18N_CATALOG_COVERAGE: {
   socialPostKind: true,
   roundupTheme: true,
   parseWarning: true,
+  creditRateType: true,
+  creditEmploymentType: true,
+  creditCapacity: true,
+  creditStatus: true,
+  creditIssue: true,
 };

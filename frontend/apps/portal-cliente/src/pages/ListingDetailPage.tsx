@@ -29,6 +29,7 @@ import {
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
+import { FinancingCard } from './credit/FinancingCard';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -148,6 +149,7 @@ export function ListingDetailPage() {
       {data.status === 'PUBLISHED' ? <ShareButtons listingId={data.id} title={name + ' · ' + format.price(data.price, data.currency)} /> : null}
       {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
+      {data.status === 'PUBLISHED' ? <FinancingCard listingId={data.id} /> : null}
 
       <Card title={t('listing.trustTitle')}>
         <p>

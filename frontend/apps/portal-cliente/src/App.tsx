@@ -2,7 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
-import { DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
+import { BANK_ROLES, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
 import { PaymentPage } from './pages/payments/PaymentPage';
@@ -35,6 +35,11 @@ import { ReferralsPage } from './pages/market/ReferralsPage';
 import { ListingStatsPage } from './pages/market/ListingStatsPage';
 import { DealerImportPage } from './pages/market/DealerImportPage';
 import { AvailabilityPage } from './pages/market/AvailabilityPage';
+import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
+import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
+import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
+import { BankPortalPage } from './pages/bank/BankPortalPage';
+import { BankApplicationPage } from './pages/bank/BankApplicationPage';
 
 export function App() {
   const { t } = useTranslation();
@@ -42,6 +47,7 @@ export function App() {
   const roles = useRoles(oidcSettings.rolesClaim);
   const isSeller = SELLER_ROLES.some((role) => roles.includes(role));
   const isPartner = PARTNER_ROLES.some((role) => roles.includes(role));
+  const isBank = BANK_ROLES.some((role) => roles.includes(role));
 
   const nav: NavItem[] = [
     { to: '/search', label: t('nav.buy') },
@@ -60,6 +66,8 @@ export function App() {
       { to: '/referrals', label: t('nav.referrals') },
       { to: '/my-appointments', label: t('nav.myAppointments') },
       { to: '/my-transfers', label: t('nav.myTransfers') },
+      { to: '/credit/profile', label: t('nav.creditProfile') },
+      { to: '/credit/applications', label: t('nav.creditApplications') },
       { to: '/profile', label: t('nav.profile') },
       { to: '/identity', label: t('nav.identity') },
       { to: '/consents', label: t('nav.consents') },
@@ -69,6 +77,9 @@ export function App() {
   }
   if (isPartner) {
     account.push({ to: '/partner', label: t('nav.partnerPortal') });
+  }
+  if (isBank) {
+    account.push({ to: '/bank', label: t('nav.bankPortal') });
   }
   // «Vender» siempre visible: sin sesion o sin rol, /sell explica como empezar (RequireRole).
   const cta = (
@@ -96,6 +107,40 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
+        {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}
+        <Route path="/listings/:id/financing" element={<CreditSimulatorPage />} />
+        <Route
+          path="/credit/profile"
+          element={
+            <RequireAuth>
+              <FinancialProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/credit/applications"
+          element={
+            <RequireAuth>
+              <MyCreditApplicationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bank"
+          element={
+            <RequireRole anyOf={BANK_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <BankPortalPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/bank/applications/:id"
+          element={
+            <RequireRole anyOf={BANK_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <BankApplicationPage />
+            </RequireRole>
+          }
+        />
         <Route path="/compare" element={<ComparePage />} />
         {/* Enlace de un clic del correo «¿Sigue disponible?»: publico, solo lee al abrir. */}
         <Route path="/availability/:token" element={<AvailabilityPage />} />

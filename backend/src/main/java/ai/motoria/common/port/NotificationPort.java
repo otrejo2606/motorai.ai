@@ -30,6 +30,8 @@ public interface NotificationPort {
         SAVED_SEARCH_MATCH,
         PRICE_DROP,
         REFERRAL_REWARD,
-        FEATURED_GRANTED
+        FEATURED_GRANTED,
+        CREDIT_APPLICATION_RECEIVED,
+        CREDIT_DECISION
     }
 }

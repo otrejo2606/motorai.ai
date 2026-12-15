@@ -1558,6 +1558,8 @@ export const NOTIFICATION_TYPES = [
   'PRICE_DROP',
   'REFERRAL_REWARD',
   'FEATURED_GRANTED',
+  'CREDIT_APPLICATION_RECEIVED',
+  'CREDIT_DECISION',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -1705,3 +1707,278 @@ export type SocialPostKind = (typeof SOCIAL_POST_KINDS)[number];
 
 export const ROUNDUP_THEMES = ['CERTIFIED_WEEK', 'UNDER_BUDGET', 'NEW_THIS_WEEK'] as const;
 export type RoundupTheme = (typeof ROUNDUP_THEMES)[number];
+
+// ---------- Estudio crediticio (add-estudio-crediticio) ----------
+// Montos como numeros y tasas en porcentaje. Los montos de una opcion van en la moneda del producto del banco.
+
+export const RATE_TYPES = ['FIXED', 'VARIABLE'] as const;
+export type RateType = (typeof RATE_TYPES)[number];
+
+export const EMPLOYMENT_TYPES = ['SALARIED', 'SELF_EMPLOYED', 'PENSIONER', 'OTHER'] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+export const CAPACITY_RESULTS = ['FITS', 'TIGHT', 'EXCEEDS'] as const;
+export type CapacityResult = (typeof CAPACITY_RESULTS)[number];
+
+export const CREDIT_APPLICATION_STATUSES = ['SENT', 'IN_REVIEW', 'PREAPPROVED', 'DECLINED', 'WITHDRAWN'] as const;
+export type CreditApplicationStatus = (typeof CREDIT_APPLICATION_STATUSES)[number];
+
+export const LOAN_ISSUES = [
+  'DOWN_PAYMENT_TOO_LOW',
+  'TERM_OUT_OF_RANGE',
+  'AMOUNT_TOO_LOW',
+  'AMOUNT_TOO_HIGH',
+  'VEHICLE_TOO_OLD',
+  'EMPLOYMENT_TOO_SHORT',
+] as const;
+export type LoanIssue = (typeof LOAN_ISSUES)[number];
+
+/** Decisiones que puede tomar el banco sobre una solicitud. */
+export const CREDIT_DECISIONS = ['IN_REVIEW', 'PREAPPROVED', 'DECLINED'] as const;
+export type CreditDecision = (typeof CREDIT_DECISIONS)[number];
+
+export type LoanCurrency = 'CRC' | 'USD';
+
+export interface LoanProduct {
+  id: Uuid;
+  bankId: Uuid;
+  bankName: string;
+  name: string;
+  currency: LoanCurrency;
+  annualRate: number;
+  rateType: RateType;
+  minDownPaymentPct: number;
+  minTermMonths: number;
+  maxTermMonths: number;
+  maxDebtRatioPct: number;
+  originationFeePct: number;
+  minAmount: number | null;
+  maxAmount: number | null;
+  maxVehicleAgeYears: number | null;
+  minEmploymentMonths: number | null;
+  active: boolean;
+  notes: string | null;
+}
+
+export interface LoanProductRequest {
+  name: string;
+  currency: LoanCurrency;
+  annualRate: number;
+  rateType: RateType;
+  minDownPaymentPct: number;
+  minTermMonths: number;
+  maxTermMonths: number;
+  maxDebtRatioPct: number;
+  originationFeePct?: number | null;
+  minAmount?: number | null;
+  maxAmount?: number | null;
+  maxVehicleAgeYears?: number | null;
+  minEmploymentMonths?: number | null;
+  active?: boolean;
+  notes?: string | null;
+}
+
+export interface BankOperator {
+  userId: Uuid;
+  email: string | null;
+  addedAt: IsoDateTime;
+}
+
+export interface Bank {
+  id: Uuid;
+  name: string;
+  contactEmail: string | null;
+  website: string | null;
+  active: boolean;
+  products: LoanProduct[];
+  operators: BankOperator[];
+}
+
+export interface BankRequest {
+  name: string;
+  contactEmail?: string | null;
+  /** Debe empezar con https:// */
+  website?: string | null;
+  active?: boolean;
+}
+
+export interface FinancialProfileRequest {
+  currency: LoanCurrency;
+  netMonthlyIncome: number;
+  otherMonthlyIncome?: number | null;
+  monthlyExpenses: number;
+  monthlyDebtPayments?: number | null;
+  employmentType: EmploymentType;
+  employmentMonths: number;
+}
+
+export interface FinancialProfile {
+  currency: LoanCurrency;
+  netMonthlyIncome: number;
+  otherMonthlyIncome: number;
+  monthlyExpenses: number;
+  monthlyDebtPayments: number;
+  employmentType: EmploymentType;
+  employmentMonths: number;
+  totalIncome: number;
+  freeMonthly: number;
+  updatedAt: IsoDateTime;
+}
+
+/** GET /me/financial-profile: profile es null hasta que la persona lo llena; una solicitud pide identityRank >= 2. */
+export interface MyFinancialProfile {
+  profile: FinancialProfile | null;
+  identityRank: number;
+  bankConsent: boolean;
+}
+
+export interface CreditSimulationRequest {
+  listingId: Uuid;
+  /** En la moneda del anuncio. */
+  downPayment: number;
+  termMonths: number;
+}
+
+export interface CreditCapacity {
+  result: CapacityResult;
+  maxPayment: number;
+  debtRatioPct: number;
+  maxDebtRatioPct: number;
+  freeAfterPct: number;
+  maxLoan: number;
+  suggestedDownPayment: number | null;
+}
+
+export interface CreditSimulationOption {
+  productId: Uuid;
+  bankId: Uuid;
+  bankName: string;
+  productName: string;
+  currency: LoanCurrency;
+  annualRate: number;
+  rateType: RateType;
+  price: number;
+  downPayment: number;
+  minDownPayment: number;
+  loanAmount: number;
+  termMonths: number;
+  minTermMonths: number;
+  maxTermMonths: number;
+  monthlyPayment: number;
+  originationFee: number;
+  totalInterest: number;
+  totalPaid: number;
+  issues: LoanIssue[];
+  capacity: CreditCapacity | null;
+}
+
+export interface CreditSimulation {
+  listingId: Uuid;
+  vehicleTitle: string;
+  vehicleYear: number | null;
+  price: number;
+  currency: LoanCurrency;
+  downPayment: number;
+  termMonths: number;
+  /** Colones por dolar, solo de referencia para comparar productos en otra moneda. */
+  exchangeRate: number;
+  signedIn: boolean;
+  hasProfile: boolean;
+  options: CreditSimulationOption[];
+}
+
+export interface AmortizationRow {
+  period: number;
+  payment: number;
+  interest: number;
+  principal: number;
+  balance: number;
+}
+
+export interface AmortizationSchedule {
+  productId: Uuid;
+  currency: LoanCurrency;
+  loanAmount: number;
+  termMonths: number;
+  annualRate: number;
+  monthlyPayment: number;
+  originationFee: number;
+  totalInterest: number;
+  totalPaid: number;
+  rows: AmortizationRow[];
+}
+
+export interface CreditApplicationRequest {
+  listingId: Uuid;
+  productId: Uuid;
+  /** En la moneda del anuncio. */
+  downPayment: number;
+  termMonths: number;
+}
+
+export interface CreditApplication {
+  id: Uuid;
+  listingId: Uuid;
+  bankId: Uuid;
+  bankName: string;
+  productName: string;
+  vehicleTitle: string;
+  vehicleYear: number | null;
+  currency: LoanCurrency;
+  vehiclePrice: number;
+  downPayment: number;
+  loanAmount: number;
+  termMonths: number;
+  annualRate: number;
+  monthlyPayment: number;
+  debtRatioPct: number | null;
+  capacity: CapacityResult | null;
+  status: CreditApplicationStatus;
+  bankNote: string | null;
+  offeredRate: number | null;
+  offeredTermMonths: number | null;
+  offeredAmount: number | null;
+  sentAt: IsoDateTime;
+  decidedAt: IsoDateTime | null;
+}
+
+export interface CreditBuyerContact {
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+/** Lo que ve el banco: la solicitud, el presupuesto del comprador y, porque consintio, como contactarlo. */
+export interface BankCreditApplication {
+  application: CreditApplication;
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  monthlyDebtPayments: number;
+  employmentType: EmploymentType;
+  employmentMonths: number;
+  identityRank: number;
+  freeAfterPct: number | null;
+  buyer: CreditBuyerContact | null;
+}
+
+export interface CreditDecisionRequest {
+  decision: CreditDecision;
+  note?: string;
+  offeredRate?: number;
+  offeredTermMonths?: number;
+  offeredAmount?: number;
+}
+
+/** Supervision del backoffice: sin ingresos ni datos de contacto. */
+export interface CreditOversightItem {
+  id: Uuid;
+  bankName: string;
+  vehicleTitle: string;
+  currency: LoanCurrency;
+  loanAmount: number;
+  termMonths: number;
+  capacity: CapacityResult | null;
+  status: CreditApplicationStatus;
+  sentAt: IsoDateTime;
+  decidedAt: IsoDateTime | null;
+}

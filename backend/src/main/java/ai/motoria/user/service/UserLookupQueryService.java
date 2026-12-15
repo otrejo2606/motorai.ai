@@ -1,0 +1,40 @@
+package ai.motoria.user.service;
+
+import ai.motoria.common.port.UserLookupPort;
+import ai.motoria.user.domain.ConsentLedger;
+import ai.motoria.user.domain.ConsentType;
+import ai.motoria.user.domain.UserProfile;
+import ai.motoria.user.repository.ConsentRepository;
+import ai.motoria.user.repository.UserProfileRepository;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Implementation of the shared {@link UserLookupPort} owned by the user module. */
+@ApplicationScoped
+public class UserLookupQueryService implements UserLookupPort {
+
+    @Inject
+    UserProfileRepository userProfileRepository;
+
+    @Inject
+    ConsentRepository consentRepository;
+
+    @Override
+    public Optional<UUID> findUserIdByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return userProfileRepository.find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT))
+                .firstResultOptional()
+                .map(UserProfile::getId);
+    }
+
+    @Override
+    public boolean hasGranted(UUID userId, SharedConsent consent) {
+        return ConsentLedger.isGranted(consentRepository.listByUser(userId), ConsentType.valueOf(consent.name()));
+    }
+}

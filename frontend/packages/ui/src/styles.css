@@ -2591,6 +2591,10 @@ fieldset.m-choice {
   box-shadow: var(--m-shadow-lg);
 }
 
+.m-dialog__panel--wide {
+  width: min(880px, 100%);
+}
+
 .m-dialog__panel:focus {
   outline: none;
 }

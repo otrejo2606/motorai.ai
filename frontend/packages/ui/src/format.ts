@@ -99,6 +99,11 @@ export function useFormat(defaultCurrency: string) {
         new Date('1970-01-01T' + value + ':00Z'),
       );
     },
+    /** Tasa o porcentaje que ya viene en por ciento (9.75 → «9,75 %»), con hasta dos decimales (add-estudio-crediticio). */
+    rate: (value: number | null | undefined) =>
+      value === null || value === undefined
+        ? ''
+        : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100),
     percent: (value: number | null | undefined) =>
       value === null || value === undefined
         ? ''
