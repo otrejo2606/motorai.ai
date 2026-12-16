@@ -267,6 +267,14 @@ export function ListingDetailPage() {
                 <dd>{data.acceptsTradeIn ? t('common.yes') : t('common.no')}</dd>
               </div>
             ) : null}
+            {data.sellerKind === 'DEALER' ? (
+              <div className="m-dl__row">
+                <dt>{t('fields.sellerKind')}</dt>
+                <dd>
+                  {t('sellerKind.DEALER')} · {t('vehicleStock.' + (data.stock ?? 'USED'))}
+                </dd>
+              </div>
+            ) : null}
             {data.condition ? (
               <div className="m-dl__row">
                 <dt>{t('fields.condition')}</dt>

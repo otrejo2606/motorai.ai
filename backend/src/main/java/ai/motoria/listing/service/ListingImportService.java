@@ -5,6 +5,7 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.listing.domain.Province;
+import ai.motoria.listing.domain.VehicleStock;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingImportViews.ImportReport;
@@ -97,7 +98,7 @@ public class ListingImportService {
                 var vehicleId = vehicleRegistryPort.registerPlate(country, plate);
                 return listingService.create(new CreateListingRequest(vehicleId, request.price(), request.currency(),
                         request.mileage(), request.province(), request.transmission(), null, request.negotiable(),
-                        request.title(), request.description(), null, null, null, null));
+                        request.title(), request.description(), null, null, null, null, request.stock()));
             });
             return new ImportRow(number, plate, "CREATED", listing.id(), null, null);
         } catch (RowException exception) {
@@ -140,8 +141,12 @@ public class ListingImportService {
         }
         String negotiable = value(values, header, "negociable");
         boolean isNegotiable = negotiable != null && ListingTextParser.fold(negotiable).matches("si|s|yes|true|1|x");
+        // add-atajos-agencia-premium: optional column «nuevo» (si/no) marks a 0 km vehicle.
+        String brandNew = value(values, header, "nuevo");
+        VehicleStock stock = brandNew != null && ListingTextParser.fold(brandNew).matches("si|s|yes|true|1|x")
+                ? VehicleStock.NEW : VehicleStock.USED;
         return new CreateListingRequest(null, price, currency, km.intValue(), province, transmission, null,
-                isNegotiable, title, description, null, null, null, null);
+                isNegotiable, title, description, null, null, null, null, stock);
     }
 
     private static Map<String, Integer> header(List<String> row) {

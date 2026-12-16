@@ -643,6 +643,8 @@ export const en: Messages = {
     LISTING_SPEC_OUT_OF_RANGE: 'Some technical sheet numbers are out of the allowed range:',
     LISTING_SPEC_NOT_APPLICABLE: 'Some technical sheet values do not apply to this vehicle:',
     LISTING_CONDITION_UNKNOWN: 'The vehicle condition is not valid. Reload the page and try again.',
+    LISTING_NEW_REQUIRES_DEALER: 'Only a dealer account can publish a new vehicle.',
+    LISTING_NEW_MILEAGE_TOO_HIGH: 'A new vehicle can have at most 1,000 km. Mark it as used.',
     LISTING_SEARCH_VALUE_UNKNOWN: 'One of the filters has a value that does not exist. Clear the filters and try again.',
     LISTING_SEARCH_VALUE_INVALID: 'One of the filters is not valid. Check the numbers and the text.',
     LISTING_SEARCH_TOO_MANY_VALUES: 'Too many options are selected in a filter. Remove some and try again:',
@@ -781,6 +783,7 @@ export const en: Messages = {
     CREDIT_DECISION_INVALID: 'That decision is not valid for the current status of the application.',
   },
   fields: {
+    sellerKind: 'Seller',
     fullName: 'Full name',
     idType: 'ID type',
     idNumber: 'ID number',
@@ -1002,6 +1005,10 @@ export const en: Messages = {
     },
     quick: {
       label: 'Shortcuts',
+      electric: 'Electric',
+      premium: 'Premium',
+      dealerNEW: 'New from dealers',
+      dealerUSED: 'Used from dealers',
       fourByFour: '4x4',
       diesel: 'Diesel',
       automatic: 'Automatic',
@@ -1558,6 +1565,8 @@ export const en: Messages = {
       MOTORIA_CERTIFIED: 'Partner inspection with mechanical check and OBD scanner, without serious failures, reviewed by an analyst.',
     },
   },
+  sellerKind: { PRIVATE: 'Private seller', DEALER: 'Dealer' },
+  vehicleStock: { NEW: 'New', USED: 'Used' },
   listingCategory: {
     CAR: 'Car',
     MOTORCYCLE: 'Motorcycle',
@@ -1613,6 +1622,10 @@ export const en: Messages = {
         PLEDGE: 'The vehicle has a registered pledge: it blocks the transfer until it is released.',
       },
       anomaliesNotice: 'We also sent you a notice with this information.',
+    },
+    stock: {
+      legend: 'Is the vehicle new or used?',
+      hint: 'New means 0 km: up to {{max}} km of delivery or test drives. Dealers only.',
     },
     category: {
       question: 'What are you selling?',

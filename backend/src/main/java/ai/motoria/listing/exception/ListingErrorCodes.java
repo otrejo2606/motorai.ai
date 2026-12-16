@@ -30,6 +30,8 @@ public final class ListingErrorCodes {
     public static final String LISTING_SPEC_NOT_APPLICABLE = "LISTING_SPEC_NOT_APPLICABLE";
     /** Declared condition (add-busqueda-dinamica): HTTP 400, details carry the unknown code. */
     public static final String LISTING_CONDITION_UNKNOWN = "LISTING_CONDITION_UNKNOWN";
+    public static final String LISTING_NEW_REQUIRES_DEALER = "LISTING_NEW_REQUIRES_DEALER";
+    public static final String LISTING_NEW_MILEAGE_TOO_HIGH = "LISTING_NEW_MILEAGE_TOO_HIGH";
     /**
      * Public search (add-busqueda-dinamica): HTTP 400. Details carry {@code parameter=value} for unknown and invalid
      * values, the parameter name when a list is too long and the range name (price, year, mileage, displacement) when

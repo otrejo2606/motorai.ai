@@ -28,8 +28,12 @@ import {
   type VehicleCondition,
   type VehicleFeature,
   type VehicleUsage,
+  SELLER_KINDS,
   VEHICLE_FAMILIES,
+  VEHICLE_STOCKS,
+  type SellerKind,
   type VehicleFamily,
+  type VehicleStock,
 } from '@motoria/api';
 
 // Estado de la busqueda publica (add-busqueda-dinamica, design D9). Todo vive en la URL con los mismos nombres que los
@@ -92,6 +96,10 @@ export interface SearchState {
    * Es una pestaña, no un filtro: no cuenta en «Filtros (n)» y la limpieza de filtros la conserva.
    */
   category: VehicleFamily | null;
+  /** Atajos (add-atajos-agencia-premium): marcas de gama alta, quién vende y nuevo / usado. */
+  premium: boolean;
+  sellerKind: SellerKind | null;
+  stock: VehicleStock | null;
   q: string;
   sort: ListingSort;
   page: number;
@@ -215,6 +223,9 @@ export function emptySearch(currency: Currency): SearchState {
     notarialTransfer: false,
     certification: null,
     category: null,
+    premium: false,
+    sellerKind: null,
+    stock: null,
     q: '',
     sort: 'RELEVANCE',
     page: 0,
@@ -327,6 +338,9 @@ export function parseSearch(params: URLSearchParams, defaultCurrency: Currency):
     category !== null && (VEHICLE_FAMILIES as readonly string[]).includes(category)
       ? (category as VehicleFamily)
       : null;
+  state.premium = params.get('premium') === 'true';
+  state.sellerKind = oneOf(params.get('sellerKind'), SELLER_KINDS);
+  state.stock = oneOf(params.get('stock'), VEHICLE_STOCKS);
   state.q = (params.get('q') ?? '').slice(0, SEARCH_LIMITS.text);
   const sort = params.get('sort');
   state.sort = sort !== null && (LISTING_SORTS as readonly string[]).includes(sort) ? (sort as ListingSort) : 'RELEVANCE';
@@ -374,9 +388,17 @@ export function serializeSearch(state: SearchState, defaultCurrency: Currency): 
     if (state[key]) params.set(key, 'true');
   }
   if (state.certification !== null) params.set('certification', state.certification);
+  if (state.premium) params.set('premium', 'true');
+  if (state.sellerKind !== null) params.set('sellerKind', state.sellerKind);
+  if (state.stock !== null) params.set('stock', state.stock);
   if (state.sort !== 'RELEVANCE') params.set('sort', state.sort);
   if (state.page > 0) params.set('page', String(state.page));
   return params;
+}
+
+/** Un valor de la lista o null (un valor escrito a mano que no existe se ignora). */
+function oneOf<T extends string>(value: string | null, values: readonly T[]): T | null {
+  return value !== null && (values as readonly string[]).includes(value) ? (value as T) : null;
 }
 
 function list<T>(values: readonly T[]): T[] | undefined {
@@ -430,6 +452,9 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
     notarialTransfer: flagOrUndefined(state.notarialTransfer),
     certification: state.certification ?? undefined,
     category: state.category === null ? undefined : [state.category],
+    premium: state.premium ? true : undefined,
+    sellerKind: state.sellerKind ?? undefined,
+    stock: state.stock ?? undefined,
     q: state.q.trim() === '' ? undefined : state.q.trim(),
     sort: state.sort,
     page: state.page,
@@ -469,6 +494,9 @@ export function activeFilterCount(state: SearchState): number {
     if (state[key]) count += 1;
   }
   if (state.certification !== null) count += 1;
+  if (state.premium) count += 1;
+  if (state.sellerKind !== null) count += 1;
+  if (state.stock !== null) count += 1;
   return count;
 }
 

@@ -68,7 +68,10 @@ public record ListingFilter(
         List<String> makeCodes,
         List<String> modelCodes,
         List<String> versionCodes,
-        List<ListingCategory> categories) {
+        List<ListingCategory> categories,
+        boolean premium,
+        SellerKind sellerKind,
+        VehicleStock stock) {
 
     /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
     public static final String MODEL_SEPARATOR = ":";
@@ -100,7 +103,7 @@ public record ListingFilter(
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
                 null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of(),
-                List.of(), List.of(), List.of(), List.of());
+                List.of(), List.of(), List.of(), List.of(), false, null, null);
     }
 
     /**

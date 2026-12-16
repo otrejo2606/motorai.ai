@@ -13,7 +13,9 @@ import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleColor;
+import ai.motoria.listing.domain.SellerKind;
 import ai.motoria.listing.domain.VehicleCondition;
+import ai.motoria.listing.domain.VehicleStock;
 import ai.motoria.listing.domain.VehicleFeature;
 import ai.motoria.listing.domain.VehicleUsage;
 import ai.motoria.listing.dto.ListingSearchRequest;
@@ -150,7 +152,10 @@ public final class ListingSearchParser {
                 catalogMakes,
                 List.copyOf(catalogModels),
                 catalogCodes("version", request.version, MAX_MODELS, 2),
-                categories(request.category));
+                categories(request.category),
+                flag("premium", request.premium),
+                single("sellerKind", request.sellerKind, SellerKind.class),
+                single("stock", request.stock, VehicleStock.class));
     }
 
     /** A family includes its members: CAR also finds trucks and vans (add-motos-cuadraciclos). */

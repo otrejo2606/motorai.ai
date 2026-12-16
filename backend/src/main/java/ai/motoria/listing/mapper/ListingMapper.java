@@ -105,7 +105,9 @@ public interface ListingMapper {
                 listing.getAvailabilityConfirmedAt(),
                 listing.getPausedAt(),
                 listing.getSoldVia(),
-                privileged ? toPublication(listing) : null);
+                privileged ? toPublication(listing) : null,
+                listing.getSellerKind(),
+                listing.getStock());
     }
 
     /** add-publicacion-pagada: the fee comes from configuration and is added by the listing service. */
@@ -245,7 +247,9 @@ public interface ListingMapper {
                 listing.getAvailabilityConfirmedAt(),
                 listing.getPausedAt(),
                 listing.getSoldVia(),
-                listing.getCategory());
+                listing.getCategory(),
+                listing.getSellerKind(),
+                listing.getStock());
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

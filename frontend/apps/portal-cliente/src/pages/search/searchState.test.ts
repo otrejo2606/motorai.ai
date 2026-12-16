@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_LIMITS, isCatalogCode, parseSearch, serializeSearch } from './searchState';
+import { SEARCH_LIMITS, activeFilterCount, isCatalogCode, parseSearch, serializeSearch, toQuery } from './searchState';
 
 describe('codigos del catalogo en la URL de busqueda', () => {
   it('valida marca, modelo y version como el backend', () => {
@@ -41,5 +41,27 @@ describe('codigos del catalogo en la URL de busqueda', () => {
     expect(again.makes).toEqual(state.makes);
     expect(again.catalogModels).toEqual(state.catalogModels);
     expect(again.versions).toEqual(state.versions);
+  });
+});
+
+describe('atajos de agencia, nuevos y premium en la URL (add-atajos-agencia-premium)', () => {
+  it('lee, envía y vuelve a escribir los atajos', () => {
+    const state = parseSearch(new URLSearchParams('premium=true&sellerKind=DEALER&stock=NEW&fuel=ELECTRIC'), 'CRC');
+    expect(state.premium).toBe(true);
+    expect(state.sellerKind).toBe('DEALER');
+    expect(state.stock).toBe('NEW');
+    const query = toQuery(state, 24);
+    expect(query.premium).toBe(true);
+    expect(query.sellerKind).toBe('DEALER');
+    expect(query.stock).toBe('NEW');
+    expect(parseSearch(serializeSearch(state, 'CRC'), 'CRC')).toEqual(state);
+    expect(activeFilterCount(state)).toBe(4);
+  });
+
+  it('ignora valores que no existen', () => {
+    const state = parseSearch(new URLSearchParams('premium=si&sellerKind=AGENCIA&stock=SEMINUEVO'), 'CRC');
+    expect(state.premium).toBe(false);
+    expect(state.sellerKind).toBeNull();
+    expect(state.stock).toBeNull();
   });
 });

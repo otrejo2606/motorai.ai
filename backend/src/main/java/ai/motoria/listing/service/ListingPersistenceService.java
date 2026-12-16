@@ -5,6 +5,8 @@ import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
+import ai.motoria.common.security.CurrentUser;
+import ai.motoria.common.security.Roles;
 import ai.motoria.listing.domain.DeclaredEquipment;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.Listing;
@@ -32,6 +34,9 @@ import java.util.UUID;
 
 @ApplicationScoped
 class ListingPersistenceService {
+
+    @Inject
+    CurrentUser currentUser;
 
     @Inject
     ListingRepository listingRepository;
@@ -94,6 +99,11 @@ class ListingPersistenceService {
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        // Agency or private seller and new or used (add-atajos-agencia-premium): only a dealer may mark it new.
+        if (currentUser != null && currentUser.hasRole(Roles.DEALER)) {
+            listing.markSoldByDealer();
+        }
+        listing.markStock(request.stock());
         listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));
         if (equipment != null) {
             listing.updateEquipment(equipment);
@@ -139,6 +149,8 @@ class ListingPersistenceService {
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        // A new vehicle is checked again with the new mileage (add-atajos-agencia-premium).
+        listing.markStock(request.stock() != null ? request.stock() : listing.getStock());
         if (vehicle != null) {
             // Refreshed on every update, so listings created before V13 get their digit when the seller saves them.
             listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));

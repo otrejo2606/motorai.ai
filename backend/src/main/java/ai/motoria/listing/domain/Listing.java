@@ -2,8 +2,10 @@ package ai.motoria.listing.domain;
 
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.domain.TransferCostPayer;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.persistence.AuditSubject;
 import ai.motoria.common.port.OwnershipMatch;
+import ai.motoria.listing.exception.ListingErrorCodes;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -55,6 +57,16 @@ public class Listing {
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 20)
     private ListingCategory category;
+
+    /** Private seller or dealer (add-atajos-agencia-premium); set at creation from the DEALER role. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "seller_kind", nullable = false, length = 10)
+    private SellerKind sellerKind = SellerKind.PRIVATE;
+
+    /** New (0 km) or used; only a dealer marks a listing as new (add-atajos-agencia-premium). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stock", nullable = false, length = 10)
+    private VehicleStock stock = VehicleStock.USED;
 
     @Column(name = "seller_id", nullable = false)
     private UUID sellerId;
@@ -1023,6 +1035,43 @@ public class Listing {
 
     public VehicleCondition getCondition() {
         return condition;
+    }
+
+    public SellerKind getSellerKind() {
+        return sellerKind;
+    }
+
+    public VehicleStock getStock() {
+        return stock;
+    }
+
+    /** The listing is published by a dealer account (add-atajos-agencia-premium). */
+    public void markSoldByDealer() {
+        this.sellerKind = SellerKind.DEALER;
+        touch();
+    }
+
+    /**
+     * New or used (add-atajos-agencia-premium). Null keeps the current mark. Only a dealer may mark a vehicle as new,
+     * and a new vehicle carries at most {@link VehicleStock#NEW_MAX_MILEAGE_KM} km.
+     */
+    public void markStock(VehicleStock value) {
+        if (value == null) {
+            return;
+        }
+        if (value == VehicleStock.NEW) {
+            if (sellerKind != SellerKind.DEALER) {
+                throw new InvalidRequestException(ListingErrorCodes.LISTING_NEW_REQUIRES_DEALER,
+                        "Only a dealer can publish a new vehicle", List.of());
+            }
+            if (mileage != null && mileage > VehicleStock.NEW_MAX_MILEAGE_KM) {
+                throw new InvalidRequestException(ListingErrorCodes.LISTING_NEW_MILEAGE_TOO_HIGH,
+                        "A new vehicle has at most " + VehicleStock.NEW_MAX_MILEAGE_KM + " km",
+                        List.of(String.valueOf(VehicleStock.NEW_MAX_MILEAGE_KM)));
+            }
+        }
+        this.stock = value;
+        touch();
     }
 
     public Integer getPlateLastDigit() {

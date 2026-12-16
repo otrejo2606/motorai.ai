@@ -1,6 +1,7 @@
 package ai.motoria.listing.dto;
 
 import ai.motoria.listing.domain.ListingCategory;
+import ai.motoria.listing.domain.VehicleStock;
 import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.Transmission;
 import jakarta.validation.Valid;
@@ -33,5 +34,6 @@ public record UpdateListingRequest(
         @Valid ListingEquipmentRequest equipment,
         Boolean acceptsTradeIn,
         @Size(max = 20) String condition,
-        ListingCategory category) {
+        ListingCategory category,
+        VehicleStock stock) {
 }

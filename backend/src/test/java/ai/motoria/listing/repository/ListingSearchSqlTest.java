@@ -372,4 +372,28 @@ class ListingSearchSqlTest {
                 () -> ListingSearchParser.parse(model, "CRC"), "a model code needs its make");
         assertTrue(ListingSearchParser.validCode("LAND-ROVER.RANGE-ROVER.2020.HSE", 2));
     }
+
+    @Test
+    void shortcutsFilterPremiumMakesDealersAndNewVehicles() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.premium = "true";
+        request.sellerKind = "DEALER";
+        request.stock = "NEW";
+
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+        ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
+
+        assertTrue(where.sql().contains(" IN (:premiumMakes)"));
+        assertTrue(where.sql().contains("l.seller_kind = :sellerKind"));
+        assertTrue(where.sql().contains("l.stock = :stock"));
+        assertTrue(((List<?>) where.parameters().get("premiumMakes")).contains("MERCEDES-BENZ"));
+        assertEquals("DEALER", where.parameters().get("sellerKind"));
+        assertEquals("NEW", where.parameters().get("stock"));
+        assertTrue(where.parameters().containsKey("slugFrom"), "the make key needs the slug parameters");
+
+        ListingSearchRequest unknown = new ListingSearchRequest();
+        unknown.stock = "SEMI_NEW";
+        assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                () -> ListingSearchParser.parse(unknown, "CRC"));
+    }
 }

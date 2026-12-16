@@ -9,6 +9,8 @@ import {
   PROVINCES,
   TRANSMISSIONS,
   VEHICLE_CONDITIONS,
+  NEW_MAX_MILEAGE_KM,
+  VEHICLE_STOCKS,
   useCopySuggestion,
   useDeclareListingVehicle,
   useListing,
@@ -28,8 +30,9 @@ import {
   TextField,
   useEnumOptions,
   useFieldError,
+  useRoles,
 } from '@motoria/ui';
-import { appConfig } from '../../config';
+import { DEALER_ROLES, appConfig, oidcSettings } from '../../config';
 import { CatalogChoiceCard } from './CatalogChoiceCard';
 import type { WizardProps } from './wizard';
 import { takeImportPrefill } from './importPrefill';
@@ -49,6 +52,7 @@ const dataSchema = z.object({
   // Condiciones de venta declaradas (add-busqueda-dinamica): vacio = no declarado.
   acceptsTradeIn: z.enum(['', 'YES', 'NO']),
   condition: z.union([z.enum(VEHICLE_CONDITIONS), z.literal('')]),
+  stock: z.enum(VEHICLE_STOCKS),
   title: z.string().trim().max(120, 'validation.tooLong'),
   description: z.string().trim().max(1024, 'validation.tooLong'),
   // add-publicacion-pagada: datos del vehiculo declarados; el registro los confirma despues del pago.
@@ -73,6 +77,7 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
   return {
     acceptsTradeIn: tradeInValue(listing.acceptsTradeIn),
     condition: listing.condition ?? '',
+    stock: listing.stock ?? 'USED',
     price: listing.price,
     currency: listing.currency === 'USD' ? 'USD' : 'CRC',
     mileage: listing.mileage ?? undefined,
@@ -103,6 +108,8 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
   const transmissionOptions = useEnumOptions(TRANSMISSIONS, 'transmission');
   const currencyOptions = useEnumOptions(CURRENCIES, 'currency');
   const conditionOptions = useEnumOptions(VEHICLE_CONDITIONS, 'condition');
+  const roles = useRoles(oidcSettings.rolesClaim);
+  const isDealer = DEALER_ROLES.some((role) => roles.includes(role));
   const fuelOptions = useEnumOptions(FUELS, 'fuel');
   const tradeInOptions = [
     { value: 'YES', label: t('common.yes') },
@@ -117,6 +124,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
       negotiable: false,
       acceptsTradeIn: '',
       condition: '',
+      stock: 'USED',
       title: '',
       description: '',
       brand: '',
@@ -154,7 +162,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
   // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).
   const persist = (values: DataValues, next: boolean) => {
     setSaved(false);
-    const { acceptsTradeIn, condition, brand, model, modelYear, fuel, ...rest } = values;
+    const { acceptsTradeIn, condition, brand, model, modelYear, fuel, stock, ...rest } = values;
     save.mutate(
       {
         id: listingId,
@@ -165,6 +173,8 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
           category: editable ? ((category as ListingCategory | undefined) ?? loaded?.category ?? 'CAR') : undefined,
           acceptsTradeIn: acceptsTradeIn === '' ? null : acceptsTradeIn === 'YES',
           condition: condition === '' ? null : condition,
+          // add-atajos-agencia-premium: solo una agencia marca Nuevo; los particulares siempre publican usado.
+          stock: isDealer ? stock : undefined,
         },
       },
       {
@@ -316,6 +326,16 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
             {...register('condition')}
           />
         </div>
+        {isDealer ? (
+          <SelectField
+            label={t('sell.stock.legend')}
+            hint={t('sell.stock.hint', { max: NEW_MAX_MILEAGE_KM.toLocaleString(i18n.language) })}
+            options={VEHICLE_STOCKS.map((value) => ({ value, label: t('vehicleStock.' + value) }))}
+            disabled={!editable}
+            error={fieldError(formState.errors.stock)}
+            {...register('stock')}
+          />
+        ) : null}
       </Card>
 
       {loaded ? (

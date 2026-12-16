@@ -182,4 +182,10 @@ INSERT INTO financing.loan_product (id, bank_id, name, currency, annual_rate, ra
     ('44444444-4444-4444-8444-000000000004', '33333333-3333-4333-8333-000000000003', 'Ahorro y crédito', 'CRC', 11.250, 'VARIABLE', 15, 12, 84, 35, 0, NULL, 30000000, 18, 12, true, 'Solo para asociados.', now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO financing.bank_operator (bank_id, user_id) VALUES ('33333333-3333-4333-8333-000000000001', '11111111-1111-4111-8111-000000000005') ON CONFLICT DO NOTHING;
+-- add-atajos-agencia-premium: una agencia ficticia con un Evoque nuevo (0 km) y un Lexus usado, para los atajos
+-- «Nuevos de agencia» y «Usados de agencia». Datos de demostración.
+UPDATE listing.listing SET seller_kind = 'DEALER', stock = 'NEW', model_year = 2026, mileage = 12,
+    title = 'Land Rover Range Rover Evoque 2026'
+WHERE id = '314b34ab-4764-51f4-8f61-15546c0d494b';
+UPDATE listing.listing SET seller_kind = 'DEALER', stock = 'USED' WHERE id = 'e990af28-416d-5265-9f3d-730032b0fede';
 COMMIT;

@@ -141,6 +141,29 @@
       "requiredActions": []
     },
     {
+      "id": "11111111-1111-4111-8111-000000000006",
+      "username": "agencia@motoria.demo",
+      "email": "agencia@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Agencia",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "SELLER",
+        "BUYER",
+        "DEALER"
+      ],
+      "requiredActions": []
+    },
+    {
       "id": "11111111-1111-4111-8111-000000000002",
       "username": "comprador@motoria.demo",
       "email": "comprador@motoria.demo",

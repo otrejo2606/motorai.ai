@@ -54,6 +54,18 @@ public class ListingSearchRequest {
     @QueryParam("category")
     public List<String> category;
 
+    /** add-atajos-agencia-premium: true = only luxury and high-end makes (ListingSegments.PREMIUM_MAKES). */
+    @QueryParam("premium")
+    public String premium;
+
+    /** add-atajos-agencia-premium: PRIVATE or DEALER; empty means any seller. */
+    @QueryParam("sellerKind")
+    public String sellerKind;
+
+    /** add-atajos-agencia-premium: NEW (0 km) or USED; empty means both. */
+    @QueryParam("stock")
+    public String stock;
+
     @QueryParam("usage")
     public List<String> usage;
 

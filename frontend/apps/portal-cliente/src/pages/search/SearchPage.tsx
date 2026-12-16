@@ -189,6 +189,15 @@ function useActiveChips(state: SearchState, facets: ListingFacets | undefined): 
   for (const key of FLAG_KEYS) {
     if (state[key]) chips.push({ key, label: t('search.flags.' + key), remove: flagPatch(key, false) });
   }
+  if (state.premium) {
+    chips.push({ key: 'premium', label: t('search.quick.premium'), remove: { premium: false } });
+  }
+  if (state.sellerKind !== null) {
+    chips.push({ key: 'sellerKind', label: t('sellerKind.' + state.sellerKind), remove: { sellerKind: null } });
+  }
+  if (state.stock !== null) {
+    chips.push({ key: 'stock', label: t('vehicleStock.' + state.stock), remove: { stock: null } });
+  }
   if (state.certification !== null) {
     chips.push({
       key: 'certification',

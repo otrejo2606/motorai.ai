@@ -256,9 +256,21 @@ export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
 export const LISTING_CATEGORIES = ['CAR', 'MOTORCYCLE', 'TRUCK', 'VAN', 'ATV'] as const;
 export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
 
+/** add-atajos-agencia-premium: quién vende y si el vehículo de agencia es nuevo (0 km) o usado. */
+export const SELLER_KINDS = ['PRIVATE', 'DEALER'] as const;
+export type SellerKind = (typeof SELLER_KINDS)[number];
+export const VEHICLE_STOCKS = ['NEW', 'USED'] as const;
+export type VehicleStock = (typeof VEHICLE_STOCKS)[number];
+/** Kilómetros máximos de un vehículo nuevo (VehicleStock.NEW_MAX_MILEAGE_KM). */
+export const NEW_MAX_MILEAGE_KM = 1000;
+
 export interface ListingSearchParams extends PageParams {
   /** Seccion del sitio (add-motos-cuadraciclos): CAR incluye camiones y vans. */
   category?: ListingCategory[];
+  /** add-atajos-agencia-premium: atajos Premium, de agencia y nuevos. */
+  premium?: boolean;
+  sellerKind?: SellerKind;
+  stock?: VehicleStock;
   brand?: string[];
   model?: string[];
   /** Codigos del catalogo (add-catalogo-vehiculos): TOYOTA, TOYOTA.COROLLA, TOYOTA.COROLLA.2020.XEI. */
@@ -343,6 +355,8 @@ export interface ListingSummary {
   soldVia?: SoldVia | null;
   /** add-motos-cuadraciclos. */
   category?: ListingCategory | null;
+  sellerKind?: SellerKind;
+  stock?: VehicleStock;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -515,6 +529,8 @@ export interface ListingDetail {
   title: string | null;
   description: string | null;
   category: ListingCategory | null;
+  sellerKind?: SellerKind;
+  stock?: VehicleStock;
   sellerId: Uuid | null;
   vehicleId: Uuid | null;
   price: number;
@@ -598,6 +614,8 @@ export interface ListingUpsertRequest {
   condition?: VehicleCondition | null;
   /** add-motos-cuadraciclos: null o ausente = CAR al crear y sin cambio al actualizar. */
   category?: ListingCategory | null;
+  /** add-atajos-agencia-premium: NEW solo para agencias (0 km); null = sin cambio. */
+  stock?: VehicleStock | null;
 }
 
 export interface CopySuggestion {

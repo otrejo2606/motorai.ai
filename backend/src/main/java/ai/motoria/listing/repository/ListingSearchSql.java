@@ -3,6 +3,7 @@ package ai.motoria.listing.repository;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
+import ai.motoria.listing.domain.ListingSegments;
 import ai.motoria.listing.domain.ListingSort;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleFeature;
@@ -350,6 +351,21 @@ public final class ListingSearchSql {
             // Kind of vehicle (add-motos-cuadraciclos): a section of the site, never a facet, so it is always applied.
             sql.append(" AND l.category IN (:categories)");
             parameters.put("categories", filter.categories().stream().map(Enum::name).toList());
+        }
+        // Shortcuts of add-atajos-agencia-premium: always applied, never facets.
+        if (filter.premium()) {
+            sql.append(" AND ").append(MAKE_KEY).append(" IN (:premiumMakes)");
+            parameters.put("premiumMakes", ListingSegments.PREMIUM_MAKES);
+            parameters.put("slugFrom", SLUG_FROM);
+            parameters.put("slugTo", SLUG_TO);
+        }
+        if (filter.sellerKind() != null) {
+            sql.append(" AND l.seller_kind = :sellerKind");
+            parameters.put("sellerKind", filter.sellerKind().name());
+        }
+        if (filter.stock() != null) {
+            sql.append(" AND l.stock = :stock");
+            parameters.put("stock", filter.stock().name());
         }
         in(filter.bodyTypes(), excluded, ListingFacetGroup.BODY_TYPE, " AND l.body_type IN (:bodyTypes)", "bodyTypes",
                 sql, parameters);

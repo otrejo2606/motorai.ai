@@ -642,6 +642,8 @@ export const es = {
     LISTING_SPEC_OUT_OF_RANGE: 'Algunos números de la ficha técnica están fuera del rango permitido:',
     LISTING_SPEC_NOT_APPLICABLE: 'Algunos datos de la ficha técnica no aplican a este vehículo:',
     LISTING_CONDITION_UNKNOWN: 'El estado del vehículo no es válido. Recargue la página e intente de nuevo.',
+    LISTING_NEW_REQUIRES_DEALER: 'Solo una cuenta de agencia puede publicar un vehículo nuevo.',
+    LISTING_NEW_MILEAGE_TOO_HIGH: 'Un vehículo nuevo puede tener como máximo 1 000 km. Márquelo como usado.',
     LISTING_SEARCH_VALUE_UNKNOWN: 'Uno de los filtros tiene un valor que no existe. Limpie los filtros e intente de nuevo.',
     LISTING_SEARCH_VALUE_INVALID: 'Uno de los filtros no es válido. Revise los números y el texto.',
     LISTING_SEARCH_TOO_MANY_VALUES: 'Marcó demasiadas opciones en un filtro. Quite algunas e intente de nuevo:',
@@ -780,6 +782,7 @@ export const es = {
     CREDIT_DECISION_INVALID: 'Esa decisión no es válida para el estado actual de la solicitud.',
   },
   fields: {
+    sellerKind: 'Vendedor',
     fullName: 'Nombre completo',
     idType: 'Tipo de identificación',
     idNumber: 'Número de identificación',
@@ -1002,6 +1005,10 @@ export const es = {
     },
     quick: {
       label: 'Atajos',
+      electric: 'Eléctricos',
+      premium: 'Premium',
+      dealerNEW: 'Nuevos de agencia',
+      dealerUSED: 'Usados de agencia',
       fourByFour: '4x4',
       diesel: 'Diésel',
       automatic: 'Automático',
@@ -1562,6 +1569,8 @@ export const es = {
       MOTORIA_CERTIFIED: 'Inspección en aliado con revisión mecánica y escáner OBD, sin fallas graves, revisada por un analista.',
     },
   },
+  sellerKind: { PRIVATE: 'Particular', DEALER: 'Agencia' },
+  vehicleStock: { NEW: 'Nuevo', USED: 'Usado' },
   listingCategory: {
     CAR: 'Carro',
     MOTORCYCLE: 'Motocicleta',
@@ -1617,6 +1626,10 @@ export const es = {
         PLEDGE: 'El vehículo tiene una prenda inscrita: bloquea el traspaso hasta que se cancele.',
       },
       anomaliesNotice: 'También le enviamos un aviso con esta información.',
+    },
+    stock: {
+      legend: '¿El vehículo es nuevo o usado?',
+      hint: 'Nuevo es 0 km: hasta {{max}} km de entrega o prueba. Solo para agencias.',
     },
     category: {
       question: '¿Qué va a vender?',

@@ -535,6 +535,28 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
     on: boolean;
     apply: () => void;
   }[] = [
+    // add-atajos-agencia-premium: atraviesan carros, motos y tipos de carrocería.
+    {
+      key: 'electric',
+      label: t('search.quick.electric'),
+      on: state.fuels.includes('ELECTRIC'),
+      apply: () => onChange({ fuels: toggle(state.fuels, 'ELECTRIC') }),
+    },
+    {
+      key: 'premium',
+      label: t('search.quick.premium'),
+      on: state.premium,
+      apply: () => onChange({ premium: !state.premium }),
+    },
+    ...(['NEW', 'USED'] as const).map((stock) => {
+      const on = state.sellerKind === 'DEALER' && state.stock === stock;
+      return {
+        key: 'dealer' + stock,
+        label: t('search.quick.dealer' + stock),
+        on,
+        apply: () => onChange(on ? { sellerKind: null, stock: null } : { sellerKind: 'DEALER' as const, stock }),
+      };
+    }),
     {
       key: 'fourByFour',
       label: t('search.quick.fourByFour'),

@@ -81,6 +81,12 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         {listing.featuredUntil ? <FeaturedBadge /> : null}
       </div>
       <div className="m-lcard__body">
+        {listing.sellerKind === 'DEALER' ? (
+          // add-atajos-agencia-premium: marca de los anuncios de agencia, nuevo o usado.
+          <p className={listing.stock === 'NEW' ? 'm-lcard__dealer m-lcard__dealer--new' : 'm-lcard__dealer'}>
+            {t('sellerKind.DEALER')} · {t('vehicleStock.' + (listing.stock ?? 'USED'))}
+          </p>
+        ) : null}
         {eyebrow ? <p className="m-lcard__eyebrow">{eyebrow}</p> : null}
         <h3 className="m-lcard__title">
           <Link className="m-lcard__link" to={'/listings/' + encodeURIComponent(listing.id)}>

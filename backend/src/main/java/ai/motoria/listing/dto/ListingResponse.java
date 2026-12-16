@@ -5,6 +5,8 @@ import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.ListingCategory;
+import ai.motoria.listing.domain.SellerKind;
+import ai.motoria.listing.domain.VehicleStock;
 import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
@@ -68,7 +70,9 @@ public record ListingResponse(
         Instant availabilityConfirmedAt,
         Instant pausedAt,
         SoldVia soldVia,
-        ListingPublicationResponse publication) {
+        ListingPublicationResponse publication,
+        SellerKind sellerKind,
+        VehicleStock stock) {
 
     /** The same listing with another publication block (fee from configuration, checkout of the submit). */
     public ListingResponse withPublication(ListingPublicationResponse publication) {
@@ -77,6 +81,6 @@ public record ListingResponse(
                 trustLevel, negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
                 acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
                 catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
-                publication);
+                publication, sellerKind, stock);
     }
 }
