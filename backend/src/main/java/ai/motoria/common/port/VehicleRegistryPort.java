@@ -28,4 +28,21 @@ public interface VehicleRegistryPort {
      * @return the vehicle id
      */
     UUID registerPlate(String countryCode, String plate);
+
+    /**
+     * Registry check of a listing whose publication was paid (add-publicacion-pagada). Reuses fresh registry data
+     * (no new paid query); otherwise queries the registry once. Must be called outside a transaction.
+     */
+    RegistryCheckAnswer checkForListing(UUID vehicleId, UUID sellerId);
+
+    enum RegistryCheckAnswer {
+        /** The vehicle has verified registry data: apply it. */
+        DATA,
+        /** The registry answered but its data waits for the analyst: try again later, no attempt is counted. */
+        WAITING,
+        /** The registry could not answer now (unavailable or daily quota): try again later. */
+        RETRY,
+        /** The registry has nothing for this plate (not found or no agreement for the country). */
+        NO_DATA
+    }
 }

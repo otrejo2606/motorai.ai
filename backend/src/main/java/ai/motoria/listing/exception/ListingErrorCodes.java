@@ -57,4 +57,7 @@ public final class ListingErrorCodes {
     public static final String IMPORT_TEXT_EMPTY = "IMPORT_TEXT_EMPTY";
     public static final String IMPORT_CSV_INVALID = "IMPORT_CSV_INVALID";
     public static final String IMPORT_CSV_TOO_LARGE = "IMPORT_CSV_TOO_LARGE";
+
+    // add-publicacion-pagada
+    public static final String LISTING_PAYMENT_NOT_AVAILABLE = "LISTING_PAYMENT_NOT_AVAILABLE";
 }

@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import {
   CURRENCIES,
+  FUELS,
   PROVINCES,
   TRANSMISSIONS,
   VEHICLE_CONDITIONS,
   useCopySuggestion,
+  useDeclareListingVehicle,
   useListing,
   useSaveListing,
   type ListingDetail,
@@ -48,6 +50,14 @@ const dataSchema = z.object({
   condition: z.union([z.enum(VEHICLE_CONDITIONS), z.literal('')]),
   title: z.string().trim().max(120, 'validation.tooLong'),
   description: z.string().trim().max(1024, 'validation.tooLong'),
+  // add-publicacion-pagada: datos del vehiculo declarados; el registro los confirma despues del pago.
+  brand: z.string().trim().max(80, 'validation.tooLong'),
+  model: z.string().trim().max(80, 'validation.tooLong'),
+  modelYear: z.union([
+    z.nan(),
+    z.number().int('validation.integer').min(1950, 'validation.outOfRange').max(2100, 'validation.outOfRange'),
+  ]),
+  fuel: z.union([z.enum(FUELS), z.literal('')]),
 });
 
 type DataValues = z.infer<typeof dataSchema>;
@@ -71,6 +81,10 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
     negotiable: listing.negotiable,
     title: listing.title ?? '',
     description: listing.description ?? '',
+    brand: listing.brand ?? '',
+    model: listing.model ?? '',
+    modelYear: listing.modelYear ?? Number.NaN,
+    fuel: listing.fuel ?? '',
   };
 }
 
@@ -80,6 +94,7 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
   const listing = useListing(listingId);
   const save = useSaveListing();
   const copy = useCopySuggestion();
+  const declare = useDeclareListingVehicle();
   const [saved, setSaved] = useState(false);
   const [suggested, setSuggested] = useState(false);
 
@@ -87,6 +102,7 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
   const transmissionOptions = useEnumOptions(TRANSMISSIONS, 'transmission');
   const currencyOptions = useEnumOptions(CURRENCIES, 'currency');
   const conditionOptions = useEnumOptions(VEHICLE_CONDITIONS, 'condition');
+  const fuelOptions = useEnumOptions(FUELS, 'fuel');
   const tradeInOptions = [
     { value: 'YES', label: t('common.yes') },
     { value: 'NO', label: t('common.no') },
@@ -102,6 +118,10 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
       condition: '',
       title: '',
       description: '',
+      brand: '',
+      model: '',
+      modelYear: Number.NaN,
+      fuel: '',
     },
   });
 
@@ -126,12 +146,14 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
 
   // Datos de la ficha que el backend copia del vehiculo; no se declaran.
   const editable = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
+  // Con la ficha registral verificada mandan los datos oficiales; si no, el vendedor los declara.
+  const vehicleVerified = loaded?.vehicle?.status === 'REGISTRY_VERIFIED';
 
   // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
   // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).
   const persist = (values: DataValues, next: boolean) => {
     setSaved(false);
-    const { acceptsTradeIn, condition, ...rest } = values;
+    const { acceptsTradeIn, condition, brand, model, modelYear, fuel, ...rest } = values;
     save.mutate(
       {
         id: listingId,
@@ -144,9 +166,28 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
       },
       {
         onSuccess: (detail) => {
-          setSaved(true);
-          setSuggested(false);
-          go(next ? 'equipment' : 'data', { listingId: detail?.id ?? listingId });
+          const id = detail?.id ?? listingId;
+          const done = () => {
+            setSaved(true);
+            setSuggested(false);
+            go(next ? 'equipment' : 'data', { listingId: id });
+          };
+          if (!id || vehicleVerified) {
+            done();
+            return;
+          }
+          declare.mutate(
+            {
+              listingId: id,
+              body: {
+                brand: brand || null,
+                model: model || null,
+                modelYear: Number.isNaN(modelYear) ? null : modelYear,
+                fuel: fuel === '' ? null : fuel,
+              },
+            },
+            { onSuccess: done },
+          );
         },
       },
     );
@@ -173,6 +214,41 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
         <Alert tone="info" title={t('sell.data.notEditable', { status: t('listingStatus.' + loaded.status) })} />
       ) : null}
       {imported ? <Alert tone="info" title={t('market.import.applied')} /> : null}
+      {!vehicleVerified ? (
+        <Card title={t('sell.data.vehicleTitle')}>
+          <p>{t('sell.data.vehicleBody')}</p>
+          <div className="m-form-grid">
+            <TextField
+              label={t('fields.brand')}
+              required
+              error={fieldError(formState.errors.brand)}
+              {...register('brand')}
+            />
+            <TextField
+              label={t('fields.model')}
+              required
+              error={fieldError(formState.errors.model)}
+              {...register('model')}
+            />
+            <TextField
+              label={t('fields.year')}
+              type="number"
+              inputMode="numeric"
+              min={1950}
+              required
+              error={fieldError(formState.errors.modelYear)}
+              {...register('modelYear', { valueAsNumber: true })}
+            />
+            <SelectField
+              label={t('fields.fuel')}
+              placeholder={t('common.select')}
+              options={fuelOptions}
+              error={fieldError(formState.errors.fuel)}
+              {...register('fuel')}
+            />
+          </div>
+        </Card>
+      ) : null}
       <Card title={t('sell.data.title')}>
         <p>{t('sell.data.body')}</p>
         <div className="m-form-grid">

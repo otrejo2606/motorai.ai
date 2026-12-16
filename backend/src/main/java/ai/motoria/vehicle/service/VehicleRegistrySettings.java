@@ -47,6 +47,10 @@ public class VehicleRegistrySettings {
     @ConfigProperty(name = "motoria.vehicle.registry.quota-zone", defaultValue = DEFAULT_QUOTA_ZONE)
     String quotaZone;
 
+    /** add-publicacion-pagada: with a publication fee the seller lookup waits for the payment. */
+    @ConfigProperty(name = "motoria.publication.fee")
+    Optional<BigDecimal> publicationFee;
+
     @ConfigProperty(name = "motoria.vehicle.registry-request.fee")
     Optional<BigDecimal> registryRequestFee;
 
@@ -84,6 +88,10 @@ public class VehicleRegistrySettings {
 
     public ZoneId quotaZone() {
         return ZoneId.of(quotaZone == null ? DEFAULT_QUOTA_ZONE : quotaZone);
+    }
+
+    public boolean publicationPaid() {
+        return publicationFee.filter(fee -> fee.signum() > 0).isPresent();
     }
 
     public Optional<BigDecimal> registryRequestFee() {

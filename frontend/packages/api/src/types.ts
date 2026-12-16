@@ -116,6 +116,8 @@ export const REGISTRY_LOOKUP_STATUSES = [
   'UNAVAILABLE',
   'NOT_CONFIGURED',
   'QUOTA_EXHAUSTED',
+  // add-publicacion-pagada: con tarifa de publicacion el registro se consulta despues del pago.
+  'DEFERRED',
 ] as const;
 export type RegistryLookupStatus = (typeof REGISTRY_LOOKUP_STATUSES)[number];
 
@@ -335,6 +337,39 @@ export interface ListingSummary {
   soldVia?: SoldVia | null;
 }
 
+/** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
+export const REGISTRY_CHECK_STATUSES = ['NOT_REQUESTED', 'PENDING', 'DONE', 'UNAVAILABLE'] as const;
+export type RegistryCheckStatus = (typeof REGISTRY_CHECK_STATUSES)[number];
+
+/** Dato declarado que el registro reemplazo por el oficial. */
+export const REGISTRY_CORRECTIONS = ['BRAND', 'MODEL', 'YEAR', 'FUEL'] as const;
+export type RegistryCorrection = (typeof REGISTRY_CORRECTIONS)[number];
+
+/**
+ * Publicacion pagada y consulta al registro (add-publicacion-pagada). El registro nunca impide publicar: solo confirma
+ * los datos y si el vendedor es el titular (confianza alta) o no (confianza baja y aviso para hacer el traspaso).
+ */
+export interface ListingPublication {
+  /** Tarifa de publicacion; null si publicar es gratis. */
+  fee: number | null;
+  currency: string | null;
+  paid: boolean;
+  awaitingPayment: boolean;
+  /** Solo en la respuesta del envio que abrio o reutilizo el cobro. */
+  checkoutUrl: string | null;
+  registryCheck: RegistryCheckStatus;
+  sellerOwnership: OwnershipMatch | null;
+  corrections: RegistryCorrection[];
+}
+
+/** Marca, modelo, anio y combustible declarados por el vendedor; el registro los confirma despues del pago. */
+export interface DeclaredVehicleRequest {
+  brand?: string | null;
+  model?: string | null;
+  modelYear?: number | null;
+  fuel?: Fuel | null;
+}
+
 /** Conteo de un valor de una faceta (ListingFacetsResponse.FacetCount). */
 export interface FacetCount {
   value: string;
@@ -516,6 +551,8 @@ export interface ListingDetail {
   availabilityConfirmedAt?: IsoDateTime | null;
   pausedAt?: IsoDateTime | null;
   soldVia?: SoldVia | null;
+  /** add-publicacion-pagada: solo para el vendedor y el backoffice; null para el publico. */
+  publication?: ListingPublication | null;
 }
 
 /** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
@@ -1434,7 +1471,7 @@ export interface ChecklistItemUpdateRequest {
 export const CHARGE_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'] as const;
 export type ChargeStatus = (typeof CHARGE_STATUSES)[number];
 
-export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION', 'PROMOTION'] as const;
+export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION', 'PROMOTION', 'LISTING_PUBLICATION'] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
 /** Cobro de una tarifa de Motoria. checkoutUrl solo mientras se puede pagar. */
@@ -1560,6 +1597,7 @@ export const NOTIFICATION_TYPES = [
   'FEATURED_GRANTED',
   'CREDIT_APPLICATION_RECEIVED',
   'CREDIT_DECISION',
+  'LISTING_REGISTRY_CHECKED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

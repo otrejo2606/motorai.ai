@@ -1,6 +1,5 @@
 package ai.motoria.listing.domain;
 
-import ai.motoria.common.port.OwnershipMatch;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +14,7 @@ class ListingPublicationPolicyTest {
     @Test
     void completeListingShouldBePublishable() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, true, 2, OwnershipMatch.MATCH, REQUIRED, REQUIRED);
+                true, true, 2, REQUIRED, REQUIRED);
 
         assertTrue(result.publishable());
     }
@@ -23,33 +22,34 @@ class ListingPublicationPolicyTest {
     @Test
     void missingOdometerPhotoShouldBeReported() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, true, 2, OwnershipMatch.MATCH, REQUIRED, List.of("FRONT", "VIN"));
+                true, true, 2, REQUIRED, List.of("FRONT", "VIN"));
 
         assertEquals(List.of(ListingPublicationPolicy.PHOTOS_INCOMPLETE), result.violations());
         assertEquals(List.of("DASHBOARD_ODOMETER"), result.missingSlots());
     }
 
     @Test
-    void unverifiedVehicleAndLevelOneIdentityShouldBeReported() {
+    void missingVehicleDataAndLevelOneIdentityShouldBeReported() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, false, 1, OwnershipMatch.UNKNOWN, REQUIRED, REQUIRED);
+                true, false, 1, REQUIRED, REQUIRED);
 
-        assertEquals(List.of(ListingPublicationPolicy.VEHICLE_NOT_VERIFIED, ListingPublicationPolicy.IDENTITY_LEVEL_REQUIRED),
-                result.violations());
+        assertEquals(List.of(ListingPublicationPolicy.VEHICLE_DATA_INCOMPLETE,
+                ListingPublicationPolicy.IDENTITY_LEVEL_REQUIRED), result.violations());
     }
 
     @Test
-    void sellerWhoIsNotTheOwnerCannotPublish() {
+    void theRegistryNeverBlocksThePublication() {
+        // add-publicacion-pagada: an unverified vehicle or a seller who is not the owner only lowers the trust level.
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, true, 2, OwnershipMatch.MISMATCH, REQUIRED, REQUIRED);
+                true, true, 2, REQUIRED, REQUIRED);
 
-        assertEquals(List.of(ListingPublicationPolicy.SELLER_NOT_OWNER), result.violations());
+        assertTrue(result.publishable());
     }
 
     @Test
     void photoToRepeatShouldBlockReview() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, true, 2, OwnershipMatch.MATCH, REQUIRED, REQUIRED, List.of("VIN"));
+                true, true, 2, REQUIRED, REQUIRED, List.of("VIN"));
 
         assertEquals(List.of(ListingPublicationPolicy.PHOTOS_TO_REPEAT), result.violations());
         assertEquals(List.of("VIN"), result.slotsToRepeat());
@@ -59,7 +59,7 @@ class ListingPublicationPolicyTest {
     @Test
     void noPhotoToRepeatShouldKeepThePreviousRules() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                true, true, 2, OwnershipMatch.MATCH, REQUIRED, REQUIRED, List.of());
+                true, true, 2, REQUIRED, REQUIRED, List.of());
 
         assertTrue(result.publishable());
         assertTrue(result.slotsToRepeat().isEmpty());
@@ -68,7 +68,7 @@ class ListingPublicationPolicyTest {
     @Test
     void emptyTitleShouldBlockReview() {
         ListingPublicationPolicy.Result result = ListingPublicationPolicy.evaluate(
-                false, true, 2, OwnershipMatch.MATCH, REQUIRED, REQUIRED);
+                false, true, 2, REQUIRED, REQUIRED);
 
         assertEquals(List.of(ListingPublicationPolicy.CONTENT_INCOMPLETE), result.violations());
     }

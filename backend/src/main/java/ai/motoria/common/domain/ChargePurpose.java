@@ -10,5 +10,7 @@ public enum ChargePurpose {
     /** Certification inspection (remote AI analysis or a partner's session). */
     INSPECTION,
     /** Featured placement of a listing for a number of days (add-promocion-redes). */
-    PROMOTION
+    PROMOTION,
+    /** Publication of a listing (add-publicacion-pagada): paid, the registry is queried and the listing goes to review. */
+    LISTING_PUBLICATION
 }

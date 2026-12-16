@@ -4,12 +4,19 @@ import ai.motoria.common.audit.Audited;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.domain.ChargePurpose;
+import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.port.ChargePort;
+import ai.motoria.common.port.ChargeRequest;
+import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.port.VehicleRegistryPort;
+import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.PriceRange;
 import ai.motoria.listing.domain.VehicleFeatureCatalog;
 import ai.motoria.listing.dto.CreateListingRequest;
+import ai.motoria.listing.dto.DeclaredVehicleRequest;
 import ai.motoria.listing.dto.ListingEquipmentRequest;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -31,7 +38,11 @@ import jakarta.transaction.Transactional;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -69,12 +80,18 @@ public class ListingService {
     @Inject
     Event<ListingPublishedSignal> listingPublishedSignal;
 
+    @Inject
+    ListingPublicationSettings publicationSettings;
+
+    @Inject
+    ChargePort chargePort;
+
     @Audited
     public ListingResponse create(CreateListingRequest request) {
         CreateListingRequest sanitizedRequest = sanitize(request);
         PriceRange priceRange = aiPriceIntegration.recommendPriceRange(sanitizedRequest.price());
         UUID sellerId = currentUser.id();
-        return listingPersistenceService.persistListing(sanitizedRequest, sellerId, priceRange);
+        return withFee(listingPersistenceService.persistListing(sanitizedRequest, sellerId, priceRange));
     }
 
     /**
@@ -95,7 +112,29 @@ public class ListingService {
     public ListingResponse update(UUID listingId, UpdateListingRequest request) {
         UpdateListingRequest sanitizedRequest = sanitize(request);
         PriceRange priceRange = aiPriceIntegration.recommendPriceRange(sanitizedRequest.price());
-        return listingPersistenceService.applyUpdate(listingId, sanitizedRequest, priceRange);
+        return withFee(listingPersistenceService.applyUpdate(listingId, sanitizedRequest, priceRange));
+    }
+
+    /**
+     * Brand, model, year and fuel declared by the seller while the listing is a DRAFT (add-publicacion-pagada). Once
+     * the vehicle has verified registry data the official values stay and the declaration is ignored.
+     */
+    @Audited
+    @Transactional
+    public ListingResponse declareVehicle(UUID listingId, DeclaredVehicleRequest request) {
+        Listing listing = listingAccess.find(listingId);
+        listingAccess.assertOwner(listing);
+        if (!listing.isEditable()) {
+            throw new ListingInvalidStateException("Only DRAFT listings can change their vehicle data");
+        }
+        boolean verified = vehicleRegistryPort.findVehicle(listing.getVehicleId())
+                .map(VehicleSnapshot::isRegistryVerified)
+                .orElse(false);
+        if (!verified) {
+            listing.declareVehicle(blankToNull(sanitizeText(request.brand())), blankToNull(sanitizeText(request.model())),
+                    request.modelYear(), request.fuel());
+        }
+        return view(listing, true);
     }
 
     @Audited
@@ -107,13 +146,52 @@ public class ListingService {
             throw new ListingInvalidStateException("Listing must be in state DRAFT but was " + listing.getStatus());
         }
         listingPublicationGuard.assertPublishable(listing);
+        Optional<BigDecimal> fee = publicationSettings.fee();
+        if (fee.isPresent() && !listing.isPublicationPaid()) {
+            // add-publicacion-pagada: the listing stays a DRAFT until the charge is paid; the registry is queried
+            // only after the payment (ListingPublicationPayments).
+            ChargeSnapshot charge = openOrReuseCharge(listing, fee.get());
+            ListingResponse response = view(listing, true);
+            return response.withPublication(response.publication().withCheckout(charge.checkoutUrl()));
+        }
         try {
             listing.submitForReview();
         } catch (IllegalStateException exception) {
             throw new ListingInvalidStateException(exception.getMessage());
         }
+        // Free publication (no fee configured), or paid before and back from a photo correction.
+        listing.requestRegistryCheck();
         listingEventProducer.listingUpdated(listing);
         return view(listing, true);
+    }
+
+    private ChargeSnapshot openOrReuseCharge(Listing listing, BigDecimal fee) {
+        Instant now = Instant.now();
+        Optional<ChargeSnapshot> open = Optional.ofNullable(listing.getPublicationChargeId())
+                .flatMap(chargePort::find)
+                .filter(charge -> "PENDING".equals(charge.status())
+                        && (charge.expiresAt() == null || charge.expiresAt().isAfter(now)));
+        if (open.isPresent()) {
+            return open.get();
+        }
+        if (!chargePort.available()) {
+            throw new BusinessRuleException(ListingErrorCodes.LISTING_PAYMENT_NOT_AVAILABLE,
+                    "Publishing is not available until online payment is enabled");
+        }
+        ChargeSnapshot charge = chargePort.open(new ChargeRequest(ChargePurpose.LISTING_PUBLICATION, listing.getId(),
+                listing.getSellerId(), fee, publicationSettings.currency(), "Publicación " + describe(listing)));
+        listing.awaitPublicationPayment(charge.id());
+        return charge;
+    }
+
+    private static String describe(Listing listing) {
+        String text = (Objects.toString(listing.getBrand(), "") + " " + Objects.toString(listing.getModel(), "") + " "
+                + Objects.toString(listing.getModelYear(), "")).trim().replaceAll("\\s+", " ");
+        return text.isEmpty() ? "de anuncio" : text;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Audited
@@ -206,8 +284,18 @@ public class ListingService {
     }
 
     private ListingResponse view(Listing listing, boolean privileged) {
-        return listingMapper.toResponse(listing,
-                vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), privileged);
+        return withFee(listingMapper.toResponse(listing,
+                vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), privileged));
+    }
+
+    /** add-publicacion-pagada: the seller sees the publication fee before submitting. */
+    private ListingResponse withFee(ListingResponse response) {
+        if (response == null || response.publication() == null) {
+            return response;
+        }
+        return publicationSettings.fee()
+                .map(fee -> response.withPublication(response.publication().withFee(fee, publicationSettings.currency())))
+                .orElse(response);
     }
 
     private CreateListingRequest sanitize(CreateListingRequest request) {

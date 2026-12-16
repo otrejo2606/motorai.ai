@@ -68,7 +68,6 @@ export function ListingsQueuePage() {
                     {listing.status === 'PENDING_REVIEW' ? (
                       <Button
                         loading={publish.isPending && publish.variables === listing.id}
-                        disabled={listing.trustLevel === 'NONE'}
                         onClick={() => publish.mutate(listing.id)}
                       >
                         {t('backoffice.listings.publish')}

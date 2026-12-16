@@ -3,6 +3,7 @@ package ai.motoria.listing.domain;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.common.persistence.AuditSubject;
+import ai.motoria.common.port.OwnershipMatch;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -21,6 +22,7 @@ import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -99,6 +101,33 @@ public class Listing {
     @Enumerated(EnumType.STRING)
     @Column(name = "trust_level", nullable = false, length = 30)
     private TrustLevel trustLevel;
+
+    /** Open or paid charge of the publication (add-publicacion-pagada); null while there is none. */
+    @Column(name = "publication_charge_id")
+    private UUID publicationChargeId;
+
+    @Column(name = "publication_paid_at")
+    private Instant publicationPaidAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "registry_check_status", nullable = false, length = 20)
+    private RegistryCheckStatus registryCheckStatus = RegistryCheckStatus.NOT_REQUESTED;
+
+    @Column(name = "registry_check_attempts", nullable = false)
+    private int registryCheckAttempts;
+
+    /** Last attempt of the registry check, or when it finished. */
+    @Column(name = "registry_checked_at")
+    private Instant registryCheckedAt;
+
+    /** Whether the seller is the registry owner; null until the registry was checked. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "seller_ownership", length = 10)
+    private OwnershipMatch sellerOwnership;
+
+    /** Declared values the registry replaced, comma separated (BRAND, MODEL, YEAR, FUEL); null when none. */
+    @Column(name = "registry_corrections", length = 60)
+    private String registryCorrections;
 
     // The former free list declared_equipment (V6) is no longer mapped: V11 copied its codes to vehicle_features and
     // gave the column a default; it stays in the table as history only (add-caracteristicas-vehiculo, design D2).
@@ -661,6 +690,122 @@ public class Listing {
         touch();
     }
 
+    /**
+     * Vehicle data declared by the seller (add-publicacion-pagada): used until the registry confirms or replaces it.
+     * Null values keep what the listing had.
+     */
+    public void declareVehicle(String brand, String model, Integer modelYear, Fuel fuel) {
+        if (brand != null) {
+            this.brand = brand;
+        }
+        if (model != null) {
+            this.model = model;
+        }
+        if (modelYear != null) {
+            this.modelYear = modelYear;
+        }
+        if (fuel != null) {
+            this.fuel = fuel;
+        }
+        touch();
+    }
+
+    /** Brand, model and year are known (declared or from the registry): required to go to review. */
+    public boolean hasVehicleData() {
+        return brand != null && !brand.isBlank() && model != null && !model.isBlank() && modelYear != null;
+    }
+
+    public boolean isPublicationPaid() {
+        return publicationPaidAt != null;
+    }
+
+    /** A charge of the publication was opened; the listing stays a DRAFT until it is paid. */
+    public void awaitPublicationPayment(UUID chargeId) {
+        ensureState(ListingStatus.DRAFT);
+        this.publicationChargeId = Objects.requireNonNull(chargeId);
+        touch();
+    }
+
+    /**
+     * The publication was paid: the listing goes to review and the registry check is queued.
+     *
+     * @return false when the listing can no longer use the payment (another charge, or no longer a DRAFT) and the
+     *         charge must be refunded
+     */
+    public boolean publicationPaid(UUID chargeId, Instant now) {
+        if (publicationPaidAt != null && chargeId.equals(publicationChargeId)) {
+            return true;
+        }
+        if (publicationPaidAt != null || !chargeId.equals(publicationChargeId) || status != ListingStatus.DRAFT) {
+            return false;
+        }
+        this.publicationPaidAt = now;
+        this.status = ListingStatus.PENDING_REVIEW;
+        requestRegistryCheck();
+        return true;
+    }
+
+    /** The charge expired or failed: the seller can pay again. */
+    public void publicationUnpaid(UUID chargeId) {
+        if (publicationPaidAt == null && chargeId.equals(publicationChargeId)) {
+            this.publicationChargeId = null;
+            touch();
+        }
+    }
+
+    /** Queues the registry check (after the payment, or at once when the publication has no fee). */
+    public void requestRegistryCheck() {
+        if (registryCheckStatus == RegistryCheckStatus.DONE) {
+            return;
+        }
+        this.registryCheckStatus = RegistryCheckStatus.PENDING;
+        this.registryCheckAttempts = 0;
+        this.registryCheckedAt = null;
+        touch();
+    }
+
+    /** The registry is waiting for the analyst: no attempt is counted, the check is tried again later. */
+    public void registryCheckPostponed(Instant now) {
+        this.registryCheckedAt = now;
+        touch();
+    }
+
+    /** The registry could not answer; after {@code maxAttempts} the check gives up (UNAVAILABLE, low trust). */
+    public void registryCheckFailed(Instant now, int maxAttempts) {
+        this.registryCheckAttempts++;
+        this.registryCheckedAt = now;
+        if (registryCheckAttempts >= maxAttempts) {
+            this.registryCheckStatus = RegistryCheckStatus.UNAVAILABLE;
+        }
+        touch();
+    }
+
+    /** The registry has no data for the plate: the check ends with the seller data and low trust. */
+    public void registryCheckWithoutData(Instant now) {
+        this.registryCheckAttempts++;
+        this.registryCheckedAt = now;
+        this.registryCheckStatus = RegistryCheckStatus.UNAVAILABLE;
+        touch();
+    }
+
+    /**
+     * The registry data was applied ({@link #applyVehicleData}): records the ownership and what was corrected.
+     */
+    public void registryChecked(OwnershipMatch ownership, Collection<String> corrections,
+                                Instant now) {
+        this.sellerOwnership = ownership;
+        this.registryCorrections = corrections == null || corrections.isEmpty() ? null : String.join(",", corrections);
+        this.registryCheckStatus = RegistryCheckStatus.DONE;
+        this.registryCheckedAt = now;
+        touch();
+    }
+
+    /** Ownership refreshed without a new check (for example the analyst approved the registry later). */
+    public void updateSellerOwnership(OwnershipMatch ownership) {
+        this.sellerOwnership = ownership;
+        touch();
+    }
+
     public void publish() {
         ensureState(ListingStatus.PENDING_REVIEW);
         this.status = ListingStatus.PUBLISHED;
@@ -773,6 +918,34 @@ public class Listing {
 
     public TrustLevel getTrustLevel() {
         return trustLevel;
+    }
+
+    public UUID getPublicationChargeId() {
+        return publicationChargeId;
+    }
+
+    public Instant getPublicationPaidAt() {
+        return publicationPaidAt;
+    }
+
+    public RegistryCheckStatus getRegistryCheckStatus() {
+        return registryCheckStatus;
+    }
+
+    public int getRegistryCheckAttempts() {
+        return registryCheckAttempts;
+    }
+
+    public Instant getRegistryCheckedAt() {
+        return registryCheckedAt;
+    }
+
+    public OwnershipMatch getSellerOwnership() {
+        return sellerOwnership;
+    }
+
+    public List<String> registryCorrectionList() {
+        return registryCorrections == null ? List.of() : List.of(registryCorrections.split(","));
     }
 
     public String getMaintenanceHistory() {

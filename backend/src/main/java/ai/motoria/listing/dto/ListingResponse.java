@@ -25,6 +25,7 @@ import java.util.UUID;
  * «Traspaso con notario aliado incluido» and who pays it; the payer is null when the transfer is not included.
  * {@code certification} (add-inspeccion-ia-certificacion) is null when the listing has no valid certificate.
  * {@code catalog} (add-catalogo-vehiculos) carries the canonical codes; null when not even the make matched.
+ * {@code publication} (add-publicacion-pagada) is null for public viewers.
  */
 public record ListingResponse(
         UUID id,
@@ -66,5 +67,16 @@ public record ListingResponse(
         Instant priceDroppedAt,
         Instant availabilityConfirmedAt,
         Instant pausedAt,
-        SoldVia soldVia) {
+        SoldVia soldVia,
+        ListingPublicationResponse publication) {
+
+    /** The same listing with another publication block (fee from configuration, checkout of the submit). */
+    public ListingResponse withPublication(ListingPublicationResponse publication) {
+        return new ListingResponse(id, status, title, description, category, sellerId, vehicleId, price, currency,
+                recommendedPriceMin, recommendedPriceMax, modelYear, mileage, brand, model, fuel, province, transmission,
+                trustLevel, negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
+                acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
+                catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
+                publication);
+    }
 }

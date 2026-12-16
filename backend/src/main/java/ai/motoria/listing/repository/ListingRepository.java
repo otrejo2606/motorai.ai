@@ -2,9 +2,9 @@ package ai.motoria.listing.repository;
 
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.domain.RegistryCheckStatus;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
-import ai.motoria.listing.domain.TrustLevel;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
@@ -105,9 +105,17 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
         return list("sellerId = ?1 and vehicleId = ?2 and status in ?3", sellerId, vehicleId, ACTIVE_STATUSES);
     }
 
-    public int markVehicleVerified(UUID vehicleId, String updatedBy) {
-        return update("trustLevel = ?1, updatedAt = ?2, updatedBy = ?3 where vehicleId = ?4",
-                TrustLevel.REGISTRY_VERIFIED, Instant.now(), updatedBy, vehicleId);
+    public List<Listing> listActiveByVehicle(UUID vehicleId) {
+        return list("vehicleId = ?1 and status in ?2", vehicleId, ACTIVE_STATUSES);
+    }
+
+    /**
+     * Listings whose paid registry check is pending (add-publicacion-pagada), oldest first; a listing tried after
+     * {@code triedBefore} waits for its next turn.
+     */
+    public List<Listing> pendingRegistryChecks(Instant triedBefore, int limit) {
+        return find("registryCheckStatus = ?1 and (registryCheckedAt is null or registryCheckedAt < ?2)",
+                Sort.ascending("updatedAt"), RegistryCheckStatus.PENDING, triedBefore).page(0, limit).list();
     }
 
     /**

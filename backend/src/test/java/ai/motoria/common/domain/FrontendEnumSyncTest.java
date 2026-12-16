@@ -54,6 +54,7 @@ class FrontendEnumSyncTest {
         PAIRS.put("REGISTRY_REQUEST_STATUSES", ai.motoria.vehicle.domain.RegistryRequestStatus.class);
         PAIRS.put("CHARGE_STATUSES", ai.motoria.payment.domain.ChargeStatus.class);
         PAIRS.put("CHARGE_PURPOSES", ai.motoria.common.domain.ChargePurpose.class);
+        PAIRS.put("REGISTRY_CHECK_STATUSES", ai.motoria.listing.domain.RegistryCheckStatus.class);
         PAIRS.put("DAMAGE_TYPES", ai.motoria.inspection.domain.DamageType.class);
         PAIRS.put("DAMAGE_SEVERITIES", ai.motoria.inspection.domain.DamageSeverity.class);
         PAIRS.put("VEHICLE_PANELS", ai.motoria.inspection.domain.VehiclePanel.class);

@@ -9,6 +9,7 @@ import ai.motoria.listing.dto.ListingCatalogResponse;
 import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
+import ai.motoria.listing.dto.ListingPublicationResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.dto.ListingVehicleAttributeResponse;
@@ -103,7 +104,15 @@ public interface ListingMapper {
                 priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
                 listing.getAvailabilityConfirmedAt(),
                 listing.getPausedAt(),
-                listing.getSoldVia());
+                listing.getSoldVia(),
+                privileged ? toPublication(listing) : null);
+    }
+
+    /** add-publicacion-pagada: the fee comes from configuration and is added by the listing service. */
+    default ListingPublicationResponse toPublication(Listing listing) {
+        return new ListingPublicationResponse(null, null, listing.isPublicationPaid(),
+                !listing.isPublicationPaid() && listing.getPublicationChargeId() != null, null,
+                listing.getRegistryCheckStatus(), listing.getSellerOwnership(), listing.registryCorrectionList());
     }
 
     /**

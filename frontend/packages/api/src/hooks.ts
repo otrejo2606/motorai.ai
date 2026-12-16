@@ -3,6 +3,7 @@ import { ApiError, seg } from './client';
 import { useApiClient, useUploadLimits } from './context';
 import { uploadFile, type UploadFileInput } from './upload';
 import type {
+  DeclaredVehicleRequest,
   BackofficeIdentityVerification,
   Consent,
   ConsentRequest,
@@ -351,6 +352,21 @@ function useListingTransition(action: 'submit-review' | 'mark-sold' | 'publish')
 
 export function useSubmitListingForReview() {
   return useListingTransition('submit-review');
+}
+
+/** add-publicacion-pagada: marca, modelo, anio y combustible declarados por el vendedor (solo en borrador). */
+export function useDeclareListingVehicle() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, body }: { listingId: Uuid; body: DeclaredVehicleRequest }) =>
+      client.put<ListingDetail>('/listings/' + seg(listingId) + '/declared-vehicle', body),
+    onSuccess: (listing) => {
+      if (listing && listing.id) {
+        queryClient.setQueryData(queryKeys.listing(listing.id), listing);
+      }
+    },
+  });
 }
 
 export function useMarkListingSold() {

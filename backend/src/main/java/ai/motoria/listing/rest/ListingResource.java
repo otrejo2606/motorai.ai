@@ -3,6 +3,7 @@ package ai.motoria.listing.rest;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.AttachPhotoRequest;
 import ai.motoria.listing.dto.CopySuggestionResponse;
+import ai.motoria.listing.dto.DeclaredVehicleRequest;
 import ai.motoria.listing.dto.ListingCatalogRequest;
 import ai.motoria.listing.dto.CreateListingRequest;
 import ai.motoria.listing.dto.ListingFacetsResponse;
@@ -152,6 +153,18 @@ public class ListingResource {
      * Make, model and version picked from the catalog in the sell portal, or the text of a level that is not in the
      * lists (add-catalogo-vehiculos, design D4). Never required to publish.
      */
+    /**
+     * Brand, model, year and fuel declared by the seller (add-publicacion-pagada). The registry, queried once the
+     * publication is paid, confirms or replaces them.
+     */
+    @PUT
+    @Path("/{listingId}/declared-vehicle")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse declareVehicle(@PathParam("listingId") UUID listingId,
+                                          @Valid @NotNull DeclaredVehicleRequest request) {
+        return listingService.declareVehicle(listingId, request);
+    }
+
     @PUT
     @Path("/{listingId}/catalog")
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})

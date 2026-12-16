@@ -183,6 +183,8 @@ export const en: Messages = {
     pendingPay: 'The fee must be paid to start.',
     paidPROMOTION: 'Your listing is now featured. We are preparing the posts for Motoria’s social networks.',
     backPROMOTION: 'Back to my listings',
+    paidLISTING_PUBLICATION: 'Your listing is now under review. We are checking the National Registry to confirm the data and ownership; we will let you know the result.',
+    backLISTING_PUBLICATION: 'Back to my listings',
   },
   chargeStatus: {
     PENDING: 'Awaiting payment',
@@ -196,6 +198,7 @@ export const en: Messages = {
     REGISTRY_REQUEST: 'Registry report',
     INSPECTION: 'Certification',
     PROMOTION: 'Featured listing',
+    LISTING_PUBLICATION: 'Publication',
   },
   share: {
     label: 'Share this listing',
@@ -566,6 +569,8 @@ export const en: Messages = {
     LISTING_PHOTO_NOT_FOUND: 'The photo was not found.',
     LISTING_PHOTO_SLOT_UNKNOWN: 'The photo shot does not exist in the protocol.',
     LISTING_SELLER_NOT_OWNER: 'Your verified identity does not match the registered owner of the vehicle.',
+    LISTING_VEHICLE_DATA_INCOMPLETE: 'Enter the brand, model and year of the vehicle before submitting the listing.',
+    LISTING_PAYMENT_NOT_AVAILABLE: 'The publication cannot be paid online yet. Please try again later.',
     LISTING_VEHICLE_NOT_FOUND: 'The listing vehicle was not found.',
     LISTING_VEHICLE_NOT_VERIFIED: 'The vehicle registry record is not verified yet.',
     MEDIA_ACCESS_DENIED: 'You do not have access to this file.',
@@ -1035,8 +1040,8 @@ export const en: Messages = {
     FOR_REPAIR: 'Needs repair',
   },
   trust: {
-    NONE: 'No registry record',
-    REGISTRY_VERIFIED: 'Registry data verified',
+    NONE: 'Ownership not verified',
+    REGISTRY_VERIFIED: 'Ownership verified',
   },
   currency: {
     CRC: 'Costa Rican colones (CRC)',
@@ -1444,6 +1449,23 @@ export const en: Messages = {
     REJECTED: 'Rejected',
   },
   listing: {
+    registryCheck: {
+      title: 'National Registry',
+      awaitingPayment: 'The publication payment is not confirmed yet. Once it is, the listing goes to review.',
+      status: {
+        NOT_REQUESTED: 'We have not checked the National Registry yet.',
+        PENDING: 'We are checking the National Registry to confirm the data and ownership.',
+        DONE: 'We checked the National Registry.',
+        UNAVAILABLE: 'We could not get the National Registry data. Your listing stays at low trust; you can upload the registry report.',
+      },
+      ownership: {
+        MATCH: 'Ownership verified: you are the registered owner in the National Registry.',
+        MISMATCH: 'You are not the registered owner in the National Registry. The listing is published with low trust; to sell you must complete the transfer.',
+        UNKNOWN: 'We could not compare ownership: verify your identity to get “Ownership verified”.',
+      },
+      corrected: 'We corrected with the official registry data: {{fields}}.',
+      field: { BRAND: 'brand', MODEL: 'model', YEAR: 'year', FUEL: 'fuel' },
+    },
     backToSearch: 'Back to search',
     featuredBadge: 'Featured',
     untitled: 'Untitled listing',
@@ -1453,8 +1475,8 @@ export const en: Messages = {
     registryCheckedAt: 'Registry checked on {{date}}',
     transferBlocked: 'Liens that prevent the transfer',
     trust: {
-      NONE: 'This listing does not have registry-verified data yet.',
-      REGISTRY_VERIFIED: 'The vehicle data comes from the registry report, not from what the seller wrote. No inspection yet.',
+      NONE: 'Low trust: the National Registry has not yet confirmed that the seller is the owner. The vehicle data is what the seller declared.',
+      REGISTRY_VERIFIED: 'The National Registry confirms the vehicle data and that the seller is the owner. No inspection yet.',
     },
     photos: 'Vehicle photos',
     verifiedTitle: 'Verified data',
@@ -1536,10 +1558,12 @@ export const en: Messages = {
         UNAVAILABLE: 'The National Registry is not responding right now. You can upload the registry report.',
         NOT_CONFIGURED: 'The National Registry lookup is not available yet. Upload the registry report.',
         QUOTA_EXHAUSTED: 'Today we reached the limit of National Registry lookups. You can upload the registry report.',
+        DEFERRED: 'With the data you declared you can already submit the listing. After payment we check the National Registry to confirm the brand, model, year and ownership.',
       },
+      deferredTitle: 'The National Registry is checked after payment',
       anomaliesTitle: 'We found something to review in the registry',
       anomaly: {
-        OWNER_MISMATCH: 'The registered owner does not match your verified ID. You will not be able to submit the listing for review.',
+        OWNER_MISMATCH: 'The registered owner does not match your verified ID. Your listing can be published, but without “Ownership verified”; to sell you must complete the transfer.',
         PLEDGE: 'The vehicle has a registered pledge: it blocks the transfer until it is released.',
       },
       anomaliesNotice: 'We also sent you a notice with this information.',
@@ -1582,7 +1606,7 @@ export const en: Messages = {
       ownerTitle: 'Ownership',
       owner: {
         MATCH: 'Your verified ID matches the registered owner.',
-        MISMATCH: 'Your verified ID does not match the registered owner. You will not be able to submit the listing for review.',
+        MISMATCH: 'Your verified ID does not match the registered owner. Your listing can be published with low trust; to sell you must complete the transfer.',
         UNKNOWN: 'We cannot compare yet: verify your identity to confirm you are the owner.',
       },
       encumbrancesTitle: 'Liens and annotations',
@@ -1595,6 +1619,8 @@ export const en: Messages = {
       confirm: 'I confirm this is my vehicle',
     },
     data: {
+      vehicleTitle: 'Your vehicle',
+      vehicleBody: 'Enter the brand, model and year as they appear on your title. After payment we confirm them with the National Registry and, if something does not match, we use the official data and let you know.',
       title: 'Listing data',
       body: 'Fill in what the registry does not say. Everything you write here is shown as declared by you.',
       price: 'Price',
@@ -1730,12 +1756,17 @@ export const en: Messages = {
     submit: {
       title: 'Submit for review',
       body: 'An analyst will review the listing before publishing it. Before submitting, confirm that:',
-      checkRegistry: 'The registry record is verified.',
+      checkVehicle: 'You declared the brand, model and year of the vehicle.',
       checkIdentity: 'Your identity is verified.',
       checkPhotos: 'You uploaded all required photos.',
       button: 'Submit for review',
       successTitle: 'Listing submitted for review',
       successBody: 'We will let you know when it is published.',
+      payButton: 'Pay and submit for review',
+      feeTitle: 'Publication fee: {{fee}}',
+      feeBody: 'Once the payment is confirmed your listing goes to review and we check the National Registry to confirm the data and ownership. The result never stops you from publishing: if you are not the registered owner, the listing goes live with low trust and we tell you how to complete the transfer.',
+      awaitingPayment: 'You have a pending payment: continuing resumes the same charge.',
+      registryAfter: 'When you submit it we check the National Registry to confirm the data and ownership. The result never stops you from publishing.',
     },
   },
   photoProtocol: {
@@ -2502,7 +2533,7 @@ export const en: Messages = {
       title: 'Listings',
       subtitle: 'Listings submitted for review by sellers.',
       publish: 'Publish',
-      notVerified: 'No verified registry record: it cannot be published.',
+      notVerified: 'Ownership not verified: it is published with low trust.',
     },
     protocol: {
       title: 'Photo protocol',
@@ -3340,7 +3371,7 @@ export const en: Messages = {
       NO_FAIR_PRICE: 'no fair price range for lack of comparable data',
       CERTIFIED: 'valid certified inspection',
       NOT_INSPECTED: 'no certified inspection',
-      REGISTRY_VERIFIED: 'data verified with the National Registry',
+      REGISTRY_VERIFIED: 'ownership verified with the National Registry',
       NO_DAMAGES_REPORTED: 'the inspection reports no damage',
       DAMAGES_REPORTED: 'the inspection reports moderate or worse damage',
       LOW_MILEAGE: 'low mileage for its year',
@@ -3639,6 +3670,7 @@ export const en: Messages = {
     FEATURED_GRANTED: 'Free featured listing',
     CREDIT_APPLICATION_RECEIVED: 'Credit application received',
     CREDIT_DECISION: 'Bank response',
+    LISTING_REGISTRY_CHECKED: 'National Registry',
   },
   socialPostKind: {
     LISTING: 'Listing',

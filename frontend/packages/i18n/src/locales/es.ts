@@ -182,6 +182,8 @@ export const es = {
     pendingPay: 'Falta pagar la tarifa para empezar.',
     paidPROMOTION: 'Su anuncio quedó destacado. Preparamos las publicaciones para redes de Motoria.',
     backPROMOTION: 'Volver a mis anuncios',
+    paidLISTING_PUBLICATION: 'Su anuncio pasó a revisión. Ahora consultamos el Registro Nacional para confirmar los datos y la titularidad; le avisaremos el resultado.',
+    backLISTING_PUBLICATION: 'Volver a mis anuncios',
   },
   chargeStatus: {
     PENDING: 'Pendiente de pago',
@@ -195,6 +197,7 @@ export const es = {
     REGISTRY_REQUEST: 'Informe registral',
     INSPECTION: 'Certificación',
     PROMOTION: 'Destacado',
+    LISTING_PUBLICATION: 'Publicación',
   },
   share: {
     label: 'Compartir este anuncio',
@@ -565,6 +568,8 @@ export const es = {
     LISTING_PHOTO_NOT_FOUND: 'No se encontró la foto.',
     LISTING_PHOTO_SLOT_UNKNOWN: 'La toma de la foto no existe en el protocolo.',
     LISTING_SELLER_NOT_OWNER: 'Su identidad verificada no coincide con el propietario registral del vehículo.',
+    LISTING_VEHICLE_DATA_INCOMPLETE: 'Escriba la marca, el modelo y el año del vehículo antes de enviar el anuncio.',
+    LISTING_PAYMENT_NOT_AVAILABLE: 'La publicación todavía no se puede pagar en línea. Intente más tarde.',
     LISTING_VEHICLE_NOT_FOUND: 'No se encontró el vehículo del anuncio.',
     LISTING_VEHICLE_NOT_VERIFIED: 'El vehículo aún no tiene la ficha registral verificada.',
     MEDIA_ACCESS_DENIED: 'No tiene acceso a este archivo.',
@@ -1036,8 +1041,8 @@ export const es = {
     FOR_REPAIR: 'Para reparar',
   },
   trust: {
-    NONE: 'Sin ficha registral',
-    REGISTRY_VERIFIED: 'Datos registrales verificados',
+    NONE: 'Titularidad sin verificar',
+    REGISTRY_VERIFIED: 'Titularidad verificada',
   },
   currency: {
     CRC: 'Colones (CRC)',
@@ -1448,6 +1453,23 @@ export const es = {
     REJECTED: 'Rechazado',
   },
   listing: {
+    registryCheck: {
+      title: 'Registro Nacional',
+      awaitingPayment: 'Falta confirmar el pago de la publicación. Cuando se confirme, el anuncio pasa a revisión.',
+      status: {
+        NOT_REQUESTED: 'Aún no consultamos el Registro Nacional.',
+        PENDING: 'Estamos consultando el Registro Nacional para confirmar los datos y la titularidad.',
+        DONE: 'Consultamos el Registro Nacional.',
+        UNAVAILABLE: 'No pudimos obtener los datos del Registro Nacional. Su anuncio sigue con confianza baja; puede subir el informe registral.',
+      },
+      ownership: {
+        MATCH: 'Titularidad verificada: usted figura como titular en el Registro Nacional.',
+        MISMATCH: 'Usted no figura como titular en el Registro Nacional. El anuncio se publica con confianza baja; para vender debe completar el traspaso.',
+        UNKNOWN: 'No pudimos comparar la titularidad: verifique su identidad para obtener «Titularidad verificada».',
+      },
+      corrected: 'Corregimos con el dato oficial del registro: {{fields}}.',
+      field: { BRAND: 'marca', MODEL: 'modelo', YEAR: 'año', FUEL: 'combustible' },
+    },
     backToSearch: 'Volver a la búsqueda',
     featuredBadge: 'Destacado',
     untitled: 'Anuncio sin título',
@@ -1457,8 +1479,8 @@ export const es = {
     registryCheckedAt: 'Registro consultado el {{date}}',
     transferBlocked: 'Gravámenes que impiden el traspaso',
     trust: {
-      NONE: 'Este anuncio aún no tiene datos verificados con el registro.',
-      REGISTRY_VERIFIED: 'Los datos del vehículo provienen del informe registral, no de lo que escribió el vendedor. Aún no tiene inspección.',
+      NONE: 'Confianza baja: el Registro Nacional aún no confirma que el vendedor sea el titular. Los datos del vehículo son los que declaró el vendedor.',
+      REGISTRY_VERIFIED: 'El Registro Nacional confirma los datos del vehículo y que el vendedor es el titular. Aún no tiene inspección.',
     },
     photos: 'Fotos del vehículo',
     verifiedTitle: 'Datos verificados',
@@ -1540,10 +1562,12 @@ export const es = {
         UNAVAILABLE: 'El Registro Nacional no responde en este momento. Puede subir el informe registral.',
         NOT_CONFIGURED: 'La consulta al Registro Nacional aún no está disponible. Suba el informe registral.',
         QUOTA_EXHAUSTED: 'Hoy se alcanzó el límite de consultas al Registro Nacional. Puede subir el informe registral.',
+        DEFERRED: 'Con los datos que usted declaró ya puede enviar el anuncio. Después del pago consultamos el Registro Nacional para confirmar la marca, el modelo, el año y la titularidad.',
       },
+      deferredTitle: 'El Registro Nacional se consulta después del pago',
       anomaliesTitle: 'Encontramos algo por revisar en el registro',
       anomaly: {
-        OWNER_MISMATCH: 'El propietario registral no coincide con su identificación verificada. No podrá enviar el anuncio a revisión.',
+        OWNER_MISMATCH: 'El propietario registral no coincide con su identificación verificada. Su anuncio puede publicarse, pero sin «Titularidad verificada»; para vender debe completar el traspaso.',
         PLEDGE: 'El vehículo tiene una prenda inscrita: bloquea el traspaso hasta que se cancele.',
       },
       anomaliesNotice: 'También le enviamos un aviso con esta información.',
@@ -1586,7 +1610,7 @@ export const es = {
       ownerTitle: 'Titularidad',
       owner: {
         MATCH: 'Su identificación verificada coincide con el propietario registral.',
-        MISMATCH: 'Su identificación verificada no coincide con el propietario registral. No podrá enviar el anuncio a revisión.',
+        MISMATCH: 'Su identificación verificada no coincide con el propietario registral. Su anuncio puede publicarse con confianza baja; para vender debe completar el traspaso.',
         UNKNOWN: 'Aún no podemos comparar: verifique su identidad para confirmar que es el propietario.',
       },
       encumbrancesTitle: 'Gravámenes y anotaciones',
@@ -1599,6 +1623,8 @@ export const es = {
       confirm: 'Confirmo que es mi vehículo',
     },
     data: {
+      vehicleTitle: 'Su vehículo',
+      vehicleBody: 'Escriba la marca, el modelo y el año como aparecen en su título de propiedad. Después del pago los confirmamos con el Registro Nacional y, si algo no coincide, usamos el dato oficial y le avisamos.',
       title: 'Datos del anuncio',
       body: 'Complete lo que el registro no dice. Todo lo que escriba aquí se mostrará como declarado por usted.',
       price: 'Precio',
@@ -1734,12 +1760,17 @@ export const es = {
     submit: {
       title: 'Enviar a revisión',
       body: 'Un analista revisará el anuncio antes de publicarlo. Antes de enviar, confirme que:',
-      checkRegistry: 'La ficha registral está verificada.',
+      checkVehicle: 'Declaró la marca, el modelo y el año del vehículo.',
       checkIdentity: 'Su identidad está verificada.',
       checkPhotos: 'Subió todas las fotos obligatorias.',
       button: 'Enviar a revisión',
       successTitle: 'Anuncio enviado a revisión',
       successBody: 'Le avisaremos cuando se publique.',
+      payButton: 'Pagar y enviar a revisión',
+      feeTitle: 'Tarifa de publicación: {{fee}}',
+      feeBody: 'Al confirmarse el pago su anuncio pasa a revisión y consultamos el Registro Nacional para confirmar los datos y la titularidad. El resultado nunca le impide publicar: si usted no figura como titular, el anuncio sale con confianza baja y le indicamos cómo hacer el traspaso.',
+      awaitingPayment: 'Tiene un pago pendiente: al continuar retoma el mismo cobro.',
+      registryAfter: 'Al enviarlo consultamos el Registro Nacional para confirmar los datos y la titularidad. El resultado nunca le impide publicar.',
     },
   },
   photoProtocol: {
@@ -2506,7 +2537,7 @@ export const es = {
       title: 'Anuncios',
       subtitle: 'Anuncios enviados a revisión por los vendedores.',
       publish: 'Publicar',
-      notVerified: 'Sin ficha registral verificada: no se puede publicar.',
+      notVerified: 'Titularidad sin verificar: se publica con confianza baja.',
     },
     protocol: {
       title: 'Protocolo de fotos',
@@ -3344,7 +3375,7 @@ export const es = {
       NO_FAIR_PRICE: 'sin rango de precio justo por falta de datos comparables',
       CERTIFIED: 'inspección certificada vigente',
       NOT_INSPECTED: 'sin inspección certificada',
-      REGISTRY_VERIFIED: 'datos verificados con el Registro Nacional',
+      REGISTRY_VERIFIED: 'titularidad verificada con el Registro Nacional',
       NO_DAMAGES_REPORTED: 'el peritaje no reporta daños',
       DAMAGES_REPORTED: 'el peritaje reporta daños moderados o mayores',
       LOW_MILEAGE: 'kilometraje bajo para su año',
@@ -3643,6 +3674,7 @@ export const es = {
     FEATURED_GRANTED: 'Destacado gratis',
     CREDIT_APPLICATION_RECEIVED: 'Solicitud de crédito recibida',
     CREDIT_DECISION: 'Respuesta del banco',
+    LISTING_REGISTRY_CHECKED: 'Registro Nacional',
   },
   socialPostKind: {
     LISTING: 'Anuncio',

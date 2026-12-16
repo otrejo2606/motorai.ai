@@ -606,6 +606,6 @@ class ListingResourceTest {
                 null,
                 null,
                 null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 }

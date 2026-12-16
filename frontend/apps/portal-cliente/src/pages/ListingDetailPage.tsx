@@ -30,6 +30,7 @@ import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
 import { FinancingCard } from './credit/FinancingCard';
+import { PublicationStatusCard } from './listing/PublicationStatusCard';
 import { metaDescription, usePageMeta } from '../seo';
 
 export function ListingDetailPage() {
@@ -160,6 +161,7 @@ export function ListingDetailPage() {
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}
+      {data.publication ? <PublicationStatusCard publication={data.publication} /> : null}
       {data.includesNotarialTransfer && data.transferCostPayer ? (
         <p className="m-appt-transfer-note">
           {t('listing.notarialTransferPayer', { payer: t('transfers.payer.' + data.transferCostPayer) })}{' '}

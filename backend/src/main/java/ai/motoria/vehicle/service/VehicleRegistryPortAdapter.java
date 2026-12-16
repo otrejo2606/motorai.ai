@@ -37,6 +37,9 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
     @Inject
     RegistryDiscrepancyRepository registryDiscrepancyRepository;
 
+    @Inject
+    VehicleRegistryLookupService registryLookupService;
+
     @Override
     @Transactional
     public Optional<VehicleSnapshot> findVehicle(UUID vehicleId) {
@@ -82,6 +85,11 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
             return null;
         }
         return value.length() <= MAX_VALUE ? value : value.substring(0, MAX_VALUE);
+    }
+
+    @Override
+    public RegistryCheckAnswer checkForListing(UUID vehicleId, UUID sellerId) {
+        return registryLookupService.checkForPaidListing(vehicleId, sellerId);
     }
 
     @Override

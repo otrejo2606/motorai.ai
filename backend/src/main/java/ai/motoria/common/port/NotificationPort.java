@@ -32,6 +32,8 @@ public interface NotificationPort {
         REFERRAL_REWARD,
         FEATURED_GRANTED,
         CREDIT_APPLICATION_RECEIVED,
-        CREDIT_DECISION
+        CREDIT_DECISION,
+        /** Result of the registry check after the publication was paid (add-publicacion-pagada). */
+        LISTING_REGISTRY_CHECKED
     }
 }
