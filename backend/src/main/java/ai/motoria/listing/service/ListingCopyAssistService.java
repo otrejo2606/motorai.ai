@@ -50,6 +50,11 @@ public class ListingCopyAssistService {
                         }
                     }
                 });
+        // Paid publication (add-publicacion-pagada): before payment the registry is not queried yet, so the title uses
+        // what the seller declared; the official data replaces it after the check.
+        putDeclared(registry, "BRAND", listing.getBrand());
+        putDeclared(registry, "MODEL", listing.getModel());
+        putDeclared(registry, "YEAR", listing.getModelYear() == null ? null : listing.getModelYear().toString());
         ListingCopySuggestion suggestion = listingCopyPort.suggest(new ListingCopyRequest(
                 listing.getId(),
                 language,
@@ -63,5 +68,11 @@ public class ListingCopyAssistService {
                 listing.isNegotiable(),
                 listing.getPrice()));
         return new CopySuggestionResponse(suggestion.inferenceId(), suggestion.title(), suggestion.description());
+    }
+
+    private static void putDeclared(Map<String, String> registry, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            registry.putIfAbsent(key, value);
+        }
     }
 }
