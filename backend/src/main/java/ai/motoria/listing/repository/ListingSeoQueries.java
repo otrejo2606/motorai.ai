@@ -96,6 +96,18 @@ public class ListingSeoQueries {
         return ids;
     }
 
+    /** Published listings of the given categories, newest first (add-motos-cuadraciclos). */
+    public List<UUID> publishedIdsInCategories(List<String> categories, int limit) {
+        Query query = entityManager.createNativeQuery("SELECT l.id" + ListingSearchSql.FROM_PUBLISHED
+                + " AND l.category IN (:categories) ORDER BY l.published_at DESC NULLS LAST, l.id");
+        query.setParameter("categories", categories);
+        List<UUID> ids = new ArrayList<>();
+        for (Object value : query.setMaxResults(limit).getResultList()) {
+            ids.add(value instanceof UUID uuid ? uuid : UUID.fromString(value.toString()));
+        }
+        return ids;
+    }
+
     public List<KeyRow> keys(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();

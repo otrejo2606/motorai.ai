@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BODY_TYPES,
+  bodyTypesFor,
   CARGO_BODY_TYPES,
   CERTIFICATION_LEVELS,
   CURRENCIES,
@@ -528,7 +529,12 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
   const { t } = useTranslation();
   const fourByFour = hasAll(state.drivetrains, FOUR_BY_FOUR);
   const automatic = hasAll(state.transmissions, AUTOMATIC);
-  const chips: { key: string; label: string; on: boolean; apply: () => void }[] = [
+  const chips: {
+    key: string;
+    label: string;
+    on: boolean;
+    apply: () => void;
+  }[] = [
     {
       key: 'fourByFour',
       label: t('search.quick.fourByFour'),
@@ -566,17 +572,20 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
   ];
   return (
     <div className="m-search-quick" role="group" aria-label={t('search.quick.label')}>
-      {chips.map((chip) => (
-        <button
-          key={chip.key}
-          type="button"
-          className={chip.on ? 'm-chip m-chip--on' : 'm-chip'}
-          aria-pressed={chip.on}
-          onClick={chip.apply}
-        >
-          <span className="m-chip__label">{chip.label}</span>
-        </button>
-      ))}
+      {/* Las motos no tienen 4×4 (add-motos-cuadraciclos). */}
+      {chips
+        .filter((chip) => chip.key !== 'fourByFour' || state.category !== 'MOTORCYCLE')
+        .map((chip) => (
+          <button
+            key={chip.key}
+            type="button"
+            className={chip.on ? 'm-chip m-chip--on' : 'm-chip'}
+            aria-pressed={chip.on}
+            onClick={chip.apply}
+          >
+            <span className="m-chip__label">{chip.label}</span>
+          </button>
+        ))}
     </div>
   );
 }
@@ -714,7 +723,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
 
       <MultiChips
         legend={t('search.bodyType')}
-        options={BODY_TYPES.map((value) => ({
+        options={(state.category === null ? BODY_TYPES : bodyTypesFor(state.category)).map((value) => ({
           value,
           label: t('specs.bodyType.' + value),
           icon: <BodyTypeIcon value={value} size={22} />,
@@ -908,7 +917,15 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
 }
 
 /** Campo numerico de un minimo; se aplica al salir del campo o con Enter. */
-function MinimumField({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
+function MinimumField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
   const id = useId();
   const [text, setText] = useState(value === null ? '' : String(value));
   const [lastValue, setLastValue] = useState(value);

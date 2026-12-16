@@ -22,6 +22,8 @@ export type SellStep = (typeof SELL_STEPS)[number];
 export interface WizardIds {
   vehicleId?: string;
   listingId?: string;
+  /** Tipo de vehiculo elegido con la placa (add-motos-cuadraciclos), hasta que exista el borrador. */
+  category?: string;
 }
 
 /**
@@ -34,6 +36,7 @@ export type LeaveGuard = () => Promise<boolean>;
 export interface WizardProps {
   vehicleId?: string;
   listingId?: string;
+  category?: string;
   go: (step: SellStep, ids?: WizardIds) => void;
   /** El paso registra su guarda al montarse y la quita (null) al desmontarse. */
   registerLeaveGuard?: (guard: LeaveGuard | null) => void;

@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { useCreateVehicle } from '@motoria/api';
-import { Button, Card, ErrorAlert, TextField, useFieldError } from '@motoria/ui';
+import { BodyTypeIcon, Button, Card, ErrorAlert, TextField, useFieldError } from '@motoria/ui';
 import { appConfig } from '../../config';
 import type { WizardProps } from './wizard';
 import { ImportTextPanel } from './ImportTextPanel';
@@ -24,8 +25,15 @@ type PlateValues = z.infer<typeof plateSchema>;
  * ya) se resuelve despues, en la consulta al registro (add-consulta-credid-vehiculos).
  */
 
-export function PlateStep({ go }: WizardProps) {
+/** Tipos que el vendedor elige (add-motos-cuadraciclos); camiones y vans entran como carro. */
+export const SELL_CATEGORIES = ['CAR', 'MOTORCYCLE', 'ATV'] as const;
+const CATEGORY_ICON = { CAR: 'SEDAN', MOTORCYCLE: 'MOTORCYCLE', ATV: 'QUAD' } as const;
+
+export function PlateStep({ go, category: initialCategory }: WizardProps) {
   const { t } = useTranslation();
+  const [category, setCategory] = useState<string>(
+    initialCategory && (SELL_CATEGORIES as readonly string[]).includes(initialCategory) ? initialCategory : 'CAR',
+  );
   const fieldError = useFieldError();
   const createVehicle = useCreateVehicle();
   const { register, handleSubmit, formState } = useForm<PlateValues>({
@@ -36,7 +44,7 @@ export function PlateStep({ go }: WizardProps) {
   const onSubmit = (values: PlateValues) => {
     createVehicle.mutate(
       { countryCode: appConfig.country, plate: values.plate.toUpperCase() },
-      { onSuccess: (vehicle) => go('data', { vehicleId: vehicle.id }) },
+      { onSuccess: (vehicle) => go('data', { vehicleId: vehicle.id, category }) },
     );
   };
 
@@ -44,6 +52,25 @@ export function PlateStep({ go }: WizardProps) {
     <>
       <Card title={t('sell.plate.title')}>
         <form className="m-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <fieldset className="m-choice">
+            <legend className="m-choice__legend">{t('sell.category.question')}</legend>
+            <div className="m-choice__list">
+              {SELL_CATEGORIES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={category === option ? 'm-chip m-chip--on' : 'm-chip'}
+                  aria-pressed={category === option}
+                  onClick={() => setCategory(option)}
+                >
+                  <span className="m-chip__icon">
+                    <BodyTypeIcon value={CATEGORY_ICON[option]} size={22} />
+                  </span>
+                  {t('sell.category.options.' + option)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <p>{t('sell.plate.body')}</p>
           <TextField
             label={t('sell.plate.label')}

@@ -96,7 +96,7 @@ class ListingServiceTest {
                 "<script>alert('x')</script>Clean description",
                 equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"),
                 true,
-                "VERY_GOOD");
+                "VERY_GOOD", null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
         ListingResponse expected = listingResponse(sellerId);
 
@@ -138,7 +138,7 @@ class ListingServiceTest {
                 null,
                 equipment(List.of("RADIO"), extra),
                 null,
-                null);
+                null, null);
 
         InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
 
@@ -162,7 +162,7 @@ class ListingServiceTest {
                 "Description",
                 null,
                 null,
-                null);
+                null, null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
         when(listingPersistenceService.applyUpdate(eq(listingId), any(UpdateListingRequest.class), eq(priceRange)))
@@ -190,7 +190,7 @@ class ListingServiceTest {
                 "<div>Updated description</div>",
                 null,
                 false,
-                "FAIR");
+                "FAIR", null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         ListingResponse expected = listingResponse(UUID.randomUUID());
 

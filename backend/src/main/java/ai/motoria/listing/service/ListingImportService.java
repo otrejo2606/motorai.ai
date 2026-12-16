@@ -97,7 +97,7 @@ public class ListingImportService {
                 var vehicleId = vehicleRegistryPort.registerPlate(country, plate);
                 return listingService.create(new CreateListingRequest(vehicleId, request.price(), request.currency(),
                         request.mileage(), request.province(), request.transmission(), null, request.negotiable(),
-                        request.title(), request.description(), null, null, null));
+                        request.title(), request.description(), null, null, null, null));
             });
             return new ImportRow(number, plate, "CREATED", listing.id(), null, null);
         } catch (RowException exception) {
@@ -141,7 +141,7 @@ public class ListingImportService {
         String negotiable = value(values, header, "negociable");
         boolean isNegotiable = negotiable != null && ListingTextParser.fold(negotiable).matches("si|s|yes|true|1|x");
         return new CreateListingRequest(null, price, currency, km.intValue(), province, transmission, null,
-                isNegotiable, title, description, null, null, null);
+                isNegotiable, title, description, null, null, null, null);
     }
 
     private static Map<String, Integer> header(List<String> row) {

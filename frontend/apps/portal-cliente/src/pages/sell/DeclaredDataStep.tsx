@@ -13,6 +13,7 @@ import {
   useDeclareListingVehicle,
   useListing,
   useSaveListing,
+  type ListingCategory,
   type ListingDetail,
 } from '@motoria/api';
 import {
@@ -88,7 +89,7 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
   };
 }
 
-export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
+export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardProps) {
   const { t, i18n } = useTranslation();
   const fieldError = useFieldError();
   const listing = useListing(listingId);
@@ -160,6 +161,8 @@ export function DeclaredDataStep({ vehicleId, listingId, go }: WizardProps) {
         body: {
           ...rest,
           vehicleId,
+          // Carro, moto o cuadraciclo: lo elige el vendedor en el primer paso (add-motos-cuadraciclos).
+          category: editable ? ((category as ListingCategory | undefined) ?? loaded?.category ?? 'CAR') : undefined,
           acceptsTradeIn: acceptsTradeIn === '' ? null : acceptsTradeIn === 'YES',
           condition: condition === '' ? null : condition,
         },

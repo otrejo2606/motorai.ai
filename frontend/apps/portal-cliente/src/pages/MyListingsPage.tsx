@@ -210,7 +210,11 @@ export function MyListingsPage() {
                           </Button>
                         </>
                       ) : null}
-                      {listing.status === 'DRAFT' || listing.status === 'PENDING_REVIEW' || listing.status === 'PUBLISHED' ? (
+                      {(listing.category ?? 'CAR') !== 'MOTORCYCLE' &&
+                      (listing.category ?? 'CAR') !== 'ATV' &&
+                      (listing.status === 'DRAFT' ||
+                        listing.status === 'PENDING_REVIEW' ||
+                        listing.status === 'PUBLISHED') ? (
                         <Link
                           className="m-btn m-btn--secondary"
                           to={'/listings/' + encodeURIComponent(listing.id) + '/certification'}

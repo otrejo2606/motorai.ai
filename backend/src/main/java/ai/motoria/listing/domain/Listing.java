@@ -517,6 +517,40 @@ public class Listing {
      * already checked it with {@link ListingEquipmentPolicy}: features are stored in catalog order, a blank extra text
      * as null, and null values mean "not declared".
      */
+    /**
+     * Kind of vehicle chosen by the seller (add-motos-cuadraciclos). Only while editable; changing it drops the
+     * equipment and technical sheet values that do not apply to the new kind, so the listing stays valid.
+     */
+    public void changeCategory(ListingCategory newCategory) {
+        ListingCategory target = ListingCategory.orCar(newCategory);
+        if (target == category) {
+            return;
+        }
+        this.category = target;
+        TechnicalSpecs specs = getTechnicalSpecs();
+        List<VehicleFeature> kept = getFeatures().stream()
+                .filter(feature -> ListingEquipmentPolicy.applies(feature, specs, fuel, target))
+                .toList();
+        boolean carFamily = target.isCarFamily();
+        TechnicalSpecs pruned = new TechnicalSpecs(
+                specs.bodyType() != null && specs.bodyType().fits(target) ? specs.bodyType() : null,
+                target.family() == ListingCategory.MOTORCYCLE ? null : specs.drivetrain(),
+                specs.usage(),
+                carFamily ? specs.cargoBodyType() : null,
+                carFamily ? specs.cargoCapacityKg() : null,
+                carFamily ? specs.axles() : null,
+                carFamily ? specs.cabType() : null,
+                carFamily ? specs.doors() : null,
+                specs.seats(),
+                specs.exteriorColor(),
+                carFamily ? specs.interiorColor() : null,
+                specs.engineDisplacementCc(),
+                specs.cylinders(),
+                specs.origin(),
+                specs.electricRangeKm());
+        updateEquipment(new DeclaredEquipment(kept, featuresExtra, taxPaid, inspectionCurrent, pruned));
+    }
+
     public void updateEquipment(DeclaredEquipment equipment) {
         Objects.requireNonNull(equipment);
         List<String> codes = new ArrayList<>();

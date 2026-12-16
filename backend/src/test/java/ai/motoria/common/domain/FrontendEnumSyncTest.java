@@ -31,6 +31,7 @@ class FrontendEnumSyncTest {
 
     static {
         PAIRS.put("LISTING_STATUSES", ai.motoria.common.domain.ListingStatus.class);
+        PAIRS.put("LISTING_CATEGORIES", ai.motoria.listing.domain.ListingCategory.class);
         PAIRS.put("TRUST_LEVELS", ai.motoria.listing.domain.TrustLevel.class);
         PAIRS.put("VEHICLE_CONDITIONS", ai.motoria.listing.domain.VehicleCondition.class);
         PAIRS.put("PROVINCES", ai.motoria.listing.domain.Province.class);

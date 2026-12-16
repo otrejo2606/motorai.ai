@@ -69,7 +69,7 @@ class InspectionPaymentsTest {
     void aPaidRemoteInspectionGoesToTheAnalysisWithTheCurrentPhotos() {
         Inspection inspection = awaiting(InspectionMode.REMOTE);
         ListingInspectionSnapshot listing = new ListingInspectionSnapshot(inspection.getListingId(),
-                inspection.getSellerId(), inspection.getVehicleId(), "CR", "PUBLISHED", 50_000, List.of());
+                inspection.getSellerId(), inspection.getVehicleId(), "CR", "PUBLISHED", 50_000, List.of(), "CAR");
         when(listingInspectionPort.findForInspection(inspection.getListingId())).thenReturn(Optional.of(listing));
 
         assertTrue(payments.onPaid(inspection.getId(), CHARGE));

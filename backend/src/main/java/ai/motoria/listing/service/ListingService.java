@@ -312,7 +312,8 @@ public class ListingService {
                 sanitizeText(request.description()),
                 sanitize(request.equipment()),
                 request.acceptsTradeIn(),
-                request.condition());
+                request.condition(),
+                request.category());
     }
 
     private UpdateListingRequest sanitize(UpdateListingRequest request) {
@@ -328,7 +329,8 @@ public class ListingService {
                 sanitizeText(request.description()),
                 sanitize(request.equipment()),
                 request.acceptsTradeIn(),
-                request.condition());
+                request.condition(),
+                request.category());
     }
 
     /**

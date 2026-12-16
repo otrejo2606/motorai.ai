@@ -1,5 +1,6 @@
 package ai.motoria.listing.dto;
 
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.SoldVia;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.listing.domain.BodyType;
@@ -55,5 +56,6 @@ public record ListingSummaryResponse(
         Instant priceDroppedAt,
         Instant availabilityConfirmedAt,
         Instant pausedAt,
-        SoldVia soldVia) {
+        SoldVia soldVia,
+        ListingCategory category) {
 }

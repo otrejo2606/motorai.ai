@@ -19,6 +19,7 @@ import {
   type CatalogFacetCount,
   type ListingFacets,
   type ListingSort,
+  VEHICLE_FAMILIES,
 } from '@motoria/api';
 import {
   Button,
@@ -383,6 +384,21 @@ export function SearchPage() {
             }}
           />
         </form>
+      </div>
+
+      {/* Seccion del catalogo (add-motos-cuadraciclos): carros, motos o cuadraciclos; se aplica de inmediato. */}
+      <div className="m-search-quick m-search-sections" role="group" aria-label={t('search.section.label')}>
+        {([null, ...VEHICLE_FAMILIES] as const).map((family) => (
+          <button
+            key={family ?? 'ALL'}
+            type="button"
+            className={draft.category === family ? 'm-chip m-chip--on' : 'm-chip'}
+            aria-pressed={draft.category === family}
+            onClick={() => update({ category: family })}
+          >
+            {t('search.section.' + (family ?? 'ALL'))}
+          </button>
+        ))}
       </div>
 
       <div className="m-search-layout">

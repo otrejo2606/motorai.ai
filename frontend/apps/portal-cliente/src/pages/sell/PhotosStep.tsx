@@ -5,6 +5,7 @@ import {
   useDeleteListingPhoto,
   useListing,
   usePhotoProtocol,
+  vehicleFamily,
   useSetListingPhoto,
   useUploadFile,
   useUploadLimits,
@@ -142,8 +143,9 @@ function useArAvailable(): boolean {
 
 export function PhotosStep({ listingId, go }: WizardProps) {
   const { t } = useTranslation();
-  const protocol = usePhotoProtocol(appConfig.country);
   const listing = useListing(listingId);
+  // Las motos y los cuadraciclos tienen su propio protocolo de tomas (add-motos-cuadraciclos).
+  const protocol = usePhotoProtocol(appConfig.country, Boolean(listing.data), vehicleFamily(listing.data?.category));
   const arAvailable = useArAvailable();
   const [previews, setPreviews] = useState<Partial<Record<PhotoSlotCode, string>>>({});
   const created = useRef<string[]>([]);

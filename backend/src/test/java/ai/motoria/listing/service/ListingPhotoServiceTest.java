@@ -38,6 +38,17 @@ class ListingPhotoServiceTest {
     }
 
     @Test
+    void motorcyclePhotosSkipTheCarAngleClassifier() {
+        when(angleApplier.attach(listingId, "FRONT", mediaId)).thenReturn(ai.motoria.listing.domain.ListingCategory.MOTORCYCLE);
+
+        service.attach(listingId, "FRONT", mediaId);
+
+        verify(mediaPort, org.mockito.Mockito.never()).checkPhotoAngle(any(), any());
+        verify(angleApplier).apply(eq(listingId), eq("FRONT"), eq(mediaId),
+                org.mockito.ArgumentMatchers.argThat(r -> "NOT_CHECKED".equals(r.status())));
+    }
+
+    @Test
     void photoShouldBeAttachedThenCheckedThenApplied() {
         PhotoAngleCheckResult result = new PhotoAngleCheckResult("MATCH", "FRONT", 0.95, "v1", 12L, null, null, null);
         when(mediaPort.checkPhotoAngle(mediaId, "FRONT")).thenReturn(result);

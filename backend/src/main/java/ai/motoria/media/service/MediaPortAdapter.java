@@ -10,6 +10,7 @@ import ai.motoria.common.port.MediaSnapshot;
 import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.PhotoSlotSnapshot;
 import ai.motoria.common.port.SimilarPhoto;
+import ai.motoria.media.domain.PhotoProtocolCategories;
 import ai.motoria.media.domain.MediaKind;
 import ai.motoria.media.domain.MediaObject;
 import ai.motoria.media.exception.MediaErrorCodes;
@@ -84,8 +85,10 @@ public class MediaPortAdapter implements MediaPort {
     }
 
     @Override
-    public List<PhotoSlotSnapshot> photoProtocol(String countryCode) {
-        return photoProtocolSlotRepository.listByCountry(countryCode).stream()
+    public List<PhotoSlotSnapshot> photoProtocol(String countryCode, String category) {
+        String kind = PhotoProtocolCategories.normalize(category);
+        return photoProtocolSlotRepository.listByCountry(countryCode, kind == null ? PhotoProtocolCategories.CAR : kind)
+                .stream()
                 .map(mediaMapper::toSnapshot)
                 .toList();
     }

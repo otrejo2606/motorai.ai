@@ -36,6 +36,12 @@ public enum VehicleFeature {
     SUN_SHADES(VehicleFeatureCategory.COMFORT),
     // Added by add-busqueda-dinamica (gaps found in real listings of the local competition)
     REAR_DEFROSTER(VehicleFeatureCategory.COMFORT),
+    // Motorcycles and ATVs (add-motos-cuadraciclos)
+    WINDSHIELD(VehicleFeatureCategory.COMFORT),
+    HEATED_GRIPS(VehicleFeatureCategory.COMFORT),
+    PASSENGER_BACKREST(VehicleFeatureCategory.COMFORT),
+    UNDERSEAT_STORAGE(VehicleFeatureCategory.COMFORT),
+    CENTER_STAND(VehicleFeatureCategory.COMFORT),
     // Technology and infotainment
     RADIO(VehicleFeatureCategory.TECHNOLOGY),
     TOUCHSCREEN(VehicleFeatureCategory.TECHNOLOGY),
@@ -64,6 +70,10 @@ public enum VehicleFeature {
     IMMOBILIZER(VehicleFeatureCategory.SAFETY),
     ISOFIX(VehicleFeatureCategory.SAFETY),
     TIRE_PRESSURE_MONITOR(VehicleFeatureCategory.SAFETY),
+    // Motorcycles and ATVs (add-motos-cuadraciclos)
+    COMBINED_BRAKES(VehicleFeatureCategory.SAFETY),
+    FRONT_DISC_BRAKE(VehicleFeatureCategory.SAFETY),
+    REAR_DISC_BRAKE(VehicleFeatureCategory.SAFETY),
     // Driver assistance
     REAR_CAMERA(VehicleFeatureCategory.DRIVER_ASSISTANCE),
     CAMERA_360(VehicleFeatureCategory.DRIVER_ASSISTANCE),
@@ -95,6 +105,13 @@ public enum VehicleFeature {
     SPORT_SUSPENSION(VehicleFeatureCategory.MECHANICAL),
     TURBO(VehicleFeatureCategory.MECHANICAL),
     POWER_STEERING(VehicleFeatureCategory.MECHANICAL),
+    // Motorcycles and ATVs (add-motos-cuadraciclos)
+    ELECTRIC_START(VehicleFeatureCategory.MECHANICAL),
+    KICK_START(VehicleFeatureCategory.MECHANICAL),
+    FUEL_INJECTION(VehicleFeatureCategory.MECHANICAL),
+    LIQUID_COOLING(VehicleFeatureCategory.MECHANICAL),
+    QUICKSHIFTER(VehicleFeatureCategory.MECHANICAL),
+    SLIPPER_CLUTCH(VehicleFeatureCategory.MECHANICAL),
     // Commercial (only when the commercial block applies; the refrigeration unit only with a REFRIGERATED body)
     REFRIGERATION_UNIT_WORKING(VehicleFeatureCategory.COMMERCIAL),
     HYDRAULIC_LIFTGATE(VehicleFeatureCategory.COMMERCIAL),
@@ -149,6 +166,13 @@ public enum VehicleFeature {
     GPS_TRACKER(VehicleFeatureCategory.ACCESSORIES),
     SEAT_COVERS(VehicleFeatureCategory.ACCESSORIES),
     RUBBER_FLOOR_MATS(VehicleFeatureCategory.ACCESSORIES),
+    // Motorcycles and ATVs (add-motos-cuadraciclos)
+    TOP_CASE(VehicleFeatureCategory.ACCESSORIES),
+    SIDE_CASES(VehicleFeatureCategory.ACCESSORIES),
+    ENGINE_GUARDS(VehicleFeatureCategory.ACCESSORIES),
+    HAND_GUARDS(VehicleFeatureCategory.ACCESSORIES),
+    PHONE_MOUNT(VehicleFeatureCategory.ACCESSORIES),
+    CARGO_RACKS(VehicleFeatureCategory.ACCESSORIES),
     // History and documents (declared by the seller; "no accidents" is intentionally not offered, design D12).
     // WEIGHT_CARD_CURRENT (weights and dimensions card) only applies when the commercial block applies.
     SINGLE_OWNER(VehicleFeatureCategory.HISTORY),

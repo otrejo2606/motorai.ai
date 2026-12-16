@@ -112,6 +112,8 @@ export function App() {
         {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
         <Route path="/carros/*" element={<CarrosRedirect />} />
         <Route path="/carros" element={<CarrosRedirect />} />
+        <Route path="/motos" element={<Navigate replace to="/search?category=MOTORCYCLE" />} />
+        <Route path="/cuadraciclos" element={<Navigate replace to="/search?category=ATV" />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}
         <Route path="/listings/:id/financing" element={<CreditSimulatorPage />} />

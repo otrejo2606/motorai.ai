@@ -6,6 +6,7 @@ import ai.motoria.listing.domain.CargoBodyType;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
 import ai.motoria.listing.domain.Province;
@@ -148,7 +149,21 @@ public final class ListingSearchParser {
                 textTokens(request.q),
                 catalogMakes,
                 List.copyOf(catalogModels),
-                catalogCodes("version", request.version, MAX_MODELS, 2));
+                catalogCodes("version", request.version, MAX_MODELS, 2),
+                categories(request.category));
+    }
+
+    /** A family includes its members: CAR also finds trucks and vans (add-motos-cuadraciclos). */
+    static List<ListingCategory> categories(List<String> raw) {
+        java.util.EnumSet<ListingCategory> categories = java.util.EnumSet.noneOf(ListingCategory.class);
+        for (ListingCategory family : catalog("category", raw, ListingCategory.class)) {
+            for (ListingCategory member : ListingCategory.values()) {
+                if (member.family() == family.family()) {
+                    categories.add(member);
+                }
+            }
+        }
+        return List.copyOf(categories);
     }
 
     /**

@@ -19,6 +19,9 @@ import {
   commercialApplies,
   electricApplies,
   featureApplies,
+  bodyTypesFor,
+  vehicleFamily,
+  type VehicleFamily,
   featureCategory,
   useListing,
   useSaveListing,
@@ -157,27 +160,28 @@ function toFormValues(listing: ListingDetail): EquipmentValues {
 }
 
 /** Lo que no aplica se limpia antes de enviar: el backend respondería 400 (design D10). */
-function toRequest(values: EquipmentValues, electric: boolean): ListingEquipmentRequest {
-  const commercial = commercialApplies(values.bodyType, values.usage);
+function toRequest(values: EquipmentValues, electric: boolean, family: VehicleFamily): ListingEquipmentRequest {
+  const car = family === 'CAR';
+  const commercial = car && commercialApplies(values.bodyType, values.usage);
   const extra = asText(values.featuresExtra).trim();
   return {
     features: values.features.filter((feature) =>
-      featureApplies(feature, { commercial, electric, cargoBodyType: values.cargoBodyType }),
+      featureApplies(feature, { commercial, electric, cargoBodyType: values.cargoBodyType, family }),
     ),
     featuresExtra: extra === '' ? null : extra,
     taxPaid: values.taxPaid,
     inspectionCurrent: values.inspectionCurrent,
     bodyType: values.bodyType,
-    drivetrain: values.drivetrain,
+    drivetrain: family === 'MOTORCYCLE' ? null : values.drivetrain,
     usage: values.usage,
     cargoBodyType: commercial ? values.cargoBodyType : null,
     cargoCapacityKg: commercial ? values.cargoCapacityKg : null,
     axles: commercial ? values.axles : null,
     cabType: commercial ? values.cabType : null,
-    doors: values.doors,
+    doors: car ? values.doors : null,
     seats: values.seats,
     exteriorColor: values.exteriorColor,
-    interiorColor: values.interiorColor,
+    interiorColor: car ? values.interiorColor : null,
     engineDisplacementCc: values.engineDisplacementCc,
     cylinders: values.cylinders,
     origin: values.origin,
@@ -246,8 +250,11 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
 
   const values = watch();
   const electric = electricApplies(loaded?.fuel);
-  const commercial = commercialApplies(values.bodyType, values.usage);
-  const context = { commercial, electric, cargoBodyType: values.cargoBodyType };
+  // Carro, moto o cuadraciclo: cambia los tipos de carroceria, el equipamiento y los datos que aplican (add-motos-cuadraciclos).
+  const family = vehicleFamily(loaded?.category);
+  const car = family === 'CAR';
+  const commercial = car && commercialApplies(values.bodyType, values.usage);
+  const context = { commercial, electric, cargoBodyType: values.cargoBodyType, family };
   const applicable = VEHICLE_FEATURES.filter((feature) => featureApplies(feature, context));
   const selected = new Set(values.features);
   const declaredCount = applicable.filter((feature) => selected.has(feature)).length;
@@ -328,7 +335,7 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
           negotiable: loaded.negotiable,
           title: loaded.title ?? '',
           description: loaded.description ?? '',
-          equipment: toRequest(formValues, electric),
+          equipment: toRequest(formValues, electric, family),
           // El PUT reemplaza las condiciones de venta (add-busqueda-dinamica): se reenvian las guardadas.
           acceptsTradeIn: loaded.acceptsTradeIn ?? null,
           condition: loaded.condition ?? null,
@@ -529,7 +536,7 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
 
             <ChoiceChips
               legend={t('fields.bodyType')}
-              options={BODY_TYPES.map((value) => ({
+              options={bodyTypesFor(family).map((value) => ({
                 value,
                 label: t('specs.bodyType.' + value),
                 icon: <BodyTypeIcon value={value} size={32} />,
@@ -538,17 +545,19 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
               onChange={(value) => set('bodyType', value)}
               disabled={disabled}
             />
-            <ChoiceChips
-              legend={t('fields.drivetrain')}
-              options={DRIVETRAINS.map((value) => ({
-                value,
-                label: t('specs.drivetrain.' + value),
-                icon: <DrivetrainIcon value={value} size={32} />,
-              }))}
-              value={values.drivetrain}
-              onChange={(value) => set('drivetrain', value)}
-              disabled={disabled}
-            />
+            {family === 'MOTORCYCLE' ? null : (
+              <ChoiceChips
+                legend={t('fields.drivetrain')}
+                options={DRIVETRAINS.map((value) => ({
+                  value,
+                  label: t('specs.drivetrain.' + value),
+                  icon: <DrivetrainIcon value={value} size={32} />,
+                }))}
+                value={values.drivetrain}
+                onChange={(value) => set('drivetrain', value)}
+                disabled={disabled}
+              />
+            )}
             <ChoiceChips
               legend={t('fields.usage')}
               options={VEHICLE_USAGES.map((value) => ({
@@ -620,16 +629,18 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
             </Reveal>
 
             <div className="m-equip__numbers">
-              <NumberStepper
-                label={t('fields.doors')}
-                value={values.doors}
-                min={EQUIPMENT_LIMITS.doors.min}
-                max={EQUIPMENT_LIMITS.doors.max}
-                error={fieldError(formState.errors.doors)}
-                onChange={(value) => set('doors', value)}
-                disabled={disabled}
-                {...stepperLabels('doors')}
-              />
+              {car ? (
+                <NumberStepper
+                  label={t('fields.doors')}
+                  value={values.doors}
+                  min={EQUIPMENT_LIMITS.doors.min}
+                  max={EQUIPMENT_LIMITS.doors.max}
+                  error={fieldError(formState.errors.doors)}
+                  onChange={(value) => set('doors', value)}
+                  disabled={disabled}
+                  {...stepperLabels('doors')}
+                />
+              ) : null}
               <NumberStepper
                 label={t('fields.seats')}
                 value={values.seats}
@@ -714,17 +725,19 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
               onChange={(value) => set('exteriorColor', value)}
               disabled={disabled}
             />
-            <ColorSwatches
-              legend={t('fields.interiorColor')}
-              options={INTERIOR_COLORS.map((value) => ({
-                value,
-                label: t('specs.interiorColor.' + value),
-                swatch: INTERIOR_COLOR_SWATCHES[value],
-              }))}
-              value={values.interiorColor}
-              onChange={(value) => set('interiorColor', value)}
-              disabled={disabled}
-            />
+            {car ? (
+              <ColorSwatches
+                legend={t('fields.interiorColor')}
+                options={INTERIOR_COLORS.map((value) => ({
+                  value,
+                  label: t('specs.interiorColor.' + value),
+                  swatch: INTERIOR_COLOR_SWATCHES[value],
+                }))}
+                value={values.interiorColor}
+                onChange={(value) => set('interiorColor', value)}
+                disabled={disabled}
+              />
+            ) : null}
           </section>
 
           <section className="m-equip__section" aria-labelledby="equip-catalog-title">

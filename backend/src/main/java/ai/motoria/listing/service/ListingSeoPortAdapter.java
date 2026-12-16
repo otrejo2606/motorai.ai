@@ -64,6 +64,26 @@ public class ListingSeoPortAdapter implements ListingSeoPort {
 
     @Override
     @Transactional
+    public List<SeoListing> publishedInCategories(List<String> categories, int limit) {
+        if (categories == null || categories.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> ids = queries.publishedIdsInCategories(categories, Math.max(1, Math.min(limit, MAX_LIST)));
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Listing> listings = listingRepository.findByIds(ids).stream()
+                .collect(Collectors.toMap(Listing::getId, Function.identity()));
+        Map<UUID, ListingSeoQueries.KeyRow> keys = keysOf(ids);
+        return ids.stream()
+                .map(listings::get)
+                .filter(listing -> listing != null && listing.getStatus() == ListingStatus.PUBLISHED)
+                .map(listing -> toView(listing, keys.get(listing.getId())))
+                .toList();
+    }
+
+    @Override
+    @Transactional
     public List<SeoModelCount> modelCounts() {
         return queries.modelCounts().stream()
                 .map(row -> new SeoModelCount(row.makeKey(), row.modelKey(), row.brand().trim(), row.model().trim(),

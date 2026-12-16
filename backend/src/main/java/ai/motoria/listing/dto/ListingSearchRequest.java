@@ -50,6 +50,10 @@ public class ListingSearchRequest {
     @QueryParam("bodyType")
     public List<String> bodyType;
 
+    /** add-motos-cuadraciclos: CAR (also trucks and vans), MOTORCYCLE or ATV; empty means every kind. */
+    @QueryParam("category")
+    public List<String> category;
+
     @QueryParam("usage")
     public List<String> usage;
 

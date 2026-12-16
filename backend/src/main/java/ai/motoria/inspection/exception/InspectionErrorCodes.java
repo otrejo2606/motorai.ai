@@ -12,6 +12,8 @@ public final class InspectionErrorCodes {
     public static final String INSPECTION_LISTING_NOT_FOUND = "INSPECTION_LISTING_NOT_FOUND";
     public static final String INSPECTION_LISTING_NOT_ACTIVE = "INSPECTION_LISTING_NOT_ACTIVE";
     public static final String INSPECTION_VEHICLE_NOT_VERIFIED = "INSPECTION_VEHICLE_NOT_VERIFIED";
+    /** add-motos-cuadraciclos: the AI inspection protocol and checklist are for cars only. */
+    public static final String INSPECTION_CATEGORY_NOT_SUPPORTED = "INSPECTION_CATEGORY_NOT_SUPPORTED";
     public static final String INSPECTION_PHOTOS_INCOMPLETE = "INSPECTION_PHOTOS_INCOMPLETE";
     public static final String INSPECTION_FEE_MISMATCH = "INSPECTION_FEE_MISMATCH";
     public static final String INSPECTION_MODE_INVALID = "INSPECTION_MODE_INVALID";

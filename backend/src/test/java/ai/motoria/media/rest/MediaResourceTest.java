@@ -57,8 +57,8 @@ class MediaResourceTest {
 
     @Test
     void photoProtocolShouldBePublic() {
-        when(photoProtocolService.list("CR")).thenReturn(List.of(
-                new PhotoSlotResponse("FRONT", true, 1, "photoProtocol.slots.FRONT.instruction")));
+        when(photoProtocolService.list("CR", "CAR")).thenReturn(List.of(
+                new PhotoSlotResponse("FRONT", true, 1, "photoProtocol.slots.FRONT.instruction", null)));
 
         given()
                 .when()
@@ -147,8 +147,8 @@ class MediaResourceTest {
     @Test
     @TestSecurity(user = "admin-1", roles = "ADMIN")
     void adminCanEditThePhotoProtocol() {
-        when(photoProtocolService.upsert(any(), any(), any())).thenReturn(
-                new PhotoSlotResponse("FRONT", false, 3, "photoProtocol.slots.FRONT.instruction"));
+        when(photoProtocolService.upsert(any(), any(), any(), any())).thenReturn(
+                new PhotoSlotResponse("FRONT", false, 3, "photoProtocol.slots.FRONT.instruction", null));
 
         given()
                 .contentType("application/json")

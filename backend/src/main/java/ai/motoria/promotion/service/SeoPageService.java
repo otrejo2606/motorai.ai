@@ -146,6 +146,40 @@ public class SeoPageService {
                 "[" + itemListJson(latest) + "," + breadcrumbJson(crumbs) + "]", body.toString()));
     }
 
+    /**
+     * /motos and /cuadraciclos (add-motos-cuadraciclos): the newest published motorcycles or ATVs. The path segment is
+     * fixed by the resource; any other value is not found.
+     */
+    public Page section(String path) {
+        Section section = SECTIONS.get(path);
+        if (section == null) {
+            return notFound();
+        }
+        List<SeoListing> latest = listings.publishedInCategories(List.of(section.category()), LIST_SIZE);
+        if (latest.isEmpty()) {
+            return notFound();
+        }
+        String url = base() + "/" + path;
+        String title = section.heading() + " | Motoria";
+        String description = truncate(section.heading() + " con vendedores verificados. " + VALUE);
+        List<Crumb> crumbs = List.of(new Crumb("Inicio", base() + "/"), new Crumb(section.crumb(), url));
+
+        StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs));
+        body.append("<h1>").append(escape(section.heading())).append("</h1>");
+        body.append("<p>").append(escape(VALUE)).append("</p>");
+        listingCards(body, "Recién publicados", latest);
+        return new Page(200, layout(title, description, url, firstImage(latest),
+                "[" + itemListJson(latest) + "," + breadcrumbJson(crumbs) + "]", body.toString()));
+    }
+
+    /** Paths of the vehicle sections that are not cars (add-motos-cuadraciclos). */
+    public static final Map<String, Section> SECTIONS = Map.of(
+            "motos", new Section("MOTORCYCLE", "Motos usadas", "Motos usadas en venta en Costa Rica"),
+            "cuadraciclos", new Section("ATV", "Cuadraciclos usados", "Cuadraciclos y UTV usados en venta en Costa Rica"));
+
+    public record Section(String category, String crumb, String heading) {
+    }
+
     public Page make(String makeSegment) {
         if (!validSegment(makeSegment)) {
             return notFound();
@@ -250,6 +284,9 @@ public class SeoPageService {
         if (!models.isEmpty()) {
             url(xml, base() + "/carros", null, "daily");
         }
+        SECTIONS.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .filter(entry -> !listings.publishedInCategories(List.of(entry.getValue().category()), 1).isEmpty())
+                .forEach(entry -> url(xml, base() + "/" + entry.getKey(), null, "daily"));
         makes(models).keySet().forEach(makeKey -> url(xml, makeUrl(makeKey), null, "daily"));
         models.forEach(row -> url(xml, modelUrl(row.modelKey()), null, "daily"));
         listings.provinceCounts().stream().filter(row -> row.listings() > 0 && PROVINCE_SLUGS.containsValue(row.province()))

@@ -67,7 +67,8 @@ public record ListingFilter(
         List<String> textTokens,
         List<String> makeCodes,
         List<String> modelCodes,
-        List<String> versionCodes) {
+        List<String> versionCodes,
+        List<ListingCategory> categories) {
 
     /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
     public static final String MODEL_SEPARATOR = ":";
@@ -91,6 +92,7 @@ public record ListingFilter(
         makeCodes = List.copyOf(makeCodes);
         modelCodes = List.copyOf(modelCodes);
         versionCodes = List.copyOf(versionCodes);
+        categories = categories == null ? List.of() : List.copyOf(categories);
     }
 
     /** No filter at all: every published listing. */
@@ -98,7 +100,7 @@ public record ListingFilter(
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
                 null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of(),
-                List.of(), List.of(), List.of());
+                List.of(), List.of(), List.of(), List.of());
     }
 
     /**

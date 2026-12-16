@@ -640,6 +640,77 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
     </>
   ),
   RUBBER_FLOOR_MATS: <path d="M6 3h12l2 18H4zM9 7h6M8.6 11h6.8M8.2 15h7.6" />,
+  // Motos y cuadraciclos (add-motos-cuadraciclos)
+  WINDSHIELD: <path d="M6 20h12M8 20l-2-9c3-5 9-5 12 0l-2 9M9 13c2-2 4-2 6 0" />,
+  HEATED_GRIPS: (
+    <>
+      <path d="M3 12h18M6 10h5v4H6zM13 10h5v4h-5z" />
+      <path d="M8 4c1 1 1 2 0 3M12 4c1 1 1 2 0 3M16 4c1 1 1 2 0 3" />
+    </>
+  ),
+  PASSENGER_BACKREST: <path d="M15 3h3v11h-3zM4 14h14M6 14v4M16 14v4" />,
+  UNDERSEAT_STORAGE: <path d="M4 9h16v10H4zM3 6h18M10 13h4" />,
+  CENTER_STAND: (
+    <>
+      <circle cx="5" cy="12" r="3" />
+      <circle cx="19" cy="12" r="3" />
+      <path d="M5 12h14M12 12l-3 8M12 12l3 8M7 20h10" />
+    </>
+  ),
+  COMBINED_BRAKES: (
+    <>
+      <circle cx="6" cy="12" r="4" />
+      <circle cx="18" cy="12" r="4" />
+      <path d="M10 12h4M6 10v4M18 10v4" />
+    </>
+  ),
+  FRONT_DISC_BRAKE: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M16 6l3 3M3 12h2" />
+    </>
+  ),
+  REAR_DISC_BRAKE: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M8 18l-3-3M19 12h2" />
+    </>
+  ),
+  ELECTRIC_START: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 6l-4 7h4l-2 5" />
+    </>
+  ),
+  KICK_START: <path d="M6 4l6 8h6M12 12l-4 8h5" />,
+  FUEL_INJECTION: <path d="M10 3h4v6l2 2v4l-4 6-4-6v-4l2-2zM12 15v.01" />,
+  LIQUID_COOLING: (
+    <>
+      <path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" />
+      <path d="M10 14h4" />
+    </>
+  ),
+  QUICKSHIFTER: <path d="M6 4v16M6 8h6M6 14h9M15 11l3 3-3 3M12 5l3 3-3 3" />,
+  SLIPPER_CLUTCH: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 4v4M20 12h-4M12 20v-4M4 12h4" />
+    </>
+  ),
+  TOP_CASE: <path d="M5 9h14v10H5zM8 9V6h8v3M5 13h14" />,
+  SIDE_CASES: <path d="M3 8h7v11H3zM14 8h7v11h-7zM10 11h4" />,
+  ENGINE_GUARDS: <path d="M4 18c0-7 3-12 8-12s8 5 8 12M8 18c0-4 2-8 4-8s4 4 4 8" />,
+  HAND_GUARDS: <path d="M3 13h12M15 9c3 0 6 2 6 4s-3 4-6 4M7 11v4M10 11v4" />,
+  PHONE_MOUNT: (
+    <>
+      <path d="M8 3h8v14H8zM11 14h2" />
+      <path d="M12 17v4M8 21h8" />
+    </>
+  ),
+  CARGO_RACKS: <path d="M3 10h18M3 14h18M5 10v4M9 10v4M13 10v4M17 10v4M5 14l-1 4M19 14l1 4" />,
   // Historial y documentos
   SINGLE_OWNER: (
     <>

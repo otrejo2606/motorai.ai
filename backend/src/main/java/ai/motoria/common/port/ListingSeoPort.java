@@ -24,6 +24,13 @@ public interface ListingSeoPort {
      */
     List<SeoListing> publishedList(String makeKey, String modelKey, String province, int limit);
 
+    /**
+     * Published listings of some vehicle categories, newest first (add-motos-cuadraciclos: /motos and /cuadraciclos).
+     *
+     * @param categories listing category codes (MOTORCYCLE, ATV)
+     */
+    List<SeoListing> publishedInCategories(List<String> categories, int limit);
+
     /** Published listings per make and model, for the landing pages and the sitemap. */
     List<SeoModelCount> modelCounts();
 

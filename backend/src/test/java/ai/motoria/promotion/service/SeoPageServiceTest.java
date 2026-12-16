@@ -125,6 +125,24 @@ class SeoPageServiceTest {
     }
 
     @Test
+    void theMotorcycleSectionListsOnlyMotorcyclesAndIsInTheSitemap() {
+        UUID id = UUID.randomUUID();
+        when(port.publishedInCategories(List.of("MOTORCYCLE"), SeoPageService.LIST_SIZE))
+                .thenReturn(List.of(hilux(id, "")));
+        when(port.publishedInCategories(List.of("MOTORCYCLE"), 1)).thenReturn(List.of(hilux(id, "")));
+
+        SeoPageService.Page page = service.section("motos");
+
+        assertEquals(200, page.status());
+        assertTrue(page.html().contains("<h1>Motos usadas en venta en Costa Rica</h1>"));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/motos\">"));
+        assertTrue(service.sitemap().contains("<loc>https://motoria.cr/motos</loc>"));
+        assertFalse(service.sitemap().contains("/cuadraciclos"));
+        assertEquals(404, service.section("cuadraciclos").status());
+        assertEquals(404, service.section("../etc").status());
+    }
+
+    @Test
     void emptyOrInvalidLandingPagesAreNotFound() {
         when(port.modelCounts()).thenReturn(List.of());
         assertEquals(404, service.make("toyota").status());

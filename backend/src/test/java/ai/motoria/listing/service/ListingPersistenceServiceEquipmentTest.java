@@ -152,6 +152,6 @@ class ListingPersistenceServiceEquipmentTest {
 
     private static UpdateListingRequest update(ListingEquipmentRequest equipment, Boolean acceptsTradeIn, String condition) {
         return new UpdateListingRequest(BigDecimal.valueOf(12000), "CRC", 16000, Province.HEREDIA, Transmission.MANUAL,
-                null, false, "New title", "New description", equipment, acceptsTradeIn, condition);
+                null, false, "New title", "New description", equipment, acceptsTradeIn, condition, null);
     }
 }

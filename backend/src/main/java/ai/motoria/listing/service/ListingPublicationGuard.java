@@ -48,7 +48,7 @@ public class ListingPublicationGuard {
         int identityRank = userIdentityPort.findIdentity(listing.getSellerId())
                 .map(UserIdentitySnapshot::identityRank)
                 .orElse(0);
-        List<String> requiredSlots = mediaPort.photoProtocol(listing.getCountryCode()).stream()
+        List<String> requiredSlots = mediaPort.photoProtocol(listing.getCountryCode(), listing.getCategory().family().name()).stream()
                 .filter(PhotoSlotSnapshot::required)
                 .map(PhotoSlotSnapshot::code)
                 .toList();

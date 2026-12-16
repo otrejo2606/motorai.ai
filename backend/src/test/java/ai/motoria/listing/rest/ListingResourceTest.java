@@ -288,7 +288,7 @@ class ListingResourceTest {
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
                 null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null,
                 CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"), null,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()

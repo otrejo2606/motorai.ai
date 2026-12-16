@@ -45,7 +45,7 @@ export const queryKeys = {
   listingFacets: (params: ListingSearchParams) => ['listings', 'facets', params] as const,
   listing: (id: Uuid) => ['listing', id] as const,
   myListings: (page: number) => ['me', 'listings', page] as const,
-  photoProtocol: (country: string) => ['photo-protocol', country] as const,
+  photoProtocol: (country: string, category = 'CAR') => ['photo-protocol', country, category] as const,
   profile: () => ['me', 'profile'] as const,
   consents: () => ['me', 'consents'] as const,
   identityLatest: () => ['me', 'identity-verification', 'latest'] as const,
@@ -99,13 +99,14 @@ export function useListing(id: Uuid | null | undefined) {
   });
 }
 
-export function usePhotoProtocol(country: string, enabled = true) {
+/** category: CAR, MOTORCYCLE o ATV (add-motos-cuadraciclos); cada tipo de vehiculo tiene sus propias tomas. */
+export function usePhotoProtocol(country: string, enabled = true, category = 'CAR') {
   const client = useApiClient();
   return useQuery({
     enabled: enabled && Boolean(country),
-    queryKey: queryKeys.photoProtocol(country),
+    queryKey: queryKeys.photoProtocol(country, category),
     queryFn: async () => {
-      const slots = await client.get<PhotoSlot[]>('/media/photo-protocol', { country });
+      const slots = await client.get<PhotoSlot[]>('/media/photo-protocol', { country, category });
       return [...slots].sort((a, b) => a.order - b.order);
     },
   });
@@ -549,9 +550,21 @@ export function useUpdatePhotoSlot() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ country, code, body }: { country: string; code: PhotoSlotCode; body: PhotoSlotUpdateRequest }) =>
-      client.put<PhotoSlot>('/backoffice/photo-protocol/' + seg(country) + '/' + seg(code), body),
-    onSuccess: (_data, variables) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.photoProtocol(variables.country) }),
+    mutationFn: ({
+      country,
+      code,
+      body,
+      category = 'CAR',
+    }: {
+      country: string;
+      code: PhotoSlotCode;
+      body: PhotoSlotUpdateRequest;
+      category?: string;
+    }) =>
+      client.put<PhotoSlot>(
+        '/backoffice/photo-protocol/' + seg(country) + '/' + seg(code) + '?category=' + encodeURIComponent(category),
+        body,
+      ),
+    onSuccess: (_data, variables) => queryClient.invalidateQueries({ queryKey: ['photo-protocol', variables.country] }),
   });
 }

@@ -22,6 +22,8 @@ export function SiteFooter() {
       title: t('site.usedCars'),
       links: [
         { to: '/carros', label: t('site.allUsed') },
+        { to: '/motos', label: t('site.usedMotorcycles') },
+        { to: '/cuadraciclos', label: t('site.usedAtvs') },
         ...['SAN_JOSE', 'ALAJUELA', 'HEREDIA', 'CARTAGO', 'GUANACASTE', 'PUNTARENAS', 'LIMON'].map((code) => ({
           to: '/carros/provincia/' + PROVINCE_SLUGS[code],
           label: t('site.inProvince', { province: t('province.' + code) }),

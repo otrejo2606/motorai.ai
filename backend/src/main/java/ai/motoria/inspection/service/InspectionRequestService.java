@@ -297,6 +297,9 @@ public class InspectionRequestService {
         if (!listing.isActive()) {
             blockers.add(InspectionErrorCodes.INSPECTION_LISTING_NOT_ACTIVE);
         }
+        if (!listing.isCar()) {
+            blockers.add(InspectionErrorCodes.INSPECTION_CATEGORY_NOT_SUPPORTED);
+        }
         boolean verified = vehicleRegistryPort.findVehicle(listing.vehicleId())
                 .map(VehicleSnapshot::isRegistryVerified)
                 .orElse(false);

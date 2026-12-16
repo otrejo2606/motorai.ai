@@ -15,7 +15,13 @@ public record ListingInspectionSnapshot(
         String countryCode,
         String status,
         Integer mileage,
-        List<ListingPhotoRef> photos) {
+        List<ListingPhotoRef> photos,
+        String category) {
+
+    /** AI inspection and certification only exist for cars for now (add-motos-cuadraciclos). */
+    public boolean isCar() {
+        return category == null || "CAR".equals(category) || "TRUCK".equals(category) || "VAN".equals(category);
+    }
 
     public boolean isActive() {
         return "DRAFT".equals(status) || "PENDING_REVIEW".equals(status) || "PUBLISHED".equals(status);

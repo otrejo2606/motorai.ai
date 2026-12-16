@@ -195,16 +195,17 @@ public final class RecommendationRules {
         return switch (usage) {
             case CITY -> {
                 if ((listing.fuel() != null && EFFICIENT_FUELS.contains(listing.fuel()))
-                        || in(body, "HATCHBACK", "SEDAN", "CROSSOVER")) {
+                        || in(body, "HATCHBACK", "SEDAN", "CROSSOVER", "SCOOTER", "NAKED")) {
                     yield UsageFit.MATCH;
                 }
-                yield in(body, "TRUCK", "MICROBUS") ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
+                yield in(body, "TRUCK", "MICROBUS", "QUAD", "UTV", "ENDURO") ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case HIGHWAY -> {
                 if (in(body, "SEDAN", "SUV", "CROSSOVER", "WAGON")) {
                     yield UsageFit.MATCH;
                 }
-                yield in(body, "MOTORCYCLE", "TRUCK", "MICROBUS") ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
+                yield in(body, "MOTORCYCLE", "TRUCK", "MICROBUS", "SCOOTER", "ENDURO", "QUAD", "UTV")
+                        ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case MIXED -> in(body, "SEDAN", "HATCHBACK", "SUV", "CROSSOVER", "WAGON")
                     ? UsageFit.MATCH : UsageFit.UNKNOWN;
@@ -214,7 +215,7 @@ public final class RecommendationRules {
                         || (seats != null && seats >= 5 && in(body, "SUV", "MINIVAN", "WAGON", "CROSSOVER", "VAN", "SEDAN"))) {
                     yield UsageFit.MATCH;
                 }
-                yield (seats != null && seats < 5) || in(body, "COUPE", "CONVERTIBLE", "MOTORCYCLE")
+                yield (seats != null && seats < 5) || in(body, "COUPE", "CONVERTIBLE") || twoOrFourWheeler(body)
                         ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case WORK_CARGO -> {
@@ -222,7 +223,7 @@ public final class RecommendationRules {
                         || (listing.usage() != null && !"PRIVATE".equals(listing.usage()))) {
                     yield UsageFit.MATCH;
                 }
-                yield in(body, "COUPE", "CONVERTIBLE", "HATCHBACK", "SEDAN", "MOTORCYCLE")
+                yield in(body, "COUPE", "CONVERTIBLE", "HATCHBACK", "SEDAN") || twoOrFourWheeler(body)
                         ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case OFFROAD -> {
@@ -269,5 +270,11 @@ public final class RecommendationRules {
 
     private static double round(double value) {
         return Math.round(value * 1000.0) / 1000.0;
+    }
+
+    /** Motorcycles and ATVs (add-motos-cuadraciclos): never a family or cargo vehicle. */
+    static boolean twoOrFourWheeler(String body) {
+        return in(body, "MOTORCYCLE", "SCOOTER", "NAKED", "SPORT_BIKE", "TOURING", "CRUISER", "DUAL_SPORT", "ENDURO",
+                "QUAD", "UTV");
     }
 }

@@ -14,7 +14,23 @@ import './home.css';
 // Inicio del portal: buscador principal sobre el hero, accesos por tipo y marca, anuncios recientes (certificados
 // primero si los hay) y la propuesta de valor. Los numeros salen de GET /listings/facets; nada se inventa.
 
-const HOME_BODY_TYPES: readonly BodyType[] = ['SUV', 'SEDAN', 'PICKUP', 'HATCHBACK', 'CROSSOVER', 'COUPE', 'VAN', 'MOTORCYCLE'];
+const HOME_BODY_TYPES: readonly BodyType[] = [
+  'SUV',
+  'SEDAN',
+  'PICKUP',
+  'HATCHBACK',
+  'CROSSOVER',
+  'COUPE',
+  'VAN',
+  'MOTORCYCLE',
+  'QUAD',
+];
+
+/** add-motos-cuadraciclos: estas tarjetas abren la seccion de motos o de cuadraciclos, no un tipo de carroceria. */
+const HOME_SECTIONS: Partial<Record<BodyType, 'MOTORCYCLE' | 'ATV'>> = {
+  MOTORCYCLE: 'MOTORCYCLE',
+  QUAD: 'ATV',
+};
 const MAX_PRICES: Record<'CRC' | 'USD', number[]> = {
   CRC: [5_000_000, 8_000_000, 12_000_000, 18_000_000, 25_000_000, 40_000_000],
   USD: [10_000, 15_000, 20_000, 30_000, 45_000, 70_000],
@@ -170,7 +186,17 @@ function HeroSearch() {
   );
 }
 
-function SectionHeader({ id, title, subtitle, action }: { id: string; title: string; subtitle?: string; action?: ReactNode }) {
+function SectionHeader({
+  id,
+  title,
+  subtitle,
+  action,
+}: {
+  id: string;
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="m-home-section__header">
       <div>
@@ -267,14 +293,20 @@ export function HomePage() {
         <SectionHeader id="home-body-title" title={t('home.bodyTitle')} subtitle={t('home.bodySubtitle')} />
         <ul className="m-home-types">
           {HOME_BODY_TYPES.map((type) => {
-            const count = bodyCounts.get(type);
+            const section = HOME_SECTIONS[type];
+            const count = section ? undefined : bodyCounts.get(type);
             return (
               <li key={type}>
-                <Link className="m-home-type" to={searchHref({ bodyTypes: [type] })}>
+                <Link
+                  className="m-home-type"
+                  to={section ? searchHref({ category: section }) : searchHref({ bodyTypes: [type] })}
+                >
                   <span className="m-home-type__icon">
                     <BodyTypeIcon value={type} size={40} />
                   </span>
-                  <span className="m-home-type__label">{t('specs.bodyType.' + type)}</span>
+                  <span className="m-home-type__label">
+                    {section ? t('search.section.' + section) : t('specs.bodyType.' + type)}
+                  </span>
                   {typeof count === 'number' ? (
                     <span className="m-home-type__count">{t('home.bodyCount', { value: format.number(count) })}</span>
                   ) : null}

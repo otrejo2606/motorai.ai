@@ -65,7 +65,8 @@ public class MediaResource {
     @GET
     @Path("/photo-protocol")
     @PermitAll
-    public List<PhotoSlotResponse> photoProtocol(@QueryParam("country") @DefaultValue("CR") String country) {
-        return photoProtocolService.list(country);
+    public List<PhotoSlotResponse> photoProtocol(@QueryParam("country") @DefaultValue("CR") String country,
+                                                 @QueryParam("category") @DefaultValue("CAR") String category) {
+        return photoProtocolService.list(country, category);
     }
 }

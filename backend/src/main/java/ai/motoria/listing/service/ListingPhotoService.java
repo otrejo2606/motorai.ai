@@ -6,6 +6,7 @@ import ai.motoria.common.port.MediaPort;
 import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.mapper.ListingMapper;
@@ -42,7 +43,12 @@ public class ListingPhotoService {
      */
     @Audited
     public ListingResponse attach(UUID listingId, String slot, UUID mediaId) {
-        angleApplier.attach(listingId, slot, mediaId);
+        ListingCategory category = angleApplier.attach(listingId, slot, mediaId);
+        if (category != null && !category.isCarFamily()) {
+            // The angle classifier only knows cars (add-motos-cuadraciclos): motorcycle and ATV photos are reviewed by
+            // the analyst.
+            return angleApplier.apply(listingId, slot, mediaId, PhotoAngleCheckResult.notChecked());
+        }
         PhotoAngleCheckResult result;
         try {
             result = mediaPort.checkPhotoAngle(mediaId, slot);

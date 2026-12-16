@@ -160,7 +160,7 @@ public interface ListingMapper {
                 specs.cylinders(),
                 specs.origin(),
                 specs.electricRangeKm(),
-                specs.commercialApplies(),
+                ai.motoria.listing.domain.ListingEquipmentPolicy.commercialApplies(specs, listing.getCategory()),
                 TechnicalSpecs.electricApplies(listing.getFuel()));
     }
 
@@ -244,7 +244,8 @@ public interface ListingMapper {
                 priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
                 listing.getAvailabilityConfirmedAt(),
                 listing.getPausedAt(),
-                listing.getSoldVia());
+                listing.getSoldVia(),
+                listing.getCategory());
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

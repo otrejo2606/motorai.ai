@@ -346,6 +346,11 @@ public final class ListingSearchSql {
                 "transmissions", sql, parameters);
         in(filter.drivetrains(), excluded, ListingFacetGroup.DRIVETRAIN, " AND l.drivetrain IN (:drivetrains)",
                 "drivetrains", sql, parameters);
+        if (!filter.categories().isEmpty()) {
+            // Kind of vehicle (add-motos-cuadraciclos): a section of the site, never a facet, so it is always applied.
+            sql.append(" AND l.category IN (:categories)");
+            parameters.put("categories", filter.categories().stream().map(Enum::name).toList());
+        }
         in(filter.bodyTypes(), excluded, ListingFacetGroup.BODY_TYPE, " AND l.body_type IN (:bodyTypes)", "bodyTypes",
                 sql, parameters);
         in(filter.usages(), excluded, ListingFacetGroup.USAGE, " AND l.vehicle_usage IN (:usages)", "usages", sql,

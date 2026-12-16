@@ -12,7 +12,16 @@ public interface MediaPort {
 
     Optional<MediaSnapshot> findMedia(UUID mediaId);
 
-    List<PhotoSlotSnapshot> photoProtocol(String countryCode);
+    /** Car protocol of the country. */
+    default List<PhotoSlotSnapshot> photoProtocol(String countryCode) {
+        return photoProtocol(countryCode, "CAR");
+    }
+
+    /**
+     * Protocol of a kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE or ATV (the family of the listing
+     * category).
+     */
+    List<PhotoSlotSnapshot> photoProtocol(String countryCode, String category);
 
     byte[] readContent(UUID mediaId, String purpose);
 

@@ -62,6 +62,7 @@ export function SellPage() {
   const ids: WizardIds = {
     vehicleId: searchParams.get('vehicleId') ?? undefined,
     listingId: searchParams.get('listingId') ?? undefined,
+    category: searchParams.get('category') ?? undefined,
   };
   const rawStep = searchParams.get('step');
   const step = resolveStep(isSellStep(rawStep) ? rawStep : 'plate', ids);
@@ -74,6 +75,7 @@ export function SellPage() {
       const merged = { ...ids, ...nextIds };
       if (merged.vehicleId) params.set('vehicleId', merged.vehicleId);
       if (merged.listingId) params.set('listingId', merged.listingId);
+      if (merged.category) params.set('category', merged.category);
       setSearchParams(params);
       window.scrollTo({ top: 0 });
     },
@@ -120,7 +122,7 @@ export function SellPage() {
     };
   });
 
-  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, go, registerLeaveGuard };
+  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, category: ids.category, go, registerLeaveGuard };
   const needsIdentity = profile.data !== undefined && profile.data.identityLevel === 'LEVEL_1';
 
   return (

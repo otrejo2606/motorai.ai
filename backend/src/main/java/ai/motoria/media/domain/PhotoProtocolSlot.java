@@ -23,6 +23,10 @@ public class PhotoProtocolSlot extends AuditableEntity {
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
+    /** Kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE or ATV. */
+    @Column(name = "category", nullable = false, length = 20)
+    private String category;
+
     @Column(name = "code", nullable = false, length = 30)
     private String code;
 
@@ -39,7 +43,13 @@ public class PhotoProtocolSlot extends AuditableEntity {
     }
 
     public static PhotoProtocolSlot create(String countryCode, String code, boolean required, int displayOrder, String instructionKey) {
+        return create(countryCode, PhotoProtocolCategories.CAR, code, required, displayOrder, instructionKey);
+    }
+
+    public static PhotoProtocolSlot create(String countryCode, String category, String code, boolean required,
+                                           int displayOrder, String instructionKey) {
         PhotoProtocolSlot slot = new PhotoProtocolSlot();
+        slot.category = Objects.requireNonNull(category);
         slot.id = UUID.randomUUID();
         slot.countryCode = Objects.requireNonNull(countryCode);
         slot.code = Objects.requireNonNull(code);
@@ -59,6 +69,10 @@ public class PhotoProtocolSlot extends AuditableEntity {
 
     public String getCountryCode() {
         return countryCode;
+    }
+
+    public String getCategory() {
+        return category;
     }
 
     public String getCode() {

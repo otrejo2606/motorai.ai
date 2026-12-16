@@ -252,7 +252,13 @@ export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
  * repetido (?brand=Toyota&brand=Nissan). model admite "Marca:Modelo" (par) o solo el modelo. Las banderas solo filtran
  * cuando son true. El rango de precio aplica a los anuncios de la moneda currency (no hay tipo de cambio, design D5).
  */
+/** Tipo de vehiculo del anuncio (add-motos-cuadraciclos). ATV = cuadraciclo (incluye UTV). */
+export const LISTING_CATEGORIES = ['CAR', 'MOTORCYCLE', 'TRUCK', 'VAN', 'ATV'] as const;
+export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
+
 export interface ListingSearchParams extends PageParams {
+  /** Seccion del sitio (add-motos-cuadraciclos): CAR incluye camiones y vans. */
+  category?: ListingCategory[];
   brand?: string[];
   model?: string[];
   /** Codigos del catalogo (add-catalogo-vehiculos): TOYOTA, TOYOTA.COROLLA, TOYOTA.COROLLA.2020.XEI. */
@@ -335,6 +341,8 @@ export interface ListingSummary {
   availabilityConfirmedAt?: IsoDateTime | null;
   pausedAt?: IsoDateTime | null;
   soldVia?: SoldVia | null;
+  /** add-motos-cuadraciclos. */
+  category?: ListingCategory | null;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -506,7 +514,7 @@ export interface ListingDetail {
   status: ListingStatus;
   title: string | null;
   description: string | null;
-  category: string | null;
+  category: ListingCategory | null;
   sellerId: Uuid | null;
   vehicleId: Uuid | null;
   price: number;
@@ -588,6 +596,8 @@ export interface ListingUpsertRequest {
   /** Se recibe vehiculo como parte de pago; null = no declarado (add-busqueda-dinamica). */
   acceptsTradeIn?: boolean | null;
   condition?: VehicleCondition | null;
+  /** add-motos-cuadraciclos: null o ausente = CAR al crear y sin cambio al actualizar. */
+  category?: ListingCategory | null;
 }
 
 export interface CopySuggestion {
@@ -667,6 +677,8 @@ export interface PhotoSlot {
   required: boolean;
   order: number;
   instructionKey: string;
+  /** CAR, MOTORCYCLE o ATV (add-motos-cuadraciclos). */
+  category?: string | null;
 }
 
 export interface UploadRequest {

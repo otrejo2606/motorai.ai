@@ -28,6 +28,8 @@ import {
   type VehicleCondition,
   type VehicleFeature,
   type VehicleUsage,
+  VEHICLE_FAMILIES,
+  type VehicleFamily,
 } from '@motoria/api';
 
 // Estado de la busqueda publica (add-busqueda-dinamica, design D9). Todo vive en la URL con los mismos nombres que los
@@ -85,6 +87,11 @@ export interface SearchState {
    * bandera certified (registro verificado).
    */
   certification: CertificationLevel | null;
+  /**
+   * Seccion del catalogo: carros (CAR, TRUCK y VAN), motos o cuadraciclos (add-motos-cuadraciclos); null = todo.
+   * Es una pestaña, no un filtro: no cuenta en «Filtros (n)» y la limpieza de filtros la conserva.
+   */
+  category: VehicleFamily | null;
   q: string;
   sort: ListingSort;
   page: number;
@@ -207,6 +214,7 @@ export function emptySearch(currency: Currency): SearchState {
     certified: false,
     notarialTransfer: false,
     certification: null,
+    category: null,
     q: '',
     sort: 'RELEVANCE',
     page: 0,
@@ -314,6 +322,11 @@ export function parseSearch(params: URLSearchParams, defaultCurrency: Currency):
     certification !== null && (CERTIFICATION_LEVELS as readonly string[]).includes(certification)
       ? (certification as CertificationLevel)
       : null;
+  const category = params.get('category');
+  state.category =
+    category !== null && (VEHICLE_FAMILIES as readonly string[]).includes(category)
+      ? (category as VehicleFamily)
+      : null;
   state.q = (params.get('q') ?? '').slice(0, SEARCH_LIMITS.text);
   const sort = params.get('sort');
   state.sort = sort !== null && (LISTING_SORTS as readonly string[]).includes(sort) ? (sort as ListingSort) : 'RELEVANCE';
@@ -344,6 +357,7 @@ function fixRanges(state: SearchState): SearchState {
 /** URL con los mismos parametros que la API; se omiten los valores por defecto para que el enlace sea corto. */
 export function serializeSearch(state: SearchState, defaultCurrency: Currency): URLSearchParams {
   const params = new URLSearchParams();
+  if (state.category !== null) params.set('category', state.category);
   if (state.q.trim() !== '') params.set('q', state.q.trim());
   for (const key of Object.keys(LIST_PARAMS) as ListKey[]) {
     for (const value of state[key]) {
@@ -415,6 +429,7 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
     certified: flagOrUndefined(state.certified),
     notarialTransfer: flagOrUndefined(state.notarialTransfer),
     certification: state.certification ?? undefined,
+    category: state.category === null ? undefined : [state.category],
     q: state.q.trim() === '' ? undefined : state.q.trim(),
     sort: state.sort,
     page: state.page,
@@ -459,5 +474,10 @@ export function activeFilterCount(state: SearchState): number {
 
 /** Busqueda limpia que conserva el texto libre, la moneda y el orden. */
 export function clearFilters(state: SearchState): SearchState {
-  return { ...emptySearch(state.currency), q: state.q, sort: state.sort };
+  return {
+    ...emptySearch(state.currency),
+    q: state.q,
+    sort: state.sort,
+    category: state.category,
+  };
 }

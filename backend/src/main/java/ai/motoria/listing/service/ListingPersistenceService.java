@@ -69,7 +69,7 @@ class ListingPersistenceService {
                 sellerId,
                 vehicle.id(),
                 vehicle.countryCode(),
-                ListingCategory.CAR,
+                ListingCategory.orCar(request.category()),
                 request.title(),
                 request.description(),
                 request.price(),
@@ -81,7 +81,7 @@ class ListingPersistenceService {
                 parseYear(vehicle.attribute("YEAR").orElse(null)),
                 Fuel.fromRegistry(vehicle.attribute("FUEL").orElse(null)),
                 vehicle.isRegistryVerified() ? TrustLevel.REGISTRY_VERIFIED : TrustLevel.NONE);
-        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
+        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel(), listing.getCategory());
         VehicleCondition condition = VehicleCondition.parse(request.condition());
         listing.updateDeclaredData(
                 request.title(),
@@ -122,7 +122,10 @@ class ListingPersistenceService {
         if (!listing.isEditable()) {
             throw new ListingInvalidStateException("Only DRAFT listings can be updated");
         }
-        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel());
+        if (request.category() != null) {
+            listing.changeCategory(request.category());
+        }
+        DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel(), listing.getCategory());
         VehicleCondition condition = VehicleCondition.parse(request.condition());
         VehicleSnapshot vehicle = vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null);
         listing.updateDeclaredData(
@@ -158,7 +161,11 @@ class ListingPersistenceService {
      * (HTTP 400) leaves the listing untouched.
      */
     static DeclaredEquipment resolveEquipment(ListingEquipmentRequest request, Fuel fuel) {
-        return request == null ? null : ListingEquipmentResolver.resolve(request, fuel);
+        return resolveEquipment(request, fuel, ListingCategory.CAR);
+    }
+
+    static DeclaredEquipment resolveEquipment(ListingEquipmentRequest request, Fuel fuel, ListingCategory category) {
+        return request == null ? null : ListingEquipmentResolver.resolve(request, fuel, category);
     }
 
     private String currencyOf(String requested) {

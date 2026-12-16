@@ -8,6 +8,7 @@ import ai.motoria.listing.domain.DeclaredEquipment;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
 import ai.motoria.listing.domain.InteriorColor;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingEquipmentPolicy;
 import ai.motoria.listing.domain.TechnicalSpecs;
 import ai.motoria.listing.domain.VehicleColor;
@@ -34,6 +35,10 @@ final class ListingEquipmentResolver {
      * @param fuel fuel of the listing (copied from the registry); it decides whether the electric block applies
      */
     static DeclaredEquipment resolve(ListingEquipmentRequest request, Fuel fuel) {
+        return resolve(request, fuel, ListingCategory.CAR);
+    }
+
+    static DeclaredEquipment resolve(ListingEquipmentRequest request, Fuel fuel, ListingCategory category) {
         List<String> unknownFields = new ArrayList<>();
         TechnicalSpecs specs = new TechnicalSpecs(
                 parse(BodyType.class, "bodyType", request.bodyType(), unknownFields),
@@ -61,7 +66,7 @@ final class ListingEquipmentResolver {
                 request.taxPaid(),
                 request.inspectionCurrent(),
                 specs);
-        ListingEquipmentPolicy.check(equipment, fuel);
+        ListingEquipmentPolicy.check(equipment, fuel, category);
         return equipment;
     }
 

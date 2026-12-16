@@ -42,6 +42,20 @@ public class SeoResource {
     }
 
     @GET
+    @Path("/motos")
+    @Produces(HTML)
+    public Response motos() {
+        return html(seoPageService.section("motos"));
+    }
+
+    @GET
+    @Path("/cuadraciclos")
+    @Produces(HTML)
+    public Response cuadraciclos() {
+        return html(seoPageService.section("cuadraciclos"));
+    }
+
+    @GET
     @Path("/carros/provincia/{province}")
     @Produces(HTML)
     public Response province(@PathParam("province") String province) {
