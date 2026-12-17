@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CREDIT_IDENTITY_RANK,
-  parseAmount,
   useBankCreditApplication,
   useDecideCreditApplication,
   type BankCreditApplication,
   type CreditDecision,
-  type CreditDecisionRequest,
 } from '@motoria/api';
 import {
   Alert,
@@ -21,9 +20,20 @@ import {
   PageTitle,
   TextAreaField,
   TextField,
+  useFieldError,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import {
+  MAX_NOTE_LENGTH,
+  MAX_OFFERED_RATE,
+  MAX_OFFERED_TERM,
+  MIN_OFFERED_TERM,
+  decisionSchema,
+  parseOfferedAmount,
+  toDecisionRequest,
+  type DecisionValues,
+} from './decisionForm';
 import '../credit/credit.css';
 
 function DecisionForm({
@@ -34,24 +44,35 @@ function DecisionForm({
   decide: ReturnType<typeof useDecideCreditApplication>;
 }) {
   const { t } = useTranslation();
+  const fieldError = useFieldError();
+  const format = useFormat(appConfig.currency);
   const application = detail.application;
-  const [rate, setRate] = useState(application.offeredRate !== null ? String(application.offeredRate) : '');
-  const [term, setTerm] = useState(application.offeredTermMonths !== null ? String(application.offeredTermMonths) : '');
-  const [amount, setAmount] = useState(application.offeredAmount !== null ? String(application.offeredAmount) : '');
-  const [note, setNote] = useState(application.bankNote ?? '');
+  const { register, handleSubmit, trigger, getValues, watch, formState } = useForm<DecisionValues>({
+    resolver: zodResolver(decisionSchema),
+    defaultValues: {
+      rate: application.offeredRate !== null ? String(application.offeredRate) : '',
+      term: application.offeredTermMonths !== null ? String(application.offeredTermMonths) : '',
+      amount: application.offeredAmount !== null ? String(application.offeredAmount) : '',
+      note: application.bankNote ?? '',
+    },
+  });
+  const errors = formState.errors;
+  // Importe tal como se enviara, para que el banco confirme como se interpreto lo escrito (miles y decimales).
+  const amountText = watch('amount');
+  const interpretedAmount = errors.amount ? null : parseOfferedAmount(amountText);
 
-  const send = (decision: CreditDecision) => {
-    const body: CreditDecisionRequest = { decision };
-    if (note.trim() !== '') body.note = note.trim();
+  const send = (decision: CreditDecision, values: DecisionValues) =>
+    decide.mutate({ id: application.id, body: toDecisionRequest(decision, values) });
+
+  // Las condiciones solo se validan al preaprobar; rechazar o dejar en revision solo envia la nota.
+  const submit = (decision: CreditDecision) => {
     if (decision === 'PREAPPROVED') {
-      const offeredRate = rate.trim() === '' ? null : Number(rate.replace(',', '.'));
-      const offeredTerm = term.trim() === '' ? null : Number(term);
-      const offeredAmount = amount.trim() === '' ? null : parseAmount(amount);
-      if (offeredRate !== null && Number.isFinite(offeredRate)) body.offeredRate = offeredRate;
-      if (offeredTerm !== null && Number.isInteger(offeredTerm)) body.offeredTermMonths = offeredTerm;
-      if (offeredAmount !== null) body.offeredAmount = offeredAmount;
+      void handleSubmit((values) => send(decision, values))();
+      return;
     }
-    decide.mutate({ id: application.id, body });
+    void trigger('note', { shouldFocus: true }).then((ok) => {
+      if (ok) send(decision, getValues());
+    });
   };
 
   return (
@@ -60,49 +81,47 @@ function DecisionForm({
       <div className="m-form-grid">
         <TextField
           label={t('credit.bank.offeredRate')}
-          hint={t('credit.bank.offerHint')}
-          type="number"
+          hint={t('credit.bank.offeredRateHint', { max: MAX_OFFERED_RATE })}
           inputMode="decimal"
-          min={0}
-          max={60}
-          step="any"
-          value={rate}
-          onChange={(event) => setRate(event.target.value)}
+          autoComplete="off"
+          error={fieldError(errors.rate)}
+          {...register('rate')}
         />
         <TextField
           label={t('credit.bank.offeredTermMonths')}
-          hint={t('credit.bank.offerHint')}
-          type="number"
+          hint={t('credit.bank.offeredTermHint', { min: MIN_OFFERED_TERM, max: MAX_OFFERED_TERM })}
           inputMode="numeric"
-          min={1}
-          max={120}
-          step={1}
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
+          autoComplete="off"
+          error={fieldError(errors.term)}
+          {...register('term')}
         />
         <TextField
           label={t('credit.bank.offeredAmount') + ' (' + application.currency + ')'}
-          hint={t('credit.bank.offerHint')}
+          hint={
+            interpretedAmount !== null
+              ? t('credit.bank.amountPreview', { amount: format.price(interpretedAmount, application.currency) })
+              : t('credit.bank.offerHint')
+          }
           inputMode="decimal"
           autoComplete="off"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
+          error={fieldError(errors.amount)}
+          {...register('amount')}
         />
       </div>
       <TextAreaField
         label={t('credit.bank.note')}
         hint={t('credit.bank.noteHint')}
-        maxLength={1000}
+        maxLength={MAX_NOTE_LENGTH}
         rows={3}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
+        error={fieldError(errors.note)}
+        {...register('note')}
       />
       <ErrorAlert error={decide.error} />
       <div className="m-actions">
         <Button
           loading={decide.isPending && decide.variables?.body.decision === 'PREAPPROVED'}
           disabled={decide.isPending}
-          onClick={() => send('PREAPPROVED')}
+          onClick={() => submit('PREAPPROVED')}
         >
           {t('credit.bank.preapprove')}
         </Button>
@@ -110,7 +129,7 @@ function DecisionForm({
           variant="danger"
           loading={decide.isPending && decide.variables?.body.decision === 'DECLINED'}
           disabled={decide.isPending}
-          onClick={() => send('DECLINED')}
+          onClick={() => submit('DECLINED')}
         >
           {t('credit.bank.decline')}
         </Button>
@@ -119,7 +138,7 @@ function DecisionForm({
             variant="secondary"
             loading={decide.isPending && decide.variables?.body.decision === 'IN_REVIEW'}
             disabled={decide.isPending}
-            onClick={() => send('IN_REVIEW')}
+            onClick={() => submit('IN_REVIEW')}
           >
             {t('credit.bank.keepInReview')}
           </Button>

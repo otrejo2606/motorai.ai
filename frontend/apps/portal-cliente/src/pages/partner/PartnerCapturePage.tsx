@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -26,6 +26,7 @@ import {
   TextField,
   useEnumOptions,
 } from '@motoria/ui';
+import { mergeChecklistResults, mergeObdLines, type ChecklistEntry, type ObdLine } from './checklistForm';
 
 interface Position {
   latitude: number;
@@ -71,19 +72,36 @@ export function PartnerCapturePage() {
   const outcomeOptions = useEnumOptions(CHECKLIST_OUTCOMES, 'checklistOutcome');
   const [busySlot, setBusySlot] = useState<PhotoSlotCode | null>(null);
   const [locationMissing, setLocationMissing] = useState(false);
-  const [results, setResults] = useState<Record<string, { result: ChecklistOutcome | ''; notes: string }>>({});
-  const [obd, setObd] = useState<{ code: string; description: string }[]>([]);
+  const [results, setResults] = useState<Record<string, ChecklistEntry>>({});
+  const [obd, setObd] = useState<ObdLine[]>([]);
+  // Campos que el aliado ya edito: al refrescar la sesion (p. ej. tras subir una foto) no se pisan con los del servidor.
+  const dirtyItems = useRef<Set<string>>(new Set());
+  const obdDirty = useRef(false);
+
+  useEffect(() => {
+    dirtyItems.current = new Set();
+    obdDirty.current = false;
+  }, [inspectionId]);
 
   useEffect(() => {
     if (!session.data) return;
-    const initial: Record<string, { result: ChecklistOutcome | ''; notes: string }> = {};
-    for (const item of session.data.checklistItems) {
-      const stored = session.data.checklistResults.find((result) => result.code === item.code);
-      initial[item.code] = { result: stored ? stored.result : '', notes: stored?.notes ?? '' };
-    }
-    setResults(initial);
-    setObd(session.data.obdCodes.map((code) => ({ code: code.code, description: code.description ?? '' })));
+    const { checklistItems, checklistResults, obdCodes } = session.data;
+    setResults((current) => mergeChecklistResults(checklistItems, checklistResults, current, dirtyItems.current));
+    setObd((current) => mergeObdLines(obdCodes, current, obdDirty.current));
   }, [session.data]);
+
+  const updateResult = (code: string, patch: Partial<ChecklistEntry>) => {
+    dirtyItems.current.add(code);
+    setResults((current) => ({
+      ...current,
+      [code]: { result: current[code]?.result ?? '', notes: current[code]?.notes ?? '', ...patch },
+    }));
+  };
+
+  const updateObd = (update: (current: ObdLine[]) => ObdLine[]) => {
+    obdDirty.current = true;
+    setObd(update);
+  };
 
   if (session.isLoading) return <Loading />;
   if (!session.data) return <ErrorAlert error={session.error} />;
@@ -200,23 +218,13 @@ export function PartnerCapturePage() {
                   placeholder={t('common.select')}
                   options={outcomeOptions}
                   value={results[item.code]?.result ?? ''}
-                  onChange={(event) =>
-                    setResults({
-                      ...results,
-                      [item.code]: { result: event.target.value as ChecklistOutcome | '', notes: results[item.code]?.notes ?? '' },
-                    })
-                  }
+                  onChange={(event) => updateResult(item.code, { result: event.target.value as ChecklistOutcome | '' })}
                 />
                 <TextField
                   label={t('fields.notes')}
                   maxLength={500}
                   value={results[item.code]?.notes ?? ''}
-                  onChange={(event) =>
-                    setResults({
-                      ...results,
-                      [item.code]: { result: results[item.code]?.result ?? '', notes: event.target.value },
-                    })
-                  }
+                  onChange={(event) => updateResult(item.code, { notes: event.target.value })}
                 />
               </div>
             ))}
@@ -229,23 +237,29 @@ export function PartnerCapturePage() {
                 value={line.code}
                 maxLength={10}
                 error={line.code.trim() !== '' && !OBD_CODE.test(line.code.trim()) ? t('validation.obdCode') : undefined}
-                onChange={(event) => setObd(obd.map((current, position) => (position === index ? { ...current, code: event.target.value } : current)))}
+                onChange={(event) =>
+                  updateObd((lines) =>
+                    lines.map((current, position) => (position === index ? { ...current, code: event.target.value } : current)),
+                  )
+                }
               />
               <TextField
                 label={t('partnerPortal.obdDescription')}
                 value={line.description}
                 maxLength={300}
                 onChange={(event) =>
-                  setObd(obd.map((current, position) => (position === index ? { ...current, description: event.target.value } : current)))
+                  updateObd((lines) =>
+                    lines.map((current, position) => (position === index ? { ...current, description: event.target.value } : current)),
+                  )
                 }
               />
-              <Button variant="link" onClick={() => setObd(obd.filter((_, position) => position !== index))}>
+              <Button variant="link" onClick={() => updateObd((lines) => lines.filter((_, position) => position !== index))}>
                 {t('partnerPortal.removeObd')}
               </Button>
             </div>
           ))}
           <div className="m-actions">
-            <Button variant="secondary" onClick={() => setObd([...obd, { code: '', description: '' }])}>
+            <Button variant="secondary" onClick={() => updateObd((lines) => [...lines, { code: '', description: '' }])}>
               {t('partnerPortal.addObd')}
             </Button>
             <Button disabled={!obdValid} loading={saveChecklist.isPending} onClick={submitChecklist}>

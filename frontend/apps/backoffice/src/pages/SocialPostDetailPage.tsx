@@ -76,12 +76,23 @@ function ImageCarousel({ post }: { post: SocialPost }) {
   );
 }
 
-function CaptionEditor({ post, editable }: { post: SocialPost; editable: boolean }) {
+function CaptionEditor({
+  post,
+  editable,
+  onDirtyChange,
+}: {
+  post: SocialPost;
+  editable: boolean;
+  /** Avisa si hay texto sin guardar: aprobar o publicar usan siempre el texto guardado. */
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { t } = useTranslation();
   const save = useUpdateSocialPostCaption();
   const [caption, setCaption] = useState(post.caption);
   // Si la pieza cambia (otra persona la edito o se regenero), se toma el texto nuevo.
   useEffect(() => setCaption(post.caption), [post.caption]);
+  const dirty = editable && caption !== post.caption;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   if (!editable) {
     return (
       <>
@@ -90,7 +101,6 @@ function CaptionEditor({ post, editable }: { post: SocialPost; editable: boolean
       </>
     );
   }
-  const dirty = caption !== post.caption;
   return (
     <form
       className="m-form"
@@ -111,6 +121,11 @@ function CaptionEditor({ post, editable }: { post: SocialPost; editable: boolean
         <Button type="submit" disabled={!dirty || caption.trim() === ''} loading={save.isPending}>
           {t('socialPosts.saveCaption')}
         </Button>
+        {dirty ? (
+          <Button type="button" variant="secondary" disabled={save.isPending} onClick={() => setCaption(post.caption)}>
+            {t('socialPosts.discardCaption')}
+          </Button>
+        ) : null}
         {save.isSuccess && !dirty ? <Badge tone="success">{t('socialPosts.captionSaved')}</Badge> : null}
       </div>
       <ErrorAlert error={save.error} />
@@ -219,6 +234,7 @@ export function SocialPostDetailPage() {
   const publish = usePublishSocialPost();
   const reject = useRejectSocialPost();
   const [rejecting, setRejecting] = useState(false);
+  const [captionDirty, setCaptionDirty] = useState(false);
   const label = useSocialPostLabel();
 
   if (post.isLoading) return <Loading />;
@@ -235,6 +251,8 @@ export function SocialPostDetailPage() {
   const network = t('socialNetwork.' + data.network);
   const externalUrl = httpsUrl(data.externalUrl);
   const busy = render.isPending || approve.isPending || publish.isPending || reject.isPending;
+  // Con texto sin guardar no se aprueba, publica ni genera la pieza: se haria con el texto guardado, no con el visible.
+  const blocked = busy || captionDirty;
 
   return (
     <>
@@ -302,23 +320,24 @@ export function SocialPostDetailPage() {
             </Card>
           ) : null}
           <Card title={t('socialPosts.captionTitle')}>
-            <CaptionEditor post={data} editable={actions.editCaption} />
+            <CaptionEditor post={data} editable={actions.editCaption} onDirtyChange={setCaptionDirty} />
           </Card>
           {actions.render || actions.approve || actions.publish || actions.reject ? (
             <Card title={t('socialPosts.actionsTitle')}>
+              {captionDirty ? <Alert tone="warning" title={t('socialPosts.unsavedCaption')} /> : null}
               <div className="m-actions">
                 {actions.approve ? (
-                  <Button disabled={busy} loading={approve.isPending} onClick={() => approve.mutate(data.id)}>
+                  <Button disabled={blocked} loading={approve.isPending} onClick={() => approve.mutate(data.id)}>
                     {t('socialPosts.approve')}
                   </Button>
                 ) : null}
                 {actions.publish ? (
-                  <Button disabled={busy} loading={publish.isPending} onClick={() => publish.mutate(data.id)}>
+                  <Button disabled={blocked} loading={publish.isPending} onClick={() => publish.mutate(data.id)}>
                     {t('socialPosts.publish', { network })}
                   </Button>
                 ) : null}
                 {actions.render ? (
-                  <Button variant="secondary" disabled={busy} loading={render.isPending} onClick={() => render.mutate(data.id)}>
+                  <Button variant="secondary" disabled={blocked} loading={render.isPending} onClick={() => render.mutate(data.id)}>
                     {t('socialPosts.render')}
                   </Button>
                 ) : null}

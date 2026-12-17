@@ -249,7 +249,8 @@ public interface ListingMapper {
                 listing.getSoldVia(),
                 listing.getCategory(),
                 listing.getSellerKind(),
-                listing.getStock());
+                listing.getStock(),
+                listing.getUpdatedAt());
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

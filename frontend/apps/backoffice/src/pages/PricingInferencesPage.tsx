@@ -28,7 +28,7 @@ import { appConfig } from '../config';
  * BACKOFFICE y ADMIN. Debajo, los parametros vigentes en solo lectura.
  */
 
-const UUID_PATTERN = /^[0-9a-fA-F-]{36}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function pretty(json: string | null): string {
   if (!json) return '';
@@ -47,9 +47,12 @@ export function PricingInferencesPage() {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const useCaseOptions = useEnumOptions(PRICING_USE_CASES, 'pricing.useCase');
-  const subjectFilter = UUID_PATTERN.test(subject.trim()) ? subject.trim() : '';
+  const subjectText = subject.trim();
+  // Un identificador incompleto o mal escrito no se ignora: se marca el campo y no se muestran resultados sin filtro.
+  const subjectInvalid = subjectText !== '' && !UUID_PATTERN.test(subjectText);
+  const subjectFilter = subjectInvalid ? '' : subjectText;
   const inferences = usePricingInferences(useCase, subjectFilter, page);
-  const items = inferences.data?.items ?? [];
+  const items = subjectInvalid ? [] : (inferences.data?.items ?? []);
 
   return (
     <>
@@ -70,15 +73,18 @@ export function PricingInferencesPage() {
           maxLength={36}
           autoComplete="off"
           value={subject}
+          error={subjectInvalid ? t('pricing.admin.inferences.subjectInvalid') : undefined}
+          hint={t('pricing.admin.inferences.subjectHint')}
           onChange={(event) => {
             setSubject(event.target.value);
             setPage(0);
+            setSelected(null);
           }}
         />
       </div>
-      {inferences.isLoading ? <Loading /> : null}
-      <ErrorAlert error={inferences.error} />
-      {inferences.data && items.length === 0 ? <EmptyState>{t('pricing.admin.inferences.empty')}</EmptyState> : null}
+      {inferences.isLoading && !subjectInvalid ? <Loading /> : null}
+      <ErrorAlert error={subjectInvalid ? null : inferences.error} />
+      {inferences.data && !subjectInvalid && items.length === 0 ? <EmptyState>{t('pricing.admin.inferences.empty')}</EmptyState> : null}
       {items.length > 0 ? (
         <div className="m-table-wrap">
           <table className="m-table">
@@ -115,7 +121,15 @@ export function PricingInferencesPage() {
         </div>
       ) : null}
       {inferences.data && items.length > 0 ? (
-        <Pagination page={inferences.data.page} size={inferences.data.size} total={inferences.data.total} onChange={setPage} />
+        <Pagination
+          page={inferences.data.page}
+          size={inferences.data.size}
+          total={inferences.data.total}
+          onChange={(next) => {
+            setPage(next);
+            setSelected(null);
+          }}
+        />
       ) : null}
       {selected ? <InferenceDetail id={selected} onClose={() => setSelected(null)} /> : null}
       <ParametersCard />

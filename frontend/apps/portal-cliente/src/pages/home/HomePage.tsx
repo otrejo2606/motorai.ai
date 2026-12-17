@@ -7,7 +7,7 @@ import { BodyTypeIcon, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
-import { emptySearch, toQuery, type SearchState } from '../search/searchState';
+import { emptySearch, hasSearchParams, toQuery, type SearchState } from '../search/searchState';
 import { searchHref as toSearchHref } from './searchLinks';
 import './home.css';
 
@@ -225,8 +225,9 @@ export function HomePage() {
   const certified = useListings(certifiedQuery);
   const newest = useListings(newestQuery);
 
-  // Enlaces antiguos de la busqueda (cuando vivia en «/»): se llevan a /search con los mismos parametros.
-  if (location.search.length > 1) {
+  // Enlaces antiguos de la busqueda (cuando vivia en «/»): se llevan a /search con los mismos parametros. Solo cuentan
+  // los parametros de busqueda; los de campana (utm_*, fbclid, gclid, ref) no saltan la portada.
+  if (hasSearchParams(new URLSearchParams(location.search))) {
     return <Navigate to={'/search' + location.search} replace />;
   }
 

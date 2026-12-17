@@ -6,22 +6,14 @@ import {
   featureHighlights,
   type Fuel,
   type ListingEquipment,
+  type ListingPublication,
   type Transmission,
 } from '@motoria/api';
-import {
-  Card,
-  DeclaredStatusIcon,
-  EXTERIOR_COLOR_SWATCHES,
-  FeatureCategoryIcon,
-  FeatureIcon,
-  INTERIOR_COLOR_SWATCHES,
-  SpecFieldIcon,
-  useFormat,
-  useMediaQuery,
-  type DeclaredStatusKind,
-  type SpecField,
-} from '@motoria/ui';
-import { appConfig } from '../../config';
+import { Alert, Card } from './feedback';
+import { DeclaredStatusIcon, FeatureCategoryIcon, FeatureIcon, type DeclaredStatusKind } from '../icons/FeatureIcon';
+import { SpecFieldIcon, type SpecField } from '../icons/SpecIcon';
+import { EXTERIOR_COLOR_SWATCHES, INTERIOR_COLOR_SWATCHES, useMediaQuery } from './equipment';
+import { useFormat } from '../format';
 
 // Detalle del anuncio (add-caracteristicas-vehiculo, design D11, D14 y D24): insignias de marchamo y RTV, «Lo mas
 // destacado», ficha tecnica en grilla y equipamiento completo por categoria. Todo declarado por el vendedor, y asi se
@@ -100,7 +92,7 @@ export function TechnicalSheet({
   mileage: number | null;
 }) {
   const { t } = useTranslation();
-  const format = useFormat(appConfig.currency);
+  const format = useFormat('CRC');
   const number = (value: number) => format.number(value);
   const items: SpecItem[] = [];
   const push = (field: SpecField, value: ReactNode | null) => {
@@ -233,5 +225,37 @@ export function EquipmentByCategory({ equipment }: { equipment: ListingEquipment
         </>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * Estado de la publicacion pagada y de la consulta al Registro Nacional (add-publicacion-pagada).
+ * Solo lo ve el vendedor: el registro confirma datos y titularidad, nunca impide publicar.
+ */
+export function PublicationStatusCard({ publication }: { publication: ListingPublication }) {
+  const { t } = useTranslation();
+  if (publication.fee != null && !publication.paid) {
+    return publication.awaitingPayment ? <Alert tone="warning" title={t('listing.registryCheck.awaitingPayment')} /> : null;
+  }
+  if (publication.registryCheck === 'NOT_REQUESTED') {
+    return null;
+  }
+  const ownershipTone = publication.sellerOwnership === 'MATCH' ? 'success' : 'warning';
+  return (
+    <section aria-labelledby="registry-check-title">
+      <h2 id="registry-check-title">{t('listing.registryCheck.title')}</h2>
+      {publication.registryCheck === 'DONE' && publication.sellerOwnership ? (
+        <Alert tone={ownershipTone} title={t('listing.registryCheck.ownership.' + publication.sellerOwnership)} />
+      ) : (
+        <p>{t('listing.registryCheck.status.' + publication.registryCheck)}</p>
+      )}
+      {publication.corrections.length > 0 ? (
+        <p>
+          {t('listing.registryCheck.corrected', {
+            fields: publication.corrections.map((field) => t('listing.registryCheck.field.' + field)).join(', '),
+          })}
+        </p>
+      ) : null}
+    </section>
   );
 }

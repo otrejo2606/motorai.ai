@@ -1,6 +1,7 @@
 package ai.motoria.partner.mapper;
 
 import ai.motoria.common.port.PartnerAppointmentSnapshot;
+import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.partner.domain.Appointment;
 import ai.motoria.partner.domain.Partner;
 import ai.motoria.partner.domain.PartnerOperator;
@@ -13,6 +14,8 @@ import ai.motoria.partner.dto.PartnerProfileRequest;
 import ai.motoria.partner.dto.PartnerResponse;
 import ai.motoria.partner.dto.PartnerSummaryResponse;
 import jakarta.enterprise.context.ApplicationScoped;
+
+import java.util.Optional;
 
 /**
  * Plain mapper of the partner module.
@@ -110,7 +113,8 @@ public class PartnerMapper {
                 metrics.alert());
     }
 
-    public PartnerAppointmentResponse toResponse(Appointment appointment, String partnerName) {
+    public PartnerAppointmentResponse toResponse(Appointment appointment, String partnerName,
+                                                 Optional<VehicleSnapshot> vehicle) {
         return new PartnerAppointmentResponse(
                 appointment.getId(),
                 appointment.getPartnerId(),
@@ -121,7 +125,11 @@ public class PartnerMapper {
                 appointment.getService(),
                 appointment.getStatus(),
                 appointment.getCheckedInAt(),
-                appointment.getCompletedAt());
+                appointment.getCompletedAt(),
+                vehicle.map(VehicleSnapshot::plate).orElse(null),
+                vehicle.flatMap(snapshot -> snapshot.attribute("BRAND")).orElse(null),
+                vehicle.flatMap(snapshot -> snapshot.attribute("MODEL")).orElse(null),
+                vehicle.flatMap(snapshot -> snapshot.attribute("YEAR")).orElse(null));
     }
 
     public PartnerAppointmentSnapshot toSnapshot(Appointment appointment, String partnerName) {

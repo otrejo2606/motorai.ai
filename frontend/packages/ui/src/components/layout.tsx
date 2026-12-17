@@ -27,6 +27,25 @@ export interface NavItem {
   to: string;
   label: string;
   end?: boolean;
+  /** Rotulo del grupo en el menu de la cuenta; los enlaces con el mismo rotulo se agrupan en el orden de aparicion. */
+  group?: string;
+}
+
+interface NavGroup {
+  label: string | null;
+  items: NavItem[];
+}
+
+/** Agrupa los enlaces por `group` conservando el orden de la primera aparicion de cada grupo. */
+export function groupNavItems(items: NavItem[]): NavGroup[] {
+  const groups: NavGroup[] = [];
+  for (const item of items) {
+    const label = item.group ?? null;
+    const existing = groups.find((group) => group.label === label);
+    if (existing) existing.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+  return groups;
 }
 
 export interface AppShellProps {
@@ -116,21 +135,35 @@ export function AppShell({ brand, nav, actions, cta, accountNav, footer, childre
                 <details className="m-account">
                   <summary>{t('common.account')}</summary>
                   <ul className="m-account__menu">
-                    {accountNav.map((item) => (
-                      <li key={item.to}>
-                        <NavLink
-                          to={item.to}
-                          end={item.end}
-                          className={navClass}
-                          onClick={(event) => {
-                            close();
-                            event.currentTarget.closest('details')?.removeAttribute('open');
-                          }}
-                        >
-                          {item.label}
-                        </NavLink>
-                      </li>
-                    ))}
+                    {groupNavItems(accountNav).map((group, groupIndex) => {
+                      const links = group.items.map((item) => (
+                        <li key={item.to}>
+                          <NavLink
+                            to={item.to}
+                            end={item.end}
+                            className={navClass}
+                            onClick={(event) => {
+                              close();
+                              event.currentTarget.closest('details')?.removeAttribute('open');
+                            }}
+                          >
+                            {item.label}
+                          </NavLink>
+                        </li>
+                      ));
+                      if (group.label === null) return links;
+                      const headingId = 'm-account-group-' + groupIndex;
+                      return (
+                        <li key={'group-' + group.label} className="m-account__group">
+                          <span id={headingId} className="m-account__group-label">
+                            {group.label}
+                          </span>
+                          <ul className="m-account__sublist" aria-labelledby={headingId}>
+                            {links}
+                          </ul>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </details>
               ) : null}

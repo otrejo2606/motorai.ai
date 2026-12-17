@@ -1,0 +1,72 @@
+/*
+ * Inicio del backoffice: franja «Para atender» con el total y la antiguedad de cada bandeja, y el total pendiente en
+ * las tarjetas de seccion. Tokens de @motoria/ui; movil primero.
+ */
+
+.m-dash__todo {
+  margin-bottom: 28px;
+}
+
+.m-dash__clear {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--m-color-success-soft);
+  color: var(--m-color-text);
+}
+
+.m-dash__todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.m-dash__todo-card {
+  height: 100%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--m-color-border);
+  border-left: 4px solid var(--m-color-primary);
+  border-radius: 14px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  text-decoration: none;
+  box-shadow: var(--m-shadow-sm);
+}
+
+.m-dash__todo-card:hover {
+  border-color: var(--m-color-primary);
+  box-shadow: var(--m-shadow-md);
+}
+
+/* Lo que espera tres dias o mas se marca: es lo primero que hay que atender. */
+.m-dash__todo-card--late {
+  border-left-color: var(--m-color-warning);
+}
+
+.m-dash__count {
+  flex: none;
+  min-width: 48px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-dash__badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+  background: var(--m-color-primary-soft);
+  color: var(--m-color-primary-strong);
+}

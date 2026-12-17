@@ -24,7 +24,8 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
-import type { WizardProps } from './wizard';
+import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
+import { resumePath, type WizardProps } from './wizard';
 
 const requestSchema = z.object({
   acceptedFee: z.boolean().refine((value) => value, { message: 'validation.mustAccept' }),
@@ -32,7 +33,7 @@ const requestSchema = z.object({
 
 type RequestValues = z.infer<typeof requestSchema>;
 
-export function RegistryStep({ vehicleId, go }: WizardProps) {
+export function RegistryStep({ vehicleId, listingId, go }: WizardProps) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const fieldError = useFieldError();
@@ -73,11 +74,15 @@ export function RegistryStep({ vehicleId, go }: WizardProps) {
       {
         // add-cobros-motoria: la solicitud espera el pago; el operador solo compra el informe cuando esta pagado.
         onSuccess: (created) => {
+          // Tras pagar se vuelve al estado del registro de este mismo borrador (vehiculo y anuncio).
+          const returnTo = resumePath('status', { vehicleId, listingId });
+          if (created.chargeId) rememberPaymentReturn(created.chargeId, returnTo);
           const url = safeCheckoutUrl(created.checkoutUrl, window.location.origin);
-          if (url && url.startsWith('/')) navigate(url);
+          if (url && url.startsWith('/')) navigate(withReturnTo(url, returnTo));
           else if (url) window.location.assign(url);
-          else if (created.chargeId) navigate('/payments/' + encodeURIComponent(created.chargeId));
-          else go('status');
+          else if (created.chargeId) {
+            navigate(withReturnTo('/payments/' + encodeURIComponent(created.chargeId), returnTo));
+          } else go('status');
         },
       },
     );

@@ -26,6 +26,7 @@ import java.util.UUID;
  * add-promocion-redes adds {@code featuredUntil}, null unless the listing is featured now.
  * add-captacion-mercado adds {@code previousPrice} and {@code priceDroppedAt} (only during the 14 days the «Bajó de
  * precio» label is shown), {@code availabilityConfirmedAt}, {@code pausedAt} and {@code soldVia}.
+ * mejoras-ux-revision adds {@code updatedAt}: the backoffice tray sorts by it, so it tells how long a listing waits.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -61,5 +62,6 @@ public record ListingSummaryResponse(
         SoldVia soldVia,
         ListingCategory category,
         SellerKind sellerKind,
-        VehicleStock stock) {
+        VehicleStock stock,
+        Instant updatedAt) {
 }

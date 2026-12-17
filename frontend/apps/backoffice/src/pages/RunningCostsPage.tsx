@@ -24,6 +24,7 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
+import { formatExactAmount, parseAmount, type ParseResult } from '../forms/amounts';
 
 /**
  * Consumo y mantenimiento por marca, modelo y rango de anos, cargados por un ADMIN con su fuente (add-comparador-precio,
@@ -31,7 +32,6 @@ import { appConfig } from '../config';
  */
 
 const DATE_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-const DECIMAL_PATTERN = /^[0-9]+([.,][0-9]{1,2})?$/;
 
 interface FormValues {
   brand: string;
@@ -59,14 +59,9 @@ const EMPTY_FORM: FormValues = {
   notes: '',
 };
 
-function digits(value: string): number | undefined {
-  const clean = value.replace(/[^0-9]/g, '');
-  return clean === '' ? undefined : Number(clean);
-}
-
-function decimal(value: string): number | undefined {
-  const clean = value.trim();
-  return DECIMAL_PATTERN.test(clean) ? Number(clean.replace(',', '.')) : undefined;
+/** Valor leido de un campo numerico, o undefined si esta vacio o no es valido (el error se muestra aparte). */
+function valueOf(result: ParseResult | null): number | undefined {
+  return result && result.ok ? result.value : undefined;
 }
 
 export function RunningCostsPage() {
@@ -188,7 +183,7 @@ export function RunningCostsPage() {
 }
 
 function RunningCostForm({ onDone }: { onDone: (created: boolean) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const create = useCreateRunningCost();
   const currencyOptions = useEnumOptions(CURRENCIES, 'currency');
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
@@ -197,18 +192,35 @@ function RunningCostForm({ onDone }: { onDone: (created: boolean) => void }) {
   const set = (patch: Partial<FormValues>) => setValues((current) => ({ ...current, ...patch }));
   const missing = (value: string) => (showErrors && value.trim() === '' ? t('validation.required') : undefined);
 
-  const yearFrom = digits(values.yearFrom);
-  const yearTo = digits(values.yearTo);
-  const kmPerLiter = decimal(values.kmPerLiter);
-  const maintenance = digits(values.maintenancePerYear);
-  const noData = kmPerLiter === undefined && maintenance === undefined;
+  // Lectura estricta: nada se descarta ni se pega en silencio; el valor interpretado se muestra bajo el campo.
+  const yearFromRead = parseAmount(values.yearFrom, { decimals: false });
+  const yearToRead = parseAmount(values.yearTo, { decimals: false });
+  const kmRead = parseAmount(values.kmPerLiter, { decimals: true });
+  const maintenanceRead = parseAmount(values.maintenancePerYear, { decimals: true });
+  const yearFrom = valueOf(yearFromRead);
+  const yearTo = valueOf(yearToRead);
+  const kmPerLiter = valueOf(kmRead);
+  const maintenance = valueOf(maintenanceRead);
+  const noData = values.kmPerLiter.trim() === '' && values.maintenancePerYear.trim() === '';
+  const inYears = (year: number | undefined) => year === undefined || (year >= 1950 && year <= 2100);
+  const kmRange = kmPerLiter === undefined || (kmPerLiter > 0 && kmPerLiter <= 999.99);
+  const numberError = (result: ParseResult | null, required: boolean): string | undefined => {
+    if (result === null) return required && showErrors ? t('validation.required') : undefined;
+    if (result.ok) return undefined;
+    return result.error === 'decimals' ? t('validation.integer') : t('validation.amountFormat');
+  };
   const valid =
     values.brand.trim() !== '' &&
     values.model.trim() !== '' &&
     yearFrom !== undefined &&
     yearTo !== undefined &&
     yearTo >= yearFrom &&
+    inYears(yearFrom) &&
+    inYears(yearTo) &&
     !noData &&
+    (kmRead === null || kmRead.ok) &&
+    kmRange &&
+    (maintenanceRead === null || (maintenanceRead.ok && maintenanceRead.value > 0)) &&
     values.sourceName.trim() !== '' &&
     DATE_PATTERN.test(values.sourceDate);
 
@@ -238,7 +250,15 @@ function RunningCostForm({ onDone }: { onDone: (created: boolean) => void }) {
       >
         <TextField label={t('fields.brand')} required maxLength={80} value={values.brand} error={missing(values.brand)} onChange={(event) => set({ brand: event.target.value })} />
         <TextField label={t('fields.model')} required maxLength={80} value={values.model} error={missing(values.model)} onChange={(event) => set({ model: event.target.value })} />
-        <TextField label={t('pricing.admin.runningCosts.yearFrom')} required inputMode="numeric" maxLength={4} value={values.yearFrom} error={missing(values.yearFrom)} onChange={(event) => set({ yearFrom: event.target.value })} />
+        <TextField
+          label={t('pricing.admin.runningCosts.yearFrom')}
+          required
+          inputMode="numeric"
+          maxLength={4}
+          value={values.yearFrom}
+          error={numberError(yearFromRead, true) ?? (inYears(yearFrom) ? undefined : t('validation.outOfRange'))}
+          onChange={(event) => set({ yearFrom: event.target.value })}
+        />
         <TextField
           label={t('pricing.admin.runningCosts.yearTo')}
           required
@@ -246,7 +266,8 @@ function RunningCostForm({ onDone }: { onDone: (created: boolean) => void }) {
           maxLength={4}
           value={values.yearTo}
           error={
-            missing(values.yearTo) ??
+            numberError(yearToRead, true) ??
+            (inYears(yearTo) ? undefined : t('validation.outOfRange')) ??
             (showErrors && yearFrom !== undefined && yearTo !== undefined && yearTo < yearFrom
               ? t('errors.RUNNING_COST_INVALID')
               : undefined)
@@ -257,10 +278,28 @@ function RunningCostForm({ onDone }: { onDone: (created: boolean) => void }) {
           label={t('pricing.admin.runningCosts.kmPerLiter')}
           inputMode="decimal"
           value={values.kmPerLiter}
-          error={showErrors && noData ? t('errors.RUNNING_COST_INVALID') : undefined}
+          error={
+            numberError(kmRead, false) ??
+            (kmRange ? undefined : t('validation.outOfRange')) ??
+            (showErrors && noData ? t('errors.RUNNING_COST_INVALID') : undefined)
+          }
           onChange={(event) => set({ kmPerLiter: event.target.value })}
         />
-        <TextField label={t('pricing.admin.runningCosts.maintenancePerYear')} inputMode="numeric" value={values.maintenancePerYear} onChange={(event) => set({ maintenancePerYear: event.target.value })} />
+        <TextField
+          label={t('pricing.admin.runningCosts.maintenancePerYear')}
+          inputMode="decimal"
+          value={values.maintenancePerYear}
+          error={
+            numberError(maintenanceRead, false) ??
+            (maintenance !== undefined && maintenance <= 0 ? t('validation.positive') : undefined)
+          }
+          hint={
+            maintenance !== undefined && maintenance > 0
+              ? t('pricing.admin.referencePrices.priceRead', { value: formatExactAmount(maintenance, values.currency || appConfig.currency, i18n.language) })
+              : undefined
+          }
+          onChange={(event) => set({ maintenancePerYear: event.target.value })}
+        />
         <SelectField label={t('fields.currency')} options={currencyOptions} value={values.currency} onChange={(event) => set({ currency: event.target.value })} />
         <TextField label={t('pricing.admin.referencePrices.sourceName')} required maxLength={200} value={values.sourceName} error={missing(values.sourceName)} onChange={(event) => set({ sourceName: event.target.value })} />
         <TextField type="date" label={t('pricing.admin.referencePrices.sourceDate')} required value={values.sourceDate} error={showErrors && !DATE_PATTERN.test(values.sourceDate) ? t('validation.required') : undefined} onChange={(event) => set({ sourceDate: event.target.value })} />

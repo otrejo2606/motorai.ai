@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -34,7 +34,7 @@ import {
 } from '@motoria/ui';
 import { DEALER_ROLES, appConfig, oidcSettings } from '../../config';
 import { CatalogChoiceCard } from './CatalogChoiceCard';
-import type { WizardProps } from './wizard';
+import type { LeaveGuard, WizardProps } from './wizard';
 import { takeImportPrefill } from './importPrefill';
 
 const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
@@ -94,7 +94,7 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
   };
 }
 
-export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardProps) {
+export function DeclaredDataStep({ vehicleId, listingId, category, go, registerLeaveGuard }: WizardProps) {
   const { t, i18n } = useTranslation();
   const fieldError = useFieldError();
   const listing = useListing(listingId);
@@ -103,6 +103,14 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
   const declare = useDeclareListingVehicle();
   const [saved, setSaved] = useState(false);
   const [suggested, setSuggested] = useState(false);
+  const [invalidOnLeave, setInvalidOnLeave] = useState(false);
+  // La guarda de salida se rearma en cada render con los valores del momento; el indicador de pasos llama a la del ref.
+  const leaveRef = useRef<LeaveGuard>(() => Promise.resolve(true));
+  useEffect(() => {
+    if (!registerLeaveGuard) return undefined;
+    registerLeaveGuard(() => leaveRef.current());
+    return () => registerLeaveGuard(null);
+  }, [registerLeaveGuard]);
 
   const provinceOptions = useEnumOptions(PROVINCES, 'province');
   const transmissionOptions = useEnumOptions(TRANSMISSIONS, 'transmission');
@@ -150,6 +158,19 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
     if (loaded) reset(toFormValues(loaded));
   }, [loaded, reset]);
 
+  const dirty = formState.isDirty;
+  const editableNow = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
+  // Cerrar o recargar la pestana con cambios sin guardar: el navegador pide confirmar.
+  useEffect(() => {
+    if (!dirty || !editableNow) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, editableNow]);
+
   if (!vehicleId) return null;
   if (listingId && listing.isLoading) return <Loading />;
 
@@ -160,11 +181,12 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
 
   // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
   // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).
-  const persist = (values: DataValues, next: boolean) => {
+  /** Guarda el anuncio y los datos declarados del vehiculo; devuelve el id del anuncio, o undefined si fallo. */
+  const saveValues = async (values: DataValues): Promise<string | undefined> => {
     setSaved(false);
     const { acceptsTradeIn, condition, brand, model, modelYear, fuel, stock, ...rest } = values;
-    save.mutate(
-      {
+    try {
+      const detail = await save.mutateAsync({
         id: listingId,
         body: {
           ...rest,
@@ -176,34 +198,49 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
           // add-atajos-agencia-premium: solo una agencia marca Nuevo; los particulares siempre publican usado.
           stock: isDealer ? stock : undefined,
         },
+      });
+      const id = detail?.id ?? listingId;
+      if (id && !vehicleVerified) {
+        await declare.mutateAsync({
+          listingId: id,
+          body: {
+            brand: brand || null,
+            model: model || null,
+            modelYear: Number.isNaN(modelYear) ? null : modelYear,
+            fuel: fuel === '' ? null : fuel,
+          },
+        });
+      }
+      // Lo guardado pasa a ser el estado limpio del formulario: la guarda ya no vuelve a guardar.
+      reset(values);
+      setSaved(true);
+      setSuggested(false);
+      setInvalidOnLeave(false);
+      return id ?? undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const persist = async (values: DataValues, next: boolean) => {
+    const id = await saveValues(values);
+    if (id) go(next ? 'equipment' : 'data', { listingId: id });
+  };
+
+  // Guarda de salida (igual que equipamiento y condiciones de venta): sin cambios, o si el anuncio no se puede editar,
+  // se sale sin mas. Con cambios se validan y se guardan; con un error de validacion o de guardado el asistente se queda.
+  // Un borrador que todavia no existe no se crea al salir: se pide confirmar que se descarta lo escrito.
+  leaveRef.current = async () => {
+    if (!editable || !dirty) return true;
+    if (!listingId) return window.confirm(t('sell.data.discardNew'));
+    let ok = false;
+    await handleSubmit(
+      async (values) => {
+        ok = Boolean(await saveValues(values));
       },
-      {
-        onSuccess: (detail) => {
-          const id = detail?.id ?? listingId;
-          const done = () => {
-            setSaved(true);
-            setSuggested(false);
-            go(next ? 'equipment' : 'data', { listingId: id });
-          };
-          if (!id || vehicleVerified) {
-            done();
-            return;
-          }
-          declare.mutate(
-            {
-              listingId: id,
-              body: {
-                brand: brand || null,
-                model: model || null,
-                modelYear: Number.isNaN(modelYear) ? null : modelYear,
-                fuel: fuel === '' ? null : fuel,
-              },
-            },
-            { onSuccess: done },
-          );
-        },
-      },
-    );
+      () => setInvalidOnLeave(true),
+    )();
+    return ok;
   };
 
   const suggest = () => {
@@ -221,7 +258,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
   };
 
   return (
-    <form className="m-form" noValidate onSubmit={handleSubmit((values) => persist(values, true))}>
+    <form className="m-form" noValidate onSubmit={handleSubmit((values) => void persist(values, true))}>
       <ErrorAlert error={listing.error} />
       {!editable && loaded ? (
         <Alert tone="info" title={t('sell.data.notEditable', { status: t('listingStatus.' + loaded.status) })} />
@@ -385,21 +422,31 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go }: WizardP
         />
       </Card>
 
-      <ErrorAlert error={save.error} />
+      {invalidOnLeave && Object.keys(formState.errors).length > 0 ? (
+        <Alert tone="error" title={t('sell.equipment.invalidBeforeLeave')} />
+      ) : null}
+      <ErrorAlert error={save.error ?? declare.error} />
       {saved ? <Alert tone="success" title={t('sell.data.saved')} /> : null}
       <div className="m-actions">
         <Button
           variant="secondary"
           loading={save.isPending}
           disabled={!editable}
-          onClick={handleSubmit((values) => persist(values, false))}
+          onClick={handleSubmit((values) => void persist(values, false))}
         >
           {t('sell.data.saveDraft')}
         </Button>
         <Button type="submit" loading={save.isPending} disabled={!editable}>
           {t('sell.data.saveAndContinue')}
         </Button>
-        <Button variant="secondary" onClick={() => go('plate')}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void leaveRef.current().then((ok) => {
+              if (ok) go('plate');
+            });
+          }}
+        >
           {t('common.back')}
         </Button>
       </div>

@@ -185,6 +185,34 @@ export const LIST_PARAMS: Record<ListKey, string> = {
   features: 'feature',
 };
 
+/**
+ * Nombres de parametro que entiende parseSearch: las listas, los rangos, los indicadores y el resto de campos. Sirve
+ * para reconocer los enlaces antiguos de la busqueda (cuando vivia en «/») sin confundirlos con parametros de campana
+ * (utm_*, fbclid, gclid, ref...).
+ */
+export const SEARCH_PARAM_NAMES: ReadonlySet<string> = new Set<string>([
+  ...Object.values(LIST_PARAMS),
+  ...NUMBER_KEYS,
+  ...FLAG_KEYS,
+  'currency',
+  'certification',
+  'category',
+  'premium',
+  'sellerKind',
+  'stock',
+  'q',
+  'sort',
+  'page',
+]);
+
+/** Verdadero si la URL trae al menos un parametro de busqueda con valor; los demas parametros se ignoran. */
+export function hasSearchParams(params: URLSearchParams): boolean {
+  for (const [name, value] of params) {
+    if (SEARCH_PARAM_NAMES.has(name) && value.trim() !== '') return true;
+  }
+  return false;
+}
+
 export function emptySearch(currency: Currency): SearchState {
   return {
     brands: [],

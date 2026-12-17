@@ -6,7 +6,9 @@ import ai.motoria.listing.service.AvailabilityTokens;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,6 +24,10 @@ public final class ListingLifecycleViews {
 
     /** POST /listings/{id}/sold; {@code soldVia} is optional ("prefiero no decir" when null). */
     public record SoldRequest(SoldVia soldVia) {
+    }
+
+    /** PATCH /listings/{id}/return-to-seller: what the seller has to fix, in plain text. */
+    public record ReturnToSellerRequest(@NotBlank @Size(max = 400) String reason) {
     }
 
     /** PUT /listings/{id}/price. */

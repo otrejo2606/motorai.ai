@@ -56,32 +56,46 @@ export function App() {
     { to: '/compare', label: t('nav.compare') },
     { to: '/assistant', label: t('nav.assistant') },
   ];
+  const isNotary = roles.includes('NOTARY');
+  // Menu de la cuenta agrupado por actividad: compras, ventas, citas y traspasos, financiamiento, cuenta y profesionales.
   const account: NavItem[] = [];
-  if (isSeller) {
-    account.push({ to: '/my-listings', label: t('nav.myListings') });
-  }
   if (auth.isAuthenticated) {
+    const buying = t('nav.groups.buying');
     account.push(
-      { to: '/notifications', label: t('nav.notifications') },
-      { to: '/favorites', label: t('nav.favorites') },
-      { to: '/alerts', label: t('nav.alerts') },
-      { to: '/referrals', label: t('nav.referrals') },
-      { to: '/my-appointments', label: t('nav.myAppointments') },
-      { to: '/my-transfers', label: t('nav.myTransfers') },
-      { to: '/credit/profile', label: t('nav.creditProfile') },
-      { to: '/credit/applications', label: t('nav.creditApplications') },
-      { to: '/profile', label: t('nav.profile') },
-      { to: '/identity', label: t('nav.identity') },
-      { to: '/consents', label: t('nav.consents') },
-      { to: '/notary', label: t('notary.nav.portal') },
-      { to: '/partners/apply', label: t('nav.partnerApply') },
+      { to: '/favorites', label: t('nav.favorites'), group: buying },
+      { to: '/alerts', label: t('nav.alerts'), group: buying },
     );
   }
-  if (isPartner) {
-    account.push({ to: '/partner', label: t('nav.partnerPortal') });
+  if (isSeller) {
+    account.push({ to: '/my-listings', label: t('nav.myListings'), group: t('nav.groups.selling') });
   }
-  if (isBank) {
-    account.push({ to: '/bank', label: t('nav.bankPortal') });
+  if (auth.isAuthenticated) {
+    const deals = t('nav.groups.appointments');
+    const financing = t('nav.groups.financing');
+    const mine = t('nav.groups.account');
+    const professional = t('nav.groups.professional');
+    account.push(
+      { to: '/my-appointments', label: t('nav.myAppointments'), group: deals },
+      { to: '/my-transfers', label: t('nav.myTransfers'), group: deals },
+      { to: '/credit/profile', label: t('nav.creditProfile'), group: financing },
+      { to: '/credit/applications', label: t('nav.creditApplications'), group: financing },
+      { to: '/notifications', label: t('nav.notifications'), group: mine },
+      { to: '/profile', label: t('nav.profile'), group: mine },
+      { to: '/identity', label: t('nav.identity'), group: mine },
+      { to: '/consents', label: t('nav.consents'), group: mine },
+      { to: '/referrals', label: t('nav.referrals'), group: mine },
+    );
+    if (isNotary) {
+      account.push({ to: '/notary/transfers', label: t('nav.notaryTransfers'), group: professional });
+    }
+    account.push({ to: '/notary', label: t('notary.nav.portal'), group: professional });
+    account.push({ to: '/partners/apply', label: t('nav.partnerApply'), group: professional });
+    if (isPartner) {
+      account.push({ to: '/partner', label: t('nav.partnerPortal'), group: professional });
+    }
+    if (isBank) {
+      account.push({ to: '/bank', label: t('nav.bankPortal'), group: professional });
+    }
   }
   // «Vender» siempre visible: sin sesion o sin rol, /sell explica como empezar (RequireRole).
   const cta = (

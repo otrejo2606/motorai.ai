@@ -19,6 +19,8 @@ public final class ListingErrorCodes {
     public static final String LISTING_PHOTO_NOT_REVIEWABLE = "LISTING_PHOTO_NOT_REVIEWABLE";
     public static final String LISTING_PHOTO_REVIEW_REASON_REQUIRED = "LISTING_PHOTO_REVIEW_REASON_REQUIRED";
     public static final String LISTING_PHOTO_SELF_REVIEW_FORBIDDEN = "LISTING_PHOTO_SELF_REVIEW_FORBIDDEN";
+    public static final String LISTING_SELF_REVIEW_FORBIDDEN = "LISTING_SELF_REVIEW_FORBIDDEN";
+    public static final String LISTING_RETURN_REASON_REQUIRED = "LISTING_RETURN_REASON_REQUIRED";
     /** Declared equipment (add-caracteristicas-vehiculo): HTTP 400, details carry the offending codes. */
     public static final String LISTING_FEATURE_UNKNOWN = "LISTING_FEATURE_UNKNOWN";
     public static final String LISTING_FEATURE_DUPLICATED = "LISTING_FEATURE_DUPLICATED";

@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark, LanguageSwitcher } from './layout';
+import { useMediaQuery } from './equipment';
 
 /** Iconos del menu del backoffice: trazo 24x24 con currentColor, decorativos (el texto del enlace los nombra). */
 const ADMIN_ICONS = {
@@ -155,16 +156,63 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
     }
   }, [collapsed]);
 
-  useEffect(() => setMobileOpen(false), [location.pathname]);
+  const desktop = useMediaQuery('(min-width: 1024px)', true);
+  const drawerOpen = !desktop && mobileOpen;
+  const sidebarRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => setMobileOpen(false), [location.pathname]);
   useEffect(() => {
-    if (!mobileOpen) return undefined;
+    if (desktop) setMobileOpen(false);
+  }, [desktop]);
+
+  // Menu movil cerrado: inerte (ni foco ni lectores de pantalla). React 18 no conoce el atributo, se pone a mano.
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+    if (!desktop && !mobileOpen) sidebar.setAttribute('inert', '');
+    else sidebar.removeAttribute('inert');
+  }, [desktop, mobileOpen]);
+
+  // Menu movil abierto: foco al primer enlace, el foco no sale del menu (Tab y Mayus+Tab dan la vuelta), Escape lo
+  // cierra, el fondo no se desplaza y al cerrar el foco vuelve al boton del menu.
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const sidebar = sidebarRef.current;
+    const toggleButton = toggleRef.current;
+    const focusables = () =>
+      Array.from(sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []);
+    focusables()[0]?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false);
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!sidebar?.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      toggleButton?.focus();
+    };
+  }, [drawerOpen]);
 
   const allItems = groups.flatMap((group) => group.items);
   const current = allItems
@@ -173,7 +221,7 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
   const currentGroup = current ? groups.find((group) => group.items.includes(current)) : undefined;
 
   const toggle = () => {
-    if (window.matchMedia('(min-width: 1024px)').matches) setCollapsed((value) => !value);
+    if (desktop) setCollapsed((value) => !value);
     else setMobileOpen((value) => !value);
   };
 
@@ -182,7 +230,7 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
       <a className="m-skip" href="#main">
         {t('common.skipToContent')}
       </a>
-      <aside className="m-admin__sidebar" id="m-admin-nav" aria-label={t('common.mainNav')}>
+      <aside ref={sidebarRef} className="m-admin__sidebar" id="m-admin-nav" aria-label={t('common.mainNav')}>
         <NavLink to="/" className="m-admin__brand" title={brand}>
           <BrandMark size={32} />
           <span className="m-admin__brand-text">{brand}</span>
@@ -197,7 +245,7 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
                     <NavLink
                       to={item.to}
                       end={item.end}
-                      title={collapsed ? item.label : undefined}
+                      title={collapsed && desktop ? item.label : undefined}
                       className={() => 'm-admin__link' + (current === item ? ' m-admin__link--active' : '')}
                       aria-current={current === item ? 'page' : undefined}
                     >
@@ -216,9 +264,10 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
         <header className="m-admin__topbar">
           <button
             type="button"
+            ref={toggleRef}
             className="m-admin__toggle"
             aria-controls="m-admin-nav"
-            aria-expanded={mobileOpen || !collapsed}
+            aria-expanded={desktop ? !collapsed : mobileOpen}
             aria-label={t('common.menu')}
             onClick={toggle}
           >

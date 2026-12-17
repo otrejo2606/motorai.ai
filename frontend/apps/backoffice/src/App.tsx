@@ -10,6 +10,7 @@ import { RegistryRequestsPage } from './pages/RegistryRequestsPage';
 import { IdentityVerificationsPage } from './pages/IdentityVerificationsPage';
 import { PersonRegistryPage } from './pages/PersonRegistryPage';
 import { ListingsQueuePage } from './pages/ListingsQueuePage';
+import { ListingReviewPage } from './pages/ListingReviewPage';
 import { PhotoProtocolPage } from './pages/PhotoProtocolPage';
 import { PhotoReviewsPage } from './pages/PhotoReviewsPage';
 import { NotariesPage } from './pages/NotariesPage';
@@ -156,6 +157,7 @@ export function App() {
         <Route path="/identity-verifications" element={<Staff><IdentityVerificationsPage /></Staff>} />
         <Route path="/person-registry" element={<Staff><PersonRegistryPage /></Staff>} />
         <Route path="/listings" element={<Staff><ListingsQueuePage /></Staff>} />
+        <Route path="/listings/:listingId" element={<Staff><ListingReviewPage /></Staff>} />
         <Route path="/photo-reviews" element={<Staff><PhotoReviewsPage /></Staff>} />
         <Route path="/appointments" element={<Staff><AppointmentsQueuePage /></Staff>} />
         <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />

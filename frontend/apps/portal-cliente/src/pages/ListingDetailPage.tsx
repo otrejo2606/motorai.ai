@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useListing } from '@motoria/api';
@@ -7,31 +8,31 @@ import {
   Badge,
   Card,
   CertificationBadge,
+  DeclaredStatusBadges,
+  EquipmentByCategory,
+  EquipmentHighlights,
   ErrorAlert,
   Loading,
   PageTitle,
+  PublicationStatusCard,
+  TechnicalSheet,
   TrustBadge,
   useBlockedReason,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
 import { FeaturedBadge } from '../components/ListingCard';
+import { PhotoLightbox } from '../components/PhotoLightbox';
 import { ShareButtons } from '../components/ShareButtons';
 import { FavoriteButton } from '../components/FavoriteButton';
 import { PriceDropBadge } from '../components/PriceDrop';
 import { BookingPanel } from './appointments/BookingPanel';
-import {
-  DeclaredStatusBadges,
-  EquipmentByCategory,
-  EquipmentHighlights,
-  TechnicalSheet,
-} from './listing/ListingEquipmentSections';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
 import { FinancingCard } from './credit/FinancingCard';
-import { PublicationStatusCard } from './listing/PublicationStatusCard';
 import { metaDescription, usePageMeta } from '../seo';
+import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -39,6 +40,13 @@ export function ListingDetailPage() {
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // «Volver a la búsqueda» lleva a la ultima busqueda de esta pestaña (filtros y pagina) y recupera el desplazamiento.
+  const backToSearch = (
+    <Link to={searchBackHref()} state={RESTORE_SCROLL_STATE}>
+      {t('listing.backToSearch')}
+    </Link>
+  );
   const seoData = listing.data;
   const seoName = seoData
     ? seoData.title || [seoData.brand, seoData.model, seoData.modelYear].filter(Boolean).join(' ')
@@ -69,7 +77,7 @@ export function ListingDetailPage() {
     return (
       <>
         <ErrorAlert error={listing.error} />
-        <Link to="/search">{t('listing.backToSearch')}</Link>
+        {backToSearch}
       </>
     );
   }
@@ -96,7 +104,7 @@ export function ListingDetailPage() {
   return (
     <article>
       <p>
-        <Link to="/search">{t('listing.backToSearch')}</Link>
+        {backToSearch}
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
       {data.featuredUntil ? (
@@ -111,19 +119,35 @@ export function ListingDetailPage() {
       ) : null}
       {photos.length > 0 ? (
         <section className="m-listing-gallery" aria-label={t('listing.photos')}>
-          {photos.map((photo, index) => (
-            <figure key={photo.slot} className={index === 0 ? 'm-listing-gallery__main' : 'm-listing-gallery__item'}>
-              <img
-                className="m-photo"
-                src={photo.publicUrl ?? ''}
-                alt={t('photoProtocol.slots.' + photo.slot + '.label')}
-                loading={index === 0 ? 'eager' : 'lazy'}
-              />
-              <figcaption>{t('photoProtocol.slots.' + photo.slot + '.label')}</figcaption>
-            </figure>
-          ))}
+          {photos.map((photo, index) => {
+            const label = t('photoProtocol.slots.' + photo.slot + '.label');
+            return (
+              <figure key={photo.slot} className={index === 0 ? 'm-listing-gallery__main' : 'm-listing-gallery__item'}>
+                <button
+                  type="button"
+                  className="m-listing-gallery__open"
+                  aria-haspopup="dialog"
+                  aria-label={t('listing.gallery.open', { index: index + 1, total: photos.length, label })}
+                  onClick={() => setViewerIndex(index)}
+                >
+                  <img className="m-photo" src={photo.publicUrl ?? ''} alt="" loading={index === 0 ? 'eager' : 'lazy'} />
+                </button>
+                <figcaption aria-hidden="true">{label}</figcaption>
+              </figure>
+            );
+          })}
         </section>
       ) : null}
+      <PhotoLightbox
+        photos={photos.map((photo) => ({
+          src: photo.publicUrl ?? '',
+          caption: t('photoProtocol.slots.' + photo.slot + '.label'),
+        }))}
+        index={viewerIndex}
+        name={name}
+        onChange={setViewerIndex}
+        onClose={() => setViewerIndex(null)}
+      />
       {meta.length > 0 ? (
         <ul className="m-listing-meta" aria-label={t('listing.summaryLabel')}>
           {meta.map((item) => (

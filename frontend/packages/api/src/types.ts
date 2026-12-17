@@ -357,6 +357,8 @@ export interface ListingSummary {
   category?: ListingCategory | null;
   sellerKind?: SellerKind;
   stock?: VehicleStock;
+  /** mejoras-ux-revision: la bandeja del backoffice ordena por este dato. */
+  updatedAt?: IsoDateTime;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -1485,6 +1487,11 @@ export interface PartnerAppointment {
   status: PartnerAppointmentStatus;
   checkedInAt: IsoDateTime | null;
   completedAt: IsoDateTime | null;
+  /** Vehiculo de la cita (los mismos datos que la sesion de captura); null si no se conocen. */
+  plate: string | null;
+  brand: string | null;
+  model: string | null;
+  year: string | null;
 }
 
 export interface ChecklistItemUpdateRequest {
@@ -1628,6 +1635,7 @@ export const NOTIFICATION_TYPES = [
   'CREDIT_APPLICATION_RECEIVED',
   'CREDIT_DECISION',
   'LISTING_REGISTRY_CHECKED',
+  'LISTING_RETURNED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

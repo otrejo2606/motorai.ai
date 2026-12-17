@@ -24,19 +24,35 @@ interface Row {
 export function ComparePage() {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const list = useCompareList();
   const fromUrl = (searchParams.get('ids') ?? '')
     .split(',')
     .map((value) => value.trim())
     .filter((value) => UUID_PATTERN.test(value));
-  // La URL manda (enlace compartible); sin ella, la lista guardada en el navegador.
-  const idsKey = (fromUrl.length > 0 ? fromUrl : list.ids).join(',');
+  // La URL manda (enlace compartible, o el que arma la bandeja «Comparar»); sin ella, la lista guardada en el navegador.
+  // Tras quitar el ultimo de la URL queda `?ids=` vacio: no se vuelve a la lista guardada, que podria ser otra.
+  const urlMode = fromUrl.length > 0 || (searchParams.has('ids') && searchParams.get('ids') === '');
+  const idsKey = (urlMode ? fromUrl : list.ids).join(',');
   const ids = useMemo(
     () => (idsKey === '' ? [] : Array.from(new Set(idsKey.split(','))).slice(0, COMPARE_MAX)),
     [idsKey],
   );
   const comparison = useComparison(ids);
+
+  // «Quitar» actualiza la lista guardada y, si los anuncios vienen de la URL, tambien la URL (sin nueva entrada).
+  const removeColumn = (id: string) => {
+    list.remove(id);
+    if (!urlMode) return;
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('ids', ids.filter((item) => item !== id).join(','));
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const noData = t('pricing.compare.noData');
   const yesNo = (value: boolean | null) => (value === null ? noData : value ? t('common.yes') : t('common.no'));
@@ -242,7 +258,7 @@ export function ComparePage() {
                         <button
                           type="button"
                           className="m-compare-remove"
-                          onClick={() => list.remove(column.listing.id)}
+                          onClick={() => removeColumn(column.listing.id)}
                           aria-label={t('pricing.compare.remove') + ': ' + name}
                         >
                           {t('pricing.compare.remove')}

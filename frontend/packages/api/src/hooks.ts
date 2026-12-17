@@ -522,6 +522,22 @@ export function usePublishListing() {
   return useListingTransition('publish');
 }
 
+/** El analista devuelve al vendedor un anuncio en revision, con el motivo que el vendedor recibe en su bandeja. */
+export function useReturnListingToSeller() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, reason }: { listingId: Uuid; reason: string }) =>
+      client.patch<ListingDetail>('/listings/' + seg(listingId) + '/return-to-seller', { reason }),
+    onSuccess: (listing) => {
+      if (listing && listing.id) {
+        queryClient.setQueryData(queryKeys.listing(listing.id), listing);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['backoffice', 'listings'] });
+    },
+  });
+}
+
 /** Bandeja del analista: fotos UNCERTAIN, UNAVAILABLE o con una lectura que no calza (add-captura-guiada-fotos). */
 export function usePhotoReviews(page = 0) {
   const client = useApiClient();

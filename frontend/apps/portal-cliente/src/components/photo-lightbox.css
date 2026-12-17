@@ -1,0 +1,137 @@
+/* Visor de fotos del anuncio a pantalla completa (PhotoLightbox). Movil primero: la foto ocupa el ancho y los botones
+   quedan sobre ella; desde 768px los botones de anterior y siguiente se separan a los lados. */
+.m-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: rgb(6 9 20 / 0.96);
+  color: #fff;
+  outline: none;
+}
+
+.m-lightbox__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+}
+
+.m-lightbox__counter {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-lightbox__stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 16px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.m-lightbox__img {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.m-lightbox__caption {
+  padding: 0 16px;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.m-lightbox__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.m-lightbox__btn:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+.m-lightbox__btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.m-lightbox__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgb(6 9 20 / 0.6);
+}
+
+.m-lightbox__nav--prev {
+  left: 8px;
+}
+
+.m-lightbox__nav--next {
+  right: 8px;
+}
+
+@media (min-width: 768px) {
+  .m-lightbox__stage {
+    padding: 0 72px 24px;
+  }
+
+  .m-lightbox__nav {
+    width: 52px;
+    height: 52px;
+  }
+
+  .m-lightbox__nav--prev {
+    left: 16px;
+  }
+
+  .m-lightbox__nav--next {
+    right: 16px;
+  }
+}
+
+/* Miniaturas de la galeria del detalle: cada foto es un boton que abre el visor. */
+.m-listing-gallery__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--m-radius);
+  background: none;
+  cursor: zoom-in;
+}
+
+.m-listing-gallery__open:focus-visible {
+  outline: 3px solid var(--m-color-primary, currentColor);
+  outline-offset: 2px;
+}
+
+.m-listing-gallery__open .m-photo {
+  display: block;
+}
+
+.m-listing-gallery figcaption {
+  pointer-events: none;
+}

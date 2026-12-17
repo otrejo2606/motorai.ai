@@ -33,6 +33,7 @@ import {
   TextAreaField,
   TextField,
 } from '@motoria/ui';
+import { parseAmount } from '../forms/amounts';
 
 /**
  * Catalogo de marcas, modelos y versiones (add-catalogo-vehiculos, design D7). Solo ADMIN: crear, cambiar el nombre (el
@@ -48,12 +49,11 @@ interface Row {
   active: boolean;
 }
 
-function digits(value: string): number | undefined {
-  let clean = '';
-  for (const char of value) {
-    if (char >= '0' && char <= '9') clean += char;
-  }
-  return clean === '' ? undefined : Number(clean);
+/** Entero opcional leido sin quitar caracteres: undefined si esta vacio, null si no es un entero valido. */
+function integerOf(value: string): number | undefined | null {
+  const read = parseAmount(value, { decimals: false });
+  if (read === null) return undefined;
+  return read.ok ? read.value : null;
 }
 
 export function CatalogPage() {
@@ -129,19 +129,27 @@ export function CatalogPage() {
       <NewMakeForm onNotice={setNotice} />
       {make ? (
         <>
-          <EntryTable level="models" title={t('catalog.admin.modelsOf', { make })} rows={modelRows} onNotice={setNotice} />
-          <NewModelForm makeCode={make} onNotice={setNotice} />
+          {/* key: al cambiar de marca o de modelo los formularios empiezan de cero; nada pendiente pasa a otro contexto. */}
+          <EntryTable
+            key={'models-' + make}
+            level="models"
+            title={t('catalog.admin.modelsOf', { make })}
+            rows={modelRows}
+            onNotice={setNotice}
+          />
+          <NewModelForm key={make} makeCode={make} onNotice={setNotice} />
         </>
       ) : null}
       {model ? (
         <>
           <EntryTable
+            key={'versions-' + model}
             level="versions"
             title={t('catalog.admin.versionsOf', { model })}
             rows={versionRows}
             onNotice={setNotice}
           />
-          <NewVersionForm modelCode={model} onNotice={setNotice} />
+          <NewVersionForm key={model} modelCode={model} onNotice={setNotice} />
         </>
       ) : null}
       <ImportVersionsForm onNotice={setNotice} />
@@ -375,41 +383,87 @@ function NewVersionForm({ modelCode, onNotice }: { modelCode: string; onNotice: 
   const [displacement, setDisplacement] = useState('');
   const [doors, setDoors] = useState('');
   const [bodyType, setBodyType] = useState('');
-  const from = digits(yearFrom);
+  const from = integerOf(yearFrom);
+  const to = integerOf(yearTo);
+  const displacementCc = integerOf(displacement);
+  const doorCount = integerOf(doors);
+  const yearOk = (year: number | undefined | null) => year == null || (year >= 1950 && year <= 2100);
+  const numberError = (value: number | undefined | null, ok = true) =>
+    value === null ? t('validation.integer') : ok ? undefined : t('validation.outOfRange');
+  const invalid =
+    name.trim() === '' ||
+    from == null ||
+    !yearOk(from) ||
+    to === null ||
+    !yearOk(to) ||
+    (to !== undefined && from !== undefined && from !== null && to < from) ||
+    displacementCc === null ||
+    doorCount === null;
   const options = (values: readonly string[], prefix: string) =>
     values.map((value) => ({ value, label: t(prefix + value) }));
   return (
     <Card title={t('catalog.admin.newVersion', { model: modelCode })}>
       <div className="m-form-grid">
         <TextField label={t('catalog.fields.name')} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
-        <TextField label={t('catalog.fields.yearFrom')} inputMode="numeric" maxLength={4} value={yearFrom} onChange={(event) => setYearFrom(event.target.value)} />
-        <TextField label={t('catalog.fields.yearTo')} hint={t('catalog.admin.yearToHint')} inputMode="numeric" maxLength={4} value={yearTo} onChange={(event) => setYearTo(event.target.value)} />
+        <TextField
+          label={t('catalog.fields.yearFrom')}
+          inputMode="numeric"
+          maxLength={4}
+          value={yearFrom}
+          error={numberError(from, yearOk(from))}
+          onChange={(event) => setYearFrom(event.target.value)}
+        />
+        <TextField
+          label={t('catalog.fields.yearTo')}
+          hint={t('catalog.admin.yearToHint')}
+          inputMode="numeric"
+          maxLength={4}
+          value={yearTo}
+          error={
+            numberError(to, yearOk(to)) ??
+            (typeof to === 'number' && typeof from === 'number' && to < from ? t('validation.rangeInvalid') : undefined)
+          }
+          onChange={(event) => setYearTo(event.target.value)}
+        />
         <TextField label={t('catalog.fields.bodyType')} maxLength={30} value={bodyType} onChange={(event) => setBodyType(event.target.value)} />
         <SelectField label={t('catalog.fields.fuelType')} placeholder={t('common.select')} options={options(CATALOG_FUEL_TYPES, 'catalog.fuelType.')} value={fuelType} onChange={(event) => setFuelType(event.target.value)} />
         <SelectField label={t('catalog.fields.driveType')} placeholder={t('common.select')} options={options(CATALOG_DRIVE_TYPES, 'catalog.driveType.')} value={driveType} onChange={(event) => setDriveType(event.target.value)} />
         <SelectField label={t('catalog.fields.transmission')} placeholder={t('common.select')} options={options(CATALOG_TRANSMISSIONS, 'catalog.transmission.')} value={transmission} onChange={(event) => setTransmission(event.target.value)} />
-        <TextField label={t('catalog.fields.displacementCc')} inputMode="numeric" value={displacement} onChange={(event) => setDisplacement(event.target.value)} />
-        <TextField label={t('catalog.fields.doors')} inputMode="numeric" maxLength={1} value={doors} onChange={(event) => setDoors(event.target.value)} />
+        <TextField
+          label={t('catalog.fields.displacementCc')}
+          inputMode="numeric"
+          value={displacement}
+          error={numberError(displacementCc)}
+          onChange={(event) => setDisplacement(event.target.value)}
+        />
+        <TextField
+          label={t('catalog.fields.doors')}
+          inputMode="numeric"
+          maxLength={1}
+          value={doors}
+          error={numberError(doorCount)}
+          onChange={(event) => setDoors(event.target.value)}
+        />
       </div>
       <ErrorAlert error={create.error} />
       <div className="m-actions">
         <Button
           loading={create.isPending}
-          disabled={name.trim() === '' || from === undefined}
+          disabled={invalid}
           onClick={() => {
-            if (from === undefined) return;
+            if (invalid || from == null) return;
             create.mutate(
               {
                 modelCode,
                 name: name.trim(),
                 yearFrom: from,
-                yearTo: digits(yearTo),
+                yearTo: to ?? undefined,
                 bodyType: bodyType.trim() || undefined,
                 fuelType: fuelType || undefined,
                 driveType: driveType || undefined,
                 transmission: transmission || undefined,
-                displacementCc: digits(displacement),
-                doors: digits(doors),
+                displacementCc: displacementCc ?? undefined,
+                doors: doorCount ?? undefined,
               },
               {
                 onSuccess: (created) => {

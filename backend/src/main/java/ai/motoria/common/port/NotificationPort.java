@@ -34,6 +34,8 @@ public interface NotificationPort {
         CREDIT_APPLICATION_RECEIVED,
         CREDIT_DECISION,
         /** Result of the registry check after the publication was paid (add-publicacion-pagada). */
-        LISTING_REGISTRY_CHECKED
+        LISTING_REGISTRY_CHECKED,
+        /** The analyst sent the listing back to the seller with a reason (backoffice review). */
+        LISTING_RETURNED
     }
 }

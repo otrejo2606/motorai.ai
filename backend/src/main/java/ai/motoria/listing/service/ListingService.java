@@ -9,7 +9,10 @@ import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.port.ChargePort;
 import ai.motoria.common.port.ChargeRequest;
 import ai.motoria.common.port.ChargeSnapshot;
+import ai.motoria.common.port.NotificationPort;
+import ai.motoria.common.port.NotificationPort.NotificationType;
 import ai.motoria.common.port.VehicleRegistryPort;
+import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.Listing;
@@ -85,6 +88,9 @@ public class ListingService {
 
     @Inject
     ChargePort chargePort;
+
+    @Inject
+    NotificationPort notificationPort;
 
     @Audited
     public ListingResponse create(CreateListingRequest request) {
@@ -212,6 +218,40 @@ public class ListingService {
         listingEventProducer.listingPublished(listing);
         // add-captacion-mercado D7/D8: welcome placement and referral reward, in this same transaction.
         listingPublishedSignal.fire(new ListingPublishedSignal(listing.getId(), listing.getSellerId(), firstPublication));
+        return view(listing, true);
+    }
+
+    /**
+     * The analyst sends a listing waiting for review back to the seller (DRAFT) with the reason, which the seller
+     * receives in the inbox and by e-mail. An analyst never decides on a listing they sell.
+     */
+    @Audited
+    @Transactional
+    public ListingResponse returnToSeller(UUID listingId, String reason) {
+        Listing listing = listingAccess.find(listingId);
+        if (currentUser.id().equals(listing.getSellerId())) {
+            throw new ForbiddenOperationException(ListingErrorCodes.LISTING_SELF_REVIEW_FORBIDDEN,
+                    "An analyst cannot review a listing they sell");
+        }
+        String note = reason == null ? "" : reason.replaceAll("\\p{Cntrl}", " ").strip();
+        if (note.isBlank()) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_RETURN_REASON_REQUIRED,
+                    "A reason is required to return a listing to the seller");
+        }
+        if (listing.getStatus() != ListingStatus.PENDING_REVIEW) {
+            throw new ListingInvalidStateException("Listing must be in state PENDING_REVIEW but was " + listing.getStatus());
+        }
+        listing.returnToDraft();
+        listingEventProducer.listingUpdated(listing);
+        String vehicle = (Objects.toString(listing.getBrand(), "") + " " + Objects.toString(listing.getModel(), "")
+                + (listing.getModelYear() == null ? "" : " " + listing.getModelYear())).strip();
+        String title = "Revise su anuncio" + (vehicle.isEmpty() ? "" : " " + vehicle) + " antes de publicarlo";
+        String body = "Nuestro equipo revisó su anuncio y necesita un ajuste: " + note
+                + " Corríjalo y vuelva a enviarlo a revisión; no tiene que pagar de nuevo.";
+        notificationPort.notify(listing.getSellerId(), NotificationType.LISTING_RETURNED,
+                title.length() > 160 ? title.substring(0, 160) : title,
+                body.length() > 600 ? body.substring(0, 597) + "..." : body,
+                "/sell?listingId=" + listing.getId());
         return view(listing, true);
     }
 

@@ -163,6 +163,7 @@ function ApplyDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
   const navigate = useNavigate();
   const create = useCreateCreditApplication();
   const fixPath = create.error ? creditErrorFixPath(errorCode(create.error)) : null;
@@ -198,6 +199,15 @@ function ApplyDialog({
       }
     >
       <p>{t('credit.apply.intro', { bank })}</p>
+      {/* Se envian exactamente la prima y el plazo de las opciones que la persona tiene a la vista. */}
+      <p>
+        <strong>
+          {t('credit.apply.conditions', {
+            downPayment: format.price(simulation.downPayment, simulation.currency),
+            count: simulation.termMonths,
+          })}
+        </strong>
+      </p>
       <ul>
         <li>{t('credit.apply.shareProfile')}</li>
         <li>{t('credit.apply.shareContact')}</li>
@@ -220,12 +230,15 @@ function OptionCard({
   option,
   listingCurrency,
   signedIn,
+  outdated,
   onSchedule,
   onApply,
 }: {
   option: CreditSimulationOption;
   listingCurrency: string;
   signedIn: boolean;
+  /** Los valores del formulario ya no son los de esta opcion: no se puede solicitar hasta recalcular. */
+  outdated: boolean;
   onSchedule: () => void;
   onApply: () => void;
 }) {
@@ -235,6 +248,7 @@ function OptionCard({
   const price = (value: number) => format.price(value, option.currency);
   const capacity = option.capacity;
   const applicable = canApplyOption(option);
+  const outdatedId = 'm-credit-outdated-' + option.productId;
   return (
     <li>
       <Card
@@ -245,7 +259,12 @@ function OptionCard({
               {t('credit.option.viewSchedule')}
             </Button>
             {signedIn && applicable ? (
-              <Button aria-haspopup="dialog" onClick={onApply}>
+              <Button
+                aria-haspopup="dialog"
+                disabled={outdated}
+                aria-describedby={outdated ? outdatedId : undefined}
+                onClick={onApply}
+              >
                 {t('credit.option.apply')}
               </Button>
             ) : null}
@@ -319,6 +338,11 @@ function OptionCard({
         ) : null}
         {!signedIn ? <p className="m-text-muted">{t('credit.option.applySignIn')}</p> : null}
         {signedIn && !applicable ? <p className="m-text-muted">{t('credit.option.applyBlocked')}</p> : null}
+        {signedIn && applicable && outdated ? (
+          <p id={outdatedId} className="m-text-muted">
+            {t('credit.option.applyOutdated')}
+          </p>
+        ) : null}
       </Card>
     </li>
   );
@@ -360,6 +384,19 @@ export function CreditSimulatorPage() {
   }, [candidate, hasRequest]);
 
   const simulation = useCreditSimulation(auth.isLoading ? null : request, signedIn);
+  // Las opciones solo valen para la prima y el plazo que estan escritos: si cambian (o se esta recalculando),
+  // los resultados se marcan como desactualizados y no se puede solicitar con ellos.
+  const resultsCurrent =
+    candidate !== null &&
+    request !== null &&
+    candidate.listingId === request.listingId &&
+    candidate.downPayment === request.downPayment &&
+    candidate.termMonths === request.termMonths &&
+    !simulation.isPlaceholderData &&
+    !simulation.isError;
+  useEffect(() => {
+    if (!resultsCurrent) setApplyFor(null);
+  }, [resultsCurrent]);
 
   if (listing.isLoading) return <Loading />;
   if (listing.error || !listing.data) {
@@ -373,7 +410,8 @@ export function CreditSimulatorPage() {
 
   const data = listing.data;
   const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
-  const result = simulation.data;
+  // Con una prima invalida no se muestran resultados de una simulacion anterior.
+  const result = candidate ? simulation.data : undefined;
   const options = result?.options ?? [];
   const otherCurrency = result ? options.some((option) => option.currency !== result.currency) : false;
   const termOptions = CREDIT_TERM_OPTIONS.map((value) => ({
@@ -451,11 +489,17 @@ export function CreditSimulatorPage() {
 
       <ErrorAlert error={simulation.error} />
       {simulation.isLoading ? <Loading label={t('credit.simulator.calculating')} /> : null}
+      {!candidate && simulation.data ? <p className="m-text-muted">{t('credit.simulator.resultsHidden')}</p> : null}
       {result ? (
         <section aria-labelledby="credit-results-title" aria-busy={simulation.isFetching || undefined}>
           <h2 id="credit-results-title" className="m-credit__section-title">
             {t('credit.simulator.resultsTitle')}
           </h2>
+          {!resultsCurrent ? (
+            <Alert tone="warning" title={t('credit.simulator.outdatedTitle')}>
+              <p>{t('credit.simulator.outdatedBody')}</p>
+            </Alert>
+          ) : null}
           {otherCurrency ? (
             <p className="m-text-muted">
               {t('credit.simulator.exchangeNote', { rate: format.price(result.exchangeRate, 'CRC') })}
@@ -470,6 +514,7 @@ export function CreditSimulatorPage() {
                 option={option}
                 listingCurrency={result.currency}
                 signedIn={signedIn}
+                outdated={!resultsCurrent}
                 onSchedule={() => setScheduleFor(option)}
                 onApply={() => setApplyFor(option)}
               />
@@ -479,7 +524,7 @@ export function CreditSimulatorPage() {
       ) : null}
 
       {scheduleFor ? <ScheduleDialog option={scheduleFor} onClose={() => setScheduleFor(null)} /> : null}
-      {applyFor && result ? (
+      {applyFor && result && resultsCurrent ? (
         <ApplyDialog key={applyFor.productId} option={applyFor} simulation={result} onClose={() => setApplyFor(null)} />
       ) : null}
     </article>

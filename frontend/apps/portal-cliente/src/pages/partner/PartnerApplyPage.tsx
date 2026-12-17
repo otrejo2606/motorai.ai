@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +26,7 @@ import {
   useFieldError,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { LOCATION_TIMEOUT_MS, locationErrorState, type LocationLookupState } from './locationLookup';
 
 const time = z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/, 'validation.time');
 const integer = (min: number, max: number) =>
@@ -98,12 +100,23 @@ export function PartnerApplyPage() {
   });
   const { formState, handleSubmit, setValue } = form;
 
+  const [location, setLocation] = useState<LocationLookupState>('idle');
+
   const fillMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((position) => {
-      setValue('latitude', position.coords.latitude.toFixed(6), { shouldValidate: true });
-      setValue('longitude', position.coords.longitude.toFixed(6), { shouldValidate: true });
-    });
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocation('unsupported');
+      return;
+    }
+    setLocation('locating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setValue('latitude', position.coords.latitude.toFixed(6), { shouldValidate: true });
+        setValue('longitude', position.coords.longitude.toFixed(6), { shouldValidate: true });
+        setLocation('located');
+      },
+      (error) => setLocation(locationErrorState(error.code)),
+      { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_MS, maximumAge: 60000 },
+    );
   };
 
   const onSubmit = (values: Values) => {
@@ -183,10 +196,16 @@ export function PartnerApplyPage() {
           <TextField label={t('fields.closingTime')} error={fieldError(formState.errors.closingTime)} {...form.register('closingTime')} />
         </div>
         <div className="m-actions">
-          <Button variant="secondary" onClick={fillMyLocation}>
-            {t('partnerApply.useMyLocation')}
+          <Button variant="secondary" loading={location === 'locating'} onClick={fillMyLocation}>
+            {location === 'locating' ? t('partnerApply.location.locating') : t('partnerApply.useMyLocation')}
           </Button>
         </div>
+        {location === 'located' ? <Alert tone="success" title={t('partnerApply.location.located')} /> : null}
+        {location !== 'idle' && location !== 'locating' && location !== 'located' ? (
+          <Alert tone="warning" title={t('partnerApply.location.' + location)}>
+            {t('partnerApply.location.manual')}
+          </Alert>
+        ) : null}
         <fieldset>
           <legend>{t('fields.services')}</legend>
           {PARTNER_SERVICES.map((service) => (

@@ -6,6 +6,7 @@ import { captureConfig } from '../../../config';
 import { loadOnDeviceDetector, type OnDeviceDetector } from './onDeviceDetector';
 import { SLOT_GUIDES, frameFit, type FrameFit } from './slotGuides';
 import { Silhouette } from './Silhouette';
+import { useModalFocus } from './useModalFocus';
 
 type CameraState = 'starting' | 'ready' | 'denied' | 'noCamera' | 'unsupported';
 
@@ -38,6 +39,7 @@ function cameraError(error: unknown): CameraState {
 export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
   const { t } = useTranslation();
   const guide = SLOT_GUIDES[slot];
+  const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const capturedRef = useRef(false);
@@ -54,6 +56,8 @@ export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
   const [capturing, setCapturing] = useState(false);
   const [captureFailed, setCaptureFailed] = useState(false);
   const label = t('photoProtocol.slots.' + slot + '.label');
+  // Ventana modal: foco dentro, Escape cancela (el desmontaje apaga la camara) y el fondo no se desplaza.
+  useModalFocus(rootRef, onCancel);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,7 +177,14 @@ export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
   else status = t('capture.status.searching');
 
   return (
-    <div className="m-capture" role="dialog" aria-modal="true" aria-label={t('capture.title', { slot: label })}>
+    <div
+      ref={rootRef}
+      className="m-capture"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('capture.title', { slot: label })}
+      tabIndex={-1}
+    >
       <div className="m-capture__stage">
         <video
           ref={videoRef}

@@ -1,7 +1,9 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CHARGE_WAITING_STATUSES, safeCheckoutUrl, useCharge, useSandboxComplete, type Charge } from '@motoria/api';
 import { Alert, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
+import { recallPaymentReturn, rememberPaymentReturn, safeReturnPath } from './paymentReturn';
 
 /**
  * Pagina de un cobro de Motoria (add-cobros-motoria): destino de regreso del proveedor y, con el proveedor de
@@ -9,9 +11,16 @@ import { Alert, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '
  */
 export function PaymentPage() {
   const { chargeId } = useParams();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const charge = useCharge(chargeId);
   const complete = useSandboxComplete();
+  // Regreso al flujo que origino el cobro (por ejemplo el borrador del anuncio): ?returnTo= o lo guardado al pagar.
+  const returnParam = safeReturnPath(searchParams.get('returnTo'));
+  useEffect(() => {
+    if (chargeId && returnParam) rememberPaymentReturn(chargeId, returnParam);
+  }, [chargeId, returnParam]);
+  const returnTo = returnParam ?? (chargeId ? recallPaymentReturn(chargeId) : null);
 
   if (charge.isLoading) return <Loading />;
   if (!charge.data) return <ErrorAlert error={charge.error} />;
@@ -21,7 +30,7 @@ export function PaymentPage() {
     <>
       <PageTitle subtitle={t('payment.secure')}>{t('payment.title')}</PageTitle>
       <ChargeSummary charge={data} />
-      <ChargeOutcome charge={data} />
+      <ChargeOutcome charge={data} returnTo={returnTo} />
       {data.status === 'PENDING' ? (
         data.sandbox ? (
           <Card title={t('payment.sandboxNotice')}>
@@ -95,15 +104,19 @@ function ExternalCheckout({ charge }: { charge: Charge }) {
   );
 }
 
-function ChargeOutcome({ charge }: { charge: Charge }) {
+function ChargeOutcome({ charge, returnTo }: { charge: Charge; returnTo: string | null }) {
   const { t } = useTranslation();
-  const back =
+  const fallback =
     charge.purpose === 'INSPECTION' || charge.purpose === 'PROMOTION' || charge.purpose === 'LISTING_PUBLICATION'
       ? '/my-listings'
       : '/sell';
   const backLink = (
     <p>
-      <Link to={back}>{t('payment.back' + charge.purpose)}</Link>
+      <Link to={returnTo ?? fallback}>
+        {returnTo && charge.purpose === 'REGISTRY_REQUEST'
+          ? t('payment.backToDraft')
+          : t('payment.back' + charge.purpose)}
+      </Link>
     </p>
   );
   switch (charge.status) {

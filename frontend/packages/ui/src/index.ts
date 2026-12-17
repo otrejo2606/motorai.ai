@@ -86,3 +86,10 @@ export type {
 } from './components/equipment';
 export { CapacityBadge, CreditStatusBadge, LoanProductForm, LoanProductTable } from './components/financing';
 export type { LoanProductFormProps, LoanProductTableProps } from './components/financing';
+export {
+  DeclaredStatusBadges,
+  EquipmentByCategory,
+  EquipmentHighlights,
+  PublicationStatusCard,
+  TechnicalSheet,
+} from './components/listingSections';

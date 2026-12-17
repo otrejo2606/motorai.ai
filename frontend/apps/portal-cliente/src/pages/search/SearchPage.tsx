@@ -8,7 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   LISTING_SORTS,
@@ -47,6 +47,7 @@ import {
   toggle,
   type SearchState,
 } from './searchState';
+import { useSearchReturnMemory, wantsScrollRestore } from './searchReturn';
 import './search.css';
 
 // Busqueda publica (add-busqueda-dinamica, design D9 a D13). Escritorio: panel lateral fijo y resultados en vivo (los
@@ -311,22 +312,31 @@ export function SearchPage() {
     }
   }, [urlNormalized, urlState]);
 
+  // Historial: los cambios en vivo (texto, rangos, casillas, chips, orden) reemplazan la entrada actual, para que
+  // Atras no recorra fragmentos de la busqueda. Solo las navegaciones deliberadas agregan una entrada: cambiar de
+  // pagina, elegir una seccion del catalogo y limpiar todos los filtros (commit).
   const writeUrl = useCallback(
-    (state: SearchState) => {
+    (state: SearchState, mode: 'push' | 'replace') => {
       const next = serializeSearch(state, defaultCurrency).toString();
       if (next === written.current) return;
       written.current = next;
-      setSearchParams(new URLSearchParams(next));
+      setSearchParams(new URLSearchParams(next), { replace: mode === 'replace' });
     },
     [defaultCurrency, setSearchParams],
   );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => writeUrl(draft), DEBOUNCE_MS);
+    const timer = window.setTimeout(() => writeUrl(draft, 'replace'), DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [draft, writeUrl]);
 
   const update = useCallback((patch: SearchPatch) => setDraft((current) => ({ ...current, ...patch, page: 0 })), []);
+
+  // Navegacion deliberada: se escribe ya, como entrada nueva del historial (la espera ya no tiene nada que escribir).
+  const commit = (next: SearchState) => {
+    setDraft(next);
+    writeUrl(next, 'push');
+  };
 
   const query = useMemo(() => toQuery(urlState, appConfig.pageSize), [urlState]);
   const listings = useListings(query);
@@ -347,14 +357,21 @@ export function SearchPage() {
   const facetTotal = facets.data?.total ?? total;
   const updating = listings.isFetching && listings.isPlaceholderData;
 
+  // Vuelta desde el detalle: se recuerda esta URL (filtros y pagina) y, al volver, la posicion de desplazamiento.
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  useSearchReturnMemory(
+    '/search' + (urlKey ? '?' + urlKey : ''),
+    Boolean(listings.data && !listings.isPlaceholderData) || Boolean(listings.error),
+    navigationType === 'POP' || wantsScrollRestore(location.state),
+  );
+
   const changePage = (page: number) => {
-    const next = { ...draft, page };
-    setDraft(next);
-    writeUrl(next);
+    commit({ ...draft, page });
     window.scrollTo({ top: 0 });
   };
 
-  const clearAll = () => setDraft(clearFilters(draft));
+  const clearAll = () => commit(clearFilters(draft));
 
   const filters = <SearchFilters state={draft} facets={facets.data} onChange={update} />;
 
@@ -403,7 +420,7 @@ export function SearchPage() {
             type="button"
             className={draft.category === family ? 'm-chip m-chip--on' : 'm-chip'}
             aria-pressed={draft.category === family}
-            onClick={() => update({ category: family })}
+            onClick={() => commit({ ...draft, category: family, page: 0 })}
           >
             {t('search.section.' + (family ?? 'ALL'))}
           </button>

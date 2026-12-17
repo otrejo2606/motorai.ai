@@ -212,6 +212,14 @@ public class ListingResource {
     }
 
     @PATCH
+    @Path("/{listingId}/return-to-seller")
+    @RolesAllowed({"BACKOFFICE", "ADMIN"})
+    public ListingResponse returnToSeller(@PathParam("listingId") UUID listingId,
+                                          @Valid ListingLifecycleViews.ReturnToSellerRequest request) {
+        return listingService.returnToSeller(listingId, request.reason());
+    }
+
+    @PATCH
     @Path("/{listingId}/mark-sold")
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public ListingResponse markSold(@PathParam("listingId") UUID listingId) {

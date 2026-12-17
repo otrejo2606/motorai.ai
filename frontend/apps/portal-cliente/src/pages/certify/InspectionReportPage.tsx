@@ -1,10 +1,15 @@
+import { useState, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 
-/** Foto publica con las cajas de los danos marcadas encima (coordenadas relativas 0..1). */
+/**
+ * Foto publica con las cajas de los danos marcadas encima (coordenadas relativas 0..1 de la imagen original). La foto se
+ * muestra completa, con su proporcion natural (sin el recorte 4:3 de .m-photo), y el contenedor de las cajas tiene
+ * exactamente el tamano de la imagen: asi cada caja senala la zona correcta sea cual sea la proporcion de la foto.
+ */
 function MarkedPhoto({ photo, findings, alt }: {
   photo: InspectionReport['photos'][number];
   findings: InspectionReport['findings'];
@@ -14,10 +19,25 @@ function MarkedPhoto({ photo, findings, alt }: {
     (finding) => finding.slot === photo.slot && finding.boxX !== null && finding.boxY !== null
       && finding.boxWidth !== null && finding.boxHeight !== null,
   );
+  // 4:3 mientras carga (proporcion habitual del protocolo); luego la proporcion real de la imagen.
+  const [ratio, setRatio] = useState<number>(4 / 3);
+  const measure = (image: HTMLImageElement | null) => {
+    if (image && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0) {
+      setRatio(image.naturalWidth / image.naturalHeight);
+    }
+  };
   return (
     <figure className="m-card" style={{ position: 'relative' }}>
-      <div style={{ position: 'relative' }}>
-        <img className="m-photo" src={photo.publicUrl} alt={alt} loading="lazy" />
+      <div style={{ position: 'relative', width: '100%', aspectRatio: String(ratio) }}>
+        <img
+          ref={measure}
+          className="m-photo m-photo--contain"
+          style={{ display: 'block', width: '100%', height: '100%' }}
+          src={photo.publicUrl}
+          alt={alt}
+          loading="lazy"
+          onLoad={(event: SyntheticEvent<HTMLImageElement>) => measure(event.currentTarget)}
+        />
         {boxes.map((finding, index) => (
           <span
             key={index}
@@ -28,6 +48,7 @@ function MarkedPhoto({ photo, findings, alt }: {
               top: String((finding.boxY ?? 0) * 100) + '%',
               width: String((finding.boxWidth ?? 0) * 100) + '%',
               height: String((finding.boxHeight ?? 0) * 100) + '%',
+              boxSizing: 'border-box',
               border: '3px solid #d9480f',
               borderRadius: '4px',
             }}
