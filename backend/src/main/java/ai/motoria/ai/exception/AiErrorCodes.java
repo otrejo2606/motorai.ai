@@ -18,6 +18,8 @@ public final class AiErrorCodes {
     public static final String RECOMMENDATION_CRITERIA_INVALID = "RECOMMENDATION_CRITERIA_INVALID";
     public static final String REFERENCE_PRICE_INVALID = "REFERENCE_PRICE_INVALID";
     public static final String REFERENCE_PRICE_NOT_FOUND = "REFERENCE_PRICE_NOT_FOUND";
+    /** Bulk load of reference prices with at least one invalid row; details are {@code "row N: problem"}. */
+    public static final String REFERENCE_PRICE_IMPORT_INVALID = "REFERENCE_PRICE_IMPORT_INVALID";
     public static final String RUNNING_COST_INVALID = "RUNNING_COST_INVALID";
     public static final String RUNNING_COST_NOT_FOUND = "RUNNING_COST_NOT_FOUND";
     public static final String AI_INFERENCE_NOT_FOUND = "AI_INFERENCE_NOT_FOUND";

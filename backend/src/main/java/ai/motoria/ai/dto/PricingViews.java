@@ -177,6 +177,18 @@ public final class PricingViews {
             String catalogVersionCode) {
     }
 
+    /**
+     * Result of a bulk load of reference prices: rows created and previous rows of the replaced source retired.
+     * {@code errors} is empty on success: a load with any invalid row is refused whole (HTTP 400
+     * REFERENCE_PRICE_IMPORT_INVALID, one detail per problem as {@code "row N: problem"}).
+     */
+    public record ImportResult(int created, int deactivated, List<RowError> errors) {
+    }
+
+    /** Problems of one row of a bulk load; {@code row} counts from 1 within the request. */
+    public record RowError(int row, String code, List<String> problems) {
+    }
+
     public record RunningCostView(
             UUID id,
             String countryCode,

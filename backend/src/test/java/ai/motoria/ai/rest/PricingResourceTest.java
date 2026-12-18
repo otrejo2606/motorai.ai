@@ -239,6 +239,46 @@ class PricingResourceTest {
 
     @Test
     @TestSecurity(user = "admin-1", roles = "ADMIN")
+    void adminShouldImportReferencePrices() {
+        when(referencePriceService.importAll(any())).thenReturn(new PricingViews.ImportResult(1, 3, List.of()));
+
+        given()
+                .contentType("application/json")
+                .body("{\"replaceSource\": \"Lista agencia\", \"rows\": [" + referencePriceBody() + "]}")
+                .when()
+                .post("/admin/pricing/reference-prices/import")
+                .then()
+                .statusCode(200)
+                .body("created", equalTo(1))
+                .body("deactivated", equalTo(3));
+    }
+
+    @Test
+    @TestSecurity(user = "admin-1", roles = "ADMIN")
+    void importWithoutRowsShouldBeRejected() {
+        given()
+                .contentType("application/json")
+                .body("{\"rows\": []}")
+                .when()
+                .post("/admin/pricing/reference-prices/import")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
+    @TestSecurity(user = "analyst-1", roles = "BACKOFFICE")
+    void backofficeCannotImportReferencePrices() {
+        given()
+                .contentType("application/json")
+                .body("{\"rows\": [" + referencePriceBody() + "]}")
+                .when()
+                .post("/admin/pricing/reference-prices/import")
+                .then()
+                .statusCode(403);
+    }
+
+    @Test
+    @TestSecurity(user = "admin-1", roles = "ADMIN")
     void referencePriceWithoutSourceShouldBeRejected() {
         given()
                 .contentType("application/json")

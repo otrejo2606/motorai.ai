@@ -261,6 +261,29 @@ export interface CreateReferencePriceRequest {
   catalogVersionCode?: string;
 }
 
+/** Importacion masiva (CSV del backoffice): hasta 1000 filas por solicitud; todas o ninguna. */
+export const REFERENCE_PRICE_IMPORT_CHUNK = 1000;
+
+export interface ImportReferencePricesRequest {
+  rows: CreateReferencePriceRequest[];
+  /** Fuente cuyos precios vigentes se retiran antes de cargar (refresco mensual); solo en la primera tanda. */
+  replaceSource?: string;
+}
+
+export interface ReferencePriceImportRowError {
+  /** Fila dentro de la solicitud, desde 1. */
+  row: number;
+  code: string;
+  problems: string[];
+}
+
+export interface ReferencePriceImportResult {
+  created: number;
+  deactivated: number;
+  /** Vacio cuando la carga se hizo; con filas invalidas el backend responde 400 REFERENCE_PRICE_IMPORT_INVALID. */
+  errors: ReferencePriceImportRowError[];
+}
+
 export interface RunningCost {
   id: Uuid;
   countryCode: string;
@@ -404,6 +427,20 @@ export function useCreateReferencePrice() {
     mutationFn: (body: CreateReferencePriceRequest) =>
       client.post<ReferencePrice>('/admin/pricing/reference-prices', body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'pricing', 'reference-prices'] }),
+  });
+}
+
+/**
+ * Una tanda de la importacion masiva; la pagina envia las tandas una tras otra con mutateAsync. Con filas invalidas
+ * responde 400 REFERENCE_PRICE_IMPORT_INVALID con detalles «row N: problema» (N dentro de la tanda).
+ */
+export function useImportReferencePrices() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ImportReferencePricesRequest) =>
+      client.post<ReferencePriceImportResult>('/admin/pricing/reference-prices/import', body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'pricing', 'reference-prices'] }),
   });
 }
 

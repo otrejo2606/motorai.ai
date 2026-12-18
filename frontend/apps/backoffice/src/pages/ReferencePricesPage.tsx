@@ -11,6 +11,7 @@ import {
   type CreateReferencePriceRequest,
 } from '@motoria/api';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -28,6 +29,7 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../config';
 import { formatExactAmount, parseAmount, type ParseResult } from '../forms/amounts';
+import { ReferencePriceImportDialog } from './ReferencePriceImportDialog';
 
 /**
  * Precios de referencia cargados a mano por un ADMIN para el arranque en frio del precio justo (add-comparador-precio,
@@ -87,6 +89,8 @@ export function ReferencePricesPage() {
   const [page, setPage] = useState(0);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
   const prices = useReferencePrices(activeOnly, page);
   const deactivate = useDeactivateReferencePrice();
   const items = prices.data?.items ?? [];
@@ -99,6 +103,7 @@ export function ReferencePricesPage() {
           {notice}
         </p>
       ) : null}
+      {imported ? <Alert tone="success">{imported}</Alert> : null}
       {adding ? (
         <ReferencePriceForm
           onDone={(created) => {
@@ -107,10 +112,28 @@ export function ReferencePricesPage() {
           }}
         />
       ) : (
-        <p>
+        <div className="m-actions">
           <Button onClick={() => setAdding(true)}>{t('pricing.admin.referencePrices.add')}</Button>
-        </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setImported(null);
+              setImporting(true);
+            }}
+          >
+            {t('pricing.admin.referencePrices.import.open')}
+          </Button>
+        </div>
       )}
+      <ReferencePriceImportDialog
+        open={importing}
+        onClose={() => setImporting(false)}
+        onDone={(message) => {
+          setImporting(false);
+          setImported(message);
+          setPage(0);
+        }}
+      />
       <CheckboxField
         label={t('pricing.admin.referencePrices.activeOnly')}
         checked={activeOnly}

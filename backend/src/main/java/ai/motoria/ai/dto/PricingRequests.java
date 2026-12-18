@@ -2,6 +2,7 @@ package ai.motoria.ai.dto;
 
 import ai.motoria.ai.domain.BuyerPriority;
 import ai.motoria.ai.domain.BuyerUsage;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -69,6 +70,17 @@ public final class PricingRequests {
             @Size(max = 500) String notes,
             @Size(max = 120) String catalogModelCode,
             @Size(max = 160) String catalogVersionCode) {
+    }
+
+    /**
+     * Bulk load of reference prices by an ADMIN (CSV import of the backoffice). At most 1000 rows per request; the
+     * backoffice sends a larger file in sequential chunks of up to 1000 rows. {@code replaceSource}, when not blank,
+     * retires first the active reference prices of that declared source (monthly refresh): the backoffice sends it
+     * only with the first chunk, so the later chunks of the same file do not retire the rows the first one loaded.
+     */
+    public record ImportReferencePrices(
+            @NotNull @Size(min = 1, max = 1000) List<@NotNull @Valid CreateReferencePrice> rows,
+            @Size(max = 200) String replaceSource) {
     }
 
     /**

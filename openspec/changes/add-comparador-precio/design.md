@@ -89,6 +89,7 @@ Factores (`PriceFactor`): los que mueven el precio (`MILEAGE`, `YEAR`, `EQUIPMEN
 | `GET /pricing/compare?id=..&id=..` | `@PermitAll` |
 | `POST /pricing/recommendations` | `@Authenticated` (puede usar el LLM y se registra) |
 | `GET, POST /admin/pricing/reference-prices`, `POST .../{id}/deactivate` | `ADMIN` |
+| `POST /admin/pricing/reference-prices/import` (carga masiva: hasta 1000 filas por llamada, todo o nada; `replaceSource` retira antes los precios vigentes de esa fuente, para refrescar la carga mensual) | `ADMIN` |
 | `GET, POST /admin/pricing/running-costs`, `POST .../{id}/deactivate` | `ADMIN` |
 | `GET /backoffice/pricing/inferences`, `/inferences/{id}`, `/parameters` | `BACKOFFICE`, `ADMIN` |
 

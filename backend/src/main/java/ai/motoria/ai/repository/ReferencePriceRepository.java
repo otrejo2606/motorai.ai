@@ -74,6 +74,15 @@ public class ReferencePriceRepository implements PanacheRepositoryBase<Reference
         return find("countryCode = :country", sort, Parameters.with("country", countryCode)).page(page, size);
     }
 
+    /**
+     * Active references of one declared source (exact name) in one country: the previous load that a monthly refresh
+     * of the same source replaces.
+     */
+    public List<ReferencePrice> listActiveBySource(String countryCode, String sourceName) {
+        return list("countryCode = :country and sourceName = :source and active = true", Sort.ascending("id"),
+                Parameters.with("country", countryCode).and("source", sourceName));
+    }
+
     static String lower(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }

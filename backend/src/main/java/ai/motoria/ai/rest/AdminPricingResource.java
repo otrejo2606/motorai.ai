@@ -54,6 +54,17 @@ public class AdminPricingResource {
         return Response.status(Response.Status.CREATED).entity(referencePriceService.create(request)).build();
     }
 
+    /**
+     * Bulk load (CSV import of the backoffice): all rows or none, see
+     * {@link ReferencePriceService#importAll(PricingRequests.ImportReferencePrices)}.
+     */
+    @POST
+    @Path("/reference-prices/import")
+    public PricingViews.ImportResult importReferencePrices(
+            @Valid @NotNull PricingRequests.ImportReferencePrices request) {
+        return referencePriceService.importAll(request);
+    }
+
     @POST
     @Path("/reference-prices/{id}/deactivate")
     public PricingViews.ReferencePriceView deactivateReferencePrice(@PathParam("id") UUID id) {
