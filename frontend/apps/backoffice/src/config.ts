@@ -27,6 +27,7 @@ export const uploadLimits: UploadLimits = {
 const threshold = Number(env.VITE_CONFIDENCE_WARNING);
 
 export const appConfig = {
+  environmentLabel: env.VITE_ENVIRONMENT_LABEL ?? '',
   apiBaseUrl: env.VITE_API_BASE_URL ?? '',
   defaultLanguage: env.VITE_DEFAULT_LANGUAGE ?? 'es',
   country: env.VITE_DEFAULT_COUNTRY ?? 'CR',

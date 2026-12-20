@@ -65,20 +65,27 @@ export interface AppShellProps {
  * Isotipo de Motoria: una «M» de dos cumbres; el trazo del medio es una carretera que baja al valle (concepto 2026-12).
  * Jade y lima son fijos; la carretera toma --m-logo-road para no perderse en modo oscuro. Decorativo.
  */
-export function BrandMark({ size = 34 }: { size?: number }) {
+/**
+ * Isotipo de Motoria (concepto de Ramon): montana jade, montana lima con su doblez y la carretera que sube entre las
+ * dos. La carretera usa --m-logo-road para aclararse sobre fondos oscuros. Decorativo: el nombre va en texto al lado.
+ */
+export function BrandMark({ size = 30 }: { size?: number }) {
   return (
     <svg
       className="m-logo"
-      width={Math.round((size * 48) / 40)}
+      width={Math.round((size * 350) / 160)}
       height={size}
-      viewBox="0 0 48 40"
+      viewBox="0 0 350 160"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M4.5 34.5 15 6.5" stroke="#007F75" strokeWidth="8" strokeLinecap="round" />
-      <path d="M33 6.5 43.5 34.5M24 27 33 6.5" stroke="#C6F632" strokeWidth="8" strokeLinecap="round" />
-      <path d="M15 6.5 24 27" stroke="var(--m-logo-road)" strokeWidth="8" strokeLinecap="round" />
-      <path d="M17.2 11.6 18.4 14.4M20.5 19.1 21.7 21.9" stroke="#FAF7F2" strokeWidth="1.5" strokeLinecap="round" />
+      <g strokeLinejoin="round" strokeWidth="12">
+        <path d="M10 152 L55 8 L125 8 L210 150 Z" fill="#0B7466" stroke="#0B7466" />
+        <path d="M226 8 L292 8 L342 134 L292 151 L200 36 Z" fill="#C6F632" stroke="#C6F632" />
+        <path d="M240 24 L258 24 L296 148 L190 152 Z" fill="#A6D926" stroke="#A6D926" />
+        <path d="M10 146 L226 14 L248 30 L168 152 L14 152 Z" fill="var(--m-logo-road)" stroke="var(--m-logo-road)" />
+      </g>
+      <path d="M70 140 L236 22" stroke="#FAF7F2" strokeWidth="7" strokeDasharray="26 18" strokeDashoffset="4" strokeLinecap="round" />
     </svg>
   );
 }

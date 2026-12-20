@@ -126,6 +126,8 @@ services:
       - "127.0.0.1:8180:8180"
     volumes:
       - ./keycloak/motoria-realm.json:/opt/keycloak/data/import/motoria-realm.json:ro
+      # Tema de inicio de sesion con la marca Motoria (logo, paleta, fuentes y textos en usted).
+      - ./keycloak/themes/motoria:/opt/keycloak/themes/motoria:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -267,6 +269,7 @@ services:
         VITE_API_BASE_URL: /api
         VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-backoffice
+        VITE_ENVIRONMENT_LABEL: Demo
     image: motoria-backoffice:demo
     depends_on:
       - backend

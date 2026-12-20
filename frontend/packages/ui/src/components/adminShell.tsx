@@ -116,6 +116,8 @@ export interface AdminShellProps {
   groups: AdminNavGroup[];
   /** Acciones de la cuenta (iniciar o cerrar sesion), a la derecha de la barra superior. */
   actions?: ReactNode;
+  /** Ambiente visible en la barra superior (por ejemplo «Demo»); vacio en produccion. */
+  environment?: string;
   children: ReactNode;
 }
 
@@ -142,7 +144,7 @@ function HamburgerIcon() {
  * En pantallas anchas el boton de hamburguesa pliega el menu a solo iconos (se recuerda en el navegador);
  * en movil el menu es un panel que se abre encima del contenido y se cierra con Escape, el fondo o al navegar.
  */
-export function AdminShell({ brand, groups, actions, children }: AdminShellProps) {
+export function AdminShell({ brand, groups, actions, environment, children }: AdminShellProps) {
   const { t } = useTranslation();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -232,7 +234,7 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
       </a>
       <aside ref={sidebarRef} className="m-admin__sidebar" id="m-admin-nav" aria-label={t('common.mainNav')}>
         <NavLink to="/" className="m-admin__brand" title={brand}>
-          <BrandMark size={32} />
+          <BrandMark size={24} />
           <span className="m-admin__brand-text">{brand}</span>
         </NavLink>
         <nav className="m-admin__nav">
@@ -283,6 +285,7 @@ export function AdminShell({ brand, groups, actions, children }: AdminShellProps
             ) : null}
           </div>
           <div className="m-admin__actions">
+            {environment ? <span className="m-admin__env">{environment}</span> : null}
             <LanguageSwitcher />
             {actions}
           </div>

@@ -41,6 +41,9 @@ export {
   useSignUp,
 } from './auth';
 export type { OidcSettings } from './auth';
+export { UserMenu } from './components/userMenu';
+export type { UserMenuProps } from './components/userMenu';
+export { initialsOf } from './components/initials';
 export { COSTA_RICA_TIME_ZONE, costaRicaDateKey, costaRicaLocalToIso, useFormat } from './format';
 export { AttributeList, useBlockedReason, useEnumOptions, useFieldError } from './helpers';
 export type { AttributeListProps } from './helpers';

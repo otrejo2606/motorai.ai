@@ -2,6 +2,7 @@
   "realm": "motoria",
   "enabled": true,
   "displayName": "Motoria (demo local)",
+  "loginTheme": "motoria",
   "sslRequired": "none",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,

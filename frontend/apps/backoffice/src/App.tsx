@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { AdminShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type AdminNavGroup } from '@motoria/ui';
-import { ADMIN_ROLES, STAFF_ROLES, oidcSettings } from './config';
+import { AdminShell, Loading, RequireAuth, RequireRole, UserMenu, useRoles, type AdminNavGroup } from '@motoria/ui';
+import { ADMIN_ROLES, STAFF_ROLES, appConfig, oidcSettings } from './config';
 import { RegistryReviewsPage } from './pages/RegistryReviewsPage';
 import { RegistryReviewDetailPage } from './pages/RegistryReviewDetailPage';
 import { RegistryRequestsPage } from './pages/RegistryRequestsPage';
@@ -133,7 +133,12 @@ export function App() {
   }
 
   return (
-    <AdminShell brand={t('app.backofficeName')} groups={groups} actions={<AuthButtons />}>
+    <AdminShell
+      brand={t('app.backofficeName')}
+      groups={groups}
+      environment={appConfig.environmentLabel}
+      actions={<UserMenu rolesClaim={oidcSettings.rolesClaim} accountUrl={oidcSettings.authority ? oidcSettings.authority + '/account' : ''} />}
+    >
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route

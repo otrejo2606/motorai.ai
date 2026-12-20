@@ -1,0 +1,292 @@
+/* Tema de inicio de sesion de Motoria sobre el tema clasico de Keycloak. Paleta del modelo comercial: petroleo
+   #132C38, jade #007F75, marfil #FAF7F2 y lima #C6F632 solo para la accion principal (con texto petroleo, 11,5:1).
+   Fuentes Manrope e Inter (licencia OFL) servidas desde el propio tema. */
+
+@font-face {
+  font-family: 'Manrope Motoria';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter Motoria';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+html.login-pf,
+.login-pf body {
+  min-height: 100%;
+  background: #0b1c24;
+}
+
+.login-pf body {
+  color: #13232b;
+  font-family: 'Inter Motoria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background:
+    linear-gradient(100deg, rgb(11 28 36 / 96%) 0%, rgb(11 28 36 / 86%) 42%, rgb(11 28 36 / 55%) 100%),
+    url('../img/hero-carretera.jpg') center 60% / cover no-repeat fixed,
+    #0b1c24;
+}
+
+.login-pf-page {
+  display: grid;
+  min-height: 100vh;
+  padding: 32px 16px;
+  align-content: center;
+  gap: 28px;
+}
+
+/* Encabezado: isotipo + «motoria» + propuesta de valor sobre el fondo oscuro */
+.login-pf-page .login-pf-page-header {
+  margin: 0;
+  text-align: left;
+}
+
+#kc-header-wrapper {
+  position: relative;
+  padding: 0 0 0 82px;
+  min-height: 36px;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 70px;
+  height: 32px;
+  background: url('../img/isotipo-oscuro.svg') left center / contain no-repeat;
+}
+
+#kc-header-wrapper::after {
+  content: 'motoria';
+  display: block;
+  color: #fff;
+  font-family: 'Manrope Motoria', 'Inter Motoria', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 32px;
+  letter-spacing: -0.04em;
+}
+
+.login-pf-page::after {
+  content: 'Compre su carro verificado, asegurado y con garantía.';
+  order: 1;
+  max-width: 520px;
+  color: #fff;
+  font-family: 'Manrope Motoria', 'Inter Motoria', sans-serif;
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+/* Tarjeta */
+.login-pf-page .card-pf {
+  order: 2;
+  width: 100%;
+  max-width: 460px;
+  margin: 0;
+  padding: 32px 28px 28px;
+  border: 0;
+  border-top: 0;
+  border-radius: 24px;
+  background: #faf7f2;
+  box-shadow: 0 40px 90px -40px rgb(0 0 0 / 80%);
+}
+
+.login-pf-page .login-pf-header {
+  margin-bottom: 20px;
+}
+
+#kc-page-title {
+  margin: 0;
+  color: #132c38;
+  font-family: 'Manrope Motoria', 'Inter Motoria', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-align: left;
+}
+
+#kc-locale ul,
+#kc-locale-dropdown button,
+.pf-c-dropdown__toggle {
+  font-family: inherit;
+}
+
+.login-pf-page .form-group,
+.login-pf-page .pf-c-form__group {
+  margin-bottom: 16px;
+}
+
+.login-pf-page label,
+.login-pf-page .pf-c-form__label,
+.login-pf-page .pf-c-form__label-text {
+  color: #13232b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.login-pf-page .pf-c-form-control,
+.login-pf-page input[type='text'],
+.login-pf-page input[type='email'],
+.login-pf-page input[type='password'] {
+  height: 50px;
+  padding: 10px 14px;
+  border: 1.5px solid #d6cfc3;
+  border-radius: 12px;
+  background: #fff;
+  color: #13232b;
+  font-size: 16px;
+  box-shadow: none;
+}
+
+.login-pf-page .pf-c-form-control:hover {
+  border-color: #8a9a9f;
+}
+
+.login-pf-page .pf-c-form-control:focus,
+.login-pf-page input:focus {
+  border-color: #007f75;
+  outline: 3px solid rgb(0 127 117 / 28%);
+  outline-offset: 0;
+}
+
+.login-pf-page .pf-c-input-group {
+  border-radius: 12px;
+}
+
+.login-pf-page .pf-c-input-group .pf-c-form-control {
+  border-radius: 12px 0 0 12px;
+}
+
+.login-pf-page .pf-c-input-group .pf-c-button.pf-m-control {
+  height: 50px;
+  border: 1.5px solid #d6cfc3;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  background: #fff;
+  color: #55636a;
+}
+
+.login-pf-page .pf-c-input-group .pf-c-button.pf-m-control::after {
+  border: 0;
+}
+
+/* Boton principal: lima con texto petroleo */
+#kc-login,
+.login-pf-page .pf-c-button.pf-m-primary,
+.login-pf-page input[type='submit'] {
+  height: 54px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #c6f632;
+  color: #132c38;
+  font-family: 'Inter Motoria', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 14px 28px -16px rgb(150 190 20 / 90%);
+}
+
+#kc-login:hover,
+.login-pf-page .pf-c-button.pf-m-primary:hover {
+  background: #b4e61e;
+}
+
+#kc-login:focus-visible,
+.login-pf-page .pf-c-button.pf-m-primary:focus-visible {
+  outline: 3px solid #132c38;
+  outline-offset: 3px;
+}
+
+.login-pf-page a,
+.login-pf-page a:hover {
+  color: #00665e;
+  font-weight: 700;
+}
+
+#kc-form-options .checkbox label,
+#kc-form-options label {
+  font-weight: 500;
+}
+
+#kc-registration-container,
+#kc-registration {
+  margin-top: 8px;
+  color: #55636a;
+  text-align: center;
+}
+
+.login-pf-page .card-pf .pf-c-login__main-footer-band,
+#kc-info {
+  border-top: 1px solid #e4ded3;
+  background: transparent;
+}
+
+.login-pf-page .login-pf-signup,
+.login-pf-page #kc-info-wrapper {
+  border: 0;
+  padding-top: 12px;
+}
+
+.login-pf-page hr {
+  display: none;
+}
+
+.login-pf-page .pf-c-alert {
+  border-radius: 12px;
+}
+
+#kc-info-wrapper {
+  border-radius: 0 0 24px 24px;
+  background: transparent;
+}
+
+@media (min-width: 900px) {
+  .login-pf-page {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    grid-template-rows: auto 1fr;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 48px 40px;
+    column-gap: 64px;
+    align-content: stretch;
+    align-items: center;
+  }
+
+  .login-pf-page .login-pf-page-header {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+
+  .login-pf-page::after {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 56px;
+  }
+
+  .login-pf-page .card-pf {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 40px 36px 32px;
+  }
+}
+
+#kc-info,
+.login-pf-page .card-pf #kc-info {
+  margin: 16px 0 0;
+  padding: 12px 0 0;
+}

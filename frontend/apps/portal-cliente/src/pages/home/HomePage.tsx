@@ -2,14 +2,15 @@ import { usePageMeta } from '../../seo';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useListingFacets, useListings, type BodyType } from '@motoria/api';
-import { BodyTypeIcon, useFormat } from '@motoria/ui';
+import { useListingFacets, useListings, type BodyType, type ListingSummary } from '@motoria/api';
+import { BodyTypeIcon, BrandMark, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
 import { emptySearch, hasSearchParams, toQuery, type SearchState } from '../search/searchState';
 import { searchHref as toSearchHref } from './searchLinks';
 import './home.css';
+import './hero.css';
 
 // Inicio del portal: buscador principal sobre el hero, accesos por tipo y marca, anuncios recientes (certificados
 // primero si los hay) y la propuesta de valor. Los numeros salen de GET /listings/facets; nada se inventa.
@@ -77,16 +78,39 @@ const PILLAR_ICONS: Record<'registry' | 'ai' | 'price' | 'notary', ReactNode> = 
   ),
 };
 
+function Check({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function Shield({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l8 3.5v5c0 4.7-3.4 8.6-8 9.5-4.6-.9-8-4.8-8-9.5v-5z" />
+      <path d="M8.5 12l2.5 2.5 4.5-5" />
+    </svg>
+  );
+}
+
 function ReportCheck({ tone, title, body, status }: { tone: 'ok' | 'obs'; title: string; body: string; status: string }) {
   return (
     <li className={'m-report__check m-report__check--' + tone}>
-      <span className="m-report__mark" aria-hidden="true">
+      <span className="m-report__mark">
         {tone === 'ok' ? (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <Check size={12} />
         ) : (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
             <path d="M12 6v8M12 18h.01" />
           </svg>
         )}
@@ -94,38 +118,109 @@ function ReportCheck({ tone, title, body, status }: { tone: 'ok' | 'obs'; title:
       <span className="m-report__text">
         <span className="m-report__title">{title}</span>
         <span className="m-report__body">{body}</span>
+        <span className="m-report__status">{status}</span>
       </span>
-      <span className="m-report__status">{status}</span>
     </li>
   );
 }
 
-/** Ejemplo del informe de verificacion (modelo comercial, seccion 7): datos ficticios y rotulados como ejemplo. */
-function HeroReport() {
+/**
+ * Tres pantallas de ejemplo (modelo comercial, seccion 7): catalogo con anuncios reales del portal, informe con el sello
+ * y atencion por WhatsApp. Son ilustrativas y se rotulan asi; para lectores de pantalla basta la descripcion del grupo.
+ */
+function HeroPhones({ listings }: { listings: ListingSummary[] }) {
   const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const shown = listings.filter((item) => item.coverPhotoUrl).slice(0, 2);
   return (
-    <figure className="m-report" aria-label={t('home.report.label')}>
-      <figcaption className="m-report__head">
-        <span className="m-report__label">{t('home.report.label')}</span>
-        <span className="m-report__vehicle">{t('home.report.vehicle')}</span>
+    <figure className="m-hero__stage" role="img" aria-label={t('home.phones.label')}>
+      <div className="m-phone m-phone--side m-phone--left" aria-hidden="true">
+        <div className="m-phone__screen m-screen-catalog">
+          <p className="m-screen-catalog__title">{t('home.phones.catalogTitle')}</p>
+          <div className="m-screen-catalog__filters">
+            <span>{t('home.phones.catalogFilter')}</span>
+            <span>{t('home.phones.catalogPrice')}</span>
+          </div>
+          {shown.map((item, index) => (
+            <div key={item.id} className="m-screen-catalog__card">
+              <img src={item.coverPhotoUrl ?? ''} alt="" loading="lazy" decoding="async" />
+              <div className="m-screen-catalog__row">
+                <span className="m-screen-catalog__name">
+                  {[item.brand, item.model].filter(Boolean).join(' ')}
+                </span>
+                <span className="m-screen-catalog__price">{format.price(item.price, item.currency)}</span>
+              </div>
+              <span className={'m-screen-catalog__chip' + (index === 0 ? '' : ' m-screen-catalog__chip--review')}>
+                {index === 0 ? <Shield size={11} /> : null}
+                {index === 0 ? t('home.report.seal') : t('home.phones.inReview')}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="m-phone" aria-hidden="true">
+        <div className="m-phone__screen">
+          <div className="m-report">
+            <span className="m-report__label">{t('home.report.label')}</span>
+            <span className="m-report__vehicle">{t('home.report.vehicle')}</span>
+            <p className="m-report__seal">
+              <Shield size={18} />
+              {t('home.report.seal')}
+            </p>
+            <ul className="m-report__checks">
+              <ReportCheck tone="ok" title={t('home.report.registryTitle')} body={t('home.report.registryBody')} status={t('home.report.statusOk')} />
+              <ReportCheck tone="obs" title={t('home.report.bodyTitle')} body={t('home.report.bodyBody')} status={t('home.report.statusObs')} />
+              <ReportCheck tone="ok" title={t('home.report.mechTitle')} body={t('home.report.mechBody')} status={t('home.report.statusOk')} />
+            </ul>
+            <span className="m-screen-btn m-screen-btn--dark">{t('home.phones.quoteInsurance')}</span>
+            <span className="m-screen-btn m-screen-btn--outline">{t('home.phones.seeWarranty')}</span>
+          </div>
+        </div>
+      </div>
+      <div className="m-phone m-phone--side m-phone--right" aria-hidden="true">
+        <div className="m-phone__screen">
+          <div className="m-screen-chat__head">
+            <BrandMark size={22} />
+            <span className="m-screen-chat__name">
+              {t('home.phones.chatName')}
+              <small>{t('home.phones.chatStatus')}</small>
+            </span>
+          </div>
+          <div className="m-screen-chat__body">
+            <p className="m-bubble m-bubble--me">{t('home.phones.chatMe')}</p>
+            <p className="m-bubble">{t('home.phones.chatBot')}</p>
+            <p className="m-bubble m-bubble--me">{t('home.phones.chatMe2')}</p>
+            <p className="m-bubble">{t('home.phones.chatBot2')}</p>
+          </div>
+          <p className="m-screen-chat__input">{t('home.phones.chatInput')}</p>
+        </div>
+      </div>
+      <figcaption className="m-hero__stage-tag" aria-hidden="true">
+        {t('home.phones.tag')}
       </figcaption>
-      <p className="m-report__seal">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3l8 3.5v5c0 4.7-3.4 8.6-8 9.5-4.6-.9-8-4.8-8-9.5v-5z" />
-          <path d="M8.5 12l2.5 2.5 4.5-5" />
-        </svg>
-        {t('home.report.seal')}
-      </p>
-      <ul className="m-report__checks">
-        <ReportCheck tone="ok" title={t('home.report.registryTitle')} body={t('home.report.registryBody')} status={t('home.report.statusOk')} />
-        <ReportCheck tone="obs" title={t('home.report.bodyTitle')} body={t('home.report.bodyBody')} status={t('home.report.statusObs')} />
-        <ReportCheck tone="ok" title={t('home.report.mechTitle')} body={t('home.report.mechBody')} status={t('home.report.statusOk')} />
-      </ul>
-      <p className="m-report__validity">{t('home.report.validity')}</p>
-      <p className="m-report__note">{t('home.report.note')}</p>
     </figure>
   );
 }
+
+const COVER_ICONS = {
+  insurance: (
+    <Icon>
+      <path d="M12 3l8 3.5v5c0 4.7-3.4 8.6-8 9.5-4.6-.9-8-4.8-8-9.5v-5z" />
+      <path d="M9 12h6M12 9v6" />
+    </Icon>
+  ),
+  warranty: (
+    <Icon>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5M10 9l1.5 1.5L14.5 7.5" />
+    </Icon>
+  ),
+  claim: (
+    <Icon>
+      <path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z" />
+    </Icon>
+  ),
+} as const;
 
 function HeroSearch() {
   const { t } = useTranslation();
@@ -262,44 +357,59 @@ export function HomePage() {
   return (
     <div className="m-home">
       <section className="m-hero" aria-labelledby="home-title">
-        <div className="m-hero__glow" aria-hidden="true" />
         <div className="m-hero__inner">
           <div className="m-hero__copy">
             <p className="m-hero__eyebrow">
-              <span className="m-hero__dot" aria-hidden="true" />
+              <span className="m-hero__dot" aria-hidden="true">
+                <Check size={12} />
+              </span>
               {t('home.heroEyebrow')}
             </p>
             <h1 id="home-title" className="m-hero__title">
-              {t('home.heroTitleStart')} <span className="m-hero__title-accent">{t('home.heroTitleEnd')}</span>
+              {t('home.heroTitleStart')} <mark className="m-hero__mark">{t('home.heroTitleEnd')}</mark>
             </h1>
             <p className="m-hero__body">{t('home.heroBody')}</p>
             <div className="m-hero__ctas">
-              <Link className="m-btn m-btn--accent m-btn--lg m-btn--pill" to="/search">
+              <Link className="m-btn m-btn--accent m-btn--pill" to="/search">
                 {t('home.heroCtaBrowse')}
+                <Arrow />
               </Link>
-              <Link className="m-btn m-btn--lg m-btn--pill m-hero__cta-outline" to="/verificar">
+              <Link className="m-btn m-btn--pill m-hero__cta-outline" to="/verificar">
                 {t('home.heroCtaVerify')}
+                <Arrow />
               </Link>
             </div>
+            <ul className="m-hero__proof">
+              {(['verified', 'insured', 'warranty'] as const).map((key) => (
+                <li key={key}>
+                  <span className="m-hero__proof-mark" aria-hidden="true">
+                    <Check size={14} />
+                  </span>
+                  <span>
+                    <strong>{t('home.proof.' + key)}</strong>
+                    <span>{t('home.proof.' + key + 'Body')}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="m-hero__note">{t('home.proof.note')}</p>
           </div>
-          <HeroReport />
+          <HeroPhones listings={featured} />
         </div>
-        <div className="m-hero__search-wrap">
-          <HeroSearch />
-          <div className="m-hero__quick">
-            <span className="m-hero__quick-label">{t('home.popular')}</span>
-            <Link to={searchHref({ certified: true })}>{t('home.quickCertified')}</Link>
-            <Link to={searchHref({ fuels: ['ELECTRIC'] })}>{t('search.quick.electric')}</Link>
-            <Link to={searchHref({ premium: true })}>{t('search.quick.premium')}</Link>
-            <Link to={searchHref({ sellerKind: 'DEALER', stock: 'NEW' })}>{t('search.quick.dealerNEW')}</Link>
-            <Link to={searchHref({ bodyTypes: ['SUV'] })}>{t('specs.bodyType.SUV')}</Link>
-            <Link to={searchHref({ bodyTypes: ['PICKUP'] })}>{t('specs.bodyType.PICKUP')}</Link>
-            <Link to={searchHref({ fuels: ['HYBRID', 'ELECTRIC'] })}>
-              {t('fuel.HYBRID')} / {t('fuel.ELECTRIC')}
-            </Link>
-            <Link to={searchHref({ negotiable: true })}>{t('home.quickNegotiable')}</Link>
-            <Link to={searchHref({ acceptsTradeIn: true })}>{t('home.quickTradeIn')}</Link>
-          </div>
+      </section>
+
+      <div className="m-hero__search-wrap">
+        <HeroSearch />
+        <div className="m-hero__quick">
+          <span className="m-hero__quick-label">{t('home.popular')}</span>
+          <Link to={searchHref({ certified: true })}>{t('home.quickCertified')}</Link>
+          <Link to={searchHref({ fuels: ['ELECTRIC'] })}>{t('search.quick.electric')}</Link>
+          <Link to={searchHref({ premium: true })}>{t('search.quick.premium')}</Link>
+          <Link to={searchHref({ sellerKind: 'DEALER', stock: 'NEW' })}>{t('search.quick.dealerNEW')}</Link>
+          <Link to={searchHref({ bodyTypes: ['SUV'] })}>{t('specs.bodyType.SUV')}</Link>
+          <Link to={searchHref({ bodyTypes: ['PICKUP'] })}>{t('specs.bodyType.PICKUP')}</Link>
+          <Link to={searchHref({ negotiable: true })}>{t('home.quickNegotiable')}</Link>
+          <Link to={searchHref({ acceptsTradeIn: true })}>{t('home.quickTradeIn')}</Link>
         </div>
         <dl className="m-hero__stats" aria-label={t('home.statsLabel')}>
           {stats.map((stat) => (
@@ -309,6 +419,27 @@ export function HomePage() {
             </div>
           ))}
         </dl>
+      </div>
+
+      <section className="m-home-cover" aria-labelledby="home-cover-title">
+        <div className="m-home-cover__inner">
+          <p className="m-home-eyebrow">{t('home.cover.eyebrow')}</p>
+          <h2 id="home-cover-title" className="m-home-cover__title">
+            {t('home.cover.title')}
+          </h2>
+          <p className="m-home-cover__body">{t('home.cover.body')}</p>
+          <ul className="m-home-cover__cards">
+            {(['insurance', 'warranty', 'claim'] as const).map((key) => (
+              <li key={key} className="m-home-cover__card">
+                <span className="m-home-cover__icon">{COVER_ICONS[key]}</span>
+                <h3 className="m-home-cover__card-title">{t('home.cover.' + key + 'Title')}</h3>
+                <p className="m-home-cover__card-body">{t('home.cover.' + key + 'Body')}</p>
+                <span className="m-home-cover__status">{t('home.cover.status')}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="m-home-cover__legal">{t('home.cover.legal')}</p>
+        </div>
       </section>
 
       <FeaturedStrip id="home-promoted-title" wrapperClassName="m-home-section" />
@@ -360,6 +491,24 @@ export function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <section className="m-home-band" aria-labelledby="home-band-title">
+        <div className="m-home-band__inner">
+          <div>
+            <h2 id="home-band-title" className="m-home-band__title">
+              {t('home.band.title')} <span className="m-home-band__title-end">{t('home.band.titleEnd')}</span>
+            </h2>
+            <p className="m-home-band__body">{t('home.band.body')}</p>
+          </div>
+          <div className="m-home-band__action">
+            <Link className="m-home-band__cta" to="/verificar">
+              {t('home.band.cta')}
+              <Arrow />
+            </Link>
+            <p className="m-home-band__price">{t('home.band.price')}</p>
+          </div>
+        </div>
+      </section>
 
       {topBrands.length > 0 ? (
         <section className="m-home-section" aria-labelledby="home-brands-title">

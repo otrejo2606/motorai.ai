@@ -51,7 +51,7 @@ export function SiteFooter() {
       <div className="m-site-footer__inner">
         <div className="m-site-footer__brand">
           <Link to="/" className="m-site-footer__logo">
-            <BrandMark size={36} />
+            <BrandMark size={30} />
             <span>{t('app.portalName')}</span>
           </Link>
           <p>{t('site.tagline')}</p>
