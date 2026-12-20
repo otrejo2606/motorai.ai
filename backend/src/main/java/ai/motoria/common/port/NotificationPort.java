@@ -40,6 +40,8 @@ public interface NotificationPort {
         /** The «Motoria Trust Verified» seal of a listing stopped being active (add-sello-trust-verified). */
         TRUST_SEAL_EXPIRED,
         /** A verification order changed status or its report was delivered (add-orden-verificacion). */
-        VERIFICATION_ORDER
+        VERIFICATION_ORDER,
+        /** A request to a partner, a policy, a warranty or a claim changed status (add-respaldo-aliados). */
+        COVERAGE
     }
 }

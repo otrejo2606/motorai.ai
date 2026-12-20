@@ -38,6 +38,7 @@ import { DealerImportPage } from './pages/market/DealerImportPage';
 import { AvailabilityPage } from './pages/market/AvailabilityPage';
 import { MyVerificationsPage } from './pages/verify/MyVerificationsPage';
 import { MyReportPage } from './pages/verify/MyReportPage';
+import { MyCoveragePage } from './pages/coverage/MyCoveragePage';
 import { SharedReportPage } from './pages/verify/SharedReportPage';
 import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
 import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
@@ -70,6 +71,7 @@ export function App() {
       { to: '/favorites', label: t('nav.favorites'), group: buying },
       { to: '/alerts', label: t('nav.alerts'), group: buying },
       { to: '/mis-verificaciones', label: t('nav.myVerifications'), group: buying },
+      { to: '/mis-respaldos', label: t('nav.myCoverage'), group: buying },
     );
   }
   if (isSeller) {
@@ -178,6 +180,14 @@ export function App() {
           element={
             <RequireAuth>
               <MyVerificationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/mis-respaldos"
+          element={
+            <RequireAuth>
+              <MyCoveragePage />
             </RequireAuth>
           }
         />

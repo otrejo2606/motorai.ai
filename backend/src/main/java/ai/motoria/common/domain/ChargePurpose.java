@@ -14,5 +14,7 @@ public enum ChargePurpose {
     /** Publication of a listing (add-publicacion-pagada): paid, the registry is queried and the listing goes to review. */
     LISTING_PUBLICATION,
     /** «Verificar otro carro» (add-orden-verificacion): the order starts only once paid. */
-    VERIFICATION_ORDER
+    VERIFICATION_ORDER,
+    /** «Vender con garantía» (add-respaldo-aliados D11): surcharge of the certification for the included warranty. */
+    INCLUDED_WARRANTY
 }

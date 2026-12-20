@@ -1,4 +1,15 @@
 import type {
+  AttributionKind,
+  ClaimComponent,
+  ClaimStatus,
+  CoveragePartnerType,
+  CoverageProduct,
+  CoverageRequestStatus,
+  IncludedWarrantyStatus,
+  LineStatus,
+  ReconciliationStatus,
+  RuleEvent,
+  RuleMode,
   TrustSealStatus,
   VerificationLevel,
   VerificationStatus,
@@ -193,6 +204,18 @@ export const I18N_CATALOG_COVERAGE: {
   verificationLevel: Same<keyof Messages['verificationLevel'], VerificationLevel>;
   verificationStatus: Same<keyof Messages['verificationStatus'], VerificationStatus>;
   verificationVerdict: Same<keyof Messages['verificationVerdict'], VerificationVerdict>;
+  /** add-respaldo-aliados. */
+  coverageProduct: Same<keyof Messages['coverage']['product'], CoverageProduct>;
+  coveragePartnerType: Same<keyof Messages['coverage']['partnerType'], CoveragePartnerType>;
+  coverageStatus: Same<keyof Messages['coverage']['status'], CoverageRequestStatus>;
+  claimStatus: Same<keyof Messages['coverage']['claimStatus'], ClaimStatus>;
+  claimComponent: Same<keyof Messages['coverage']['component'], ClaimComponent>;
+  includedStatus: Same<keyof Messages['coverage']['includedStatus'], IncludedWarrantyStatus>;
+  ruleEvent: Same<keyof Messages['coverage']['ruleEvent'], RuleEvent>;
+  ruleMode: Same<keyof Messages['coverage']['ruleMode'], RuleMode>;
+  reconciliationStatus: Same<keyof Messages['coverage']['reconciliationStatus'], ReconciliationStatus>;
+  lineStatus: Same<keyof Messages['coverage']['lineStatus'], LineStatus>;
+  attributionKind: Same<keyof Messages['coverage']['attributionKind'], AttributionKind>;
 } = {
   features: true,
   categories: true,
@@ -277,4 +300,15 @@ export const I18N_CATALOG_COVERAGE: {
   verificationLevel: true,
   verificationStatus: true,
   verificationVerdict: true,
+  coverageProduct: true,
+  coveragePartnerType: true,
+  coverageStatus: true,
+  claimStatus: true,
+  claimComponent: true,
+  includedStatus: true,
+  ruleEvent: true,
+  ruleMode: true,
+  reconciliationStatus: true,
+  lineStatus: true,
+  attributionKind: true,
 };

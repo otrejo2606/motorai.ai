@@ -192,6 +192,11 @@ services:
       MOTORIA_INSPECTION_FEE_PARTNER: "45000"
       MOTORIA_PROMOTION_FEE_FEATURED_7: "9900"
       MOTORIA_PROMOTION_FEE_FEATURED_15: "16900"
+      # add-respaldo-aliados D11: póliza colectiva FICTICIA del demo con la «Aseguradora Demo (ficticia)».
+      MOTORIA_COVERAGE_INCLUDED_POLICY: COL-DEMO-0001
+      MOTORIA_COVERAGE_INCLUDED_CLAIMS_CHANNEL: "WhatsApp +506 7000-0001 (demo)"
+      MOTORIA_COVERAGE_INCLUDED_PARTNER_ID: 55555555-5555-4555-8555-000000000001
+      MOTORIA_COVERAGE_INCLUDED_PREMIUM: "45"
       # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
       MOTORIA_AI_PROVIDER: stub
       MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub

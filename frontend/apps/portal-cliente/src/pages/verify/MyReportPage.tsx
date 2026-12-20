@@ -4,6 +4,7 @@ import { useVerificationReport } from '@motoria/api';
 import { ErrorAlert, Loading } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { VerificationReportView } from './VerificationReportView';
+import { CoveragePanel } from '../coverage/CoveragePanel';
 import './verify.css';
 
 /** Informe de una orden propia (add-orden-verificacion). */
@@ -20,6 +21,7 @@ export function MyReportPage() {
       <ErrorAlert error={report.error} />
       {report.isLoading ? <Loading /> : null}
       {report.data ? <VerificationReportView report={report.data} /> : null}
+      {report.data && orderId ? <CoveragePanel verificationOrderId={orderId} /> : null}
     </>
   );
 }

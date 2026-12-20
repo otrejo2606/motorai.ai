@@ -188,4 +188,26 @@ UPDATE listing.listing SET seller_kind = 'DEALER', stock = 'NEW', model_year = 2
     title = 'Land Rover Range Rover Evoque 2026'
 WHERE id = '314b34ab-4764-51f4-8f61-15546c0d494b';
 UPDATE listing.listing SET seller_kind = 'DEALER', stock = 'USED' WHERE id = 'e990af28-416d-5265-9f3d-730032b0fede';
+-- add-respaldo-aliados: aliados FICTICIOS del demo (no son empresas reales), con convenios de ejemplo. La aseguradora
+-- demo no tiene aprobación de cumplimiento: sus reglas no pagan hasta registrarla (puerta 0.2).
+INSERT INTO coverage.partner (id, name, type, contact_email, whatsapp, portal_url, claims_channel, bank_id, demo, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('55555555-5555-4555-8555-000000000001', 'Aseguradora Demo (ficticia)', 'INSURER', 'cotizaciones@aseguradora.demo', '+50670000001', NULL, 'WhatsApp +506 7000-0001 (demo)', NULL, true, true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('55555555-5555-4555-8555-000000000002', 'Garantías Demo (ficticia)', 'WARRANTY_PROVIDER', 'planes@garantias.demo', '+50670000002', NULL, 'WhatsApp +506 7000-0002 (demo)', NULL, true, true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('55555555-5555-4555-8555-000000000003', 'Banco Aurora (demo)', 'BANK', 'credito@aurora.demo', NULL, NULL, NULL, '33333333-3333-4333-8333-000000000001', true, true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO coverage.agreement (id, partner_id, product, reference, signed_at, valid_from, valid_until, attribution_days, compliance_approved_at, currency, notes, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('66666666-6666-4666-8666-000000000001', '55555555-5555-4555-8555-000000000001', 'INSURANCE', 'DEMO-SEG-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo. Sin validación de cumplimiento.', true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('66666666-6666-4666-8666-000000000002', '55555555-5555-4555-8555-000000000002', 'WARRANTY', 'DEMO-GAR-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo.', true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('66666666-6666-4666-8666-000000000003', '55555555-5555-4555-8555-000000000003', 'FINANCING', 'DEMO-FIN-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo.', true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO coverage.remuneration_rule (id, agreement_id, event, mode, amount, percent, min_amount, max_amount, deduct_advance, created_at, created_by, updated_at, updated_by) VALUES
+    ('77777777-7777-4777-8777-000000000001', '66666666-6666-4666-8666-000000000001', 'BASIC_CONTACT', 'FIXED', 4, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000002', '66666666-6666-4666-8666-000000000001', 'QUALIFIED_CONTACT', 'FIXED', 10, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000003', '66666666-6666-4666-8666-000000000001', 'TRUST_VERIFIED_CONTACT', 'FIXED', 15, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000004', '66666666-6666-4666-8666-000000000001', 'CLOSING', 'PERCENT', NULL, 12.5, NULL, NULL, true, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000005', '66666666-6666-4666-8666-000000000001', 'RENEWAL', 'PERCENT', NULL, 7.5, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000006', '66666666-6666-4666-8666-000000000002', 'CLOSING', 'PERCENT', NULL, 20, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000007', '66666666-6666-4666-8666-000000000003', 'COMPLETE_APPLICATION', 'FIXED', 40, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
+    ('77777777-7777-4777-8777-000000000008', '66666666-6666-4666-8666-000000000003', 'CLOSING', 'PERCENT', NULL, 1, 100, 500, true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
 COMMIT;

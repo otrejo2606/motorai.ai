@@ -1,0 +1,67 @@
+package ai.motoria.coverage.service;
+
+import io.quarkus.logging.Log;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import java.time.Instant;
+import java.time.YearMonth;
+
+/**
+ * Periodic work of add-respaldo-aliados: overdue claims (design D4), the included warranties that follow the
+ * certification of their listing (D11), the financing mirror of the credit requests (D3) and the draft reconciliation
+ * of the previous month (D6).
+ */
+@ApplicationScoped
+public class CoverageJobs {
+
+    @Inject
+    ClaimService claimService;
+
+    @Inject
+    IncludedWarrantyService includedWarrantyService;
+
+    @Inject
+    FinancingMirror financingMirror;
+
+    @Inject
+    ReconciliationService reconciliationService;
+
+    @ConfigProperty(name = "motoria.coverage.jobs.enabled", defaultValue = "true")
+    boolean enabled;
+
+    @ConfigProperty(name = "motoria.coverage.jobs.batch", defaultValue = "200")
+    int batch;
+
+    @Scheduled(every = "{motoria.coverage.jobs.claims-every:10m}", delayed = "2m",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void claims() {
+        if (enabled) {
+            int flagged = claimService.flagOverdue(Instant.now(), batch);
+            if (flagged > 0) {
+                Log.infov("coverage.job.claims.overdue flagged={0}", flagged);
+            }
+        }
+    }
+
+    @Scheduled(every = "{motoria.coverage.jobs.included-every:1h}", delayed = "4m",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void included() {
+        if (enabled) {
+            includedWarrantyService.refreshWaiting(Instant.now(), batch);
+            financingMirror.syncRecent(Instant.now(), batch);
+        }
+    }
+
+    /** First day of each month: draft reconciliation of the previous month (Costa Rica calendar). */
+    @Scheduled(cron = "{motoria.coverage.jobs.reconciliation-cron:0 30 6 1 * ?}",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void reconciliation() {
+        if (enabled) {
+            String period = YearMonth.now(ai.motoria.coverage.domain.Agreement.ZONE).minusMonths(1).toString();
+            reconciliationService.generateDrafts(period, null);
+        }
+    }
+}

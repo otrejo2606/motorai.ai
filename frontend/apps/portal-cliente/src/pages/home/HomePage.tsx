@@ -2,7 +2,7 @@ import { usePageMeta } from '../../seo';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useListingFacets, useListings, type BodyType, type ListingSummary } from '@motoria/api';
+import { useCoverageSettings, useListingFacets, useListings, type BodyType, type ListingSummary } from '@motoria/api';
 import { BodyTypeIcon, BrandMark, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
@@ -325,6 +325,8 @@ function SectionHeader({
 export function HomePage() {
   const { t } = useTranslation();
   usePageMeta({ title: t('seo.homeTitle'), description: t('seo.defaultDescription'), canonicalPath: '/' });
+  // Texto honesto de la seccion de respaldo: «Con aliados en negociación» hasta que el flag de configuracion diga lo contrario.
+  const partnersLive = useCoverageSettings().data?.partnersLive ?? false;
   const location = useLocation();
   const format = useFormat(appConfig.currency);
   const baseQuery = useMemo(() => toQuery(emptySearch(appConfig.currency), 1), []);
@@ -439,7 +441,9 @@ export function HomePage() {
                 <span className="m-home-cover__icon">{COVER_ICONS[key]}</span>
                 <h3 className="m-home-cover__card-title">{t('home.cover.' + key + 'Title')}</h3>
                 <p className="m-home-cover__card-body">{t('home.cover.' + key + 'Body')}</p>
-                <span className="m-home-cover__status">{t('home.cover.status')}</span>
+                <span className="m-home-cover__status">
+                  {partnersLive ? t('coverage.home.statusLive') : t('home.cover.status')}
+                </span>
               </li>
             ))}
           </ul>

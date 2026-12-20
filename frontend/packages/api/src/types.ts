@@ -1561,6 +1561,7 @@ export const CHARGE_PURPOSES = [
   'PROMOTION',
   'LISTING_PUBLICATION',
   'VERIFICATION_ORDER',
+  'INCLUDED_WARRANTY',
 ] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
@@ -1691,6 +1692,7 @@ export const NOTIFICATION_TYPES = [
   'LISTING_RETURNED',
   'TRUST_SEAL_EXPIRED',
   'VERIFICATION_ORDER',
+  'COVERAGE',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -2325,4 +2327,464 @@ export interface VerificationReport {
   inspectionId: Uuid | null;
   conclusion: string | null;
   verdict: VerificationVerdict | null;
+}
+
+// ---------- Respaldo con aliados (add-respaldo-aliados) ----------
+
+export const COVERAGE_PRODUCTS = ['INSURANCE', 'WARRANTY', 'FINANCING'] as const;
+export type CoverageProduct = (typeof COVERAGE_PRODUCTS)[number];
+
+export const COVERAGE_PARTNER_TYPES = ['INSURER', 'WARRANTY_PROVIDER', 'BANK'] as const;
+export type CoveragePartnerType = (typeof COVERAGE_PARTNER_TYPES)[number];
+
+export const COVERAGE_REQUEST_STATUSES = [
+  'REQUESTED',
+  'SENT',
+  'QUOTED',
+  'ACCEPTED',
+  'ISSUED',
+  'ELIGIBILITY_CHECK',
+  'OFFERED',
+  'ACTIVE',
+  'IN_REVIEW',
+  'PREAPPROVED',
+  'DISBURSED',
+  'DECLINED_BY_PARTNER',
+  'DECLINED_BY_BUYER',
+  'EXPIRED',
+  'CANCELLED',
+] as const;
+export type CoverageRequestStatus = (typeof COVERAGE_REQUEST_STATUSES)[number];
+
+export const CLAIM_STATUSES = [
+  'REPORTED',
+  'IN_REVIEW',
+  'DIAGNOSIS',
+  'QUOTED',
+  'AUTHORIZED',
+  'PARTIALLY_AUTHORIZED',
+  'REJECTED',
+  'IN_REPAIR',
+  'REPAIRED',
+  'PAID',
+  'CLOSED',
+] as const;
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+export const CLAIM_COMPONENTS = ['ENGINE', 'TRANSMISSION', 'BRAKES', 'SUSPENSION', 'ELECTRICAL', 'COOLING', 'OTHER'] as const;
+export type ClaimComponent = (typeof CLAIM_COMPONENTS)[number];
+
+export const RULE_EVENTS = [
+  'BASIC_CONTACT',
+  'QUALIFIED_CONTACT',
+  'TRUST_VERIFIED_CONTACT',
+  'COMPLETE_APPLICATION',
+  'CLOSING',
+  'RENEWAL',
+] as const;
+export type RuleEvent = (typeof RULE_EVENTS)[number];
+
+export const RULE_MODES = ['FIXED', 'PERCENT'] as const;
+export type RuleMode = (typeof RULE_MODES)[number];
+
+export const INCLUDED_WARRANTY_STATUSES = [
+  'PENDING_PAYMENT',
+  'AWAITING_CERTIFICATION',
+  'ON_SALE',
+  'ACTIVE',
+  'EXPIRED_UNSOLD',
+  'CANCELLED',
+] as const;
+export type IncludedWarrantyStatus = (typeof INCLUDED_WARRANTY_STATUSES)[number];
+
+export const RECONCILIATION_STATUSES = ['DRAFT', 'SENT', 'CONFIRMED', 'DISPUTED', 'CLOSED'] as const;
+export type ReconciliationStatus = (typeof RECONCILIATION_STATUSES)[number];
+
+export const LINE_STATUSES = ['PENDING', 'CONFIRMED', 'DISPUTED'] as const;
+export type LineStatus = (typeof LINE_STATUSES)[number];
+
+export const ATTRIBUTION_KINDS = ['CONTACT', 'CLOSING', 'RENEWAL', 'CANCELLATION'] as const;
+export type AttributionKind = (typeof ATTRIBUTION_KINDS)[number];
+
+export type CoverageOfferStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+export type CoverageContractStatus = 'ACTIVE' | 'CANCELLED' | 'ENDED';
+export type CoverageRequestSource = 'BUYER' | 'CREDIT_APPLICATION' | 'INCLUDED_UPGRADE';
+
+export interface IncludedWarrantyOffer {
+  available: boolean;
+  surcharge: number | null;
+  totalReference: number | null;
+  currency: string;
+  planMonths: number;
+  components: ClaimComponent[];
+  waitingDays: number;
+  waitingKm: number;
+  termsVersion: string;
+}
+
+export interface CoveragePublicSettings {
+  /** false: los aliados siguen en negociacion y el portal lo dice. */
+  partnersLive: boolean;
+  consentVersion: string;
+  includedWarranty: IncludedWarrantyOffer;
+}
+
+export interface CoveragePartnerOption {
+  id: Uuid;
+  name: string;
+  type: CoveragePartnerType;
+  demo: boolean;
+  hasAgreement: boolean;
+}
+
+export interface CoverageHandoff {
+  mode: string;
+  whatsappUrl: string | null;
+  portalUrl: string | null;
+  message: string;
+}
+
+export interface CoverageVehicle {
+  plate: string | null;
+  vinPartial: string | null;
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  mileage: number | null;
+  capturedAt: IsoDateTime | null;
+  label: string;
+}
+
+export interface CoverageOffer {
+  id: Uuid;
+  label: string;
+  coverages: string | null;
+  planMonths: number | null;
+  price: number;
+  deductible: number | null;
+  currency: string;
+  validUntil: IsoDateTime | null;
+  documentUrl: string | null;
+  terms: string | null;
+  status: CoverageOfferStatus;
+}
+
+export interface CoverageTimelineEntry {
+  kind: string;
+  fromStatus: string | null;
+  toStatus: string | null;
+  note: string | null;
+  recipient: string | null;
+  at: IsoDateTime;
+}
+
+export interface CoverageRequest {
+  id: Uuid;
+  code: string;
+  product: CoverageProduct;
+  status: CoverageRequestStatus;
+  /** true solo con poliza emitida, garantia activa o credito desembolsado. */
+  covered: boolean;
+  partnerName: string;
+  partnerId: Uuid;
+  vehicle: CoverageVehicle;
+  listingId: Uuid | null;
+  verificationOrderId: Uuid | null;
+  creditApplicationId: Uuid | null;
+  source: CoverageRequestSource;
+  statusNote: string | null;
+  awaitingPartnerDecision: boolean;
+  createdAt: IsoDateTime;
+  attributionUntil: IsoDateTime | null;
+  closingAmount: number | null;
+  closingCurrency: string | null;
+  offers: CoverageOffer[];
+  contractId: Uuid | null;
+  handoff: CoverageHandoff | null;
+  timeline: CoverageTimelineEntry[];
+}
+
+export interface CoverageContract {
+  id: Uuid;
+  product: CoverageProduct;
+  number: string;
+  partnerName: string;
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  claimsChannel: string;
+  planMonths: number | null;
+  components: ClaimComponent[];
+  premium: number | null;
+  maxClaimAmount: number | null;
+  currency: string;
+  waitingDays: number;
+  waitingKm: number;
+  status: CoverageContractStatus;
+  active: boolean;
+  included: boolean;
+  upgradeOffered: boolean;
+  vehicleLabel: string;
+  listingId: Uuid | null;
+  requestCode: string | null;
+}
+
+export interface ClaimCaseView {
+  id: Uuid;
+  code: string;
+  contractId: Uuid;
+  contractNumber: string;
+  component: ClaimComponent;
+  description: string;
+  mileage: number;
+  status: ClaimStatus;
+  preexisting: boolean;
+  coverageWarnings: string[];
+  decisionNote: string | null;
+  decisionClause: string | null;
+  authorizedAmount: number | null;
+  deductible: number | null;
+  workshop: string | null;
+  reviewAvailable: boolean;
+  reviewRequestedAt: IsoDateTime | null;
+  statusSince: IsoDateTime;
+  statusDueAt: IsoDateTime | null;
+  delayed: boolean;
+  createdAt: IsoDateTime;
+  closedAt: IsoDateTime | null;
+  timeline: CoverageTimelineEntry[];
+}
+
+export interface MyCoverage {
+  requests: CoverageRequest[];
+  contracts: CoverageContract[];
+  claims: ClaimCaseView[];
+}
+
+export interface CreateCoverageRequest {
+  product: CoverageProduct;
+  partnerId: Uuid;
+  listingId?: Uuid | null;
+  verificationOrderId?: Uuid | null;
+  upgradeContractId?: Uuid | null;
+  consentAccepted: boolean;
+  consentVersion: string;
+}
+
+export interface ReportClaimRequest {
+  contractId: Uuid;
+  component: ClaimComponent;
+  description: string;
+  mileage: number;
+  photoIds?: Uuid[];
+}
+
+export interface CoveragePartner {
+  id: Uuid;
+  name: string;
+  type: CoveragePartnerType;
+  contactEmail: string | null;
+  whatsapp: string | null;
+  portalUrl: string | null;
+  claimsChannel: string | null;
+  bankId: Uuid | null;
+  demo: boolean;
+  active: boolean;
+  updatedAt: IsoDateTime;
+}
+
+export type SaveCoveragePartnerRequest = Omit<CoveragePartner, 'id' | 'updatedAt'>;
+
+export interface RemunerationRule {
+  id?: Uuid;
+  event: RuleEvent;
+  mode: RuleMode;
+  amount: number | null;
+  percent: number | null;
+  minAmount: number | null;
+  maxAmount: number | null;
+  deductAdvance: boolean;
+}
+
+export interface CoverageAgreement {
+  id: Uuid;
+  partnerId: Uuid;
+  partnerName: string;
+  product: CoverageProduct;
+  reference: string | null;
+  signedAt: IsoDateTime | null;
+  validFrom: IsoDate;
+  validUntil: IsoDate | null;
+  attributionDays: number;
+  complianceApprovedAt: IsoDateTime | null;
+  currency: string;
+  notes: string | null;
+  active: boolean;
+  inForce: boolean;
+  payable: boolean;
+  rules: RemunerationRule[];
+}
+
+export interface SaveCoverageAgreementRequest {
+  partnerId: Uuid;
+  product: CoverageProduct;
+  reference: string | null;
+  validFrom: IsoDate;
+  validUntil: IsoDate | null;
+  attributionDays: number;
+  currency: string;
+  signedAt: IsoDateTime | null;
+  complianceApprovedAt: IsoDateTime | null;
+  notes: string | null;
+  active: boolean;
+  rules: RemunerationRule[];
+}
+
+export interface CoverageBuyerContact {
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface AttributionLine {
+  id: Uuid;
+  requestId: Uuid;
+  requestCode: string;
+  product: CoverageProduct;
+  kind: AttributionKind;
+  ruleEvent: RuleEvent | null;
+  baseAmount: number | null;
+  currency: string;
+  expectedAmount: number;
+  attributable: boolean;
+  reason: string | null;
+  period: string;
+  occurredAt: IsoDateTime;
+  lineStatus: LineStatus;
+  lineNote: string | null;
+}
+
+export interface BackofficeCoverageRequest {
+  request: CoverageRequest;
+  buyer: CoverageBuyerContact;
+  consentVersion: string;
+  consentedAt: IsoDateTime;
+  contactType: RuleEvent | null;
+  recordedFailures: string | null;
+  partnerDecisionNote: string | null;
+  priorCustomer: boolean;
+  agreementId: Uuid | null;
+  nextStatuses: CoverageRequestStatus[];
+  attribution: AttributionLine[];
+}
+
+export interface BackofficeClaim {
+  claim: ClaimCaseView;
+  buyerId: Uuid;
+  buyer: CoverageBuyerContact;
+  preexistingNote: string | null;
+  photoIds: Uuid[];
+  vehicleLabel: string;
+  escalatedAt: IsoDateTime | null;
+  nextStatuses: ClaimStatus[];
+}
+
+export interface CoverageReconciliation {
+  id: Uuid;
+  partnerId: Uuid;
+  partnerName: string;
+  period: string;
+  status: ReconciliationStatus;
+  expectedTotal: number;
+  confirmedTotal: number;
+  currency: string;
+  acceptedRequests: number;
+  closings: number;
+  cancellations: number;
+  notAttributable: number;
+  note: string | null;
+  generatedAt: IsoDateTime;
+  lines: AttributionLine[];
+}
+
+export interface IssueContractRequest {
+  number: string;
+  startsAt: IsoDateTime;
+  endsAt: IsoDateTime;
+  claimsChannel: string;
+  premium?: number | null;
+  currency?: string | null;
+  planMonths?: number | null;
+  components?: ClaimComponent[];
+  maxClaimAmount?: number | null;
+  waitingDays?: number | null;
+  waitingKm?: number | null;
+  startKm?: number | null;
+  maxKm?: number | null;
+}
+
+export interface AddCoverageOfferRequest {
+  label: string;
+  coverages?: string | null;
+  planMonths?: number | null;
+  price: number;
+  deductible?: number | null;
+  currency: string;
+  validUntil?: IsoDateTime | null;
+  documentUrl?: string | null;
+  terms?: string | null;
+}
+
+export interface MoveClaimRequest {
+  to: ClaimStatus;
+  note?: string | null;
+  clause?: string | null;
+  authorizedAmount?: number | null;
+  deductible?: number | null;
+  workshop?: string | null;
+  preexistingAuthorization?: string | null;
+}
+
+export interface PublicListingWarranty {
+  listingId: Uuid;
+  sellsWithWarranty: boolean;
+  validUntil: IsoDateTime | null;
+  planMonths: number | null;
+  components: ClaimComponent[];
+  termsVersion: string | null;
+}
+
+export interface IncludedWarranty {
+  id: Uuid;
+  listingId: Uuid;
+  status: IncludedWarrantyStatus;
+  surcharge: number;
+  currency: string;
+  planMonths: number;
+  termsVersion: string;
+  checkoutUrl: string | null;
+  paidAt: IsoDateTime | null;
+  certificationValidUntil: IsoDateTime | null;
+  sellsWithWarranty: boolean;
+  soldAt: IsoDateTime | null;
+  contractId: Uuid | null;
+  closedAt: IsoDateTime | null;
+  closeReason: string | null;
+  createdAt: IsoDateTime;
+}
+
+export interface BackofficeIncludedWarranty {
+  included: IncludedWarranty;
+  sellerId: Uuid;
+  buyerId: Uuid | null;
+  premiumStatus: string | null;
+  premiumAmount: number | null;
+  premiumCurrency: string | null;
+  premiumDueAt: IsoDateTime | null;
+  premiumId: Uuid | null;
+}
+
+export interface RegisterIncludedSaleRequest {
+  buyerEmail: string;
+  saleDate: IsoDateTime;
+  mileage?: number | null;
 }

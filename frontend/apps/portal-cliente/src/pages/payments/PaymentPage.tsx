@@ -109,7 +109,10 @@ function ChargeOutcome({ charge, returnTo }: { charge: Charge; returnTo: string 
   const fallback =
     charge.purpose === 'VERIFICATION_ORDER'
       ? '/mis-verificaciones'
-      : charge.purpose === 'INSPECTION' || charge.purpose === 'PROMOTION' || charge.purpose === 'LISTING_PUBLICATION'
+      : charge.purpose === 'INSPECTION' ||
+          charge.purpose === 'PROMOTION' ||
+          charge.purpose === 'LISTING_PUBLICATION' ||
+          charge.purpose === 'INCLUDED_WARRANTY'
         ? '/my-listings'
         : '/sell';
   const backLink = (

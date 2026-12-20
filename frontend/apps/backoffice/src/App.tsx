@@ -38,6 +38,13 @@ import { SocialVideosPage } from './pages/SocialVideosPage';
 import { SocialVideoDetailPage } from './pages/SocialVideoDetailPage';
 import { BanksPage } from './pages/BanksPage';
 import { CreditApplicationsPage } from './pages/CreditApplicationsPage';
+import { CoverageRequestsPage } from './pages/coverage/CoverageRequestsPage';
+import { CoverageRequestDetailPage } from './pages/coverage/CoverageRequestDetailPage';
+import { CoverageClaimsPage } from './pages/coverage/CoverageClaimsPage';
+import { CoverageClaimDetailPage } from './pages/coverage/CoverageClaimDetailPage';
+import { CoveragePartnersPage } from './pages/coverage/CoveragePartnersPage';
+import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage';
+import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -101,6 +108,18 @@ export function App() {
         ],
       },
     );
+    // add-respaldo-aliados: solicitudes a aliados, casos de averia, garantias incluidas y conciliacion mensual.
+    groups.push({
+      id: 'coverage',
+      label: t('coverage.nav.group'),
+      items: [
+        { to: '/coverage/requests', label: t('coverage.nav.requests'), icon: 'request', hint: t('coverage.nav.hintRequests') },
+        { to: '/coverage/claims', label: t('coverage.nav.claims'), icon: 'inspection', hint: t('coverage.nav.hintClaims') },
+        { to: '/coverage/included', label: t('coverage.nav.included'), icon: 'checklist', hint: t('coverage.nav.hintIncluded') },
+        { to: '/coverage/reconciliation', label: t('coverage.nav.reconciliation'), icon: 'chart', hint: t('coverage.nav.hintReconciliation') },
+        { to: '/coverage/partners', label: t('coverage.nav.partners'), icon: 'partner', hint: t('coverage.nav.hintPartners') },
+      ],
+    });
     if (isAdmin) {
       groups.push({
         id: 'network',
@@ -179,6 +198,13 @@ export function App() {
         <Route path="/social-videos/:id" element={<Staff><SocialVideoDetailPage /></Staff>} />
         <Route path="/financing/banks" element={<Staff><BanksPage canEdit={isAdmin} /></Staff>} />
         <Route path="/financing/credit-applications" element={<Staff><CreditApplicationsPage /></Staff>} />
+        <Route path="/coverage/requests" element={<Staff><CoverageRequestsPage /></Staff>} />
+        <Route path="/coverage/requests/:id" element={<Staff><CoverageRequestDetailPage /></Staff>} />
+        <Route path="/coverage/claims" element={<Staff><CoverageClaimsPage /></Staff>} />
+        <Route path="/coverage/claims/:id" element={<Staff><CoverageClaimDetailPage /></Staff>} />
+        <Route path="/coverage/included" element={<Staff><IncludedWarrantiesPage /></Staff>} />
+        <Route path="/coverage/reconciliation" element={<Staff><ReconciliationPage canEdit /></Staff>} />
+        <Route path="/coverage/partners" element={<Staff><CoveragePartnersPage canEdit={isAdmin} /></Staff>} />
         <Route
           path="/photo-protocol"
           element={

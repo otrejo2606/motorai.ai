@@ -70,6 +70,17 @@ class FrontendEnumSyncTest {
         PAIRS.put("VERIFICATION_LEVELS", ai.motoria.verification.domain.VerificationLevel.class);
         PAIRS.put("VERIFICATION_STATUSES", ai.motoria.verification.domain.VerificationStatus.class);
         PAIRS.put("VERIFICATION_VERDICTS", ai.motoria.verification.domain.VerificationVerdict.class);
+        PAIRS.put("COVERAGE_PRODUCTS", ai.motoria.coverage.domain.CoverageProduct.class);
+        PAIRS.put("COVERAGE_PARTNER_TYPES", ai.motoria.coverage.domain.PartnerType.class);
+        PAIRS.put("COVERAGE_REQUEST_STATUSES", ai.motoria.coverage.domain.RequestStatus.class);
+        PAIRS.put("CLAIM_STATUSES", ai.motoria.coverage.domain.ClaimStatus.class);
+        PAIRS.put("CLAIM_COMPONENTS", ai.motoria.coverage.domain.ClaimComponent.class);
+        PAIRS.put("RULE_EVENTS", ai.motoria.coverage.domain.RuleEvent.class);
+        PAIRS.put("RULE_MODES", ai.motoria.coverage.domain.RuleMode.class);
+        PAIRS.put("INCLUDED_WARRANTY_STATUSES", ai.motoria.coverage.domain.IncludedWarrantyStatus.class);
+        PAIRS.put("RECONCILIATION_STATUSES", ai.motoria.coverage.domain.ReconciliationStatus.class);
+        PAIRS.put("LINE_STATUSES", ai.motoria.coverage.domain.LineStatus.class);
+        PAIRS.put("ATTRIBUTION_KINDS", ai.motoria.coverage.domain.AttributionKind.class);
     }
 
     /** Values the server creates itself and the portals never send (MediaKind javadoc). */
