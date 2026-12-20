@@ -12,7 +12,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 - [ ] 0.4 (B) Política de reembolso cuando el vendedor cancela una inspección ya pagada (total, parcial o ninguno, según el momento). Hoy la decide el `ADMIN` caso por caso (design D3).
 - [ ] 0.5 (B) Apache APISIX: `POST /payments/webhooks/*` público con límite de cuerpo de 64 KiB (y, si el proveedor publica sus IP, lista permitida), `/payments/charges/*` con sesión y `/admin/payments/*` para `BACKOFFICE` y `ADMIN`.
 - [ ] 0.6 (B) Secretos en el gestor: `MOTORIA_PAYMENT_SANDBOX_SECRET` (solo fuera de producción) y las credenciales del proveedor real. `MOTORIA_PORTAL_BASE_URL` con la URL pública del portal.
-- [ ] 0.7 (B) Facturación electrónica de Hacienda: proveedor y datos de emisor. Después, (A) emitir el comprobante de cada cobro pagado y la nota de crédito de cada reembolso. Es obligatoria antes de cobrar en producción.
+- [ ] 0.7 (B) Facturación electrónica de Hacienda: se emite con OmniaBrain (`add-integracion-omniabrain`); faltan los datos de emisor. Después, (A) emitir el comprobante de cada cobro pagado y la nota de crédito de cada reembolso. Es obligatoria antes de cobrar en producción.
 - [ ] 0.8 (B) Decidir si la tarifa de certificación se acredita al vendedor cuando vende por Motoria (depende de F5b para saber cuándo se cierra una venta).
 
 ## 1. Plataforma y datos

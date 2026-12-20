@@ -100,6 +100,8 @@ Con el consentimiento específico, se envía solo lo necesario: vehículo, infor
 
 ## D10. OmniaBrain como backoffice de operación
 
+> Ampliado en `add-integracion-omniabrain`: los contratos (convenios), la liquidación, la facturación electrónica, el cobro y la conciliación también se operan en OmniaBrain. Motoria envía los eventos atribuibles (D6).
+
 El seguimiento de averías y de solicitudes a aliados es trabajo de mesa de servicio: colas, SLA, asignación, talleres, WhatsApp, encuestas, pagos a talleres y conciliación. Por eso no se construye en el backoffice de Motoria: se opera en **OmniaBrain**. Sus módulos cubren ese trabajo:
 - mesa de servicio: tickets, tipificación, SLT/SLA, grupos de soporte, canal WhatsApp, órdenes de servicio, cierre y encuesta;
 - integraciones: webhooks entrantes y salientes, aliados;
