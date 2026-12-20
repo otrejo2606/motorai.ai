@@ -1,0 +1,439 @@
+# Motoria en producción: un solo servidor Linux con Docker y Compose.
+#   cp .env.example .env && ./scripts/generate-secrets.sh .env   (y completar los CHANGE_ME restantes)
+#   docker compose build && docker compose up -d                  (desde deploy/prod)
+# Instrucciones completas en README.md.
+#
+# Solo Caddy publica puertos (80/443). Postgres, Redis, RabbitMQ, Keycloak y el backend quedan en redes internas.
+# Las fotos y documentos van a un almacenamiento S3 compatible EXTERNO (MOTORIA_S3_ENDPOINT).
+name: motoria
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  # ---------------------------------------------------------------- datos
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      # Superusuario de la instancia: solo para respaldos y mantenimiento. Las apps usan sus propios usuarios.
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Defina POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      # Los lee postgres/init/10-create-databases.sh la primera vez (volumen vacío).
+      MOTORIA_DB_USER: ${MOTORIA_DB_USER:-motoria}
+      MOTORIA_DB_PASSWORD: ${MOTORIA_DB_PASSWORD:?Defina MOTORIA_DB_PASSWORD}
+      KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Defina KEYCLOAK_DB_PASSWORD}
+      TZ: ${TZ:-America/Costa_Rica}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - -c
+      - max_connections=100
+      - -c
+      - log_min_duration_statement=1000
+    shm_size: 256m
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: ${POSTGRES_MEMORY_LIMIT:-2g}
+
+  # El backend lo usa para el límite de peticiones por minuto y el contador de vistas.
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --maxmemory 256mb --maxmemory-policy volatile-lru
+    volumes:
+      - redisdata:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+
+  # Eventos internos del backend (outbox, notificaciones, registro, inspecciones). Sin consola web en producción.
+  rabbitmq:
+    <<: *defaults
+    image: rabbitmq:3.13-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-motoria}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  # ---------------------------------------------------------------- identidad
+  # Keycloak en modo producción detrás de Caddy (TLS termina en Caddy, Keycloak habla HTTP en la red interna).
+  # El realm se importa solo la primera vez (si "motoria" no existe); los ${...} del JSON los resuelve Keycloak
+  # con las variables de entorno de abajo.
+  keycloak:
+    <<: *defaults
+    image: keycloak/keycloak:${KEYCLOAK_VERSION:-26.0}
+    command: ["start", "--import-realm"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://id.${MOTORIA_DOMAIN:?Defina MOTORIA_DOMAIN}
+      # El backend valida los tokens por la red interna (http://keycloak:8080) sin salir a internet.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+      KC_LOG_LEVEL: info
+      # Administrador TEMPORAL: cree uno nominal con 2FA y borre este (README, paso 7).
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin-temporal}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Defina KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: "-XX:MaxRAMPercentage=70"
+      # Valores que usa keycloak/motoria-realm.json al importar.
+      MOTORIA_DOMAIN: ${MOTORIA_DOMAIN}
+      MOTORIA_OIDC_SECRET: ${MOTORIA_OIDC_SECRET:?Defina MOTORIA_OIDC_SECRET}
+      MOTORIA_SMTP_HOST: ${MOTORIA_SMTP_HOST:?Defina MOTORIA_SMTP_HOST}
+      MOTORIA_SMTP_PORT: ${MOTORIA_SMTP_PORT:-587}
+      MOTORIA_SMTP_USERNAME: ${MOTORIA_SMTP_USERNAME:-}
+      MOTORIA_SMTP_PASSWORD: ${MOTORIA_SMTP_PASSWORD:-}
+      KEYCLOAK_SMTP_FROM: ${MOTORIA_EMAIL_FROM:?Defina MOTORIA_EMAIL_FROM}
+    volumes:
+      - ./keycloak/motoria-realm.json:/opt/keycloak/data/import/motoria-realm.json:ro
+      # Mismo tema de inicio de sesión que el demo (una sola copia en el repositorio).
+      - ../demo/keycloak/themes/motoria:/opt/keycloak/themes/motoria:ro
+    networks: [data, edge]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          memory: ${KEYCLOAK_MEMORY_LIMIT:-1g}
+
+  # ---------------------------------------------------------------- aplicación
+  backend:
+    <<: *defaults
+    build:
+      context: ../../backend
+    image: ${MOTORIA_IMAGE_PREFIX:-motoria}/backend:${MOTORIA_VERSION:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      QUARKUS_PROFILE: prod
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+      TZ: ${TZ:-America/Costa_Rica}
+      # Trazas OpenTelemetry: apagadas salvo que tenga un colector (ponga "false" y QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT).
+      QUARKUS_OTEL_SDK_DISABLED: ${MOTORIA_OTEL_DISABLED:-true}
+      # Base de datos (Flyway aplica las migraciones al arrancar).
+      MOTORIA_DB_URL: jdbc:postgresql://postgres:5432/motoria
+      MOTORIA_DB_USER: ${MOTORIA_DB_USER:-motoria}
+      MOTORIA_DB_PASSWORD: ${MOTORIA_DB_PASSWORD}
+      QUARKUS_REDIS_HOSTS: redis://:${REDIS_PASSWORD}@redis:6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-motoria}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      # Identidad: descubrimiento y llaves por la red interna; el emisor es la URL pública.
+      MOTORIA_OIDC_URL: http://keycloak:8080/realms/motoria
+      QUARKUS_OIDC_TOKEN_ISSUER: https://id.${MOTORIA_DOMAIN}/realms/motoria
+      MOTORIA_OIDC_SECRET: ${MOTORIA_OIDC_SECRET}
+      QUARKUS_HTTP_CORS_ORIGINS: https://${MOTORIA_DOMAIN},https://admin.${MOTORIA_DOMAIN}
+      MOTORIA_TRUSTED_PROXIES: ${MOTORIA_TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      MOTORIA_PORTAL_BASE_URL: https://${MOTORIA_DOMAIN}
+      # Llaves propias (base64 de 32 bytes). NO se pueden cambiar después sin perder datos cifrados.
+      MOTORIA_IDENTITY_HASH_KEY: ${MOTORIA_IDENTITY_HASH_KEY:?Defina MOTORIA_IDENTITY_HASH_KEY}
+      MOTORIA_USER_CRYPTO_KEY: ${MOTORIA_USER_CRYPTO_KEY:?Defina MOTORIA_USER_CRYPTO_KEY}
+      MOTORIA_LISTING_AVAILABILITY_SECRET: ${MOTORIA_LISTING_AVAILABILITY_SECRET:?Defina MOTORIA_LISTING_AVAILABILITY_SECRET}
+      MOTORIA_VIDEO_WORKER_SECRET: ${MOTORIA_VIDEO_WORKER_SECRET:-}
+      # Almacenamiento S3 compatible (externo).
+      AWS_ACCESS_KEY_ID: ${MOTORIA_S3_ACCESS_KEY:?Defina MOTORIA_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${MOTORIA_S3_SECRET_KEY:?Defina MOTORIA_S3_SECRET_KEY}
+      AWS_REGION: ${MOTORIA_S3_REGION:-us-east-1}
+      MOTORIA_S3_REGION: ${MOTORIA_S3_REGION:-us-east-1}
+      MOTORIA_S3_BUCKET: ${MOTORIA_S3_BUCKET:?Defina MOTORIA_S3_BUCKET}
+      MOTORIA_S3_PUBLIC_BUCKET: ${MOTORIA_S3_PUBLIC_BUCKET:?Defina MOTORIA_S3_PUBLIC_BUCKET}
+      MOTORIA_S3_ENDPOINT: ${MOTORIA_S3_ENDPOINT:-}
+      MOTORIA_S3_PRESIGN_ENDPOINT: ${MOTORIA_S3_PRESIGN_ENDPOINT:-}
+      MOTORIA_S3_PATH_STYLE: ${MOTORIA_S3_PATH_STYLE:-false}
+      MOTORIA_MEDIA_PUBLIC_BASE_URL: ${MOTORIA_MEDIA_PUBLIC_BASE_URL:?Defina MOTORIA_MEDIA_PUBLIC_BASE_URL}
+      # Cobros. "none" hasta contratar una pasarela: con "none" no se pueden pedir servicios con tarifa.
+      # El simulador "sandbox" está prohibido en producción (el backend no arranca).
+      MOTORIA_PAYMENT_PROVIDER: ${MOTORIA_PAYMENT_PROVIDER:-none}
+      MOTORIA_REGISTRY_REQUEST_FEE: ${MOTORIA_REGISTRY_REQUEST_FEE:-}
+      MOTORIA_PUBLICATION_FEE: ${MOTORIA_PUBLICATION_FEE:-}
+      MOTORIA_INSPECTION_FEE_REMOTE: ${MOTORIA_INSPECTION_FEE_REMOTE:-}
+      MOTORIA_INSPECTION_FEE_PARTNER: ${MOTORIA_INSPECTION_FEE_PARTNER:-}
+      MOTORIA_PROMOTION_FEE_FEATURED_7: ${MOTORIA_PROMOTION_FEE_FEATURED_7:-}
+      MOTORIA_PROMOTION_FEE_FEATURED_15: ${MOTORIA_PROMOTION_FEE_FEATURED_15:-}
+      # Registros (Credid) e IA.
+      MOTORIA_PERSON_REGISTRY_PROVIDER: ${MOTORIA_PERSON_REGISTRY_PROVIDER:-stub}
+      MOTORIA_VEHICLE_REGISTRY_PROVIDER: ${MOTORIA_VEHICLE_REGISTRY_PROVIDER:-stub}
+      MOTORIA_CREDID_URL: ${MOTORIA_CREDID_URL:-}
+      MOTORIA_CREDID_VEHICLE_URL: ${MOTORIA_CREDID_VEHICLE_URL:-}
+      MOTORIA_CREDID_TOKEN: ${MOTORIA_CREDID_TOKEN:-}
+      MOTORIA_AI_PROVIDER: ${MOTORIA_AI_PROVIDER:-stub}
+      MOTORIA_AI_BASE_URL: ${MOTORIA_AI_BASE_URL:-}
+      MOTORIA_AI_MODEL: ${MOTORIA_AI_MODEL:-stub-model}
+      MOTORIA_AI_API_KEY: ${MOTORIA_AI_API_KEY:-}
+      MOTORIA_AI_SEND_TEMPERATURE: ${MOTORIA_AI_SEND_TEMPERATURE:-true}
+      MOTORIA_AI_COST_INPUT_PER_1K: ${MOTORIA_AI_COST_INPUT_PER_1K:-0}
+      MOTORIA_AI_COST_OUTPUT_PER_1K: ${MOTORIA_AI_COST_OUTPUT_PER_1K:-0}
+      MOTORIA_RECOMMENDATION_LLM_ENABLED: ${MOTORIA_RECOMMENDATION_LLM_ENABLED:-true}
+      MOTORIA_PHOTO_ANGLE_CHECK_ENABLED: ${MOTORIA_PHOTO_ANGLE_CHECK_ENABLED:-true}
+      MOTORIA_PHOTO_CLASSIFIER_PROVIDER: ${MOTORIA_PHOTO_CLASSIFIER_PROVIDER:-stub}
+      MOTORIA_PHOTO_CLASSIFIER_URL: ${MOTORIA_PHOTO_CLASSIFIER_URL:-}
+      MOTORIA_PHOTO_CLASSIFIER_TOKEN: ${MOTORIA_PHOTO_CLASSIFIER_TOKEN:-}
+      MOTORIA_INSPECTION_VISION_PROVIDER: ${MOTORIA_INSPECTION_VISION_PROVIDER:-stub}
+      MOTORIA_INSPECTION_VISION_URL: ${MOTORIA_INSPECTION_VISION_URL:-}
+      MOTORIA_INSPECTION_VISION_TOKEN: ${MOTORIA_INSPECTION_VISION_TOKEN:-}
+      # Correo saliente (notificaciones del backend).
+      MOTORIA_NOTIFICATION_EMAIL_ENABLED: ${MOTORIA_NOTIFICATION_EMAIL_ENABLED:-true}
+      MOTORIA_MAILER_MOCK: ${MOTORIA_MAILER_MOCK:-false}
+      MOTORIA_MAILER_FROM: Motoria <${MOTORIA_EMAIL_FROM}>
+      MOTORIA_SMTP_HOST: ${MOTORIA_SMTP_HOST}
+      MOTORIA_SMTP_PORT: ${MOTORIA_SMTP_PORT:-587}
+      MOTORIA_SMTP_USERNAME: ${MOTORIA_SMTP_USERNAME:-}
+      MOTORIA_SMTP_PASSWORD: ${MOTORIA_SMTP_PASSWORD:-}
+      MOTORIA_SMTP_LOGIN: ${MOTORIA_SMTP_LOGIN:-REQUIRED}
+      # Promoción y redes sociales (Meta / TikTok). "manual" = el equipo publica a mano desde el backoffice.
+      MOTORIA_PROMOTION_SOCIAL_NETWORKS: ${MOTORIA_PROMOTION_SOCIAL_NETWORKS:-INSTAGRAM,FACEBOOK,TIKTOK}
+      MOTORIA_PROMOTION_SOCIAL_SOURCES: ${MOTORIA_PROMOTION_SOCIAL_SOURCES:-PAID,CERTIFICATION}
+      MOTORIA_SOCIAL_INSTAGRAM_PUBLISHER: ${MOTORIA_SOCIAL_INSTAGRAM_PUBLISHER:-manual}
+      MOTORIA_SOCIAL_FACEBOOK_PUBLISHER: ${MOTORIA_SOCIAL_FACEBOOK_PUBLISHER:-manual}
+      MOTORIA_SOCIAL_TIKTOK_PUBLISHER: ${MOTORIA_SOCIAL_TIKTOK_PUBLISHER:-manual}
+      MOTORIA_SOCIAL_META_PAGE_ID: ${MOTORIA_SOCIAL_META_PAGE_ID:-}
+      MOTORIA_SOCIAL_META_IG_USER_ID: ${MOTORIA_SOCIAL_META_IG_USER_ID:-}
+      MOTORIA_SOCIAL_META_ACCESS_TOKEN: ${MOTORIA_SOCIAL_META_ACCESS_TOKEN:-}
+      MOTORIA_SOCIAL_TIKTOK_ACCESS_TOKEN: ${MOTORIA_SOCIAL_TIKTOK_ACCESS_TOKEN:-}
+      MOTORIA_VIDEO_SITE_LABEL: ${MOTORIA_VIDEO_SITE_LABEL:-motoria.cr}
+      MOTORIA_PROMOTION_WELCOME_ENABLED: ${MOTORIA_PROMOTION_WELCOME_ENABLED:-true}
+      MOTORIA_PROMOTION_WELCOME_UNTIL: ${MOTORIA_PROMOTION_WELCOME_UNTIL:-}
+      MOTORIA_PROMOTION_ROUNDUP_ENABLED: ${MOTORIA_PROMOTION_ROUNDUP_ENABLED:-true}
+      MOTORIA_PROMOTION_ROUNDUP_BUDGET: ${MOTORIA_PROMOTION_ROUNDUP_BUDGET:-8000000}
+      MOTORIA_FINANCING_USD_CRC_RATE: ${MOTORIA_FINANCING_USD_CRC_RATE:-505.00}
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/catalog/makes || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: ${BACKEND_MEMORY_LIMIT:-1536m}
+
+  # Portal del cliente (SPA + nginx). La URL de Keycloak queda fija en la imagen al construirla.
+  portal:
+    <<: *defaults
+    build:
+      context: ../../frontend
+      args:
+        APP: portal-cliente
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: https://id.${MOTORIA_DOMAIN}/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-portal-cliente
+        VITE_MOTORIA_WHATSAPP: ${MOTORIA_WHATSAPP:-}
+    image: ${MOTORIA_IMAGE_PREFIX:-motoria}/portal:${MOTORIA_VERSION:-latest}
+    depends_on:
+      backend:
+        condition: service_started
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  backoffice:
+    <<: *defaults
+    build:
+      context: ../../frontend
+      args:
+        APP: backoffice
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: https://id.${MOTORIA_DOMAIN}/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-backoffice
+        VITE_ENVIRONMENT_LABEL: ${MOTORIA_ENVIRONMENT_LABEL:-}
+    image: ${MOTORIA_IMAGE_PREFIX:-motoria}/backoffice:${MOTORIA_VERSION:-latest}
+    depends_on:
+      backend:
+        condition: service_started
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  # ---------------------------------------------------------------- borde
+  # Proxy con HTTPS automático (Let's Encrypt). Único servicio con puertos publicados.
+  caddy:
+    <<: *defaults
+    image: caddy:2.8-alpine
+    depends_on:
+      - portal
+      - backoffice
+      - keycloak
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MOTORIA_DOMAIN: ${MOTORIA_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Defina ACME_EMAIL}
+      BACKOFFICE_ALLOWED_CIDRS: ${BACKOFFICE_ALLOWED_CIDRS:-0.0.0.0/0 ::/0}
+      KEYCLOAK_ADMIN_ALLOWED_CIDRS: ${KEYCLOAK_ADMIN_ALLOWED_CIDRS:-0.0.0.0/0 ::/0}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---------------------------------------------------------------- operación
+  # Respaldo nocturno de las dos bases (motoria y keycloak), 14 días locales y copia opcional a un bucket S3.
+  backup:
+    <<: *defaults
+    build:
+      context: ./backup
+    image: ${MOTORIA_IMAGE_PREFIX:-motoria}/backup:${MOTORIA_VERSION:-latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Costa_Rica}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_SUPERUSER:-postgres}
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      BACKUP_DATABASES: motoria keycloak
+      BACKUP_CRON: ${BACKUP_CRON:-30 2 * * *}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-motoria/db}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-us-east-1}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep crond >/dev/null"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # Generador de videos para redes (opcional, imagen de ~4 GB):  docker compose --profile videos up -d
+  video-worker:
+    <<: *defaults
+    profiles: ["videos"]
+    build:
+      context: ../../marketing/tiktok
+    image: ${MOTORIA_IMAGE_PREFIX:-motoria}/video-worker:${MOTORIA_VERSION:-latest}
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      MOTORIA_API_URL: http://backend:8080
+      MOTORIA_VIDEO_WORKER_SECRET: ${MOTORIA_VIDEO_WORKER_SECRET:-}
+      MOTORIA_TTS_PROVIDER: ${MOTORIA_TTS_PROVIDER:-piper}
+      MOTORIA_GOOGLE_TTS_API_KEY: ${MOTORIA_GOOGLE_TTS_API_KEY:-}
+    networks: [edge]
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+networks:
+  # Bases de datos y colas: sin salida a internet.
+  data:
+    internal: true
+  # Servicios que reciben tráfico de Caddy o llaman a servicios externos (S3, Credid, SMTP, IA).
+  edge:
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitdata:
+  caddy_data:
+  caddy_config:

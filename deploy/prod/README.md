@@ -1,0 +1,388 @@
+# Motoria en producción: un servidor Linux con Docker
+
+Esta carpeta pone Motoria en internet en **un solo servidor (VPS)** con Docker Compose y HTTPS automático.
+Se basa en el demo (`deploy/demo`), pero sin contraseñas fijas, sin datos de ejemplo, sin pagos simulados,
+con Keycloak en modo producción y con respaldos diarios.
+
+| Dirección | Qué es |
+| --- | --- |
+| `https://DOMINIO` | Portal del cliente. La API está en `https://DOMINIO/api` |
+| `https://admin.DOMINIO` | Backoffice (misma API en `/api`) |
+| `https://id.DOMINIO` | Keycloak: inicio de sesión, registro y consola de administración (`/admin`) |
+
+`DOMINIO` es el valor de `MOTORIA_DOMAIN` en `.env` (por ejemplo `motoria.cr`).
+
+## Qué contiene
+
+| Archivo | Para qué |
+| --- | --- |
+| `docker-compose.yml` | Postgres 16, Redis, RabbitMQ, Keycloak, backend, portal, backoffice, Caddy y respaldos |
+| `Caddyfile` | Proxy con HTTPS (Let's Encrypt), cabeceras de seguridad y restricciones por IP |
+| `.env.example` | Todas las variables, comentadas. Se copia a `.env` (que nunca se sube al repositorio) |
+| `keycloak/motoria-realm.json` | Realm de producción: sin usuarios de prueba, con los dominios y secretos como `${VARIABLE}` |
+| `postgres/init/10-create-databases.sh` | Crea las bases `motoria` y `keycloak`, cada una con su propio usuario |
+| `backup/` | Contenedor de respaldos: `backup.sh` (diario, 14 días, copia opcional a S3) y `restore.sh` |
+| `s3/cors.template.json` | Reglas CORS para el bucket de fotos y documentos |
+| `scripts/generate-secrets.sh` | Llena en `.env` los secretos aleatorios |
+| `scripts/check-env.sh` | Revisa el `.env` antes de arrancar |
+
+El tema de inicio de sesión **motoria** se monta desde `deploy/demo/keycloak/themes/motoria` (una sola copia en el
+repositorio). Por eso en el servidor se clona el repositorio completo, no solo esta carpeta.
+
+### Qué corre y qué no
+
+- **Sí corren en el servidor:** Postgres (no expuesto), Redis (límite de peticiones y contador de vistas), RabbitMQ
+  (eventos internos del backend; sin consola web), Keycloak, backend, portal, backoffice, Caddy y respaldos.
+  El backend necesita Redis y RabbitMQ: no se pueden quitar.
+- **No corre en el servidor:** el almacenamiento de fotos y documentos. Se usa un **S3 compatible externo**
+  (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces...) configurado con `MOTORIA_S3_*`.
+- **Opcional:** el generador de videos para redes (`docker compose --profile videos up -d`, imagen de ~4 GB).
+- Solo Caddy publica puertos (80 y 443). Postgres, Redis y RabbitMQ están en una red interna sin salida a internet.
+
+## 1. Requisitos
+
+### Servidor
+
+| | Mínimo (piloto) | Recomendado |
+| --- | --- | --- |
+| CPU | 2 vCPU | 4 vCPU |
+| RAM | 4 GB (construyendo las imágenes fuera del servidor) | 8 GB (permite construir en el servidor) |
+| Disco | 40 GB SSD | 80 GB SSD |
+| Sistema | Ubuntu 24.04 LTS o Debian 12 | igual |
+
+- Docker Engine 27 o superior con el plugin Compose v2 (`docker compose version`).
+- Los límites de memoria de `.env` (`*_MEMORY_LIMIT`) están pensados para 8 GB. Con 4 GB bájelos
+  (por ejemplo Postgres 1g, Keycloak 768m, backend 1g) y `POSTGRES_SHARED_BUFFERS=256MB`.
+
+### DNS
+
+Cree estos registros apuntando a la IP pública del servidor **antes** del primer arranque (Caddy los necesita
+para obtener los certificados):
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| A | `DOMINIO` (raíz, `@`) | IP del servidor |
+| A | `www` | IP del servidor (Caddy redirige a la raíz) |
+| A | `admin` | IP del servidor |
+| A | `id` | IP del servidor |
+| AAAA | los mismos cuatro | IPv6 del servidor, solo si tiene |
+
+Para el correo (SMTP) configure además los registros SPF, DKIM y DMARC que indique su proveedor de correo; sin
+ellos los correos de verificación de Keycloak suelen llegar a spam.
+
+### Servicios externos
+
+- **Almacenamiento S3 compatible:** dos buckets (privado y público) y, para respaldos, un tercero.
+- **SMTP transaccional** (Amazon SES, Postmark, Brevo, Mailgun, Google Workspace...): Keycloak lo exige porque la
+  verificación de correo está activa.
+- Según lo que vaya activando: Credid (registros), proveedor de IA, pasarela de pago, Meta/TikTok.
+
+## 2. Primer despliegue, paso a paso
+
+### 2.1 Preparar el servidor
+
+```bash
+# Como root, una sola vez
+adduser despliegue && usermod -aG sudo despliegue
+# Copie su llave pública SSH a /home/despliegue/.ssh/authorized_keys y PRUEBE entrar con ella antes de seguir.
+
+# SSH solo con llave y sin root
+sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+systemctl restart ssh
+
+# Cortafuegos: solo 22, 80 y 443
+apt-get update && apt-get install -y ufw fail2ban unattended-upgrades
+ufw default deny incoming && ufw default allow outgoing
+ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+ufw enable
+
+# Docker (repositorio oficial)
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker despliegue
+```
+
+> Docker publica puertos por encima de `ufw`. Por eso en `docker-compose.yml` **solo Caddy** tiene `ports:`.
+> No agregue `ports:` a Postgres, Redis, RabbitMQ, Keycloak ni al backend.
+
+### 2.2 Traer el código
+
+```bash
+sudo mkdir -p /opt/motoria && sudo chown despliegue: /opt/motoria
+git clone <URL-del-repositorio> /opt/motoria
+cd /opt/motoria/deploy/prod
+```
+
+### 2.3 Configurar `.env`
+
+```bash
+cp .env.example .env
+./scripts/generate-secrets.sh .env     # contraseñas internas y llaves de cifrado al azar
+nano .env                              # complete los CHANGE_ME restantes y revise el resto
+./scripts/check-env.sh .env            # debe terminar sin ERROR
+```
+
+- `.env` queda con permisos `600`. **Guarde una copia en un gestor de contraseñas**: si se pierden
+  `MOTORIA_USER_CRYPTO_KEY` o `MOTORIA_IDENTITY_HASH_KEY`, las cédulas cifradas de la base y de los respaldos no se
+  pueden recuperar. Esas dos llaves **no se cambian** una vez que hay datos.
+- `MOTORIA_PAYMENT_PROVIDER=none` hasta contratar una pasarela. `sandbox` está prohibido: el backend no arranca.
+- Los proveedores en `stub` (Credid, IA, clasificador de fotos, visión) devuelven respuestas simuladas.
+  `check-env.sh` los avisa. Cámbielos cuando tenga cada contrato.
+
+### 2.4 Preparar los buckets S3
+
+1. Cree `MOTORIA_S3_BUCKET` (privado: documentos de identidad y del registro, fotos originales) y
+   `MOTORIA_S3_PUBLIC_BUCKET` (lectura pública: fotos publicadas de los anuncios).
+2. Solo el bucket público permite lectura anónima. El privado nunca.
+3. Cree una llave de acceso limitada a esos dos buckets (no una llave de administrador de la cuenta).
+4. Reglas CORS (los navegadores suben las fotos directo al bucket con URL firmadas):
+
+   ```bash
+   sed "s/MOTORIA_DOMAIN/$(grep ^MOTORIA_DOMAIN= .env | cut -d= -f2)/g" s3/cors.template.json > s3/cors.json
+   aws s3api put-bucket-cors --bucket motoria-private --cors-configuration file://s3/cors.json [--endpoint-url ...]
+   aws s3api put-bucket-cors --bucket motoria-public  --cors-configuration file://s3/cors.json [--endpoint-url ...]
+   ```
+
+   (En Cloudflare R2 y otros proveedores también se puede pegar desde su panel.)
+5. Active el **versionado** de objetos en el bucket privado: es el respaldo de las fotos y documentos
+   (los respaldos de este README cubren solo las bases de datos).
+6. Para respaldos, cree otro bucket (`BACKUP_S3_BUCKET`) con su propia llave y una regla de ciclo de vida que borre
+   lo que tenga más de 30-90 días.
+
+### 2.5 Construir las imágenes
+
+**Opción A: en el servidor** (más simple; necesita 8 GB de RAM; la primera vez tarda 10-20 minutos):
+
+```bash
+docker compose build
+```
+
+**Opción B: en otra máquina y publicar en un registro privado** (recomendado cuando hay CI):
+
+```bash
+# En la máquina de construcción, con el MISMO .env de producción (el portal y el backoffice llevan la URL de
+# Keycloak fija en la imagen: una imagen construida para motoria.cr solo sirve para motoria.cr).
+export MOTORIA_IMAGE_PREFIX=ghcr.io/su-organizacion/motoria MOTORIA_VERSION=2026.12.20
+docker compose --env-file .env build backend portal backoffice backup
+docker compose --env-file .env push backend portal backoffice backup
+
+# En el servidor: ponga los mismos MOTORIA_IMAGE_PREFIX y MOTORIA_VERSION en .env y
+docker login ghcr.io
+docker compose pull
+```
+
+### 2.6 Arrancar
+
+```bash
+docker compose up -d
+docker compose ps                      # todos deben llegar a "healthy" (el backend tarda 1-2 minutos)
+docker compose logs -f backend         # Flyway aplica todas las migraciones en el primer arranque
+```
+
+El primer arranque de Keycloak importa el realm `motoria` (ver sección 4) y tarda un poco más.
+
+### 2.7 Asegurar Keycloak
+
+1. Entre a `https://id.DOMINIO/admin` con `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` (usuario temporal).
+2. En el realm **master**: cree su usuario administrador nominal, asígnele el rol `admin`, póngale la acción
+   requerida **Configure OTP** (segundo factor) y entre con él.
+3. Borre el usuario temporal. (Keycloak solo crea el temporal si no existe ningún administrador, así que no vuelve
+   a aparecer.)
+4. En el realm **motoria** → *Realm settings* → *Email*: use **Test connection** para confirmar el SMTP.
+5. Restrinja la consola a sus IP con `KEYCLOAK_ADMIN_ALLOWED_CIDRS` en `.env` y `docker compose up -d caddy`.
+
+### 2.8 Crear el primer usuario del equipo
+
+1. Regístrese en `https://DOMINIO` como cualquier persona (recibirá el correo de verificación).
+2. En la consola de Keycloak → realm **motoria** → *Users* → su usuario → *Role mapping*: asigne `BACKOFFICE`
+   (y `ADMIN` si corresponde). Exija **Configure OTP** a todo el personal con esos roles.
+3. Entre a `https://admin.DOMINIO`.
+
+### 2.9 Verificar
+
+```bash
+D=$(grep ^MOTORIA_DOMAIN= .env | cut -d= -f2)
+curl -sI https://$D | head -1                               # 200
+curl -s  https://$D/api/catalog/makes | head -c 200; echo   # JSON del catálogo
+curl -sI https://$D/api/q/metrics | head -1                 # 404: las rutas internas no se publican
+curl -s  https://$D/robots.txt | head -3                    # lo genera el backend
+curl -s  https://id.$D/realms/motoria/.well-known/openid-configuration | grep -o '"issuer":"[^"]*"'
+docker compose exec backup backup.sh                        # primer respaldo manual
+```
+
+## 3. Actualizar a una nueva versión
+
+```bash
+cd /opt/motoria && git pull
+cd deploy/prod
+docker compose exec backup backup.sh          # 1. respaldo antes de cambiar nada
+docker compose build                          # 2a. construir en el servidor, o
+# docker compose pull                         # 2b. con MOTORIA_VERSION nuevo en .env, si usa registro
+docker compose up -d                          # 3. recrea solo lo que cambió
+docker compose logs -f backend                # 4. Flyway aplica las migraciones nuevas al arrancar
+```
+
+- Las migraciones de Flyway solo van hacia adelante. Si una versión nueva falla **después** de migrar, volver a la
+  imagen anterior no deshace la migración: restaure el respaldo del paso 1 (sección 5.3) y luego la imagen anterior.
+  Por eso conviene etiquetar las imágenes con versión (`MOTORIA_VERSION=2026.12.20`) y no solo `latest`.
+- Imágenes base (Postgres, Redis, RabbitMQ, Keycloak, Caddy): `docker compose pull && docker compose up -d` una vez
+  al mes. Para subir de versión mayor de Keycloak lea antes sus notas de migración. Postgres 16 → 17 requiere
+  `pg_dump`/restauración, no basta cambiar la etiqueta.
+- Cambios en `.env`: `docker compose up -d` recrea los servicios afectados.
+
+## 4. Realm de Keycloak
+
+`keycloak/motoria-realm.json` se deriva del realm del demo con estos cambios:
+
+- **Sin usuarios** (ni los de prueba ni sus contraseñas). Las cuentas nuevas reciben `BUYER` y `SELLER`.
+- Clientes `motoria-portal-cliente` (`https://DOMINIO/*`) y `motoria-backoffice` (`https://admin.DOMINIO/*`) con
+  PKCE; `motoria-backend` con el secreto `MOTORIA_OIDC_SECRET`.
+- Tema de inicio de sesión **motoria**, idioma español por defecto.
+- **Verificación de correo** obligatoria y recuperación de contraseña activas (requieren SMTP).
+- **Protección contra fuerza bruta:** 5 intentos fallidos, espera creciente desde 1 minuto hasta 15.
+- **Política de contraseñas:** 12 caracteres o más, mayúscula, minúscula y número, distinta del usuario y del correo,
+  sin repetir las 5 anteriores.
+- SSL exigido para conexiones externas, eventos de inicio de sesión y de administración guardados 30 días.
+
+**Cómo se importa.** Los valores `${MOTORIA_DOMAIN}`, `${MOTORIA_OIDC_SECRET}`, `${MOTORIA_SMTP_*}` y
+`${KEYCLOAK_SMTP_FROM}` del archivo son **marcadores que Keycloak reemplaza con sus variables de entorno** al importar
+(función estándar de `--import-realm`; el compose le pasa esas variables). Así ningún secreto queda escrito en disco.
+La importación ocurre **solo la primera vez** (si el realm `motoria` no existe). Después, los cambios se hacen en la
+consola; editar el JSON ya no tiene efecto.
+
+Si prefiere generar un archivo ya resuelto (por ejemplo para revisarlo), puede usar `envsubst`:
+
+```bash
+set -a; . ./.env; set +a; export KEYCLOAK_SMTP_FROM=$MOTORIA_EMAIL_FROM
+envsubst '${MOTORIA_DOMAIN} ${MOTORIA_OIDC_SECRET} ${MOTORIA_SMTP_HOST} ${MOTORIA_SMTP_PORT} ${MOTORIA_SMTP_USERNAME} ${MOTORIA_SMTP_PASSWORD} ${KEYCLOAK_SMTP_FROM}' \
+  < keycloak/motoria-realm.json > /tmp/realm-resuelto.json   # contiene secretos: bórrelo al terminar
+```
+
+Para volver a importar desde cero en un servidor **sin usuarios reales**: borre el realm `motoria` en la consola y
+reinicie Keycloak (`docker compose restart keycloak`).
+
+## 5. Respaldos
+
+### 5.1 Qué se respalda
+
+El servicio `backup` corre `backup.sh` todos los días a las 02:30 (hora de Costa Rica; `BACKUP_CRON`):
+
+- `pg_dump` en formato custom de las bases **motoria** y **keycloak**, más `globals.sql` (roles, sin contraseñas)
+  y `SHA256SUMS`.
+- Cada respaldo se verifica (`pg_restore --list`) y, si `BACKUP_ENCRYPTION_PASSPHRASE` tiene valor, se cifra con
+  AES-256 antes de guardarse.
+- Se guardan en `BACKUP_DIR` (por defecto `/var/backups/motoria`) y se borran los de más de 14 días
+  (`BACKUP_RETENTION_DAYS`).
+- Si `BACKUP_S3_BUCKET` tiene valor, cada respaldo se sube a `s3://BUCKET/BACKUP_S3_PREFIX/AAAA-MM-DD_HHMM/`.
+  La retención del bucket se define con una regla de ciclo de vida del proveedor.
+
+**No** cubre: las fotos y documentos (use el versionado del bucket, paso 2.4) ni el `.env` (guárdelo en un gestor de
+contraseñas). Sin el `.env` original (llaves de cifrado y frase de respaldo) los respaldos no sirven.
+
+Respaldo manual y registro: `docker compose exec backup backup.sh` · `docker compose logs backup`.
+
+### 5.2 Prueba de restauración (una vez al mes)
+
+```bash
+docker compose exec backup ls /backups                                   # elija una carpeta, p. ej. 2026-12-20_0230
+docker compose exec backup restore.sh --test 2026-12-20_0230 motoria     # restaura en una base temporal y la borra
+docker compose exec backup restore.sh --test 2026-12-20_0230 keycloak
+```
+
+Debe terminar con `prueba correcta: N tablas`. No toca las bases de producción. Para probar la copia del bucket:
+`restore.sh --fetch <carpeta>` la descarga a `/backups/<carpeta>` y luego `--test` como arriba.
+
+### 5.3 Restauración real
+
+```bash
+docker compose stop backend keycloak
+docker compose exec backup restore.sh --apply 2026-12-20_0230 motoria
+docker compose exec backup restore.sh --apply 2026-12-20_0230 keycloak   # solo si también hay que volver atrás Keycloak
+docker compose start keycloak backend
+```
+
+`--apply` se niega a correr si hay conexiones abiertas a la base. Para restaurar en un servidor nuevo: siga la
+sección 2 con el **mismo `.env`**, arranque solo `docker compose up -d postgres backup`, copie la carpeta del
+respaldo a `BACKUP_DIR` (o use `--fetch`), restaure ambas bases y después `docker compose up -d`.
+
+### Sin el contenedor de respaldos
+
+Si prefiere el cron del servidor, quite el servicio `backup` y agregue en `crontab -e`:
+
+```cron
+30 2 * * * cd /opt/motoria/deploy/prod && docker compose run --rm --entrypoint backup.sh backup >> /var/log/motoria-backup.log 2>&1
+```
+
+## 6. Lista de seguridad
+
+- [ ] Cortafuegos con solo 22, 80 y 443 abiertos (`ufw status`). Ningún servicio salvo Caddy con `ports:`.
+- [ ] SSH solo con llave, sin contraseña ni root; `fail2ban` activo; `unattended-upgrades` activo.
+- [ ] `.env` con permisos 600, fuera de git (`.gitignore`), copia en un gestor de contraseñas. Ningún `CHANGE_ME`.
+- [ ] Llaves distintas a las del demo y a las de cualquier otro ambiente.
+- [ ] Usuario temporal de Keycloak borrado; administradores con OTP; consola restringida por IP
+      (`KEYCLOAK_ADMIN_ALLOWED_CIDRS`).
+- [ ] Personal con `BACKOFFICE`/`ADMIN` con OTP. Backoffice restringido por IP si el equipo trabaja desde
+      ubicaciones fijas o VPN (`BACKOFFICE_ALLOWED_CIDRS`).
+- [ ] `MOTORIA_PAYMENT_PROVIDER` distinto de `sandbox`; `MOTORIA_MAILER_MOCK=false`.
+- [ ] Bucket privado sin acceso público; llaves S3 limitadas a sus buckets; versionado activo.
+- [ ] Respaldos cifrados y copiados fuera del servidor; prueba de restauración mensual anotada.
+- [ ] Rutas internas de Quarkus cerradas (`/api/q/*` responde 404).
+- [ ] Monitoreo externo de disponibilidad (por ejemplo UptimeRobot o Better Stack) sobre `https://DOMINIO` y
+      `https://DOMINIO/api/catalog/makes`, con aviso por correo o WhatsApp.
+- [ ] Actualizaciones mensuales de imágenes base y del sistema operativo.
+
+### Datos personales (Ley 8968 y PRODHAB)
+
+Motoria trata datos personales (cédulas, documentos de identidad, teléfonos, correos y, en el bucket privado, imágenes
+de documentos). Antes de abrir al público, con su asesor legal:
+
+- Defina **dónde quedan los datos**: país del VPS, del bucket S3 y de los respaldos. Si están fuera de Costa Rica,
+  indíquelo en la política de privacidad y en el consentimiento informado, y firme acuerdos de tratamiento de datos
+  (DPA) con cada proveedor (VPS, S3, SMTP, IA, Credid).
+- Verifique si la base debe **inscribirse ante la PRODHAB** y cumpla los derechos de acceso, rectificación y
+  supresión (el backend ya registra la versión del consentimiento).
+- Mantenga el cifrado de cédulas (`MOTORIA_USER_CRYPTO_KEY`) y el cifrado de respaldos; limite quién tiene acceso al
+  servidor y a la consola de Keycloak, y conserve los registros de acceso.
+
+Esta nota es orientativa y no sustituye asesoría legal.
+
+## 7. Costo mensual estimado
+
+> **Estimación** en dólares, con precios públicos de proveedores a finales de 2026. Varía según proveedor, región,
+> tipo de cambio y volumen. Confírmela con cotizaciones antes de presupuestar.
+
+| Concepto | Rango estimado (US$/mes) |
+| --- | --- |
+| VPS 4 vCPU / 8 GB / 80 GB (Hetzner en el extremo bajo; DigitalOcean, Vultr, Linode, Lightsail en el alto) | 15 – 50 |
+| Instantáneas o respaldo del proveedor del VPS (opcional, ~20 % del VPS) | 3 – 10 |
+| Almacenamiento S3 de fotos y documentos (hasta ~100 GB) | 1 – 10 |
+| Bucket de respaldos | 1 – 3 |
+| SMTP transaccional (hasta ~50 000 correos) | 0 – 20 |
+| Dominio `.cr` prorrateado | 2 – 4 |
+| **Total de infraestructura** | **≈ 22 – 97** |
+
+No incluye costos variables por uso: consultas a Credid, tokens del proveedor de IA, comisiones de la pasarela de
+pago, mensajes de WhatsApp Business ni publicidad. Un proveedor de VPS en Costa Rica (útil si se decide mantener los
+datos en el país) suele costar más que los internacionales.
+
+## 8. Problemas comunes
+
+| Síntoma | Causa probable |
+| --- | --- |
+| Caddy no obtiene certificados | Los registros DNS aún no apuntan al servidor o el puerto 80 está cerrado. `docker compose logs caddy` |
+| El backend reinicia en bucle con "sandbox payment provider is not allowed" | `MOTORIA_PAYMENT_PROVIDER=sandbox`: use `none` |
+| El portal dice que no puede iniciar sesión / "Invalid redirect uri" | Las imágenes del portal se construyeron con otro dominio: `docker compose build portal backoffice` |
+| 401 en todas las llamadas a la API | El emisor del token no coincide: revise `MOTORIA_DOMAIN` y que Keycloak responda en `https://id.DOMINIO` |
+| Las fotos no suben (error CORS en el navegador) | Falta la regla CORS del bucket (paso 2.4) |
+| Keycloak no envía el correo de verificación | SMTP mal configurado: *Realm settings → Email → Test connection* |
+| Cambié una contraseña de base de datos en `.env` y el servicio no conecta | `postgres/init` solo corre la primera vez: `docker compose exec postgres psql -U postgres -c "ALTER ROLE motoria PASSWORD '...'"` |
+
+## 9. Supuestos de esta configuración
+
+- Un solo servidor, sin alta disponibilidad: si el VPS cae, Motoria cae. Los respaldos externos permiten
+  reconstruirlo en otro servidor en menos de una hora.
+- El almacenamiento de objetos es externo; no hay MinIO ni SeaweedFS en producción.
+- Keycloak corre con `start` (se autoconfigura al arrancar, unos segundos más). Una imagen optimizada
+  (`kc.sh build` + `start --optimized`) es una mejora posible.
+- Sin trazas OpenTelemetry ni métricas expuestas. Se pueden activar con un colector propio.
+- El clasificador de fotos (`ml/photo-classifier`) y el servicio de visión de inspecciones se configuran como
+  servicios HTTP externos cuando existan (`*_PROVIDER=http`).

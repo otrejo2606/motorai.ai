@@ -1,0 +1,85 @@
+# Caddy: HTTPS automático (Let's Encrypt) para los dominios de Motoria.
+#   https://{$MOTORIA_DOMAIN}        portal del cliente, API en /api
+#   https://admin.{$MOTORIA_DOMAIN}  backoffice, API en /api
+#   https://id.{$MOTORIA_DOMAIN}     Keycloak (inicio de sesión)
+# Las variables {$...} vienen del entorno del contenedor (docker-compose.yml / .env).
+{
+	email {$ACME_EMAIL}
+}
+
+(headers) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(self), payment=(self)"
+		-Server
+	}
+}
+
+# /api va directo al backend (sin pasar por el nginx del frontend), así el backend recibe la IP real del
+# cliente y el esquema https. El nginx de cada SPA sigue atendiendo robots.txt, sitemap.xml y las páginas
+# para buscadores y vistas previas (las reenvía él mismo al backend).
+# /api/q/* son las rutas internas de Quarkus (métricas, OpenAPI): nunca se publican.
+(api) {
+	handle /api/q {
+		respond 404
+	}
+	handle /api/q/* {
+		respond 404
+	}
+	handle /api/* {
+		request_body {
+			max_size 25MB
+		}
+		uri strip_prefix /api
+		reverse_proxy backend:8080 {
+			transport http {
+				read_timeout 120s
+			}
+		}
+	}
+}
+
+{$MOTORIA_DOMAIN} {
+	import headers
+	import api
+	handle {
+		reverse_proxy portal:80
+	}
+}
+
+www.{$MOTORIA_DOMAIN} {
+	redir https://{$MOTORIA_DOMAIN}{uri} permanent
+}
+
+admin.{$MOTORIA_DOMAIN} {
+	import headers
+	# Opcional: limite el backoffice a las IP de la oficina o la VPN (BACKOFFICE_ALLOWED_CIDRS en .env).
+	@outside not remote_ip {$BACKOFFICE_ALLOWED_CIDRS}
+	handle @outside {
+		respond "Acceso restringido" 403
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	import api
+	handle {
+		reverse_proxy backoffice:80
+	}
+}
+
+id.{$MOTORIA_DOMAIN} {
+	import headers
+	# La consola de administración de Keycloak solo desde las IP permitidas (KEYCLOAK_ADMIN_ALLOWED_CIDRS).
+	@admin_outside {
+		path /admin /admin/*
+		not remote_ip {$KEYCLOAK_ADMIN_ALLOWED_CIDRS}
+	}
+	handle @admin_outside {
+		respond "Acceso restringido" 403
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	handle {
+		reverse_proxy keycloak:8080
+	}
+}

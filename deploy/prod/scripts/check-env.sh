@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Revisa el .env antes de arrancar: placeholders sin llenar, llaves con el formato correcto y la sintaxis de Compose.
+# Uso (desde deploy/prod): ./scripts/check-env.sh [.env]
+set -euo pipefail
+
+file="${1:-.env}"
+cd "$(dirname "$0")/.."
+status=0
+
+if grep -nE '^[A-Z0-9_]+=.*CHANGE_ME' "$file"; then
+  echo "ERROR: hay valores CHANGE_ME sin completar (arriba)." >&2
+  status=1
+fi
+
+value() { grep -E "^$1=" "$file" | tail -n1 | cut -d= -f2-; }
+
+for key in MOTORIA_IDENTITY_HASH_KEY MOTORIA_USER_CRYPTO_KEY; do
+  v="$(value "$key")"
+  if [[ "$(printf '%s' "$v" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]]; then
+    echo "ERROR: $key debe ser base64 de 32 bytes (openssl rand -base64 32)." >&2
+    status=1
+  fi
+done
+
+for key in MOTORIA_LISTING_AVAILABILITY_SECRET MOTORIA_VIDEO_WORKER_SECRET; do
+  v="$(value "$key")"
+  if [[ -n "$v" && ${#v} -lt 32 ]]; then
+    echo "ERROR: $key debe tener 32 caracteres o más." >&2
+    status=1
+  fi
+done
+
+for key in REDIS_PASSWORD RABBITMQ_PASSWORD; do
+  if [[ ! "$(value "$key")" =~ ^[A-Za-z0-9]+$ ]]; then
+    echo "ERROR: $key solo puede tener letras y números (va dentro de una URL)." >&2
+    status=1
+  fi
+done
+
+if [[ "$(value MOTORIA_PAYMENT_PROVIDER)" == "sandbox" ]]; then
+  echo "ERROR: MOTORIA_PAYMENT_PROVIDER=sandbox no está permitido en producción." >&2
+  status=1
+fi
+
+for key in MOTORIA_PERSON_REGISTRY_PROVIDER MOTORIA_VEHICLE_REGISTRY_PROVIDER MOTORIA_AI_PROVIDER \
+           MOTORIA_PHOTO_CLASSIFIER_PROVIDER MOTORIA_INSPECTION_VISION_PROVIDER; do
+  if [[ "$(value "$key")" == "stub" ]]; then
+    echo "AVISO: $key=stub (respuestas simuladas). Cámbielo cuando tenga el contrato del proveedor." >&2
+  fi
+done
+
+if [[ "$(value MOTORIA_MAILER_MOCK)" == "true" ]]; then
+  echo "AVISO: MOTORIA_MAILER_MOCK=true: el backend no envía correos de verdad." >&2
+fi
+
+docker compose --env-file "$file" config -q && echo "docker-compose.yml válido con $file."
+exit "$status"
