@@ -1,0 +1,29 @@
+# Tasks · add-respaldo-aliados
+
+Base: `feat/catalogo-vehiculos`. Migración por asignar.
+
+## 0. Puertas del dueño
+- [ ] 0.1 (B) Aseguradora o canal autorizado: dos propuestas para el mismo vehículo usado (responsabilidad civil, daños propios y robo), deducibles, criterios de aceptación y si acepta el informe de Motoria como insumo de suscripción.
+- [ ] 0.2 (B) Cumplimiento: actividades permitidas a Motoria según la Ley 8653 (art. 19), quién puede recibir cada pago, conflicto de interés y texto de los consentimientos.
+- [ ] 0.3 (B) Proveedor de garantías: planes de 3, 6 y 12 meses, kilometraje, antigüedad, topes, exclusiones, talleres; naturaleza jurídica de la garantía frente a SUGESE y la garantía legal del vendedor (Ley 7472).
+- [ ] 0.4 (B) Bancos: si reportan el desembolso y si aceptan una póliza externa.
+- [ ] 0.5 (B) Convenios firmados con montos, ventana de atribución, plazos de rechazo y devoluciones.
+
+## 1. Backend
+- [ ] 1.1 Migración: esquema `coverage` (aliados, convenios, reglas, solicitudes, cotizaciones, emisiones, averías, conciliación).
+- [ ] 1.2 Solicitudes con código, consentimiento, deduplicación y ventana de atribución.
+- [ ] 1.3 Máquinas de estado de seguro y garantía; enlace con la solicitud de crédito existente.
+- [ ] 1.4 Puertos `InsurancePartnerPort` y `WarrantyProviderPort` con adaptador manual del piloto.
+- [ ] 1.5 Averías con número de caso y revisión de rechazos.
+- [ ] 1.6 Reglas de remuneración, liquidación con descuento de anticipos y conciliación mensual.
+- [ ] 1.7 Bitácora de envíos al aliado (Ley 8968).
+
+## 2. Frontend
+- [ ] 2.1 Informe y ficha: «Cotizar seguro» y «Ver garantía» con consentimiento.
+- [ ] 2.2 «Mis respaldos» y «Reportar una avería».
+- [ ] 2.3 Accesos desde «Verificar otro carro».
+- [ ] 2.4 Backoffice: aliados, convenios, bandeja de solicitudes, carga manual del piloto, averías y conciliación.
+
+## 3. Pruebas y demo
+- [ ] 3.1 Pruebas de estados, atribución, liquidación y consentimiento.
+- [ ] 3.2 Demo con una aseguradora y un proveedor de garantías ficticios, rotulados como tales.
