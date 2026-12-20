@@ -3019,3 +3019,11 @@ fieldset.m-choice {
 .m-trust-panel__critical {
   color: var(--m-color-error, #b91c1c);
 }
+
+/* Cuenta del portal: iniciales y «Cerrar sesión» dentro del menú. */
+.m-account > summary { white-space: nowrap; }
+.m-account__who { display: inline-flex; align-items: center; gap: 0.5rem; }
+.m-account__avatar { width: 1.9rem; height: 1.9rem; font-size: 0.75rem; }
+.m-account__footer { border-top: 1px solid var(--m-color-border, #e5e1d8); margin-top: 0.35rem; padding-top: 0.35rem; }
+.m-account__signout { width: 100%; text-align: left; background: none; border: 0; cursor: pointer; font: inherit; }
+.m-nav__list .m-nav__link { white-space: nowrap; }

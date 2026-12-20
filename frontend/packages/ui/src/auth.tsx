@@ -174,13 +174,15 @@ export function RequireRole({ anyOf, rolesClaim, children }: { anyOf: string[]; 
   );
 }
 
-export function AuthButtons({ allowSignUp = false }: { allowSignUp?: boolean }) {
+export function AuthButtons({ allowSignUp = false, signOutInMenu = false }: { allowSignUp?: boolean; signOutInMenu?: boolean }) {
   const auth = useAuth();
   const { t } = useTranslation();
   const signIn = useSignIn();
   const signUp = useSignUp();
   if (auth.isLoading) return null;
   if (auth.isAuthenticated) {
+    // Con signOutInMenu, «Cerrar sesión» va dentro del menú de la cuenta (SignOutButton).
+    if (signOutInMenu) return null;
     return (
       <Button variant="secondary" onClick={() => void auth.signoutRedirect()}>
         {t('auth.signOut')}
@@ -196,5 +198,17 @@ export function AuthButtons({ allowSignUp = false }: { allowSignUp?: boolean }) 
         </Button>
       ) : null}
     </>
+  );
+}
+
+/** «Cerrar sesión» como elemento del menú de la cuenta del portal. */
+export function SignOutButton() {
+  const auth = useAuth();
+  const { t } = useTranslation();
+  if (!auth.isAuthenticated) return null;
+  return (
+    <button type="button" className="m-nav__link m-account__signout" onClick={() => void auth.signoutRedirect()}>
+      {t('auth.signOut')}
+    </button>
   );
 }

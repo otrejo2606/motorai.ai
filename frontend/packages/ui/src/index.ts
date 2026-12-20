@@ -32,6 +32,7 @@ export { AdminIcon, AdminShell } from './components/adminShell';
 export type { AdminIconName, AdminNavGroup, AdminNavItem, AdminShellProps } from './components/adminShell';
 export {
   AuthButtons,
+  SignOutButton,
   DEFAULT_ROLES_CLAIM,
   MotoriaAuthProvider,
   RequireAuth,

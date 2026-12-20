@@ -56,6 +56,10 @@ export interface AppShellProps {
   cta?: ReactNode;
   /** Enlaces de la cuenta: van en un menu desplegable para no saturar la cabecera. */
   accountNav?: NavItem[];
+  /** Texto o contenido del botón de la cuenta (por ejemplo, iniciales y nombre); sin él, «Mi cuenta». */
+  accountLabel?: ReactNode;
+  /** Último elemento del menú de la cuenta (por ejemplo, «Cerrar sesión»). */
+  accountFooter?: ReactNode;
   /** Pie propio; sin el se muestra el texto comun. */
   footer?: ReactNode;
   children: ReactNode;
@@ -103,7 +107,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 }
 
 /** Marco comun: enlace para saltar al contenido, cabecera fija, navegacion plegable en movil y pie. */
-export function AppShell({ brand, nav, actions, cta, accountNav, footer, children }: AppShellProps) {
+export function AppShell({ brand, nav, actions, cta, accountNav, accountLabel, accountFooter, footer, children }: AppShellProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -145,7 +149,7 @@ export function AppShell({ brand, nav, actions, cta, accountNav, footer, childre
               <LanguageSwitcher />
               {accountNav && accountNav.length > 0 ? (
                 <details className="m-account">
-                  <summary>{t('common.account')}</summary>
+                  <summary>{accountLabel ?? t('common.account')}</summary>
                   <ul className="m-account__menu">
                     {groupNavItems(accountNav).map((group, groupIndex) => {
                       const links = group.items.map((item) => (
@@ -176,6 +180,7 @@ export function AppShell({ brand, nav, actions, cta, accountNav, footer, childre
                         </li>
                       );
                     })}
+                    {accountFooter ? <li className="m-account__footer">{accountFooter}</li> : null}
                   </ul>
                 </details>
               ) : null}

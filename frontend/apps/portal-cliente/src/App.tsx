@@ -1,7 +1,7 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, useRoles, type NavItem } from '@motoria/ui';
+import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, SignOutButton, initialsOf, useRoles, type NavItem } from '@motoria/ui';
 import { BANK_ROLES, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
@@ -112,9 +112,22 @@ export function App() {
     </Link>
   );
 
+  const profile = auth.user?.profile;
+  const displayName = String(profile?.given_name ?? profile?.name ?? profile?.email ?? '');
+  const accountLabel = auth.isAuthenticated ? (
+    <span className="m-account__who">
+      <span className="m-user__avatar m-account__avatar" aria-hidden="true">
+        {initialsOf(displayName)}
+      </span>
+      <span className="m-account__name">{t('common.account')}</span>
+    </span>
+  ) : undefined;
+
   return (
     <AppShell
       brand={t('app.portalName')}
+      accountLabel={accountLabel}
+      accountFooter={<SignOutButton />}
       nav={nav}
       cta={cta}
       accountNav={account}
@@ -122,7 +135,7 @@ export function App() {
       actions={
         <>
           <NotificationBell />
-          <AuthButtons allowSignUp />
+          <AuthButtons allowSignUp signOutInMenu />
         </>
       }
     >
