@@ -124,6 +124,17 @@ Reparto:
 - **Adaptador**: el formato exacto lo define la documentación de integración de OmniaBrain (pendiente). Hasta tenerla, el adaptador del piloto es manual: el operador abre el ticket y actualiza el estado en Motoria.
 - Las solicitudes de seguro y garantía (D2) pueden usar la misma vía después, como oportunidades en el CRM de OmniaBrain; el primer alcance son las averías.
 
+## D11. Garantía incluida en la certificación
+
+El vendedor que paga la certificación puede vender su carro «con garantía». Una porción del pago es la **prima de la cobertura de garantía** que Motoria contrata con la aseguradora.
+
+- **Póliza colectiva.** Motoria es el tomador; cada carro certificado y vendido se agrega a la póliza, con el comprador como asegurado. El riesgo y los reclamos son de la aseguradora. Motoria no forma un fondo propio para pagar reparaciones ni recauda primas por cuenta de terceros: compra la cobertura y la incluye en su precio (validar en la puerta 0.2).
+- **Activación con la venta.** La cobertura pasa al comprador en la fecha de la venta. La prima se paga a la aseguradora en ese momento (opción preferida) o al certificar, con crédito o devolución si no hay venta, según el convenio.
+- **Cobertura incluida básica.** Por ejemplo, 3 meses solo para motor y transmisión, con tope bajo y las exclusiones del informe. Al activarse, se ofrece al comprador ampliarla a 6 o 12 meses con cobertura completa. La ampliación la paga el comprador y se remunera según D5.
+- **Precio.** `costo de inspección + margen + prima básica × tasa de venta dentro de la vigencia`. La prima es la primera cifra a pedir a la aseguradora.
+- **Información.** El anuncio muestra «Se vende con garantía», la vigencia y un enlace a las condiciones. También aclara que no reemplaza la garantía legal del vendedor (Ley 7472).
+- **Variante.** La misma cobertura puede ser una cobertura opcional, «Garantía de compra usado», dentro de la póliza de autos que la aseguradora ya vende, para el comprador que contrata ese seguro.
+
 ## Riesgos
 
 - Clasificación regulatoria de la garantía: si SUGESE la considera seguro, solo puede ofrecerla un canal autorizado. Puerta 0.3.

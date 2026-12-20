@@ -68,3 +68,14 @@ El sistema DEBE (SHALL) atribuir un cierre a Motoria solo dentro de la ventana d
 #### Scenario: Cierre fuera de la ventana
 - **WHEN** la póliza se emite 40 días después de la solicitud con una ventana de 30 días
 - **THEN** la conciliación la muestra como no atribuible
+
+### Requirement: Garantía incluida en la certificación
+El sistema DEBE (SHALL) permitir que una certificación incluya una cobertura de garantía básica contratada por Motoria con una aseguradora, que se active a nombre del comprador en la fecha de la venta.
+
+#### Scenario: Carro certificado vendido
+- **WHEN** se registra la venta de un carro con certificación vigente que incluye garantía
+- **THEN** la cobertura queda activa a nombre del comprador, se registra la prima a pagar a la aseguradora y se ofrece la ampliación
+
+#### Scenario: Certificación vencida sin venta
+- **WHEN** la certificación vence sin que el carro se venda
+- **THEN** no se activa la cobertura ni se registra prima, y el anuncio deja de mostrar «Se vende con garantía»

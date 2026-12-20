@@ -9,6 +9,7 @@ Base: `feat/catalogo-vehiculos`. Migración por asignar.
 - [ ] 0.4 (B) Bancos: si reportan el desembolso y si aceptan una póliza externa.
 - [ ] 0.5 (B) Convenios firmados con montos, ventana de atribución, plazos de rechazo y devoluciones.
 - [ ] 0.6 (B) Documentación de integración de OmniaBrain (webhooks entrantes y salientes, firma, tipificación y estados del ticket).
+- [ ] 0.7 (B) Aseguradora: prima de la garantía básica incluida, momento de pago (venta o certificación) y si Motoria puede ser tomador de una póliza colectiva.
 
 ## 1. Backend
 - [ ] 1.1 Migración: esquema `coverage` (aliados, convenios, reglas, solicitudes, cotizaciones, emisiones, averías, conciliación).
@@ -19,6 +20,7 @@ Base: `feat/catalogo-vehiculos`. Migración por asignar.
 - [ ] 1.6 Reglas de remuneración, liquidación con descuento de anticipos y conciliación mensual.
 - [ ] 1.7 Bitácora de envíos al aliado (Ley 8968).
 - [ ] 1.8 `OperationsDeskPort` con adaptador OmniaBrain (webhooks firmados, idempotencia, reintentos) y adaptador manual hasta tener la documentación.
+- [ ] 1.9 Garantía incluida en la certificación: póliza colectiva, activación con la venta, prima por pagar y oferta de ampliación.
 
 ## 2. Frontend
 - [ ] 2.1 Informe y ficha: «Cotizar seguro» y «Ver garantía» con consentimiento.
