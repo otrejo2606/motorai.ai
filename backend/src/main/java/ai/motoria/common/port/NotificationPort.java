@@ -42,6 +42,8 @@ public interface NotificationPort {
         /** A verification order changed status or its report was delivered (add-orden-verificacion). */
         VERIFICATION_ORDER,
         /** A request to a partner, a policy, a warranty or a claim changed status (add-respaldo-aliados). */
-        COVERAGE
+        COVERAGE,
+        /** A WhatsApp conversation waits for an operator (add-whatsapp-asistente); only to the configured operators. */
+        WHATSAPP_HANDOFF
     }
 }

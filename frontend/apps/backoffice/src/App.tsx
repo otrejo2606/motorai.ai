@@ -45,6 +45,7 @@ import { CoverageClaimDetailPage } from './pages/coverage/CoverageClaimDetailPag
 import { CoveragePartnersPage } from './pages/coverage/CoveragePartnersPage';
 import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage';
 import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
+import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -100,6 +101,8 @@ export function App() {
           { to: '/transfers', label: t('backoffice.nav.transfers'), icon: 'transfer', hint: t('backoffice.navHints.transfers') },
           { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
           { to: '/verifications', label: t('backoffice.nav.verifications'), icon: 'inspection', hint: t('backoffice.navHints.verifications') },
+          // add-whatsapp-asistente: canal oficial de WhatsApp (asistente, operadores y simulador).
+          { to: '/whatsapp', label: t('whatsapp.nav'), icon: 'chat', hint: t('whatsapp.navHint') },
           { to: '/safe-points', label: t('backoffice.nav.safePoints'), icon: 'pin', hint: t('backoffice.navHints.safePoints') },
           { to: '/social-posts', label: t('backoffice.nav.socialPosts'), icon: 'social', hint: t('backoffice.navHints.socialPosts') },
           { to: '/social-videos', label: t('backoffice.nav.socialVideos'), icon: 'video', hint: t('backoffice.navHints.socialVideos') },
@@ -192,6 +195,8 @@ export function App() {
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
+        <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />
+        <Route path="/whatsapp/:id" element={<Staff><WhatsAppPage /></Staff>} />
         <Route path="/social-posts" element={<Staff><SocialPostsPage /></Staff>} />
         <Route path="/social-posts/:id" element={<Staff><SocialPostDetailPage /></Staff>} />
         <Route path="/social-videos" element={<Staff><SocialVideosPage /></Staff>} />

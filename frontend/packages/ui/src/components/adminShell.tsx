@@ -71,6 +71,7 @@ const ADMIN_ICONS = {
   social: <path d="M3 10v4h3l7 4V6L6 10zM6 14l1.5 5h2.5l-1-4.4M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10" />,
   video: <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10.5 9.5v5l4-2.5z" />,
   bank: <path d="M3 9l9-5 9 5M4 9h16M6 9v8M10 9v8M14 9v8M18 9v8M3 20h18M4 17h16" />,
+  chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
   credit: <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 15h5M15.5 15.5l1.5 1.5 3-3" />,
 } as const;
 

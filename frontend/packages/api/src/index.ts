@@ -27,3 +27,4 @@ export * from './financing';
 export * from './trustSeal';
 export * from './verification';
 export * from './coverage';
+export * from './whatsapp';

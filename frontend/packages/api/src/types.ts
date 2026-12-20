@@ -1693,6 +1693,7 @@ export const NOTIFICATION_TYPES = [
   'TRUST_SEAL_EXPIRED',
   'VERIFICATION_ORDER',
   'COVERAGE',
+  'WHATSAPP_HANDOFF',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

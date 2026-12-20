@@ -9,6 +9,7 @@ import ai.motoria.user.repository.UserProfileRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,21 @@ public class UserLookupQueryService implements UserLookupPort {
         return userProfileRepository.find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT))
                 .firstResultOptional()
                 .map(UserProfile::getId);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Optional<UUID> findUserIdByPhone(String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+        if (digits.length() < 8) {
+            return Optional.empty();
+        }
+        List<Object> ids = userProfileRepository.getEntityManager()
+                .createNativeQuery("SELECT id FROM usr.user_profile"
+                        + " WHERE right(regexp_replace(phone, '[^0-9]', '', 'g'), 8) = :last8 LIMIT 2")
+                .setParameter("last8", digits.substring(digits.length() - 8))
+                .getResultList();
+        return ids.size() == 1 ? Optional.of(UUID.fromString(ids.get(0).toString())) : Optional.empty();
     }
 
     @Override

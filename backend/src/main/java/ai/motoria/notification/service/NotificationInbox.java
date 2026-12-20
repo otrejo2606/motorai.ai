@@ -4,6 +4,7 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.security.CurrentUser;
+import ai.motoria.common.signal.PersonNotifiedSignal;
 import ai.motoria.notification.domain.Notification;
 import ai.motoria.notification.domain.NotificationPreference;
 import ai.motoria.notification.dto.NotificationViews;
@@ -41,6 +42,9 @@ public class NotificationInbox implements NotificationPort {
     @Inject
     Event<NotificationCreated> created;
 
+    @Inject
+    Event<PersonNotifiedSignal> personNotified;
+
     @Override
     @Transactional
     public void notify(UUID userId, NotificationType type, String title, String body, String link,
@@ -50,6 +54,8 @@ public class NotificationInbox implements NotificationPort {
         created.fire(new NotificationCreated(notification.getId(), userId, notification.getTitle(),
                 notification.getBody(), notification.getLink(),
                 emailLinks == null ? new LinkedHashMap<>() : new LinkedHashMap<>(emailLinks)));
+        // add-whatsapp-asistente D8: other channels (WhatsApp) may follow the notice after the commit.
+        personNotified.fire(new PersonNotifiedSignal(userId, type.name(), notification.getTitle(), notification.getLink()));
     }
 
     @Transactional

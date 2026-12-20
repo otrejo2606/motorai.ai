@@ -128,6 +128,19 @@ nano .env                              # complete los CHANGE_ME restantes y revi
 - Los proveedores en `stub` (Credid, IA, clasificador de fotos, visión) devuelven respuestas simuladas.
   `check-env.sh` los avisa. Cámbielos cuando tenga cada contrato.
 
+- **WhatsApp oficial** (`add-whatsapp-asistente`): con `MOTORIA_WHATSAPP_GATEWAY=stub` el canal funciona solo con el
+  simulador del backoffice (página WhatsApp). Para conectarlo a Meta:
+  1. Verifique el negocio en Meta Business Manager, cree la app y agregue el producto WhatsApp; registre el número.
+  2. Cree un usuario del sistema con permiso `whatsapp_business_messaging` y genere su token permanente:
+     `MOTORIA_WHATSAPP_ACCESS_TOKEN`. Copie el *Phone number ID* en `MOTORIA_WHATSAPP_PHONE_NUMBER_ID` y el *App secret*
+     en `MOTORIA_WHATSAPP_APP_SECRET`. Invente `MOTORIA_WHATSAPP_VERIFY_TOKEN` (al azar, 32+ caracteres).
+  3. En la app de Meta, configure el webhook con la URL `https://<MOTORIA_DOMAIN>/api/whatsapp/webhook` (Caddy
+     quita `/api`) y el mismo verify token; suscríbase al campo `messages`.
+  4. Pida la aprobación de las plantillas (categoría *Utility*, español, un parámetro `{{1}}`) con los nombres de
+     `MOTORIA_WHATSAPP_TEMPLATE_*`. Solo después ponga `MOTORIA_WHATSAPP_NOTIFICATIONS_ENABLED=true`.
+  5. Cambie `MOTORIA_WHATSAPP_GATEWAY=cloud-api`. Las variables `MOTORIA_WHATSAPP_*` deben pasarse al servicio `backend`
+     en `docker-compose.yml` (pendiente de agregar en ese archivo).
+
 ### 2.4 Preparar los buckets S3
 
 1. Cree `MOTORIA_S3_BUCKET` (privado: documentos de identidad y del registro, fotos originales) y

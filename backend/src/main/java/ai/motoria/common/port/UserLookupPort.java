@@ -16,5 +16,11 @@ public interface UserLookupPort {
 
     Optional<UUID> findUserIdByEmail(String email);
 
+    /**
+     * add-whatsapp-asistente: the account whose profile phone has these last 8 digits, only when exactly one account
+     * matches (an ambiguous number links nothing).
+     */
+    Optional<UUID> findUserIdByPhone(String phone);
+
     boolean hasGranted(UUID userId, SharedConsent consent);
 }
