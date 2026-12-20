@@ -62,8 +62,9 @@ public final class ListingEquipmentPolicy {
     }
 
     /**
-     * @param category kind of vehicle (add-motos-cuadraciclos): motorcycles and ATVs have their own equipment, body
-     *                 types and a shorter technical sheet (no doors, interior color nor commercial block)
+     * @param category kind of vehicle (add-motos-cuadraciclos, add-casas-rodantes): motorcycles, ATVs and RVs have
+     *                 their own equipment, body types and a shorter technical sheet (no doors, interior color nor
+     *                 commercial block; motorcycles have no drivetrain either)
      */
     public static void check(DeclaredEquipment equipment, Fuel fuel, ListingCategory category) {
         TechnicalSpecs specs = equipment.specs();
@@ -161,7 +162,7 @@ public final class ListingEquipmentPolicy {
         };
     }
 
-    /** The commercial block never applies to motorcycles and ATVs. */
+    /** The commercial block never applies to motorcycles, ATVs and RVs. */
     public static boolean commercialApplies(TechnicalSpecs specs, ListingCategory category) {
         return ListingCategory.orCar(category).isCarFamily() && specs.commercialApplies();
     }

@@ -191,7 +191,8 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
         body: {
           ...rest,
           vehicleId,
-          // Carro, moto o cuadraciclo: lo elige el vendedor en el primer paso (add-motos-cuadraciclos).
+          // Carro, moto, cuadraciclo o casa rodante: lo elige el vendedor en el primer paso (add-motos-cuadraciclos,
+          // add-casas-rodantes).
           category: editable ? ((category as ListingCategory | undefined) ?? loaded?.category ?? 'CAR') : undefined,
           acceptsTradeIn: acceptsTradeIn === '' ? null : acceptsTradeIn === 'YES',
           condition: condition === '' ? null : condition,

@@ -25,9 +25,11 @@ type PlateValues = z.infer<typeof plateSchema>;
  * ya) se resuelve despues, en la consulta al registro (add-consulta-credid-vehiculos).
  */
 
-/** Tipos que el vendedor elige (add-motos-cuadraciclos); camiones y vans entran como carro. */
-export const SELL_CATEGORIES = ['CAR', 'MOTORCYCLE', 'ATV'] as const;
-const CATEGORY_ICON = { CAR: 'SEDAN', MOTORCYCLE: 'MOTORCYCLE', ATV: 'QUAD' } as const;
+/**
+ * Tipos que el vendedor elige (add-motos-cuadraciclos, add-casas-rodantes); camiones y vans entran como carro.
+ */
+export const SELL_CATEGORIES = ['CAR', 'MOTORCYCLE', 'ATV', 'RV'] as const;
+const CATEGORY_ICON = { CAR: 'SEDAN', MOTORCYCLE: 'MOTORCYCLE', ATV: 'QUAD', RV: 'MOTORHOME' } as const;
 
 export function PlateStep({ go, category: initialCategory }: WizardProps) {
   const { t } = useTranslation();

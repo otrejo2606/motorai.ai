@@ -99,7 +99,10 @@ export function useListing(id: Uuid | null | undefined) {
   });
 }
 
-/** category: CAR, MOTORCYCLE o ATV (add-motos-cuadraciclos); cada tipo de vehiculo tiene sus propias tomas. */
+/**
+ * category: CAR, MOTORCYCLE, ATV o RV (add-motos-cuadraciclos, add-casas-rodantes); cada tipo de vehiculo tiene sus
+ * propias tomas.
+ */
 export function usePhotoProtocol(country: string, enabled = true, category = 'CAR') {
   const client = useApiClient();
   return useQuery({

@@ -42,6 +42,18 @@ public enum VehicleFeature {
     PASSENGER_BACKREST(VehicleFeatureCategory.COMFORT),
     UNDERSEAT_STORAGE(VehicleFeatureCategory.COMFORT),
     CENTER_STAND(VehicleFeatureCategory.COMFORT),
+    // Living area of an RV (add-casas-rodantes): kitchen, bathroom, water and the house power
+    KITCHENETTE(VehicleFeatureCategory.LIVING),
+    RV_FRIDGE(VehicleFeatureCategory.LIVING),
+    RV_BATHROOM(VehicleFeatureCategory.LIVING),
+    RV_SHOWER(VehicleFeatureCategory.LIVING),
+    FRESH_WATER_TANK(VehicleFeatureCategory.LIVING),
+    ROOF_AIR_CONDITIONER(VehicleFeatureCategory.LIVING),
+    SOLAR_PANELS(VehicleFeatureCategory.LIVING),
+    GENERATOR(VehicleFeatureCategory.LIVING),
+    HOUSE_BATTERY(VehicleFeatureCategory.LIVING),
+    SHORE_POWER(VehicleFeatureCategory.LIVING),
+    LEVELING_JACKS(VehicleFeatureCategory.LIVING),
     // Technology and infotainment
     RADIO(VehicleFeatureCategory.TECHNOLOGY),
     TOUCHSCREEN(VehicleFeatureCategory.TECHNOLOGY),

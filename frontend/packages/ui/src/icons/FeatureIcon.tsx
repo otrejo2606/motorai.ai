@@ -657,6 +657,55 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
       <path d="M5 12h14M12 12l-3 8M12 12l3 8M7 20h10" />
     </>
   ),
+  // Casas rodantes (add-casas-rodantes)
+  KITCHENETTE: (
+    <>
+      <rect x="3" y="9" width="18" height="11" rx="1" />
+      <circle cx="8" cy="14.5" r="2" />
+      <circle cx="16" cy="14.5" r="2" />
+      <path d="M8 3c1 1 1 2 0 3M12 3c1 1 1 2 0 3M16 3c1 1 1 2 0 3" />
+    </>
+  ),
+  RV_FRIDGE: <path d="M6 3h12v18H6zM6 10h12M9 6v2M9 13v3M15 14l-1.5 1.5M15 17l-1.5-1.5" />,
+  RV_BATHROOM: <path d="M6 3h5v6H6zM4 11h14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM9 15l-1 6h7l-1-6" />,
+  RV_SHOWER: (
+    <>
+      <path d="M4 21V6a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1M11 7h6l-1 3h-4z" />
+      <path d="M12 13v1M14 13v1M16 13v1M12.5 17v1M15.5 17v1M14 20v1" />
+    </>
+  ),
+  FRESH_WATER_TANK: (
+    <>
+      <rect x="3" y="7" width="18" height="12" rx="3" />
+      <path d="M12 9.5c-1.5 2-2.5 3.2-2.5 4.5a2.5 2.5 0 0 0 5 0c0-1.3-1-2.5-2.5-4.5zM9 4h6v3H9z" />
+    </>
+  ),
+  ROOF_AIR_CONDITIONER: (
+    <>
+      <path d="M2 21v-9h20v9M7 12V8h10v4M9 10h6" />
+      <path d="M12 2.5v3.5M10.5 3.5 12 5l1.5-1.5" />
+    </>
+  ),
+  SOLAR_PANELS: <path d="M4 14l2-9h12l2 9zM5 9.5h14M10 5l-1 9M14 5l1 9M12 14v4M8 20h8" />,
+  GENERATOR: (
+    <>
+      <rect x="3" y="7" width="18" height="12" rx="2" />
+      <path d="M13 9l-3 5h4l-3 5M6 7V5h4v2M5 19v2M19 19v2" />
+    </>
+  ),
+  HOUSE_BATTERY: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M7 7V4h3v3M14 7V4h3v3M7 13.5h3M15.5 12v3M14 13.5h3" />
+    </>
+  ),
+  SHORE_POWER: (
+    <>
+      <path d="M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0z" />
+      <path d="M12 18v3" />
+    </>
+  ),
+  LEVELING_JACKS: <path d="M2 8h20M6 8v8M18 8v8M4 16h4M16 16h4M2 20h20M10 12h4M12 10v4" />,
   COMBINED_BRAKES: (
     <>
       <circle cx="6" cy="12" r="4" />
@@ -742,6 +791,8 @@ const FEATURE_GLYPHS: Record<VehicleFeature, ReactNode> = {
 
 const CATEGORY_GLYPHS: Record<VehicleFeatureCategory, ReactNode> = {
   COMFORT: SEAT,
+  // Habitaculo de la casa rodante (add-casas-rodantes): una casa con cama.
+  LIVING: <path d="M3 11l9-7 9 7v9H3zM6 20v-4h12v4M6 16v-2h4v2" />,
   TECHNOLOGY: (
     <>
       <rect x="6" y="6" width="12" height="12" rx="2" />

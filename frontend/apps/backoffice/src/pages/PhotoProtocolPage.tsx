@@ -104,7 +104,8 @@ function SlotRow({ country, category, slot }: { country: string; category: Vehic
 export function PhotoProtocolPage() {
   const { t } = useTranslation();
   const [country, setCountry] = useState(appConfig.country);
-  // add-motos-cuadraciclos: carros, motos y cuadraciclos tienen cada uno su protocolo de tomas.
+  // add-motos-cuadraciclos y add-casas-rodantes: carros, motos, cuadraciclos y casas rodantes tienen cada uno su
+  // protocolo de tomas.
   const [category, setCategory] = useState<VehicleFamily>('CAR');
   const protocol = usePhotoProtocol(country, country.length === 2, category);
 

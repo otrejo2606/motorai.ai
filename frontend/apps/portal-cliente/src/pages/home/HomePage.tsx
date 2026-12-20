@@ -25,12 +25,17 @@ const HOME_BODY_TYPES: readonly BodyType[] = [
   'VAN',
   'MOTORCYCLE',
   'QUAD',
+  'MOTORHOME',
 ];
 
-/** add-motos-cuadraciclos: estas tarjetas abren la seccion de motos o de cuadraciclos, no un tipo de carroceria. */
-const HOME_SECTIONS: Partial<Record<BodyType, 'MOTORCYCLE' | 'ATV'>> = {
+/**
+ * add-motos-cuadraciclos y add-casas-rodantes: estas tarjetas abren la seccion de motos, de cuadraciclos o de casas
+ * rodantes, no un tipo de carroceria.
+ */
+const HOME_SECTIONS: Partial<Record<BodyType, 'MOTORCYCLE' | 'ATV' | 'RV'>> = {
   MOTORCYCLE: 'MOTORCYCLE',
   QUAD: 'ATV',
+  MOTORHOME: 'RV',
 };
 const MAX_PRICES: Record<'CRC' | 'USD', number[]> = {
   CRC: [5_000_000, 8_000_000, 12_000_000, 18_000_000, 25_000_000, 40_000_000],

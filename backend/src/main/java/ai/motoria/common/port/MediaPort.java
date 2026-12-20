@@ -18,7 +18,7 @@ public interface MediaPort {
     }
 
     /**
-     * Protocol of a kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE or ATV (the family of the listing
+     * Protocol of a kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE, ATV or RV (the family of the listing
      * category).
      */
     List<PhotoSlotSnapshot> photoProtocol(String countryCode, String category);

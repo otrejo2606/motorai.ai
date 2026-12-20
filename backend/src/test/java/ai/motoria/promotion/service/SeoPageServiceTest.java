@@ -143,6 +143,22 @@ class SeoPageServiceTest {
     }
 
     @Test
+    void theRvSectionListsOnlyRvsAndIsInTheSitemap() {
+        // add-casas-rodantes
+        UUID id = UUID.randomUUID();
+        when(port.publishedInCategories(List.of("RV"), SeoPageService.LIST_SIZE)).thenReturn(List.of(hilux(id, "")));
+        when(port.publishedInCategories(List.of("RV"), 1)).thenReturn(List.of(hilux(id, "")));
+
+        SeoPageService.Page page = service.section("casas-rodantes");
+
+        assertEquals(200, page.status());
+        assertTrue(page.html().contains("<h1>Casas rodantes, campers y caravanas usadas en venta en Costa Rica</h1>"));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/casas-rodantes\">"));
+        assertTrue(service.sitemap().contains("<loc>https://motoria.cr/casas-rodantes</loc>"));
+        assertFalse(service.sitemap().contains("/motos"));
+    }
+
+    @Test
     void emptyOrInvalidLandingPagesAreNotFound() {
         when(port.modelCounts()).thenReturn(List.of());
         assertEquals(404, service.make("toyota").status());

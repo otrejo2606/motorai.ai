@@ -147,8 +147,8 @@ public class SeoPageService {
     }
 
     /**
-     * /motos and /cuadraciclos (add-motos-cuadraciclos): the newest published motorcycles or ATVs. The path segment is
-     * fixed by the resource; any other value is not found.
+     * /motos, /cuadraciclos (add-motos-cuadraciclos) and /casas-rodantes (add-casas-rodantes): the newest published
+     * motorcycles, ATVs or RVs. The path segment is fixed by the resource; any other value is not found.
      */
     public Page section(String path) {
         Section section = SECTIONS.get(path);
@@ -175,7 +175,10 @@ public class SeoPageService {
     /** Paths of the vehicle sections that are not cars (add-motos-cuadraciclos). */
     public static final Map<String, Section> SECTIONS = Map.of(
             "motos", new Section("MOTORCYCLE", "Motos usadas", "Motos usadas en venta en Costa Rica"),
-            "cuadraciclos", new Section("ATV", "Cuadraciclos usados", "Cuadraciclos y UTV usados en venta en Costa Rica"));
+            "cuadraciclos", new Section("ATV", "Cuadraciclos usados", "Cuadraciclos y UTV usados en venta en Costa Rica"),
+            // add-casas-rodantes
+            "casas-rodantes", new Section("RV", "Casas rodantes y caravanas",
+                    "Casas rodantes, campers y caravanas usadas en venta en Costa Rica"));
 
     public record Section(String category, String crumb, String heading) {
     }

@@ -92,7 +92,8 @@ export interface SearchState {
    */
   certification: CertificationLevel | null;
   /**
-   * Seccion del catalogo: carros (CAR, TRUCK y VAN), motos o cuadraciclos (add-motos-cuadraciclos); null = todo.
+   * Seccion del catalogo: carros (CAR, TRUCK y VAN), motos, cuadraciclos (add-motos-cuadraciclos) o casas rodantes
+   * (add-casas-rodantes); null = todo.
    * Es una pestaña, no un filtro: no cuenta en «Filtros (n)» y la limpieza de filtros la conserva.
    */
   category: VehicleFamily | null;

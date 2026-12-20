@@ -9,6 +9,7 @@ import type { Fuel } from './types';
 
 export const VEHICLE_FEATURE_CATEGORIES = [
   'COMFORT',
+  'LIVING',
   'TECHNOLOGY',
   'SAFETY',
   'DRIVER_ASSISTANCE',
@@ -52,6 +53,18 @@ export const VEHICLE_FEATURE_CATALOG = {
   PASSENGER_BACKREST: 'COMFORT',
   UNDERSEAT_STORAGE: 'COMFORT',
   CENTER_STAND: 'COMFORT',
+  // Habitaculo de la casa rodante (add-casas-rodantes).
+  KITCHENETTE: 'LIVING',
+  RV_FRIDGE: 'LIVING',
+  RV_BATHROOM: 'LIVING',
+  RV_SHOWER: 'LIVING',
+  FRESH_WATER_TANK: 'LIVING',
+  ROOF_AIR_CONDITIONER: 'LIVING',
+  SOLAR_PANELS: 'LIVING',
+  GENERATOR: 'LIVING',
+  HOUSE_BATTERY: 'LIVING',
+  SHORE_POWER: 'LIVING',
+  LEVELING_JACKS: 'LIVING',
   RADIO: 'TECHNOLOGY',
   TOUCHSCREEN: 'TECHNOLOGY',
   APPLE_CARPLAY: 'TECHNOLOGY',
@@ -214,6 +227,9 @@ export const BODY_TYPES = [
   'ENDURO',
   'QUAD',
   'UTV',
+  'MOTORHOME',
+  'CAMPER_VAN',
+  'CARAVAN',
 ] as const;
 export type BodyType = (typeof BODY_TYPES)[number];
 
@@ -363,14 +379,14 @@ export const CARGO_BED_FEATURES: readonly VehicleFeature[] = ['BEDLINER', 'BED_C
 export const COMMERCIAL_DOCUMENT_FEATURES: readonly VehicleFeature[] = ['WEIGHT_CARD_CURRENT'];
 
 /**
- * Familias de vehiculo (add-motos-cuadraciclos): deciden fotos, equipamiento y ficha. CAR incluye camiones y vans.
- * Mismas reglas que ListingCategory.family del backend.
+ * Familias de vehiculo (add-motos-cuadraciclos, add-casas-rodantes): deciden fotos, equipamiento y ficha. CAR incluye
+ * camiones y vans. Mismas reglas que ListingCategory.family del backend.
  */
-export const VEHICLE_FAMILIES = ['CAR', 'MOTORCYCLE', 'ATV'] as const;
+export const VEHICLE_FAMILIES = ['CAR', 'MOTORCYCLE', 'ATV', 'RV'] as const;
 export type VehicleFamily = (typeof VEHICLE_FAMILIES)[number];
 
 export function vehicleFamily(category: string | null | undefined): VehicleFamily {
-  return category === 'MOTORCYCLE' || category === 'ATV' ? category : 'CAR';
+  return category === 'MOTORCYCLE' || category === 'ATV' || category === 'RV' ? category : 'CAR';
 }
 
 const MOTORCYCLE_BODY_TYPES: readonly BodyType[] = [
@@ -384,21 +400,36 @@ const MOTORCYCLE_BODY_TYPES: readonly BodyType[] = [
   'MOTORCYCLE',
 ];
 const ATV_BODY_TYPES: readonly BodyType[] = ['QUAD', 'UTV'];
+const RV_BODY_TYPES: readonly BodyType[] = ['MOTORHOME', 'CAMPER_VAN', 'CARAVAN'];
 
 /** Carrocerias que se ofrecen a cada familia; OTHER sirve para todas. Mismas reglas que BodyType.fits. */
 export function bodyTypesFor(family: VehicleFamily): BodyType[] {
   if (family === 'MOTORCYCLE') return [...MOTORCYCLE_BODY_TYPES, 'OTHER'];
   if (family === 'ATV') return [...ATV_BODY_TYPES, 'OTHER'];
-  return BODY_TYPES.filter((type) => !MOTORCYCLE_BODY_TYPES.includes(type) && !ATV_BODY_TYPES.includes(type));
+  if (family === 'RV') return [...RV_BODY_TYPES, 'OTHER'];
+  return BODY_TYPES.filter(
+    (type) => !MOTORCYCLE_BODY_TYPES.includes(type) && !ATV_BODY_TYPES.includes(type) && !RV_BODY_TYPES.includes(type),
+  );
 }
 
-/** Codigos de moto y cuadraciclo que nunca aplican a un carro (VehicleFamilyFeatures.NOT_FOR_CARS). */
+/** Codigos de moto, cuadraciclo y casa rodante que nunca aplican a un carro (VehicleFamilyFeatures.NOT_FOR_CARS). */
 export const NOT_FOR_CARS_FEATURES: readonly VehicleFeature[] = [
   'WINDSHIELD',
   'HEATED_GRIPS',
   'PASSENGER_BACKREST',
   'UNDERSEAT_STORAGE',
   'CENTER_STAND',
+  'KITCHENETTE',
+  'RV_FRIDGE',
+  'RV_BATHROOM',
+  'RV_SHOWER',
+  'FRESH_WATER_TANK',
+  'ROOF_AIR_CONDITIONER',
+  'SOLAR_PANELS',
+  'GENERATOR',
+  'HOUSE_BATTERY',
+  'SHORE_POWER',
+  'LEVELING_JACKS',
   'COMBINED_BRAKES',
   'FRONT_DISC_BRAKE',
   'REAR_DISC_BRAKE',
@@ -517,10 +548,56 @@ export const ATV_FEATURES: readonly VehicleFeature[] = [
   'PURCHASE_INVOICE',
 ];
 
+/** Equipamiento de casa rodante (VehicleFamilyFeatures.RV_FEATURES, add-casas-rodantes). */
+export const RV_FEATURES: readonly VehicleFeature[] = [
+  'AIR_CONDITIONING',
+  'CRUISE_CONTROL',
+  'KITCHENETTE',
+  'RV_FRIDGE',
+  'RV_BATHROOM',
+  'RV_SHOWER',
+  'FRESH_WATER_TANK',
+  'ROOF_AIR_CONDITIONER',
+  'SOLAR_PANELS',
+  'GENERATOR',
+  'HOUSE_BATTERY',
+  'SHORE_POWER',
+  'LEVELING_JACKS',
+  'RADIO',
+  'TOUCHSCREEN',
+  'BLUETOOTH',
+  'USB_PORTS',
+  'GPS_NAVIGATION',
+  'FRONT_AIRBAGS',
+  'ABS_BRAKES',
+  'ALARM',
+  'IMMOBILIZER',
+  'TIRE_PRESSURE_MONITOR',
+  'REAR_CAMERA',
+  'REAR_PARKING_SENSORS',
+  'ALLOY_WHEELS',
+  'LED_LIGHTS',
+  'SPARE_TIRE',
+  'POWER_STEERING',
+  'ROOF_RACK',
+  'SIDE_AWNING',
+  'TOW_HITCH',
+  'BIKE_RACK',
+  'GPS_TRACKER',
+  'SEAT_COVERS',
+  'SINGLE_OWNER',
+  'DEALER_MAINTENANCE',
+  'FACTORY_WARRANTY',
+  'TWO_KEYS',
+  'OWNER_MANUALS',
+  'PURCHASE_INVOICE',
+];
+
 /** Mismas reglas que VehicleFamilyFeatures.applies del backend. */
 export function featureFitsFamily(feature: VehicleFeature, family: VehicleFamily): boolean {
   if (family === 'MOTORCYCLE') return MOTORCYCLE_FEATURES.includes(feature);
   if (family === 'ATV') return ATV_FEATURES.includes(feature);
+  if (family === 'RV') return RV_FEATURES.includes(feature);
   return !NOT_FOR_CARS_FEATURES.includes(feature);
 }
 

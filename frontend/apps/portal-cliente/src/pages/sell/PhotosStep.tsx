@@ -144,7 +144,8 @@ function useArAvailable(): boolean {
 export function PhotosStep({ listingId, go }: WizardProps) {
   const { t } = useTranslation();
   const listing = useListing(listingId);
-  // Las motos y los cuadraciclos tienen su propio protocolo de tomas (add-motos-cuadraciclos).
+  // Las motos, los cuadraciclos y las casas rodantes tienen su propio protocolo de tomas (add-motos-cuadraciclos,
+  // add-casas-rodantes).
   const protocol = usePhotoProtocol(appConfig.country, Boolean(listing.data), vehicleFamily(listing.data?.category));
   const arAvailable = useArAvailable();
   const [previews, setPreviews] = useState<Partial<Record<PhotoSlotCode, string>>>({});

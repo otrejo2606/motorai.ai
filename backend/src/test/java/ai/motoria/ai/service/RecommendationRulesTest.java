@@ -157,4 +157,15 @@ class RecommendationRulesTest {
         assertEquals(RecommendationRules.UsageFit.UNKNOWN, RecommendationRules.usageFit(null,
                 PricingFixtures.listing().build()));
     }
+
+    @Test
+    void anRvFitsTheRoadTripButNotTheCityNorTheCargo() {
+        // add-casas-rodantes
+        assertEquals(RecommendationRules.UsageFit.MATCH, RecommendationRules.usageFit(BuyerUsage.HIGHWAY,
+                PricingFixtures.listing().bodyType("MOTORHOME").build()));
+        assertEquals(RecommendationRules.UsageFit.MISMATCH, RecommendationRules.usageFit(BuyerUsage.CITY,
+                PricingFixtures.listing().bodyType("CARAVAN").build()));
+        assertEquals(RecommendationRules.UsageFit.MISMATCH, RecommendationRules.usageFit(BuyerUsage.WORK_CARGO,
+                PricingFixtures.listing().bodyType("CAMPER_VAN").build()));
+    }
 }

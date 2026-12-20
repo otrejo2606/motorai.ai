@@ -27,7 +27,7 @@ public interface ListingSeoPort {
     /**
      * Published listings of some vehicle categories, newest first (add-motos-cuadraciclos: /motos and /cuadraciclos).
      *
-     * @param categories listing category codes (MOTORCYCLE, ATV)
+     * @param categories listing category codes (MOTORCYCLE, ATV, RV)
      */
     List<SeoListing> publishedInCategories(List<String> categories, int limit);
 

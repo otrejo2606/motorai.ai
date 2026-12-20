@@ -164,6 +164,26 @@ const BODY_GLYPHS: Record<BodyType, ReactNode> = {
       <path d="M8 17h8M3 13h18M5 13l2-8h10l2 8M12 5v8" />
     </>
   ),
+  // Casas rodantes (add-casas-rodantes): autocaravana con capuchina, van con techo elevable y caravana remolcable.
+  MOTORHOME: (
+    <>
+      <path d="M4 17H2V5h18v4M8 17h8M20 17h2v-4l-3-4h-3v8M5 8h4v3H5z" />
+      <circle cx="6" cy="17" r="2" />
+      <circle cx="18" cy="17" r="2" />
+    </>
+  ),
+  CAMPER_VAN: (
+    <>
+      <path d="M5 17H2V8l3-3h15l2 3v9h-3M9 17h6M2 10h5M7 5l2-3h7l2 3" />
+      {TALL_WHEELS}
+    </>
+  ),
+  CARAVAN: (
+    <>
+      <path d="M10 16H4V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8h-6M20 14h3M7 8h4v3H7zM15 8h2v8" />
+      <circle cx="12" cy="16" r="2" />
+    </>
+  ),
 };
 
 /** Chasis visto desde arriba; las ruedas con traccion van rellenas. */

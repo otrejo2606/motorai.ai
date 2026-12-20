@@ -4,13 +4,13 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Kinds of vehicle with their own photo protocol (add-motos-cuadraciclos). The media module does not depend on the
+ * Kinds of vehicle with their own photo protocol (add-motos-cuadraciclos; RV in add-casas-rodantes). The media module does not depend on the
  * listing module: the listing sends the family name of its category.
  */
 public final class PhotoProtocolCategories {
 
     public static final String CAR = "CAR";
-    public static final Set<String> ALL = Set.of(CAR, "MOTORCYCLE", "ATV");
+    public static final Set<String> ALL = Set.of(CAR, "MOTORCYCLE", "ATV", "RV");
 
     private PhotoProtocolCategories() {
     }

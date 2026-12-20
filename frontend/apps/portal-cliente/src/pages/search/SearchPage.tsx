@@ -412,7 +412,7 @@ export function SearchPage() {
         </form>
       </div>
 
-      {/* Seccion del catalogo (add-motos-cuadraciclos): carros, motos o cuadraciclos; se aplica de inmediato. */}
+      {/* Seccion del catalogo (add-motos-cuadraciclos, add-casas-rodantes): carros, motos, cuadraciclos o casas rodantes; se aplica de inmediato. */}
       <div className="m-search-quick m-search-sections" role="group" aria-label={t('search.section.label')}>
         {([null, ...VEHICLE_FAMILIES] as const).map((family) => (
           <button

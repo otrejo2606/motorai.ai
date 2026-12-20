@@ -62,6 +62,8 @@ class FrontendEquipmentCatalogSyncTest {
         assertEquals(names(VehicleFamilyFeatures.NOT_FOR_CARS), quotedCodes("export const NOT_FOR_CARS_FEATURES", "];"));
         assertEquals(names(VehicleFamilyFeatures.MOTORCYCLE_FEATURES), quotedCodes("export const MOTORCYCLE_FEATURES", "];"));
         assertEquals(names(VehicleFamilyFeatures.ATV_FEATURES), quotedCodes("export const ATV_FEATURES", "];"));
+        // add-casas-rodantes
+        assertEquals(names(VehicleFamilyFeatures.RV_FEATURES), quotedCodes("export const RV_FEATURES", "];"));
     }
 
     private static java.util.Set<String> names(java.util.Set<VehicleFeature> features) {

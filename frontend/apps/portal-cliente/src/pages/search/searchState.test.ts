@@ -65,3 +65,12 @@ describe('atajos de agencia, nuevos y premium en la URL (add-atajos-agencia-prem
     expect(state.stock).toBeNull();
   });
 });
+
+describe('seccion de casas rodantes (add-casas-rodantes)', () => {
+  it('conserva category=RV en la URL y la envia a la busqueda', () => {
+    const state = parseSearch(new URLSearchParams('category=RV'), 'CRC' as never);
+    expect(state.category).toBe('RV');
+    expect(serializeSearch(state, 'CRC' as never).get('category')).toBe('RV');
+    expect(toQuery(state, 20).category).toEqual(['RV']);
+  });
+});

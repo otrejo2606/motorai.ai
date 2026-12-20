@@ -6,15 +6,18 @@ import java.util.Set;
 import static ai.motoria.listing.domain.VehicleFeature.*;
 
 /**
- * Which equipment applies to each vehicle family (add-motos-cuadraciclos). Cars keep the whole catalog except the
- * motorcycle and ATV only codes; motorcycles and ATVs only get the codes listed here. The frontend keeps the same sets
- * in {@code FEATURE_FAMILIES} of {@code @motoria/api}; {@code FrontendEquipmentCatalogSyncTest} compares them.
+ * Which equipment applies to each vehicle family (add-motos-cuadraciclos, add-casas-rodantes). Cars keep the whole
+ * catalog except the motorcycle, ATV and RV only codes; motorcycles, ATVs and RVs only get the codes listed here.
+ * The frontend keeps the same sets in {@code @motoria/api} ({@code equipment.ts});
+ * {@code FrontendEquipmentCatalogSyncTest} compares them.
  */
 public final class VehicleFamilyFeatures {
 
-    /** Codes that make sense on a motorcycle or an ATV but never on a car. */
+    /** Codes that make sense on a motorcycle, an ATV or an RV but never on a car. */
     public static final Set<VehicleFeature> NOT_FOR_CARS = EnumSet.of(
             WINDSHIELD, HEATED_GRIPS, PASSENGER_BACKREST, UNDERSEAT_STORAGE, CENTER_STAND,
+            KITCHENETTE, RV_FRIDGE, RV_BATHROOM, RV_SHOWER, FRESH_WATER_TANK, ROOF_AIR_CONDITIONER,
+            SOLAR_PANELS, GENERATOR, HOUSE_BATTERY, SHORE_POWER, LEVELING_JACKS,
             COMBINED_BRAKES, FRONT_DISC_BRAKE, REAR_DISC_BRAKE,
             ELECTRIC_START, KICK_START, FUEL_INJECTION, LIQUID_COOLING, QUICKSHIFTER, SLIPPER_CLUTCH,
             TOP_CASE, SIDE_CASES, ENGINE_GUARDS, HAND_GUARDS, PHONE_MOUNT, CARGO_RACKS);
@@ -41,6 +44,19 @@ public final class VehicleFamilyFeatures {
             SEAT_COVERS, HAND_GUARDS, PHONE_MOUNT, CARGO_RACKS,
             SINGLE_OWNER, DEALER_MAINTENANCE, FACTORY_WARRANTY, TWO_KEYS, OWNER_MANUALS, PURCHASE_INVOICE);
 
+    /** RVs (add-casas-rodantes): the living area plus what a motorhome, a camper van or a caravan usually has. */
+    public static final Set<VehicleFeature> RV_FEATURES = EnumSet.of(
+            AIR_CONDITIONING, CRUISE_CONTROL,
+            KITCHENETTE, RV_FRIDGE, RV_BATHROOM, RV_SHOWER, FRESH_WATER_TANK, ROOF_AIR_CONDITIONER,
+            SOLAR_PANELS, GENERATOR, HOUSE_BATTERY, SHORE_POWER, LEVELING_JACKS,
+            RADIO, TOUCHSCREEN, BLUETOOTH, USB_PORTS, GPS_NAVIGATION,
+            FRONT_AIRBAGS, ABS_BRAKES, ALARM, IMMOBILIZER, TIRE_PRESSURE_MONITOR,
+            REAR_CAMERA, REAR_PARKING_SENSORS,
+            ALLOY_WHEELS, LED_LIGHTS, SPARE_TIRE,
+            POWER_STEERING,
+            ROOF_RACK, SIDE_AWNING, TOW_HITCH, BIKE_RACK, GPS_TRACKER, SEAT_COVERS,
+            SINGLE_OWNER, DEALER_MAINTENANCE, FACTORY_WARRANTY, TWO_KEYS, OWNER_MANUALS, PURCHASE_INVOICE);
+
     private VehicleFamilyFeatures() {
     }
 
@@ -48,6 +64,7 @@ public final class VehicleFamilyFeatures {
         return switch (ListingCategory.orCar(category).family()) {
             case MOTORCYCLE -> MOTORCYCLE_FEATURES.contains(feature);
             case ATV -> ATV_FEATURES.contains(feature);
+            case RV -> RV_FEATURES.contains(feature);
             default -> !NOT_FOR_CARS.contains(feature);
         };
     }

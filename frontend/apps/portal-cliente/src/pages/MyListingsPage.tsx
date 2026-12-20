@@ -8,6 +8,7 @@ import {
   useMyListings,
   useReactivateListing,
   useSubmitListingForReview,
+  vehicleFamily,
   type ListingStatus,
   type ListingSummary,
 } from '@motoria/api';
@@ -210,8 +211,8 @@ export function MyListingsPage() {
                           </Button>
                         </>
                       ) : null}
-                      {(listing.category ?? 'CAR') !== 'MOTORCYCLE' &&
-                      (listing.category ?? 'CAR') !== 'ATV' &&
+                      {/* La certificacion con IA es solo para carros (add-motos-cuadraciclos, add-casas-rodantes). */}
+                      {vehicleFamily(listing.category) === 'CAR' &&
                       (listing.status === 'DRAFT' ||
                         listing.status === 'PENDING_REVIEW' ||
                         listing.status === 'PUBLISHED') ? (

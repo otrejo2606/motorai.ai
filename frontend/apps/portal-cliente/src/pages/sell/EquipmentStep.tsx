@@ -250,7 +250,8 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
 
   const values = watch();
   const electric = electricApplies(loaded?.fuel);
-  // Carro, moto o cuadraciclo: cambia los tipos de carroceria, el equipamiento y los datos que aplican (add-motos-cuadraciclos).
+  // Carro, moto, cuadraciclo o casa rodante: cambia los tipos de carroceria, el equipamiento y los datos que aplican
+  // (add-motos-cuadraciclos, add-casas-rodantes).
   const family = vehicleFamily(loaded?.category);
   const car = family === 'CAR';
   const commercial = car && commercialApplies(values.bodyType, values.usage);

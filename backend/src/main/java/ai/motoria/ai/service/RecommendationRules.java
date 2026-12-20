@@ -198,10 +198,12 @@ public final class RecommendationRules {
                         || in(body, "HATCHBACK", "SEDAN", "CROSSOVER", "SCOOTER", "NAKED")) {
                     yield UsageFit.MATCH;
                 }
-                yield in(body, "TRUCK", "MICROBUS", "QUAD", "UTV", "ENDURO") ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
+                yield in(body, "TRUCK", "MICROBUS", "QUAD", "UTV", "ENDURO", "MOTORHOME", "CARAVAN")
+                        ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case HIGHWAY -> {
-                if (in(body, "SEDAN", "SUV", "CROSSOVER", "WAGON")) {
+                // add-casas-rodantes: a motorhome or a camper van is made for the road trip.
+                if (in(body, "SEDAN", "SUV", "CROSSOVER", "WAGON", "MOTORHOME", "CAMPER_VAN")) {
                     yield UsageFit.MATCH;
                 }
                 yield in(body, "MOTORCYCLE", "TRUCK", "MICROBUS", "SCOOTER", "ENDURO", "QUAD", "UTV")
@@ -224,7 +226,7 @@ public final class RecommendationRules {
                     yield UsageFit.MATCH;
                 }
                 yield in(body, "COUPE", "CONVERTIBLE", "HATCHBACK", "SEDAN") || twoOrFourWheeler(body)
-                        ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
+                        || recreationalVehicle(body) ? UsageFit.MISMATCH : UsageFit.UNKNOWN;
             }
             case OFFROAD -> {
                 String drivetrain = listing.drivetrain();
@@ -270,6 +272,11 @@ public final class RecommendationRules {
 
     private static double round(double value) {
         return Math.round(value * 1000.0) / 1000.0;
+    }
+
+    /** RVs (add-casas-rodantes): never a work or cargo vehicle. */
+    static boolean recreationalVehicle(String body) {
+        return in(body, "MOTORHOME", "CAMPER_VAN", "CARAVAN");
     }
 
     /** Motorcycles and ATVs (add-motos-cuadraciclos): never a family or cargo vehicle. */

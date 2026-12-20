@@ -56,6 +56,13 @@ public class SeoResource {
     }
 
     @GET
+    @Path("/casas-rodantes")
+    @Produces(HTML)
+    public Response casasRodantes() {
+        return html(seoPageService.section("casas-rodantes"));
+    }
+
+    @GET
     @Path("/carros/provincia/{province}")
     @Produces(HTML)
     public Response province(@PathParam("province") String province) {

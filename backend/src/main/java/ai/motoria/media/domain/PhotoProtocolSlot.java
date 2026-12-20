@@ -23,7 +23,7 @@ public class PhotoProtocolSlot extends AuditableEntity {
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
-    /** Kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE or ATV. */
+    /** Kind of vehicle (add-motos-cuadraciclos): CAR, MOTORCYCLE, ATV or RV (add-casas-rodantes). */
     @Column(name = "category", nullable = false, length = 20)
     private String category;
 

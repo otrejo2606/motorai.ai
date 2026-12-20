@@ -252,8 +252,11 @@ export type RegistryRequestStatus = (typeof REGISTRY_REQUEST_STATUSES)[number];
  * repetido (?brand=Toyota&brand=Nissan). model admite "Marca:Modelo" (par) o solo el modelo. Las banderas solo filtran
  * cuando son true. El rango de precio aplica a los anuncios de la moneda currency (no hay tipo de cambio, design D5).
  */
-/** Tipo de vehiculo del anuncio (add-motos-cuadraciclos). ATV = cuadraciclo (incluye UTV). */
-export const LISTING_CATEGORIES = ['CAR', 'MOTORCYCLE', 'TRUCK', 'VAN', 'ATV'] as const;
+/**
+ * Tipo de vehiculo del anuncio (add-motos-cuadraciclos). ATV = cuadraciclo (incluye UTV). RV = casa rodante: autocaravana,
+ * van camperizada o caravana remolcable (add-casas-rodantes).
+ */
+export const LISTING_CATEGORIES = ['CAR', 'MOTORCYCLE', 'TRUCK', 'VAN', 'ATV', 'RV'] as const;
 export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
 
 /** add-atajos-agencia-premium: quién vende y si el vehículo de agencia es nuevo (0 km) o usado. */
@@ -697,7 +700,7 @@ export interface PhotoSlot {
   required: boolean;
   order: number;
   instructionKey: string;
-  /** CAR, MOTORCYCLE o ATV (add-motos-cuadraciclos). */
+  /** CAR, MOTORCYCLE, ATV o RV (add-motos-cuadraciclos, add-casas-rodantes). */
   category?: string | null;
 }
 
