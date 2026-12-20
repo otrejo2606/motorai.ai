@@ -13,6 +13,7 @@ export function SiteFooter() {
       links: [
         { to: '/search', label: t('site.search') },
         { to: '/search?certified=true', label: t('site.certified') },
+        { to: '/verificar', label: t('site.verify') },
         { to: '/compare', label: t('site.compare') },
         { to: '/assistant', label: t('site.assistant') },
       ],

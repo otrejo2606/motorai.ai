@@ -1,0 +1,173 @@
+/* Verificar otro carro. Tokens de @motoria/ui; el verde jade se reserva para lo verificado. */
+
+.m-verify {
+  display: grid;
+  gap: 40px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.m-verify__eyebrow {
+  margin: 0 0 8px;
+  color: var(--m-color-success);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.m-verify__title {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(1.875rem, 4.5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.m-verify__body {
+  max-width: 680px;
+  margin: 14px 0 0;
+  color: var(--m-color-muted);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.m-verify__h2 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.m-verify__checks {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-verify__check {
+  padding: 20px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 16px;
+  background: var(--m-color-surface);
+}
+
+.m-verify__index {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+  font-weight: 800;
+}
+
+.m-verify__check-title {
+  margin: 12px 0 4px;
+  font-size: 1.0625rem;
+}
+
+.m-verify__check-body {
+  margin: 0;
+  color: var(--m-color-muted);
+  line-height: 1.5;
+}
+
+.m-verify__grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.m-verify__panel {
+  padding: 24px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 20px;
+  background: var(--m-color-surface);
+}
+
+.m-verify__plans {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.m-verify__plan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--m-color-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.m-verify__plan--on {
+  border-color: var(--m-color-primary);
+  box-shadow: 0 0 0 1px var(--m-color-primary);
+}
+
+.m-verify__plan input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--m-color-primary);
+}
+
+.m-verify__plan-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.m-verify__plan-name {
+  font-weight: 800;
+}
+
+.m-verify__plan-body {
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-verify__plan-price {
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m-verify__seal {
+  background: #132c38;
+  border-color: rgb(198 246 50 / 35%);
+  color: #eef3f1;
+}
+
+.m-verify__seal svg {
+  color: #c6f632;
+}
+
+.m-verify__seal .m-verify__h2 {
+  margin-top: 12px;
+  color: #fff;
+}
+
+.m-verify__seal p {
+  margin: 0;
+  color: #c9d6d3;
+  line-height: 1.6;
+}
+
+@media (min-width: 760px) {
+  .m-verify__checks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .m-verify__grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

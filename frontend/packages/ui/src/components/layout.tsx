@@ -61,19 +61,24 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-/** Isotipo de Motoria: una «M» trazada como una carretera sobre el azul de la marca. Decorativo. */
+/**
+ * Isotipo de Motoria: una «M» de dos cumbres; el trazo del medio es una carretera que baja al valle (concepto 2026-12).
+ * Jade y lima son fijos; la carretera toma --m-logo-road para no perderse en modo oscuro. Decorativo.
+ */
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <svg className="m-logo" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="m-logo-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4f6bff" />
-          <stop offset="1" stopColor="#1a2fb0" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="11" fill="url(#m-logo-grad)" />
-      <path d="M9 29V12l11 12 11-12v17" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="31" cy="29" r="3" fill="#ff7a3d" />
+    <svg
+      className="m-logo"
+      width={Math.round((size * 48) / 40)}
+      height={size}
+      viewBox="0 0 48 40"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4.5 34.5 15 6.5" stroke="#007F75" strokeWidth="8" strokeLinecap="round" />
+      <path d="M33 6.5 43.5 34.5M24 27 33 6.5" stroke="#C6F632" strokeWidth="8" strokeLinecap="round" />
+      <path d="M15 6.5 24 27" stroke="var(--m-logo-road)" strokeWidth="8" strokeLinecap="round" />
+      <path d="M17.2 11.6 18.4 14.4M20.5 19.1 21.7 21.9" stroke="#FAF7F2" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

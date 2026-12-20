@@ -36,7 +36,7 @@
 }
 
 .m-featured__title svg {
-  color: var(--m-color-accent);
+  color: var(--m-color-warning);
 }
 
 .m-featured__note {

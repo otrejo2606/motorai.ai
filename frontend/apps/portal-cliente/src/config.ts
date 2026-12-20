@@ -32,6 +32,8 @@ export const appConfig = {
   country: env.VITE_DEFAULT_COUNTRY ?? 'CR',
   currency: env.VITE_CURRENCY === 'USD' ? 'USD' : 'CRC',
   pageSize: 12,
+  /** Numero de WhatsApp de Motoria para «Verificar otro carro», solo digitos con codigo de pais (p. ej. 506XXXXXXXX). */
+  whatsappNumber: (env.VITE_MOTORIA_WHATSAPP ?? '').replace(/\D/g, ''),
 } as const;
 
 export const SELLER_ROLES = ['SELLER', 'DEALER', 'ADMIN'];

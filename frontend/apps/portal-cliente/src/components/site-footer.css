@@ -1,8 +1,8 @@
 /* Pie del portal: tinta fija en ambos modos; los textos claros cumplen 4.5:1 sobre ella. */
 .m-site-footer {
   padding: 48px 16px 24px;
-  background: #070c1a;
-  color: #c3cbe4;
+  background: #0b1c24;
+  color: #c9d6d3;
 }
 
 .m-site-footer__inner {
@@ -18,8 +18,11 @@
   gap: 10px;
   min-height: 44px;
   color: #fff;
-  font-size: 1.25rem;
+  font-family: var(--m-font-display);
+  font-size: 1.4rem;
   font-weight: 800;
+  letter-spacing: -0.035em;
+  text-transform: lowercase;
   text-decoration: none;
 }
 
@@ -53,7 +56,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #c3cbe4;
+  color: #c9d6d3;
   text-decoration: none;
 }
 
@@ -67,7 +70,7 @@
   margin: 32px auto 0;
   padding-top: 20px;
   border-top: 1px solid rgb(255 255 255 / 12%);
-  color: #aeb8d6;
+  color: #a9bcb8;
   font-size: 0.8125rem;
 }
 

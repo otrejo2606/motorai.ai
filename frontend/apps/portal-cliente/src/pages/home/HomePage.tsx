@@ -77,41 +77,53 @@ const PILLAR_ICONS: Record<'registry' | 'ai' | 'price' | 'notary', ReactNode> = 
   ),
 };
 
-function HeroArt() {
-  // Ilustracion propia: carretera en perspectiva y silueta de un SUV con luces. Decorativa.
+function ReportCheck({ tone, title, body, status }: { tone: 'ok' | 'obs'; title: string; body: string; status: string }) {
   return (
-    <svg className="m-hero__art" viewBox="0 0 640 420" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="m-hero-car" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6d86ff" />
-          <stop offset="1" stopColor="#2546e8" />
-        </linearGradient>
-        <linearGradient id="m-hero-road" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.18" />
-        </linearGradient>
-        <radialGradient id="m-hero-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ff7a3d" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ff7a3d" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M250 420 L330 170 L350 170 L560 420 Z" fill="url(#m-hero-road)" />
-      <path d="M338 190 L336 230 M334 260 L330 320 M326 350 L320 420" stroke="#fff" strokeOpacity="0.5" strokeWidth="4" strokeLinecap="round" />
-      <ellipse cx="330" cy="352" rx="210" ry="18" fill="#000" opacity="0.35" />
-      <path
-        d="M120 330 c0-26 10-44 30-52 l62-24 c22-30 48-52 92-58 l92-2 c40 0 70 18 98 48 l46 12 c22 6 34 22 34 44 v30 c0 8-6 14-14 14 H134 c-8 0-14-6-14-12z"
-        fill="url(#m-hero-car)"
-      />
-      <path d="M232 252 c18-24 40-40 74-44 l72-2 c28 0 50 14 70 40 z" fill="#0b1433" opacity="0.75" />
-      <path d="M340 207 v45" stroke="#6d86ff" strokeWidth="5" />
-      <circle cx="200" cy="344" r="36" fill="#0b1020" />
-      <circle cx="200" cy="344" r="16" fill="#c9d3ff" />
-      <circle cx="470" cy="344" r="36" fill="#0b1020" />
-      <circle cx="470" cy="344" r="16" fill="#c9d3ff" />
-      <rect x="520" y="282" width="34" height="12" rx="6" fill="#ffd9c4" />
-      <circle cx="560" cy="290" r="60" fill="url(#m-hero-glow)" />
-      <path d="M128 300 h28" stroke="#ff7a3d" strokeWidth="8" strokeLinecap="round" />
-    </svg>
+    <li className={'m-report__check m-report__check--' + tone}>
+      <span className="m-report__mark" aria-hidden="true">
+        {tone === 'ok' ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+            <path d="M12 6v8M12 18h.01" />
+          </svg>
+        )}
+      </span>
+      <span className="m-report__text">
+        <span className="m-report__title">{title}</span>
+        <span className="m-report__body">{body}</span>
+      </span>
+      <span className="m-report__status">{status}</span>
+    </li>
+  );
+}
+
+/** Ejemplo del informe de verificacion (modelo comercial, seccion 7): datos ficticios y rotulados como ejemplo. */
+function HeroReport() {
+  const { t } = useTranslation();
+  return (
+    <figure className="m-report" aria-label={t('home.report.label')}>
+      <figcaption className="m-report__head">
+        <span className="m-report__label">{t('home.report.label')}</span>
+        <span className="m-report__vehicle">{t('home.report.vehicle')}</span>
+      </figcaption>
+      <p className="m-report__seal">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l8 3.5v5c0 4.7-3.4 8.6-8 9.5-4.6-.9-8-4.8-8-9.5v-5z" />
+          <path d="M8.5 12l2.5 2.5 4.5-5" />
+        </svg>
+        {t('home.report.seal')}
+      </p>
+      <ul className="m-report__checks">
+        <ReportCheck tone="ok" title={t('home.report.registryTitle')} body={t('home.report.registryBody')} status={t('home.report.statusOk')} />
+        <ReportCheck tone="obs" title={t('home.report.bodyTitle')} body={t('home.report.bodyBody')} status={t('home.report.statusObs')} />
+        <ReportCheck tone="ok" title={t('home.report.mechTitle')} body={t('home.report.mechBody')} status={t('home.report.statusOk')} />
+      </ul>
+      <p className="m-report__validity">{t('home.report.validity')}</p>
+      <p className="m-report__note">{t('home.report.note')}</p>
+    </figure>
   );
 }
 
@@ -261,8 +273,16 @@ export function HomePage() {
               {t('home.heroTitleStart')} <span className="m-hero__title-accent">{t('home.heroTitleEnd')}</span>
             </h1>
             <p className="m-hero__body">{t('home.heroBody')}</p>
+            <div className="m-hero__ctas">
+              <Link className="m-btn m-btn--accent m-btn--lg m-btn--pill" to="/search">
+                {t('home.heroCtaBrowse')}
+              </Link>
+              <Link className="m-btn m-btn--lg m-btn--pill m-hero__cta-outline" to="/verificar">
+                {t('home.heroCtaVerify')}
+              </Link>
+            </div>
           </div>
-          <HeroArt />
+          <HeroReport />
         </div>
         <div className="m-hero__search-wrap">
           <HeroSearch />

@@ -26,6 +26,7 @@ import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AssistantPage } from './pages/pricing/AssistantPage';
 import { ComparePage } from './pages/pricing/ComparePage';
+import { VerifyPage } from './pages/verify/VerifyPage';
 import { NotificationBell } from './pages/market/NotificationBell';
 import { NotificationsPage } from './pages/market/NotificationsPage';
 import { ReferralCapture } from './pages/market/ReferralCapture';
@@ -53,6 +54,7 @@ export function App() {
 
   const nav: NavItem[] = [
     { to: '/search', label: t('nav.buy') },
+    { to: '/verificar', label: t('nav.verify') },
     { to: '/compare', label: t('nav.compare') },
     { to: '/assistant', label: t('nav.assistant') },
   ];
@@ -164,6 +166,7 @@ export function App() {
           }
         />
         <Route path="/compare" element={<ComparePage />} />
+        <Route path="/verificar" element={<VerifyPage />} />
         {/* Enlace de un clic del correo «¿Sigue disponible?»: publico, solo lee al abrir. */}
         <Route path="/availability/:token" element={<AvailabilityPage />} />
         <Route
