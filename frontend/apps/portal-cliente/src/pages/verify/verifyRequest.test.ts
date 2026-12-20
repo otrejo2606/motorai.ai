@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePlate, validateVerify, whatsappHref } from './verifyRequest';
+import { normalizePlate, validateOrder, validateVerify, whatsappHref, type OrderInput } from './verifyRequest';
 
 describe('verifyRequest', () => {
   it('requires a link or a plate', () => {
@@ -23,5 +23,38 @@ describe('verifyRequest', () => {
     expect(whatsappHref('+506 8888-0000', ['Hola', '', 'Placa: ABC123'])).toBe(
       'https://wa.me/50688880000?text=' + encodeURIComponent('Hola\nPlaca: ABC123'),
     );
+  });
+
+  const order: OrderInput = {
+    plate: 'bcd 123',
+    link: '',
+    level: 'BASIC',
+    contactName: 'Ana Mora',
+    contactPhone: '+506 8888-0000',
+    contactEmail: '',
+    ownerConsent: false,
+  };
+
+  it('accepts a complete basic order', () => {
+    expect(validateOrder(order)).toEqual([]);
+  });
+
+  it('flags every invalid field of an order', () => {
+    expect(
+      validateOrder({
+        ...order,
+        plate: 'ab',
+        link: 'ftp://x',
+        contactName: ' ',
+        contactPhone: '123',
+        contactEmail: 'no-at',
+        level: 'FULL',
+      }),
+    ).toEqual(['plate', 'link', 'name', 'phone', 'email', 'consent']);
+  });
+
+  it('needs the owner consent only for the full evaluation', () => {
+    expect(validateOrder({ ...order, level: 'FULL' })).toEqual(['consent']);
+    expect(validateOrder({ ...order, level: 'FULL', ownerConsent: true })).toEqual([]);
   });
 });

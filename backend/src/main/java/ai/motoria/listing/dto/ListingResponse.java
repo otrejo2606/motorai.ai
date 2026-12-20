@@ -72,7 +72,8 @@ public record ListingResponse(
         SoldVia soldVia,
         ListingPublicationResponse publication,
         SellerKind sellerKind,
-        VehicleStock stock) {
+        VehicleStock stock,
+        ListingTrustSealResponse trustSeal) {
 
     /** The same listing with another publication block (fee from configuration, checkout of the submit). */
     public ListingResponse withPublication(ListingPublicationResponse publication) {
@@ -81,6 +82,6 @@ public record ListingResponse(
                 trustLevel, negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
                 acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
                 catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
-                publication, sellerKind, stock);
+                publication, sellerKind, stock, trustSeal);
     }
 }

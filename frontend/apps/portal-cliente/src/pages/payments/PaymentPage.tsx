@@ -107,9 +107,11 @@ function ExternalCheckout({ charge }: { charge: Charge }) {
 function ChargeOutcome({ charge, returnTo }: { charge: Charge; returnTo: string | null }) {
   const { t } = useTranslation();
   const fallback =
-    charge.purpose === 'INSPECTION' || charge.purpose === 'PROMOTION' || charge.purpose === 'LISTING_PUBLICATION'
-      ? '/my-listings'
-      : '/sell';
+    charge.purpose === 'VERIFICATION_ORDER'
+      ? '/mis-verificaciones'
+      : charge.purpose === 'INSPECTION' || charge.purpose === 'PROMOTION' || charge.purpose === 'LISTING_PUBLICATION'
+        ? '/my-listings'
+        : '/sell';
   const backLink = (
     <p>
       <Link to={returnTo ?? fallback}>

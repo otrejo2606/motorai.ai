@@ -27,6 +27,7 @@ import java.util.UUID;
  * add-captacion-mercado adds {@code previousPrice} and {@code priceDroppedAt} (only during the 14 days the «Bajó de
  * precio» label is shown), {@code availabilityConfirmedAt}, {@code pausedAt} and {@code soldVia}.
  * mejoras-ux-revision adds {@code updatedAt}: the backoffice tray sorts by it, so it tells how long a listing waits.
+ * add-sello-trust-verified adds {@code trustSeal} (never null; the badge only when its status is ACTIVE).
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -63,5 +64,6 @@ public record ListingSummaryResponse(
         ListingCategory category,
         SellerKind sellerKind,
         VehicleStock stock,
-        Instant updatedAt) {
+        Instant updatedAt,
+        ListingTrustSealResponse trustSeal) {
 }

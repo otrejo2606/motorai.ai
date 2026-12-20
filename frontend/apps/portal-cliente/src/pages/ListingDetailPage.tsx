@@ -17,6 +17,7 @@ import {
   PublicationStatusCard,
   TechnicalSheet,
   TrustBadge,
+  TrustSealPanel,
   useBlockedReason,
   useFormat,
 } from '@motoria/ui';
@@ -229,6 +230,12 @@ export function ListingDetailPage() {
         ) : (
           <p>{t('listing.noCertification')}</p>
         )}
+        {data.trustSeal ? (
+          <>
+            <h3>{t('trustSeal.title')}</h3>
+            <TrustSealPanel seal={data.trustSeal} />
+          </>
+        ) : null}
         {vehicle?.transferBlocked ? (
           <Alert tone="warning" title={t('listing.transferBlocked')}>
             <p>{blockedReason(vehicle.transferBlockedReason)}</p>

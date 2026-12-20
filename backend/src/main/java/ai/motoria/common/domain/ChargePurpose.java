@@ -12,5 +12,7 @@ public enum ChargePurpose {
     /** Featured placement of a listing for a number of days (add-promocion-redes). */
     PROMOTION,
     /** Publication of a listing (add-publicacion-pagada): paid, the registry is queried and the listing goes to review. */
-    LISTING_PUBLICATION
+    LISTING_PUBLICATION,
+    /** «Verificar otro carro» (add-orden-verificacion): the order starts only once paid. */
+    VERIFICATION_ORDER
 }

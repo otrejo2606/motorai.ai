@@ -51,7 +51,7 @@ export function useSandboxComplete() {
     onSuccess: (charge) => {
       queryClient.setQueryData(paymentKeys.charge(charge.id), charge);
       // El pago desbloquea la inspeccion o la solicitud del informe: se refrescan sus vistas.
-      for (const key of ['inspection', 'inspection-options', 'me', 'vehicle', 'promotions']) {
+      for (const key of ['inspection', 'inspection-options', 'me', 'vehicle', 'promotions', 'verification-orders']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },

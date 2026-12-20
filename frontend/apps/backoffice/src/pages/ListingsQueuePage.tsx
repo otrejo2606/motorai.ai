@@ -12,6 +12,7 @@ import {
   Pagination,
   SelectField,
   TrustBadge,
+  TrustSealStatusBadge,
   useEnumOptions,
   useFormat,
 } from '@motoria/ui';
@@ -99,7 +100,8 @@ export function ListingsQueuePage() {
                     </td>
                     <td>{format.price(listing.price, listing.currency)}</td>
                     <td>
-                      <TrustBadge level={listing.trustLevel} />
+                      <TrustBadge level={listing.trustLevel} />{' '}
+                      <TrustSealStatusBadge status={listing.trustSeal?.status} />
                     </td>
                     <td>
                       <Button

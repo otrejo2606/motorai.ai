@@ -1,30 +1,97 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from 'react-oidc-context';
+import {
+  safeCheckoutUrl,
+  useCreateVerificationOrder,
+  useVerificationOffers,
+  type VerificationLevel,
+  type VerificationOffer,
+} from '@motoria/api';
+import { Alert, Button, CheckboxField, ErrorAlert, TextField, useFormat, useSignIn } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { usePageMeta } from '../../seo';
-import { normalizePlate, validateVerify, whatsappHref, type VerifyPlan } from './verifyRequest';
+import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
+import { normalizePlate, validateOrder, validateVerify, whatsappHref, type OrderField } from './verifyRequest';
 import './verify.css';
 
-// Verificar un carro visto en cualquier plataforma (modelo comercial, punto 6). Explica las tres revisiones y los dos
-// niveles del piloto, y abre WhatsApp con la solicitud lista para el numero oficial de Motoria.
+// Verificar un carro visto en cualquier plataforma (add-orden-verificacion). La via principal es una orden pagada:
+// se paga primero y el servicio empieza cuando el proveedor confirma el pago. WhatsApp queda como alternativa.
 
 const CHECKS = ['registry', 'body', 'mech'] as const;
+const MINE = '/mis-verificaciones';
 
 export function VerifyPage() {
   const { t } = useTranslation();
   usePageMeta({ title: t('seo.verifyTitle'), description: t('seo.verifyDescription'), canonicalPath: '/verificar' });
+  const auth = useAuth();
+  const signIn = useSignIn();
+  const navigate = useNavigate();
+  const format = useFormat('USD');
+  const offers = useVerificationOffers();
+  const create = useCreateVerificationOrder();
+
   const [link, setLink] = useState('');
   const [plate, setPlate] = useState('');
-  const [plan, setPlan] = useState<VerifyPlan>('DIGITAL');
+  const [level, setLevel] = useState<VerificationLevel>('BASIC');
+  const [contactName, setContactName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [ownerConsent, setOwnerConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const error = validateVerify({ link, plate });
-  const enabled = whatsappHref(appConfig.whatsappNumber, ['x']) !== null;
 
-  const plans: { key: VerifyPlan; name: string; price: string; body: string }[] = [
-    { key: 'DIGITAL', name: t('verify.planDigitalName'), price: t('verify.planDigitalPrice'), body: t('verify.planDigitalBody') },
-    { key: 'FULL', name: t('verify.planFullName'), price: t('verify.planFullPrice'), body: t('verify.planFullBody') },
+  const errors = validateOrder({ plate, link, level, contactName, contactPhone, contactEmail, ownerConsent });
+  const fieldError = (field: OrderField) => (submitted && errors.includes(field) ? t('verifyOrder.errors.' + field) : undefined);
+
+  const offerOf = (key: VerificationLevel): VerificationOffer | undefined =>
+    offers.data?.levels.find((item) => item.level === key);
+  const priceLabel = (key: VerificationLevel) => {
+    const offer = offerOf(key);
+    if (offer?.price != null) return format.price(offer.price, offer.currency);
+    return t(key === 'FULL' ? 'verify.planFullPrice' : 'verify.planDigitalPrice');
+  };
+  const plans: { key: VerificationLevel; body: string }[] = [
+    { key: 'BASIC', body: t('verify.planDigitalBody') },
+    { key: 'FULL', body: t('verify.planFullBody') },
   ];
-  const planName = plans.find((item) => item.key === plan)?.name ?? '';
+  const selected = offerOf(level);
+  const online = Boolean(offers.data?.available && selected?.available && selected.price != null);
+
+  const whatsappLines = [
+    t('verify.message', { plan: t('verificationLevel.' + level) }),
+    link.trim() ? t('verify.messageLink', { value: link.trim() }) : '',
+    normalizePlate(plate) ? t('verify.messagePlate', { value: normalizePlate(plate) }) : '',
+  ];
+  const whatsapp = validateVerify({ link, plate }) === null ? whatsappHref(appConfig.whatsappNumber, whatsappLines) : null;
+  const whatsappEnabled = whatsappHref(appConfig.whatsappNumber, ['x']) !== null;
+
+  const submit = () => {
+    setSubmitted(true);
+    if (errors.length > 0 || !selected || selected.price == null) return;
+    create.mutate(
+      {
+        plate: normalizePlate(plate),
+        listingUrl: link.trim() || null,
+        level,
+        acceptedPrice: selected.price,
+        contactName: contactName.trim(),
+        contactPhone: contactPhone.trim(),
+        contactEmail: contactEmail.trim() || null,
+        ownerConsent: level === 'FULL' ? ownerConsent : false,
+      },
+      {
+        // Como el destacado y la certificacion: se lleva a pagar y, al volver, a «Mis verificaciones».
+        onSuccess: (order) => {
+          if (order.chargeId) rememberPaymentReturn(order.chargeId, MINE);
+          const url = safeCheckoutUrl(order.checkoutUrl, window.location.origin);
+          if (url && url.startsWith('/')) navigate(withReturnTo(url, MINE));
+          else if (url) window.location.assign(url);
+          else navigate(MINE);
+        },
+      },
+    );
+  };
 
   return (
     <div className="m-verify">
@@ -32,6 +99,11 @@ export function VerifyPage() {
         <p className="m-verify__eyebrow">{t('verify.eyebrow')}</p>
         <h1 className="m-verify__title">{t('verify.title')}</h1>
         <p className="m-verify__body">{t('verify.body')}</p>
+        {auth.isAuthenticated ? (
+          <p>
+            <Link to={MINE}>{t('verifyOrder.mineTitle')}</Link>
+          </p>
+        ) : null}
       </header>
 
       <section aria-labelledby="verify-checks-title">
@@ -54,85 +126,130 @@ export function VerifyPage() {
       <div className="m-verify__grid">
         <section className="m-verify__panel" aria-labelledby="verify-form-title">
           <h2 id="verify-form-title" className="m-verify__h2">
-            {t('verify.formTitle')}
+            {t('verifyOrder.formTitle')}
           </h2>
+          <p className="m-field__hint">{t('verifyOrder.formBody')}</p>
           <form
             className="m-form"
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              setSubmitted(true);
-              if (error) return;
-              const href = whatsappHref(appConfig.whatsappNumber, [
-                t('verify.message', { plan: planName }),
-                link.trim() ? t('verify.messageLink', { value: link.trim() }) : '',
-                normalizePlate(plate) ? t('verify.messagePlate', { value: normalizePlate(plate) }) : '',
-              ]);
-              if (href) window.open(href, '_blank', 'noopener,noreferrer');
+              submit();
             }}
           >
             <fieldset className="m-verify__plans">
               <legend className="m-field__label">{t('verify.planLabel')}</legend>
               {plans.map((item) => (
-                <label key={item.key} className={'m-verify__plan' + (plan === item.key ? ' m-verify__plan--on' : '')}>
-                  <input type="radio" name="plan" value={item.key} checked={plan === item.key} onChange={() => setPlan(item.key)} />
+                <label key={item.key} className={'m-verify__plan' + (level === item.key ? ' m-verify__plan--on' : '')}>
+                  <input type="radio" name="plan" value={item.key} checked={level === item.key} onChange={() => setLevel(item.key)} />
                   <span className="m-verify__plan-text">
-                    <span className="m-verify__plan-name">{item.name}</span>
+                    <span className="m-verify__plan-name">{t('verificationLevel.' + item.key)}</span>
                     <span className="m-verify__plan-body">{item.body}</span>
                   </span>
-                  <span className="m-verify__plan-price">{item.price}</span>
+                  <span className="m-verify__plan-price">{priceLabel(item.key)}</span>
                 </label>
               ))}
-              <p className="m-field__hint">{t('verify.pilotNote')}</p>
             </fieldset>
-            <label className={'m-field' + (submitted && error === 'invalidLink' ? ' m-field--error' : '')}>
-              <span className="m-field__label">{t('verify.linkLabel')}</span>
-              <input
-                className="m-input"
-                type="url"
-                inputMode="url"
-                maxLength={500}
-                placeholder="https://"
-                value={link}
-                onChange={(event) => setLink(event.target.value)}
-                aria-describedby="verify-link-hint"
+            <TextField
+              label={t('verifyOrder.plateLabel')}
+              hint={t('verifyOrder.plateHint')}
+              error={fieldError('plate')}
+              maxLength={12}
+              autoCapitalize="characters"
+              autoComplete="off"
+              required
+              value={plate}
+              onChange={(event) => setPlate(normalizePlate(event.target.value))}
+            />
+            <TextField
+              label={t('verifyOrder.linkLabel')}
+              hint={t('verifyOrder.linkHint')}
+              error={fieldError('link')}
+              type="url"
+              inputMode="url"
+              maxLength={500}
+              placeholder="https://"
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+            />
+            <fieldset className="m-verify__contact">
+              <legend className="m-field__label">{t('verifyOrder.contactTitle')}</legend>
+              <TextField
+                label={t('verifyOrder.contactName')}
+                error={fieldError('name')}
+                autoComplete="name"
+                maxLength={120}
+                required
+                value={contactName}
+                onChange={(event) => setContactName(event.target.value)}
               />
-              <span id="verify-link-hint" className="m-field__hint">
-                {t('verify.linkHint')}
-              </span>
-            </label>
-            <label className="m-field">
-              <span className="m-field__label">{t('verify.plateLabel')}</span>
-              <input
-                className="m-input"
-                maxLength={12}
-                autoCapitalize="characters"
-                value={plate}
-                onChange={(event) => setPlate(normalizePlate(event.target.value))}
-                aria-describedby="verify-plate-hint"
+              <TextField
+                label={t('verifyOrder.contactPhone')}
+                error={fieldError('phone')}
+                type="tel"
+                autoComplete="tel"
+                maxLength={30}
+                required
+                value={contactPhone}
+                onChange={(event) => setContactPhone(event.target.value)}
               />
-              <span id="verify-plate-hint" className="m-field__hint">
-                {t('verify.plateHint')}
-              </span>
-            </label>
-            {submitted && error ? (
-              <p className="m-field__error" role="alert">
-                {t('verify.' + error)}
-              </p>
-            ) : null}
-            {enabled ? (
+              <TextField
+                label={t('verifyOrder.contactEmail')}
+                error={fieldError('email')}
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                value={contactEmail}
+                onChange={(event) => setContactEmail(event.target.value)}
+              />
+              <p className="m-field__hint">{t('verifyOrder.contactHint')}</p>
+            </fieldset>
+            {level === 'FULL' ? (
               <>
-                <button type="submit" className="m-btn m-btn--accent m-btn--lg m-btn--pill">
-                  {t('verify.submit')}
-                </button>
-                <p className="m-field__hint">{t('verify.whatsappNote')}</p>
+                <CheckboxField
+                  label={t('verifyOrder.ownerConsent')}
+                  error={fieldError('consent')}
+                  checked={ownerConsent}
+                  onChange={(event) => setOwnerConsent(event.target.checked)}
+                />
+                <p className="m-field__hint">{t('verifyOrder.ownerConsentHint')}</p>
               </>
-            ) : (
-              <p className="m-alert m-alert--warning" role="status">
-                {t('verify.unavailable')}
-              </p>
+            ) : null}
+
+            <ErrorAlert error={create.error} />
+            {!auth.isAuthenticated ? (
+              <>
+                <p className="m-field__hint">{t('verifyOrder.signInHint')}</p>
+                <Button type="button" variant="primary" onClick={signIn}>
+                  {t('verifyOrder.signIn')}
+                </Button>
+              </>
+            ) : online ? (
+              <>
+                <p className="m-verify__total">{t('verifyOrder.price', { price: priceLabel(level) })}</p>
+                <Button type="submit" variant="primary" loading={create.isPending}>
+                  {create.isPending ? t('verifyOrder.submitting') : t('verifyOrder.submit')}
+                </Button>
+                <p className="m-field__hint">{t('payment.secure')}</p>
+              </>
+            ) : offers.isLoading ? null : (
+              <Alert tone="warning">{t('verifyOrder.unavailable')}</Alert>
             )}
           </form>
+
+          {whatsappEnabled ? (
+            <div className="m-verify__alt">
+              <p className="m-field__hint">{t('verifyOrder.whatsappAlternative')}</p>
+              {whatsapp ? (
+                <a className="m-btn m-btn--secondary" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                  {t('verifyOrder.whatsappLink')}
+                </a>
+              ) : (
+                <p className="m-field__hint">{t('verify.needOne')}</p>
+              )}
+              <p className="m-field__hint">{t('verify.whatsappNote')}</p>
+            </div>
+          ) : null}
         </section>
 
         <aside className="m-verify__panel m-verify__seal" aria-labelledby="verify-seal-title">

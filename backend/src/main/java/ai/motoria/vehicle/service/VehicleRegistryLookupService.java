@@ -79,9 +79,18 @@ public class VehicleRegistryLookupService {
      * data is reused, otherwise the registry is queried once.
      */
     public VehicleRegistryPort.RegistryCheckAnswer checkForPaidListing(UUID vehicleId, UUID sellerId) {
+        return check(vehicleId, sellerId, RegistryLookupPurpose.LISTING_PAID);
+    }
+
+    /** Check asked by an operator for a verification order (add-orden-verificacion). */
+    public VehicleRegistryPort.RegistryCheckAnswer checkForAnalyst(UUID vehicleId, UUID operatorId) {
+        return check(vehicleId, operatorId, RegistryLookupPurpose.ANALYST);
+    }
+
+    private VehicleRegistryPort.RegistryCheckAnswer check(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose) {
         RegistryLookupResult result;
         try {
-            result = run(vehicleId, sellerId, RegistryLookupPurpose.LISTING_PAID, false);
+            result = run(vehicleId, requester, purpose, false);
         } catch (InvalidStateException exception) {
             // The registry data of the vehicle waits for the analyst; the listing is reconciled when it is approved.
             return VehicleRegistryPort.RegistryCheckAnswer.WAITING;

@@ -324,6 +324,40 @@ public class Listing {
     @Column(name = "price_dropped_at")
     private Instant priceDroppedAt;
 
+    /* add-sello-trust-verified (design D3): evidence of the three reviews of the seal; shown or not is decided at read time. */
+    @Column(name = "seal_registry_at")
+    private Instant sealRegistryAt;
+
+    @Column(name = "seal_registry_until")
+    private Instant sealRegistryUntil;
+
+    @Column(name = "seal_ai_at")
+    private Instant sealAiAt;
+
+    @Column(name = "seal_ai_until")
+    private Instant sealAiUntil;
+
+    @Column(name = "seal_mechanical_at")
+    private Instant sealMechanicalAt;
+
+    @Column(name = "seal_mechanical_until")
+    private Instant sealMechanicalUntil;
+
+    /** Comma separated codes of the critical alerts, null when none. */
+    @Column(name = "seal_critical", length = 1000)
+    private String sealCritical;
+
+    /** Comma separated codes of the minor observations, null when none. */
+    @Column(name = "seal_observations", length = 1000)
+    private String sealObservations;
+
+    @Column(name = "seal_evaluated_at")
+    private Instant sealEvaluatedAt;
+
+    /** End of the seal last seen ACTIVE by the job; null when it was not active (detects the expiry to notify). */
+    @Column(name = "seal_granted_until")
+    private Instant sealGrantedUntil;
+
     protected Listing() {
     }
 
@@ -1172,5 +1206,72 @@ public class Listing {
 
     public List<ListingPhoto> getPhotos() {
         return photos;
+    }
+
+    /** Stores the evidence of the seal (add-sello-trust-verified). */
+    public void applyTrustSeal(TrustSealStamp stamp, Instant now) {
+        TrustSealStamp value = stamp == null ? TrustSealStamp.EMPTY : stamp;
+        this.sealRegistryAt = value.registryAt();
+        this.sealRegistryUntil = value.registryUntil();
+        this.sealAiAt = value.aiInspectionAt();
+        this.sealAiUntil = value.aiInspectionUntil();
+        this.sealMechanicalAt = value.mechanicalReviewAt();
+        this.sealMechanicalUntil = value.mechanicalReviewUntil();
+        this.sealCritical = joinCodes(value.criticalReasons());
+        this.sealObservations = joinCodes(value.observations());
+        this.sealEvaluatedAt = now;
+    }
+
+    public TrustSealStamp trustSealStamp() {
+        return new TrustSealStamp(sealRegistryAt, sealRegistryUntil, sealAiAt, sealAiUntil, sealMechanicalAt,
+                sealMechanicalUntil, splitCodes(sealCritical), splitCodes(sealObservations));
+    }
+
+    /** The seal now; an expired review hides it even if the job has not run yet. */
+    public TrustSeal trustSeal(Instant now) {
+        return TrustSealPolicy.evaluate(trustSealStamp(), now);
+    }
+
+    /**
+     * Records whether the seal is active after an evaluation.
+     *
+     * @return true when the seal was active and is not anymore (the seller is notified once)
+     */
+    public boolean recordTrustSealState(TrustSeal seal) {
+        boolean wasGranted = sealGrantedUntil != null;
+        sealGrantedUntil = seal.isActive() ? seal.validUntil() : null;
+        return wasGranted && !seal.isActive();
+    }
+
+    public Instant getSealGrantedUntil() {
+        return sealGrantedUntil;
+    }
+
+    public Instant getSealEvaluatedAt() {
+        return sealEvaluatedAt;
+    }
+
+    private static String joinCodes(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return null;
+        }
+        StringBuilder joined = new StringBuilder();
+        for (String code : codes) {
+            if (joined.length() + code.length() + 1 > 1000) {
+                break;
+            }
+            if (joined.length() > 0) {
+                joined.append(',');
+            }
+            joined.append(code);
+        }
+        return joined.toString();
+    }
+
+    private static List<String> splitCodes(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(value.split(",")).map(String::strip).filter(code -> !code.isEmpty()).toList();
     }
 }

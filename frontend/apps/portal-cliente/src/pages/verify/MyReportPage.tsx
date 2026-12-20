@@ -1,0 +1,25 @@
+import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useVerificationReport } from '@motoria/api';
+import { ErrorAlert, Loading } from '@motoria/ui';
+import { usePageMeta } from '../../seo';
+import { VerificationReportView } from './VerificationReportView';
+import './verify.css';
+
+/** Informe de una orden propia (add-orden-verificacion). */
+export function MyReportPage() {
+  const { orderId } = useParams();
+  const { t } = useTranslation();
+  usePageMeta({ title: t('verifyOrder.mineTitle'), noindex: true });
+  const report = useVerificationReport(orderId);
+  return (
+    <>
+      <p>
+        <Link to="/mis-verificaciones">{t('verifyOrder.mineTitle')}</Link>
+      </p>
+      <ErrorAlert error={report.error} />
+      {report.isLoading ? <Loading /> : null}
+      {report.data ? <VerificationReportView report={report.data} /> : null}
+    </>
+  );
+}

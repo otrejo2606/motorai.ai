@@ -36,6 +36,9 @@ import { ReferralsPage } from './pages/market/ReferralsPage';
 import { ListingStatsPage } from './pages/market/ListingStatsPage';
 import { DealerImportPage } from './pages/market/DealerImportPage';
 import { AvailabilityPage } from './pages/market/AvailabilityPage';
+import { MyVerificationsPage } from './pages/verify/MyVerificationsPage';
+import { MyReportPage } from './pages/verify/MyReportPage';
+import { SharedReportPage } from './pages/verify/SharedReportPage';
 import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
 import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
 import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
@@ -66,6 +69,7 @@ export function App() {
     account.push(
       { to: '/favorites', label: t('nav.favorites'), group: buying },
       { to: '/alerts', label: t('nav.alerts'), group: buying },
+      { to: '/mis-verificaciones', label: t('nav.myVerifications'), group: buying },
     );
   }
   if (isSeller) {
@@ -168,6 +172,23 @@ export function App() {
         />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/verificar" element={<VerifyPage />} />
+        <Route path="/informe/:token" element={<SharedReportPage />} />
+        <Route
+          path="/mis-verificaciones"
+          element={
+            <RequireAuth>
+              <MyVerificationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/mis-verificaciones/:orderId/informe"
+          element={
+            <RequireAuth>
+              <MyReportPage />
+            </RequireAuth>
+          }
+        />
         {/* Enlace de un clic del correo «¿Sigue disponible?»: publico, solo lee al abrir. */}
         <Route path="/availability/:token" element={<AvailabilityPage />} />
         <Route

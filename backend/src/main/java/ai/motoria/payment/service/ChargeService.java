@@ -218,6 +218,12 @@ public class ChargeService implements ChargePort {
         return attemptRefund(charge, now);
     }
 
+    @Override
+    @Transactional
+    public ChargeSnapshot refundPaid(UUID chargeId, String reason) {
+        return snapshot(refund(chargeId, reason));
+    }
+
     /**
      * ADMIN decision to give back a paid charge (for example a service Motoria could not complete). The service module
      * is not called: whatever was delivered stays delivered.

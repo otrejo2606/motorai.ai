@@ -11,6 +11,8 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.AuditSubject;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import ai.motoria.common.port.ListingTrustSealPort;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -29,6 +31,9 @@ public class CertificationService {
 
     @Inject
     CertificationEventProducer certificationEventProducer;
+
+    @Inject
+    Instance<ListingTrustSealPort> trustSealPort;
 
     @Transactional
     public CertificationVerificationResponse verify(UUID certificationId) {
@@ -78,6 +83,9 @@ public class CertificationService {
                 certification.getStatus(),
                 certification.isActiveAt(now),
                 certification.getIssuedAt(),
-                certification.getValidUntil());
+                certification.getValidUntil(),
+                trustSealPort != null && trustSealPort.isResolvable()
+                        ? trustSealPort.get().find(certification.getListingId()).orElse(null)
+                        : null);
     }
 }

@@ -38,6 +38,9 @@ export const PRIVATE_PREFIXES = [
   '/credit/',
   '/my-appointments',
   '/my-transfers',
+  // add-orden-verificacion: la lista de ordenes y el informe compartido por enlace.
+  '/mis-verificaciones',
+  '/informe/',
 ];
 
 export function isPrivatePath(pathname: string): boolean {

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useListing, usePublishListing, useReturnListingToSeller } from '@motoria/api';
+import { useListing, usePublishListing, useRefreshTrustSeal, useReturnListingToSeller } from '@motoria/api';
 import {
   Alert,
   Badge,
@@ -17,6 +17,8 @@ import {
   TechnicalSheet,
   TextAreaField,
   TrustBadge,
+  TrustSealPanel,
+  TrustSealStatusBadge,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
@@ -56,6 +58,7 @@ export function ListingReviewPage() {
   const location = useLocation();
   const backTo = (location.state as ListingReviewState | null)?.from ?? '/listings';
   const listing = useListing(listingId);
+  const refreshSeal = useRefreshTrustSeal();
   const publish = usePublishListing();
   const returnToSeller = useReturnListingToSeller();
   const [returnOpen, setReturnOpen] = useState(false);
@@ -104,6 +107,7 @@ export function ListingReviewPage() {
       <p className="m-review__badges">
         <Badge tone="neutral">{t('listingStatus.' + data.status)}</Badge>
         <TrustBadge level={data.trustLevel} />
+        <TrustSealStatusBadge status={data.trustSeal?.status} />
         {data.category ? <Badge tone="neutral">{t('listingCategory.' + data.category)}</Badge> : null}
         {data.sellerKind === 'DEALER' ? (
           <Badge tone={data.stock === 'NEW' ? 'success' : 'info'}>
@@ -124,6 +128,21 @@ export function ListingReviewPage() {
       ) : null}
       {!pending ? <Alert tone="info" title={t('backoffice.listingReview.notPending')} /> : null}
       <ErrorAlert error={publish.error} />
+
+      {data.trustSeal ? (
+        <Card
+          title={t('trustSeal.backofficeTitle')}
+          actions={
+            <Button variant="secondary" loading={refreshSeal.isPending} onClick={() => refreshSeal.mutate(data.id)}>
+              {t('trustSeal.refresh')}
+            </Button>
+          }
+        >
+          <TrustSealPanel seal={data.trustSeal} />
+          {refreshSeal.isSuccess ? <Badge tone="success">{t('trustSeal.refreshed')}</Badge> : null}
+          <ErrorAlert error={refreshSeal.error} />
+        </Card>
+      ) : null}
 
       <Card title={t('backoffice.listingReview.photos', { count: photos.length })}>
         {photos.length === 0 ? (

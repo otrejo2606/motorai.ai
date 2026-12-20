@@ -20,4 +20,10 @@ public interface ChargePort {
     ChargeSnapshot open(ChargeRequest request);
 
     Optional<ChargeSnapshot> find(UUID chargeId);
+
+    /**
+     * Gives back a PAID charge whose service cannot be delivered (add-orden-verificacion). The charge goes through
+     * REFUND_PENDING and the payment module retries until the provider accepts; the service module is not called.
+     */
+    ChargeSnapshot refundPaid(UUID chargeId, String reason);
 }

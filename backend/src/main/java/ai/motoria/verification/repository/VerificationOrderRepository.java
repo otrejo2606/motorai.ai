@@ -1,0 +1,50 @@
+package ai.motoria.verification.repository;
+
+import ai.motoria.verification.domain.VerificationOrder;
+import ai.motoria.verification.domain.VerificationStatus;
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
+import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
+import io.quarkus.panache.common.Parameters;
+import io.quarkus.panache.common.Sort;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Persistence only. Queries use fixed fragments with named parameters.
+ */
+@ApplicationScoped
+public class VerificationOrderRepository implements PanacheRepositoryBase<VerificationOrder, UUID> {
+
+    public Optional<VerificationOrder> findForUpdate(UUID id) {
+        return findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    public PanacheQuery<VerificationOrder> findByRequester(UUID requesterId, int page, int size) {
+        return find("requesterId = :requester", Sort.descending("createdAt"), Parameters.with("requester", requesterId))
+                .page(page, size);
+    }
+
+    /** Backoffice tray: oldest first, so the order that waits the longest is on top. */
+    public PanacheQuery<VerificationOrder> findByStatus(VerificationStatus status, int page, int size) {
+        if (status == null) {
+            return find("status in :open", Sort.ascending("createdAt"),
+                    Parameters.with("open", VerificationStatus.OPEN_PAID)).page(page, size);
+        }
+        return find("status = :status", Sort.ascending("createdAt"), Parameters.with("status", status)).page(page, size);
+    }
+
+    public Optional<VerificationOrder> findByCode(String code) {
+        return find("code", code).firstResultOptional();
+    }
+
+    public Optional<VerificationOrder> findByTokenHash(String hash) {
+        return find("reportTokenHash", hash).firstResultOptional();
+    }
+
+    public long countPendingPayment(UUID requesterId) {
+        return count("requesterId = ?1 and status = ?2", requesterId, VerificationStatus.PENDING_PAYMENT);
+    }
+}

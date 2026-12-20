@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ListingSummary } from '@motoria/api';
-import { BodyTypeIcon, SpecFieldIcon, useFormat } from '@motoria/ui';
+import { BodyTypeIcon, SpecFieldIcon, TrustSealBadge, useFormat } from '@motoria/ui';
 import { appConfig } from '../config';
 import { CompareToggle } from '../pages/pricing/CompareToggle';
 import { FavoriteButton } from './FavoriteButton';
@@ -79,6 +79,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         )}
         <MediaSeal listing={listing} />
         {listing.featuredUntil ? <FeaturedBadge /> : null}
+        <TrustSealBadge seal={listing.trustSeal} className="m-lcard__trust" />
       </div>
       <div className="m-lcard__body">
         {listing.sellerKind === 'DEALER' ? (

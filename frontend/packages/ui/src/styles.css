@@ -2948,3 +2948,74 @@ fieldset.m-choice {
     display: flex;
   }
 }
+
+/* Sello Motoria Trust Verified (add-sello-trust-verified): lima solo como relleno, con texto petroleo y borde jade. */
+.m-trust-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid #007f75;
+  border-radius: 999px;
+  background: #c6f632;
+  color: #132c38;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.m-trust-panel__head {
+  margin: 0 0 6px;
+}
+
+.m-trust-panel__explain {
+  margin: 0 0 10px;
+}
+
+.m-trust-panel__reviews {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-trust-panel__review {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--m-color-muted);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--m-color-muted) 8%, transparent);
+}
+
+.m-trust-panel__review--current {
+  border-left-color: #007f75;
+}
+
+.m-trust-panel__review--expired {
+  border-left-color: var(--m-color-warning, #b45309);
+}
+
+.m-trust-panel__review-name {
+  font-weight: 600;
+}
+
+.m-trust-panel__notes h4,
+.m-trust-panel__critical h4 {
+  margin: 8px 0 4px;
+  font-size: 0.875rem;
+}
+
+.m-trust-panel__notes ul,
+.m-trust-panel__critical ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.m-trust-panel__critical {
+  color: var(--m-color-error, #b91c1c);
+}

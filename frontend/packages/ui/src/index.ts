@@ -96,3 +96,4 @@ export {
   PublicationStatusCard,
   TechnicalSheet,
 } from './components/listingSections';
+export { TrustSealBadge, TrustSealPanel, TrustSealStatusBadge, useTrustSealCodeLabel } from './components/trustSeal';

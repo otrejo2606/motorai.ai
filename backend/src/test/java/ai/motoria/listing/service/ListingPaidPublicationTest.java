@@ -299,7 +299,7 @@ class ListingPaidPublicationTest {
         return new ListingResponse(listing.getId(), listing.getStatus(), null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, false, null, null, null, List.of(), null,
                 null, null, null, null, null, false, null, null, null, null, null, null, null, null, null,
-                publication, null, null);
+                publication, null, null, null);
     }
 
     private Listing declaredDraft() {

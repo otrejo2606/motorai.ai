@@ -1,4 +1,8 @@
 import type {
+  TrustSealStatus,
+  VerificationLevel,
+  VerificationStatus,
+  VerificationVerdict,
   AlertCode,
   AppointmentStatus,
   BodyType,
@@ -184,6 +188,11 @@ export const I18N_CATALOG_COVERAGE: {
   creditCapacity: Same<keyof Messages['credit']['capacity'], CapacityResult>;
   creditStatus: Same<keyof Messages['credit']['status'], CreditApplicationStatus>;
   creditIssue: Same<keyof Messages['credit']['issue'], LoanIssue>;
+  /** add-sello-trust-verified y add-orden-verificacion. */
+  trustSealStatus: Same<keyof Messages['trustSeal']['status'], TrustSealStatus>;
+  verificationLevel: Same<keyof Messages['verificationLevel'], VerificationLevel>;
+  verificationStatus: Same<keyof Messages['verificationStatus'], VerificationStatus>;
+  verificationVerdict: Same<keyof Messages['verificationVerdict'], VerificationVerdict>;
 } = {
   features: true,
   categories: true,
@@ -264,4 +273,8 @@ export const I18N_CATALOG_COVERAGE: {
   creditCapacity: true,
   creditStatus: true,
   creditIssue: true,
+  trustSealStatus: true,
+  verificationLevel: true,
+  verificationStatus: true,
+  verificationVerdict: true,
 };

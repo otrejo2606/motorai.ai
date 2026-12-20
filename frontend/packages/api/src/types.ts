@@ -362,6 +362,8 @@ export interface ListingSummary {
   stock?: VehicleStock;
   /** mejoras-ux-revision: la bandeja del backoffice ordena por este dato. */
   updatedAt?: IsoDateTime;
+  /** add-sello-trust-verified: el distintivo solo si status es ACTIVE. */
+  trustSeal?: ListingTrustSeal | null;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -582,6 +584,39 @@ export interface ListingDetail {
   soldVia?: SoldVia | null;
   /** add-publicacion-pagada: solo para el vendedor y el backoffice; null para el publico. */
   publication?: ListingPublication | null;
+  /** add-sello-trust-verified: sello y las tres revisiones con sus vencimientos. */
+  trustSeal?: ListingTrustSeal | null;
+}
+
+// ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
+
+export const TRUST_SEAL_STATUSES = ['ACTIVE', 'INCOMPLETE', 'EXPIRED', 'BLOCKED'] as const;
+export type TrustSealStatus = (typeof TRUST_SEAL_STATUSES)[number];
+
+/** Las tres revisiones del sello, en el orden en que se muestran. */
+export const TRUST_SEAL_REVIEWS = ['registry', 'aiInspection', 'mechanicalReview'] as const;
+export type TrustSealReviewKey = (typeof TRUST_SEAL_REVIEWS)[number];
+
+/** Una revision: null si nunca se hizo; current si sigue vigente. */
+export interface TrustSealReview {
+  completedAt: IsoDateTime | null;
+  validUntil: IsoDateTime | null;
+  current: boolean;
+}
+
+/**
+ * Sello calculado en el momento de la consulta. validUntil es el primer vencimiento mientras esta ACTIVE. Las
+ * observaciones menores (codigos ALERT_*, DAMAGE_*) siempre se muestran; criticalReasons solo llega al vendedor y al
+ * backoffice.
+ */
+export interface ListingTrustSeal {
+  status: TrustSealStatus;
+  validUntil: IsoDateTime | null;
+  registry: TrustSealReview;
+  aiInspection: TrustSealReview;
+  mechanicalReview: TrustSealReview;
+  observations: string[];
+  criticalReasons: string[] | null;
 }
 
 /** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
@@ -1377,6 +1412,15 @@ export interface CertificationVerification {
   valid: boolean;
   issuedAt: IsoDateTime;
   validUntil: IsoDateTime;
+  /** add-sello-trust-verified: sello del anuncio en este momento (sin datos personales); null si no se conoce. */
+  trustSeal?: {
+    status: TrustSealStatus;
+    validUntil: IsoDateTime | null;
+    registryValidUntil: IsoDateTime | null;
+    aiInspectionValidUntil: IsoDateTime | null;
+    mechanicalReviewValidUntil: IsoDateTime | null;
+    observations: string[];
+  } | null;
 }
 
 export interface PartnerSummary {
@@ -1511,7 +1555,13 @@ export interface ChecklistItemUpdateRequest {
 export const CHARGE_STATUSES = ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'] as const;
 export type ChargeStatus = (typeof CHARGE_STATUSES)[number];
 
-export const CHARGE_PURPOSES = ['REGISTRY_REQUEST', 'INSPECTION', 'PROMOTION', 'LISTING_PUBLICATION'] as const;
+export const CHARGE_PURPOSES = [
+  'REGISTRY_REQUEST',
+  'INSPECTION',
+  'PROMOTION',
+  'LISTING_PUBLICATION',
+  'VERIFICATION_ORDER',
+] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
 /** Cobro de una tarifa de Motoria. checkoutUrl solo mientras se puede pagar. */
@@ -1639,6 +1689,8 @@ export const NOTIFICATION_TYPES = [
   'CREDIT_DECISION',
   'LISTING_REGISTRY_CHECKED',
   'LISTING_RETURNED',
+  'TRUST_SEAL_EXPIRED',
+  'VERIFICATION_ORDER',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -2127,4 +2179,150 @@ export interface MediaUrl {
 export interface SocialVideoFilters {
   status?: SocialVideoStatus | '';
   page?: number;
+}
+
+// ---------- Verificar otro carro (add-orden-verificacion) ----------
+
+/** BASIC: expediente digital (registro + IA sobre las fotos). FULL: + revision mecanica presencial en taller aliado. */
+export const VERIFICATION_LEVELS = ['BASIC', 'FULL'] as const;
+export type VerificationLevel = (typeof VERIFICATION_LEVELS)[number];
+
+export const VERIFICATION_STATUSES = [
+  'PENDING_PAYMENT',
+  'PAID',
+  'IN_PROGRESS',
+  'WAITING_OWNER',
+  'DELIVERED',
+  'CANCELLED',
+  'REFUNDED',
+] as const;
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
+export const VERIFICATION_VERDICTS = ['NO_FINDINGS', 'OBSERVATIONS', 'CRITICAL'] as const;
+export type VerificationVerdict = (typeof VERIFICATION_VERDICTS)[number];
+
+/** Precio de cada nivel desde la configuracion del backend; available false si no se ofrece. */
+export interface VerificationOffer {
+  level: VerificationLevel;
+  price: number | null;
+  currency: string;
+  available: boolean;
+}
+
+export interface VerificationOffers {
+  available: boolean;
+  levels: VerificationOffer[];
+  consentVersion: string;
+}
+
+export interface CreateVerificationOrderRequest {
+  plate: string;
+  listingUrl?: string | null;
+  level: VerificationLevel;
+  /** El precio que la persona vio; el backend lo compara con el configurado. */
+  acceptedPrice: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail?: string | null;
+  ownerConsent: boolean;
+}
+
+/** Orden tal como la ve quien la pidio («Mis verificaciones»). */
+export interface VerificationOrder {
+  id: Uuid;
+  code: string;
+  plate: string;
+  listingUrl: string | null;
+  level: VerificationLevel;
+  amount: number;
+  currency: string;
+  status: VerificationStatus;
+  chargeId: Uuid | null;
+  /** Solo mientras falta pagar. */
+  checkoutUrl: string | null;
+  createdAt: IsoDateTime | null;
+  paidAt: IsoDateTime | null;
+  deliveredAt: IsoDateTime | null;
+  closedAt: IsoDateTime | null;
+  closeReason: string | null;
+  /** Hay un enlace para compartir vigente (el enlace solo se muestra al crearlo). */
+  shareActive: boolean;
+  reportExpiresAt: IsoDateTime | null;
+}
+
+/** Orden en la bandeja del backoffice (incluye los datos de contacto). */
+export interface BackofficeVerificationOrder {
+  id: Uuid;
+  code: string;
+  plate: string;
+  countryCode: string;
+  listingUrl: string | null;
+  level: VerificationLevel;
+  amount: number;
+  currency: string;
+  status: VerificationStatus;
+  requesterId: Uuid;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  ownerConsent: boolean;
+  consentVersion: string;
+  chargeId: Uuid | null;
+  assignedTo: string | null;
+  partnerId: Uuid | null;
+  partnerName: string | null;
+  vehicleId: Uuid | null;
+  /** DATA, WAITING o NO_DATA de la consulta al registro; null si no se ha consultado. */
+  registryAnswer: string | null;
+  registryCheckedAt: IsoDateTime | null;
+  inspectionId: Uuid | null;
+  aiSummary: string | null;
+  mechanicalSummary: string | null;
+  conclusion: string | null;
+  verdict: VerificationVerdict | null;
+  /** Lo que falta para entregar (STATUS, REGISTRY, AI_SUMMARY, MECHANICAL_REVIEW, CONCLUSION); null si se puede. */
+  missingForDelivery: string | null;
+  createdAt: IsoDateTime | null;
+  paidAt: IsoDateTime | null;
+  deliveredAt: IsoDateTime | null;
+  closedAt: IsoDateTime | null;
+  closeReason: string | null;
+  updatedAt: IsoDateTime | null;
+}
+
+export interface SaveVerificationResultsRequest {
+  aiSummary: string | null;
+  mechanicalSummary: string | null;
+  conclusion: string | null;
+  verdict: VerificationVerdict | null;
+}
+
+/** Enlace para compartir el informe: se muestra una sola vez (el backend guarda solo su huella). */
+export interface VerificationShareLink {
+  token: string;
+  path: string;
+  expiresAt: IsoDateTime;
+}
+
+/** Informe entregado (solo lectura); el mismo para quien lo pidio y para el enlace compartido. */
+export interface VerificationReport {
+  code: string;
+  plate: string;
+  level: VerificationLevel;
+  deliveredAt: IsoDateTime | null;
+  expiresAt: IsoDateTime | null;
+  registry: {
+    answer: string;
+    status: string | null;
+    transferBlocked: boolean;
+    transferBlockReason: string | null;
+    checkedAt: IsoDateTime | null;
+    attributes: { key: string; value: string }[];
+  } | null;
+  aiSummary: string | null;
+  mechanicalSummary: string | null;
+  partner: { name: string; province: string | null } | null;
+  inspectionId: Uuid | null;
+  conclusion: string | null;
+  verdict: VerificationVerdict | null;
 }

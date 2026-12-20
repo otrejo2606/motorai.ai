@@ -219,4 +219,20 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
                 .setMaxResults(limit)
                 .getResultList();
     }
+
+    /**
+     * Published listings with a certificate or with seal evidence, by id after {@code after} (add-sello-trust-verified).
+     */
+    public List<UUID> trustSealCandidates(UUID after, int limit) {
+        String query = """
+                select l.id from Listing l
+                where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+                  and (l.certificationId is not null or l.sealGrantedUntil is not null or l.sealEvaluatedAt is not null)
+                """ + (after == null ? "" : " and l.id > :after") + " order by l.id";
+        var typed = getEntityManager().createQuery(query, UUID.class);
+        if (after != null) {
+            typed.setParameter("after", after);
+        }
+        return typed.setMaxResults(limit).getResultList();
+    }
 }

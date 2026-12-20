@@ -24,3 +24,5 @@ export * from './promotion';
 export * from './videos';
 export * from './market';
 export * from './financing';
+export * from './trustSeal';
+export * from './verification';

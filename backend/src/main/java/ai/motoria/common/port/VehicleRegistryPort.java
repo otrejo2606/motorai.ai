@@ -35,6 +35,12 @@ public interface VehicleRegistryPort {
      */
     RegistryCheckAnswer checkForListing(UUID vehicleId, UUID sellerId);
 
+    /**
+     * Registry check asked by an operator for a verification order (add-orden-verificacion): same reuse rules as
+     * {@link #checkForListing}, logged with the ANALYST purpose. Must be called outside a transaction.
+     */
+    RegistryCheckAnswer checkForVerification(UUID vehicleId, UUID operatorId);
+
     enum RegistryCheckAnswer {
         /** The vehicle has verified registry data: apply it. */
         DATA,

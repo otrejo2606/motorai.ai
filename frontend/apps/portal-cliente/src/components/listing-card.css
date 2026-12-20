@@ -245,3 +245,13 @@
 .m-lcard__media:has(.m-lcard__featured) .m-lcard__seal {
   max-width: calc(100% - 132px);
 }
+
+/* add-sello-trust-verified: el sello va abajo a la izquierda de la foto, sin tapar el nivel ni el destacado. */
+.m-lcard__trust {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -329,6 +329,8 @@ public class SeoPageService {
                 Disallow: /credit/
                 Disallow: /appointments
                 Disallow: /listings/*/certification
+                Disallow: /mis-verificaciones
+                Disallow: /informe/
                 Allow: /partners/apply
 
                 Sitemap: %s/sitemap.xml

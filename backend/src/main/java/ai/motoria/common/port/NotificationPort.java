@@ -36,6 +36,10 @@ public interface NotificationPort {
         /** Result of the registry check after the publication was paid (add-publicacion-pagada). */
         LISTING_REGISTRY_CHECKED,
         /** The analyst sent the listing back to the seller with a reason (backoffice review). */
-        LISTING_RETURNED
+        LISTING_RETURNED,
+        /** The «Motoria Trust Verified» seal of a listing stopped being active (add-sello-trust-verified). */
+        TRUST_SEAL_EXPIRED,
+        /** A verification order changed status or its report was delivered (add-orden-verificacion). */
+        VERIFICATION_ORDER
     }
 }

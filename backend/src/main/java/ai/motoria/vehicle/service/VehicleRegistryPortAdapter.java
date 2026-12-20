@@ -93,6 +93,11 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
     }
 
     @Override
+    public RegistryCheckAnswer checkForVerification(UUID vehicleId, UUID operatorId) {
+        return registryLookupService.checkForAnalyst(vehicleId, operatorId);
+    }
+
+    @Override
     public UUID registerPlate(String countryCode, String plate) {
         return vehicleService.register(new RegisterVehicleRequest(countryCode, plate)).id();
     }

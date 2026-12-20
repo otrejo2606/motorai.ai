@@ -12,6 +12,7 @@ import ai.motoria.listing.dto.ListingPhotoResponse;
 import ai.motoria.listing.dto.ListingPublicationResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.dto.ListingTrustSealResponse;
 import ai.motoria.listing.dto.ListingVehicleAttributeResponse;
 import ai.motoria.listing.dto.ListingVehicleResponse;
 import ai.motoria.listing.dto.PhotoReviewItemResponse;
@@ -107,7 +108,13 @@ public interface ListingMapper {
                 listing.getSoldVia(),
                 privileged ? toPublication(listing) : null,
                 listing.getSellerKind(),
-                listing.getStock());
+                listing.getStock(),
+                toTrustSeal(listing, privileged));
+    }
+
+    /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */
+    default ListingTrustSealResponse toTrustSeal(Listing listing, boolean privileged) {
+        return ListingTrustSealResponse.of(listing.trustSeal(Instant.now()), privileged);
     }
 
     /** add-publicacion-pagada: the fee comes from configuration and is added by the listing service. */
@@ -250,7 +257,8 @@ public interface ListingMapper {
                 listing.getCategory(),
                 listing.getSellerKind(),
                 listing.getStock(),
-                listing.getUpdatedAt());
+                listing.getUpdatedAt(),
+                toTrustSeal(listing, false));
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */
