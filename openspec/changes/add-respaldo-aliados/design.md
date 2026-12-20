@@ -32,9 +32,36 @@ Una solicitud por comprador, vehículo y producto abierta a la vez (índice úni
 - Financiamiento: espejo de la solicitud de `add-estudio-crediticio`, más `DISBURSED` con el monto reportado por el banco.
 - Una cotización pendiente nunca activa cobertura. La ficha y «Mis respaldos» muestran cada producto con su propio estado, color y texto (ámbar en curso, jade solo activo).
 
-## D4. Averías
+## D4. Averías: quién responde y cómo se garantiza el reclamo
 
-`coverage.claim_case`: número de caso, garantía activa asociada, descripción, fotos, taller, y estados `REPORTED → DIAGNOSIS → AUTHORIZED | REJECTED → REPAIRED → PAID`. Un rechazo guarda el motivo escrito del proveedor y permite pedir revisión una vez.
+**Quién paga.** Paga el respaldo del plan: la aseguradora o el proveedor de garantías, con su capital o su reaseguro. Motoria no paga reparaciones con su caja. Si Motoria asumiera el riesgo con fondos propios, la garantía se parecería a un seguro: haría falta la opinión de SUGESE (puerta 0.3) y una reserva técnica. Esta opción queda fuera del piloto.
+
+**Qué garantiza Motoria.** Motoria garantiza el servicio, no el pago:
+- recibir todo reporte;
+- validar la cobertura en el momento;
+- llevar el caso al taller y al proveedor;
+- medir los plazos y escalar si no se cumplen;
+- mostrar el estado al comprador hasta el cierre.
+
+Los plazos (SLA) quedan escritos en el convenio con el proveedor y con cada taller aliado.
+
+**Evidencia base.** El informe de inspección de la venta fija el estado del vehículo al entregarse. Lo que ya estaba registrado (por ejemplo, una fuga) es preexistente: no se cubre, salvo decisión escrita del proveedor. A esto se suma un periodo de carencia (por ejemplo, 30 días o 1.000 km, según el plan). Así el proveedor puede asumir el riesgo y bajar el precio del plan.
+
+**Estados del caso.** El caso en Motoria (`coverage.claim_case`) tiene número `MOT-A-XXXXX`, la garantía activa, la descripción, las fotos y el kilometraje. Sus estados:
+
+| Estado | Qué ocurre | Plazo objetivo |
+|---|---|---|
+| `REPORTED` | Validación automática de cobertura: plan activo, carencia cumplida, componente cubierto, km dentro del límite | Acuse inmediato |
+| `IN_REVIEW` | Revisión humana | 4 h hábiles |
+| `DIAGNOSIS` | Taller asignado | 48 h |
+| `QUOTED` | Presupuesto del taller | — |
+| `AUTHORIZED`, `PARTIALLY_AUTHORIZED` o `REJECTED` | Decisión del proveedor | 24 h desde el presupuesto |
+| `IN_REPAIR` | Reparación en curso | — |
+| `REPAIRED` | Comprador confirma la entrega | — |
+| `PAID` | El proveedor paga al taller; el comprador paga solo el deducible | — |
+| `CLOSED` | Cierre con encuesta | — |
+
+**Rechazos.** Todo rechazo lleva el motivo escrito del proveedor y la cláusula aplicada. El comprador puede pedir una revisión, una sola vez.
 
 ## D5. Convenios y remuneración
 
@@ -70,6 +97,32 @@ Con el consentimiento específico, se envía solo lo necesario: vehículo, infor
 - «Verificar otro carro»: al entregar el informe, se ofrecen los mismos accesos.
 - «Mis respaldos»: tarjetas por producto con estado, aliado, documentos y fecha; «Reportar una avería» solo con garantía activa.
 - WhatsApp: el asistente responde con datos del expediente; si falta evidencia, dice que está pendiente; deriva a una persona ante dudas.
+
+## D10. OmniaBrain como backoffice de operación
+
+El seguimiento de averías y de solicitudes a aliados es trabajo de mesa de servicio: colas, SLA, asignación, talleres, WhatsApp, encuestas, pagos a talleres y conciliación. Por eso no se construye en el backoffice de Motoria: se opera en **OmniaBrain**. Sus módulos cubren ese trabajo:
+- mesa de servicio: tickets, tipificación, SLT/SLA, grupos de soporte, canal WhatsApp, órdenes de servicio, cierre y encuesta;
+- integraciones: webhooks entrantes y salientes, aliados;
+- CRM;
+- cuentas por cobrar y contabilidad.
+
+Reparto:
+- **Motoria** es el frente del comprador y el registro de lo contractual: garantía activa, solicitud, caso con su línea de tiempo visible en «Mis respaldos», consentimientos y bitácora de envíos (Ley 8968).
+- **OmniaBrain** es el sistema de trabajo:
+  - el ticket del caso, con tipificación «Garantía mecánica / componente» y SLA por estado;
+  - la asignación al ajustador y al taller aliado (orden de servicio);
+  - las conversaciones por WhatsApp;
+  - los adjuntos del taller;
+  - la aprobación del proveedor;
+  - el pago al taller;
+  - la encuesta;
+  - los reportes de cumplimiento de SLA por taller y proveedor.
+- **Integración**: un puerto `OperationsDeskPort` en Motoria.
+  - **Salida**: al crear o actualizar un caso, Motoria envía un webhook firmado (HMAC, con clave de idempotencia) con `MOT-A-XXXXX` como referencia externa y datos mínimos (D8).
+  - **Entrada**: cada cambio de estado del ticket vuelve por un webhook firmado. Motoria lo valida contra la máquina de estados de D4 y actualiza la línea de tiempo; si el estado no es válido, lo rechaza y lo registra.
+  - **Reintentos**: con espera creciente. Si OmniaBrain no responde, el caso queda en `REPORTED` con alerta en el backoffice de Motoria.
+- **Adaptador**: el formato exacto lo define la documentación de integración de OmniaBrain (pendiente). Hasta tenerla, el adaptador del piloto es manual: el operador abre el ticket y actualiza el estado en Motoria.
+- Las solicitudes de seguro y garantía (D2) pueden usar la misma vía después, como oportunidades en el CRM de OmniaBrain; el primer alcance son las averías.
 
 ## Riesgos
 

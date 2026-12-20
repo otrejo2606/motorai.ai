@@ -8,6 +8,7 @@ Base: `feat/catalogo-vehiculos`. Migración por asignar.
 - [ ] 0.3 (B) Proveedor de garantías: planes de 3, 6 y 12 meses, kilometraje, antigüedad, topes, exclusiones, talleres; naturaleza jurídica de la garantía frente a SUGESE y la garantía legal del vendedor (Ley 7472).
 - [ ] 0.4 (B) Bancos: si reportan el desembolso y si aceptan una póliza externa.
 - [ ] 0.5 (B) Convenios firmados con montos, ventana de atribución, plazos de rechazo y devoluciones.
+- [ ] 0.6 (B) Documentación de integración de OmniaBrain (webhooks entrantes y salientes, firma, tipificación y estados del ticket).
 
 ## 1. Backend
 - [ ] 1.1 Migración: esquema `coverage` (aliados, convenios, reglas, solicitudes, cotizaciones, emisiones, averías, conciliación).
@@ -17,12 +18,13 @@ Base: `feat/catalogo-vehiculos`. Migración por asignar.
 - [ ] 1.5 Averías con número de caso y revisión de rechazos.
 - [ ] 1.6 Reglas de remuneración, liquidación con descuento de anticipos y conciliación mensual.
 - [ ] 1.7 Bitácora de envíos al aliado (Ley 8968).
+- [ ] 1.8 `OperationsDeskPort` con adaptador OmniaBrain (webhooks firmados, idempotencia, reintentos) y adaptador manual hasta tener la documentación.
 
 ## 2. Frontend
 - [ ] 2.1 Informe y ficha: «Cotizar seguro» y «Ver garantía» con consentimiento.
 - [ ] 2.2 «Mis respaldos» y «Reportar una avería».
 - [ ] 2.3 Accesos desde «Verificar otro carro».
-- [ ] 2.4 Backoffice: aliados, convenios, bandeja de solicitudes, carga manual del piloto, averías y conciliación.
+- [ ] 2.4 Backoffice de Motoria: aliados, convenios, bandeja de solicitudes, carga manual del piloto y conciliación. Las averías se operan en OmniaBrain; Motoria muestra el caso, su línea de tiempo y las alertas de integración.
 
 ## 3. Pruebas y demo
 - [ ] 3.1 Pruebas de estados, atribución, liquidación y consentimiento.

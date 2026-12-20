@@ -32,6 +32,29 @@ El sistema DEBE (SHALL) permitir reportar una avería solo sobre una garantía a
 - **WHEN** el proveedor rechaza una avería
 - **THEN** el comprador ve el motivo escrito y puede pedir una revisión una vez
 
+#### Scenario: Falla preexistente en el informe
+- **WHEN** el comprador reporta una avería de un componente que el informe de la venta ya registraba con falla
+- **THEN** el caso se marca como preexistente y solo sigue si el proveedor lo autoriza por escrito
+
+#### Scenario: Plazo vencido
+- **WHEN** un caso supera el plazo objetivo de su estado
+- **THEN** se escala al responsable y el comprador ve que su caso está demorado
+
+### Requirement: Operación de averías en OmniaBrain
+El sistema DEBE (SHALL) abrir un ticket en OmniaBrain por cada caso de avería, con la referencia `MOT-A-XXXXX` y datos mínimos, y aceptar solo cambios de estado firmados que respeten la máquina de estados del caso.
+
+#### Scenario: Cambio de estado desde OmniaBrain
+- **WHEN** llega un webhook firmado que pasa el caso de `DIAGNOSIS` a `QUOTED`
+- **THEN** Motoria actualiza la línea de tiempo del comprador y registra el evento una sola vez aunque el webhook se repita
+
+#### Scenario: Firma inválida o salto de estado
+- **WHEN** llega un webhook sin firma válida o que pasa de `REPORTED` a `PAID`
+- **THEN** Motoria lo rechaza sin cambiar el caso y lo registra en la bitácora
+
+#### Scenario: OmniaBrain no disponible
+- **WHEN** el envío del ticket falla
+- **THEN** Motoria reintenta con espera creciente y, si sigue fallando, alerta en el backoffice sin perder el caso
+
 ### Requirement: Remuneración solo con convenio
 El sistema DEBE (SHALL) calcular la remuneración esperada solo con reglas de un convenio vigente, y NO DEBE (MUST NOT) activar reglas de remuneración por seguros sin la aprobación de cumplimiento registrada.
 
