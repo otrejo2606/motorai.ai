@@ -1578,9 +1578,17 @@ export interface Charge {
   expiresAt: IsoDateTime;
   paidAt: IsoDateTime | null;
   refundedAt: IsoDateTime | null;
-  /** Proveedor de desarrollo: el portal muestra un pago simulado. */
+  /** Proveedor de desarrollo o simulador de OmniaBrain: el portal muestra un pago simulado. */
   sandbox: boolean;
   createdAt: IsoDateTime;
+  /** Proveedor del cobro (sandbox, omniabrain...). Opcional para respuestas anteriores. */
+  provider?: string;
+  /** Comprobante electronico emitido por OmniaBrain (add-integracion-omniabrain D3). */
+  invoiceKey?: string | null;
+  invoiceUrl?: string | null;
+  /** Nota de credito del reembolso. */
+  creditNoteKey?: string | null;
+  creditNoteUrl?: string | null;
 }
 
 // ---------- Destacados y piezas para redes (add-promocion-redes) ----------

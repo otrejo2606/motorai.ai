@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CHARGE_WAITING_STATUSES, safeCheckoutUrl, useCharge, useSandboxComplete, type Charge } from '@motoria/api';
 import { Alert, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
+import { DocumentLinks } from './DocumentLinks';
 import { recallPaymentReturn, rememberPaymentReturn, safeReturnPath } from './paymentReturn';
 
 /**
@@ -31,6 +32,7 @@ export function PaymentPage() {
       <PageTitle subtitle={t('payment.secure')}>{t('payment.title')}</PageTitle>
       <ChargeSummary charge={data} />
       <ChargeOutcome charge={data} returnTo={returnTo} />
+      <DocumentLinks charge={data} />
       {data.status === 'PENDING' ? (
         data.sandbox ? (
           <Card title={t('payment.sandboxNotice')}>
@@ -92,6 +94,15 @@ function ChargeSummary({ charge }: { charge: Charge }) {
 function ExternalCheckout({ charge }: { charge: Charge }) {
   const { t } = useTranslation();
   const url = safeCheckoutUrl(charge.checkoutUrl, window.location.origin);
+  // Cobro manual (OmniaBrain sin enlace de pago en linea): el equipo envia las instrucciones y confirma el pago.
+  const samePage = url !== null && url.split('#')[0].split('?')[0] === window.location.pathname;
+  if (samePage) {
+    return (
+      <Card>
+        <p aria-live="polite">{t('payment.manualNotice')}</p>
+      </Card>
+    );
+  }
   return (
     <Card>
       <p aria-live="polite">{t('payment.waiting')}</p>

@@ -140,6 +140,19 @@ nano .env                              # complete los CHANGE_ME restantes y revi
      `MOTORIA_WHATSAPP_TEMPLATE_*`. Solo después ponga `MOTORIA_WHATSAPP_NOTIFICATIONS_ENABLED=true`.
   5. Cambie `MOTORIA_WHATSAPP_GATEWAY=cloud-api`. Las variables `MOTORIA_WHATSAPP_*` deben pasarse al servicio `backend`
      en `docker-compose.yml` (pendiente de agregar en ese archivo).
+- **OmniaBrain** (`add-integracion-omniabrain`): contratos, facturación electrónica, cobro, liquidaciones y tickets de
+  reclamos. Con `MOTORIA_OMNIABRAIN_ENABLED=false` (por defecto) nada cambia. Para encenderla:
+  1. `MOTORIA_OMNIABRAIN_ENABLED=true` con `MOTORIA_OMNIABRAIN_ADAPTER=manual`: no sale nada de Motoria; los eventos
+     quedan en el backoffice (página «Integración OmniaBrain») para exportarlos y cargarlos a mano, y un ADMIN
+     registra ahí los pagos confirmados (con la clave del comprobante) y el estado de los contratos de agencias.
+  2. Para cobrar con OmniaBrain: `MOTORIA_PAYMENT_PROVIDER=omniabrain` (exige la integración encendida).
+  3. Cuando llegue la documentación de OmniaBrain: `MOTORIA_OMNIABRAIN_ADAPTER=http`, `MOTORIA_OMNIABRAIN_BASE_URL`,
+     `MOTORIA_OMNIABRAIN_API_KEY` y dos claves HMAC al azar (32+ caracteres) `MOTORIA_OMNIABRAIN_OUTBOUND_SECRET` y
+     `MOTORIA_OMNIABRAIN_WEBHOOK_SECRET`, compartidas con OmniaBrain por un canal seguro. El webhook de entrada es
+     `https://<MOTORIA_DOMAIN>/api/integrations/omniabrain/webhook` (firma `X-OmniaBrain-Signature` sobre
+     `timestamp.cuerpo` y `X-OmniaBrain-Timestamp`, ventana de 5 minutos). Rutas y nombres de cabeceras se ajustan con
+     las variables `MOTORIA_OMNIABRAIN_PATH_*` y `MOTORIA_OMNIABRAIN_*_HEADER` de `application.properties`.
+  4. El adaptador `simulator` es solo para la demo: el backend no arranca con él en producción.
 
 ### 2.4 Preparar los buckets S3
 
@@ -336,6 +349,7 @@ Si prefiere el cron del servidor, quite el servicio `backup` y agregue en `cront
 - [ ] Personal con `BACKOFFICE`/`ADMIN` con OTP. Backoffice restringido por IP si el equipo trabaja desde
       ubicaciones fijas o VPN (`BACKOFFICE_ALLOWED_CIDRS`).
 - [ ] `MOTORIA_PAYMENT_PROVIDER` distinto de `sandbox`; `MOTORIA_MAILER_MOCK=false`.
+- [ ] `MOTORIA_OMNIABRAIN_ADAPTER` distinto de `simulator`; con `http`, claves de firma propias de este ambiente.
 - [ ] Bucket privado sin acceso público; llaves S3 limitadas a sus buckets; versionado activo.
 - [ ] Respaldos cifrados y copiados fuera del servidor; prueba de restauración mensual anotada.
 - [ ] Rutas internas de Quarkus cerradas (`/api/q/*` responde 404).

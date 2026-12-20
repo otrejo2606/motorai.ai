@@ -11,16 +11,25 @@ import java.util.UUID;
 /**
  * A charge as the payer (or the backoffice) sees it. The checkout URL only while it can still be paid.
  *
- * @param sandbox true when the charge belongs to the development provider (the portal shows a simulated payment)
+ * @param sandbox       true when the payment can be simulated (development sandbox or the OmniaBrain demo simulator)
+ * @param invoiceKey    electronic invoice issued by OmniaBrain for the payment (add-integracion-omniabrain D3)
+ * @param creditNoteKey credit note issued for the refund
  */
 public record ChargeResponse(UUID id, ChargePurpose purpose, UUID referenceId, ChargeStatus status, BigDecimal amount,
                              String currency, String description, String checkoutUrl, Instant expiresAt,
-                             Instant paidAt, Instant refundedAt, boolean sandbox, Instant createdAt) {
+                             Instant paidAt, Instant refundedAt, boolean sandbox, Instant createdAt,
+                             String provider, String invoiceKey, String invoiceUrl, String creditNoteKey,
+                             String creditNoteUrl) {
 
     public static ChargeResponse of(Charge charge) {
+        return of(charge, "sandbox".equals(charge.getProvider()));
+    }
+
+    public static ChargeResponse of(Charge charge, boolean simulated) {
         return new ChargeResponse(charge.getId(), charge.getPurpose(), charge.getReferenceId(), charge.getStatus(),
                 charge.getAmount(), charge.getCurrency(), charge.getDescription(),
                 charge.getStatus() == ChargeStatus.PENDING ? charge.getCheckoutUrl() : null, charge.getExpiresAt(),
-                charge.getPaidAt(), charge.getRefundedAt(), "sandbox".equals(charge.getProvider()), charge.getCreatedAt());
+                charge.getPaidAt(), charge.getRefundedAt(), simulated, charge.getCreatedAt(), charge.getProvider(),
+                charge.getInvoiceKey(), charge.getInvoiceUrl(), charge.getCreditNoteKey(), charge.getCreditNoteUrl());
     }
 }

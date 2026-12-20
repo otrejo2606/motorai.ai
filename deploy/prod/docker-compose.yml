@@ -210,6 +210,14 @@ services:
       MOTORIA_WHATSAPP_TEMPLATE_VERIFICATION: ${MOTORIA_WHATSAPP_TEMPLATE_VERIFICATION:-motoria_verificacion_estado}
       MOTORIA_WHATSAPP_TEMPLATE_COVERAGE: ${MOTORIA_WHATSAPP_TEMPLATE_COVERAGE:-motoria_respaldo_estado}
       MOTORIA_WHATSAPP_TEMPLATE_REOPEN: ${MOTORIA_WHATSAPP_TEMPLATE_REOPEN:-motoria_retomar_conversacion}
+      # OmniaBrain (add-integracion-omniabrain): apagada por defecto; "manual" hasta tener su documentación.
+      # El simulador está prohibido en producción (el backend no arranca). Claves solo desde el .env.
+      MOTORIA_OMNIABRAIN_ENABLED: ${MOTORIA_OMNIABRAIN_ENABLED:-false}
+      MOTORIA_OMNIABRAIN_ADAPTER: ${MOTORIA_OMNIABRAIN_ADAPTER:-manual}
+      MOTORIA_OMNIABRAIN_BASE_URL: ${MOTORIA_OMNIABRAIN_BASE_URL:-}
+      MOTORIA_OMNIABRAIN_API_KEY: ${MOTORIA_OMNIABRAIN_API_KEY:-}
+      MOTORIA_OMNIABRAIN_OUTBOUND_SECRET: ${MOTORIA_OMNIABRAIN_OUTBOUND_SECRET:-}
+      MOTORIA_OMNIABRAIN_WEBHOOK_SECRET: ${MOTORIA_OMNIABRAIN_WEBHOOK_SECRET:-}
       # Llaves propias (base64 de 32 bytes). NO se pueden cambiar después sin perder datos cifrados.
       MOTORIA_IDENTITY_HASH_KEY: ${MOTORIA_IDENTITY_HASH_KEY:?Defina MOTORIA_IDENTITY_HASH_KEY}
       MOTORIA_USER_CRYPTO_KEY: ${MOTORIA_USER_CRYPTO_KEY:?Defina MOTORIA_USER_CRYPTO_KEY}

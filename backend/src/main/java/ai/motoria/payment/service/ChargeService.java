@@ -15,12 +15,15 @@ import ai.motoria.payment.domain.ChargeStatus;
 import ai.motoria.payment.domain.ProviderEvent;
 import ai.motoria.payment.domain.ProviderEventOutcome;
 import ai.motoria.payment.exception.PaymentErrorCodes;
+import ai.motoria.common.signal.ChargePaidSignal;
+import ai.motoria.payment.integration.OmniaBrainPaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway.GatewayEvent;
 import ai.motoria.payment.repository.ChargeRepository;
 import ai.motoria.payment.repository.ProviderEventRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
@@ -61,6 +64,9 @@ public class ChargeService implements ChargePort {
     @Inject
     Instance<PaidServicePort> services;
 
+    @Inject
+    Event<ChargePaidSignal> paidSignal;
+
     @Override
     public boolean available() {
         return gateways.active().isPresent();
@@ -90,7 +96,8 @@ public class ChargeService implements ChargePort {
         PaymentGateway.Checkout checkout;
         try {
             checkout = gateway.createCheckout(new PaymentGateway.CheckoutRequest(charge.getId(), charge.getAmount(),
-                    charge.getCurrency(), charge.getDescription(), settings.returnUrl(charge.getId())));
+                    charge.getCurrency(), charge.getDescription(), settings.returnUrl(charge.getId()),
+                    charge.getPurpose(), charge.getPayerId()));
         } catch (RuntimeException exception) {
             throw new DependencyUnavailableException(PaymentErrorCodes.PAYMENT_PROVIDER_UNAVAILABLE,
                     "The payment provider is not available", exception);
@@ -178,6 +185,8 @@ public class ChargeService implements ChargePort {
                     attemptRefund(charge, now);
                     return ProviderEventOutcome.SERVICE_UNAVAILABLE_REFUND;
                 }
+                paidSignal.fire(new ChargePaidSignal(charge.getId(), charge.getPurpose(), charge.getReferenceId(),
+                        charge.getPayerId(), charge.getAmount(), charge.getCurrency(), now));
                 Log.infov("payment.charge.paid charge={0} purpose={1}", charge.getId(), charge.getPurpose());
                 return ProviderEventOutcome.PAID;
             }
@@ -248,8 +257,9 @@ public class ChargeService implements ChargePort {
             return false;
         }
         try {
-            PaymentGateway.RefundResult result = gateway.get().refund(charge.getProviderRef(), charge.getAmount(),
-                    charge.getCurrency());
+            PaymentGateway.RefundResult result = gateway.get() instanceof OmniaBrainPaymentGateway omnia
+                    ? omnia.refund(charge.getId(), charge.getProviderRef(), charge.getAmount(), charge.getCurrency())
+                    : gateway.get().refund(charge.getProviderRef(), charge.getAmount(), charge.getCurrency());
             if (result.accepted()) {
                 charge.markRefunded(now);
                 Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), charge.getAmount(),

@@ -50,6 +50,7 @@ class FinancingMirrorTest {
         attribution.events = mock(AttributionEventRepository.class);
         attribution.agreements = mirror.agreements;
         attribution.requests = requests;
+        attribution.omniaBrain = org.mockito.Mockito.mock(ai.motoria.common.port.OmniaBrainEventsPort.class);
         mirror.attribution = attribution;
         CoverageTimeline timeline = new CoverageTimeline();
         timeline.repository = mock(CoverageEventRepository.class);

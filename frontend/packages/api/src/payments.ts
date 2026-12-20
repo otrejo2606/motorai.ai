@@ -8,6 +8,7 @@ import type { Charge, ChargeStatus, Page, Uuid } from './types';
 
 export const paymentKeys = {
   charge: (id: string) => ['payments', 'charge', id] as const,
+  mine: (page: number) => ['payments', 'mine', page] as const,
   adminCharges: (status: string, page: number) => ['backoffice', 'charges', status, page] as const,
 };
 
@@ -27,6 +28,27 @@ export function safeCheckoutUrl(url: string | null | undefined, origin: string):
   } catch {
     return null;
   }
+}
+
+/**
+ * Enlace a un comprobante electronico (o nota de credito): mismas reglas que la pagina de pago, solo https o el mismo
+ * origen (comprobante de demostracion).
+ */
+export const safeDocumentUrl = safeCheckoutUrl;
+
+/** Clave de un comprobante del simulador de OmniaBrain: nunca es un comprobante real. */
+export function isDemoDocument(key: string | null | undefined): boolean {
+  return Boolean(key && key.startsWith('DEMO-'));
+}
+
+/** «Mis pagos»: los cobros de la persona, del mas reciente al mas antiguo. */
+export function useMyCharges(page: number) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: paymentKeys.mine(page),
+    queryFn: () => client.get<Page<Charge>>('/payments/charges/mine', { page, size: 20 }),
+    placeholderData: (previous) => previous,
+  });
 }
 
 export function useCharge(id: Uuid | undefined) {

@@ -1,5 +1,6 @@
 package ai.motoria.payment.rest;
 
+import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.payment.dto.ChargeResponse;
 import ai.motoria.payment.integration.PaymentGateway;
@@ -45,6 +46,15 @@ public class PaymentResource {
 
     @Inject
     ChargeService chargeService;
+
+    /** «Mis pagos» (add-integracion-omniabrain 2.1): own charges with the electronic invoice link when present. */
+    @GET
+    @Path("/charges/mine")
+    @RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})
+    public PageResponse<ChargeResponse> mine(@QueryParam("page") @jakarta.ws.rs.DefaultValue("0") int page,
+                                             @QueryParam("size") @jakarta.ws.rs.DefaultValue("20") int size) {
+        return queries.mine(page, size);
+    }
 
     @GET
     @Path("/charges/{chargeId}")

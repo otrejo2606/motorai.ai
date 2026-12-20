@@ -6,6 +6,7 @@ import { BANK_ROLES, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } f
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
 import { PaymentPage } from './pages/payments/PaymentPage';
+import { MyPaymentsPage } from './pages/payments/MyPaymentsPage';
 import { SiteFooter } from './components/SiteFooter';
 import { CertificationPage } from './pages/certify/CertificationPage';
 import { InspectionReportPage } from './pages/certify/InspectionReportPage';
@@ -87,6 +88,7 @@ export function App() {
       { to: '/my-transfers', label: t('nav.myTransfers'), group: deals },
       { to: '/credit/profile', label: t('nav.creditProfile'), group: financing },
       { to: '/credit/applications', label: t('nav.creditApplications'), group: financing },
+      { to: '/mis-pagos', label: t('nav.myPayments'), group: mine },
       { to: '/notifications', label: t('nav.notifications'), group: mine },
       { to: '/profile', label: t('nav.profile'), group: mine },
       { to: '/identity', label: t('nav.identity'), group: mine },
@@ -260,6 +262,14 @@ export function App() {
             <RequireRole anyOf={DEALER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
               <DealerImportPage />
             </RequireRole>
+          }
+        />
+        <Route
+          path="/mis-pagos"
+          element={
+            <RequireAuth>
+              <MyPaymentsPage />
+            </RequireAuth>
           }
         />
         <Route

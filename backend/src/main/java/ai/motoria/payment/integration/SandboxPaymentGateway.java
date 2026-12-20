@@ -44,6 +44,11 @@ public class SandboxPaymentGateway implements PaymentGateway {
     }
 
     @Override
+    public boolean simulated() {
+        return true;
+    }
+
+    @Override
     public Checkout createCheckout(CheckoutRequest request) {
         String reference = "sbx_" + request.chargeId();
         return new Checkout(reference, checkoutBaseUrl.replaceAll("/+$", "") + "/payments/" + request.chargeId());

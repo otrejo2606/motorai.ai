@@ -23,10 +23,23 @@ public interface PaymentGateway {
      */
     GatewayEvent parseWebhook(Map<String, String> headers, byte[] body);
 
+    /**
+     * Whether the payer may simulate the payment from the portal: the development sandbox and the OmniaBrain
+     * simulator (demo). Never true for a real provider.
+     */
+    default boolean simulated() {
+        return false;
+    }
+
     /** Asks the provider to return the money of a paid checkout. */
     RefundResult refund(String providerRef, BigDecimal amount, String currency);
 
-    record CheckoutRequest(UUID chargeId, BigDecimal amount, String currency, String description, String returnUrl) {
+    record CheckoutRequest(UUID chargeId, BigDecimal amount, String currency, String description, String returnUrl,
+                           ai.motoria.common.domain.ChargePurpose purpose, UUID payerId) {
+
+        public CheckoutRequest(UUID chargeId, BigDecimal amount, String currency, String description, String returnUrl) {
+            this(chargeId, amount, currency, description, returnUrl, null, null);
+        }
     }
 
     record Checkout(String providerRef, String url) {

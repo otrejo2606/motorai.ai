@@ -39,7 +39,11 @@ public class ListingPublicationGuard {
     @Inject
     ListingRegistryReconciler registryReconciler;
 
+    @Inject
+    AgencyEntitlementGuard agencyEntitlements;
+
     public void assertPublishable(Listing listing) {
+        agencyEntitlements.assertCanPublish(listing);
         Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(listing.getVehicleId());
         // The draft can be created and get its photos before the registry check, so the registry data is applied
         // again here whenever the vehicle is verified.

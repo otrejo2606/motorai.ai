@@ -8,6 +8,7 @@ import ai.motoria.payment.domain.Charge;
 import ai.motoria.payment.domain.ChargeStatus;
 import ai.motoria.payment.dto.ChargeResponse;
 import ai.motoria.payment.exception.PaymentErrorCodes;
+import ai.motoria.payment.integration.PaymentGateway;
 import ai.motoria.payment.repository.ChargeRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -29,9 +30,28 @@ public class PaymentQueryService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    PaymentGateways gateways;
+
     @Transactional
     public ChargeResponse get(UUID chargeId) {
-        return ChargeResponse.of(own(chargeId));
+        return response(own(chargeId));
+    }
+
+    /** The charge with the simulated flag of its provider (sandbox or OmniaBrain simulator). */
+    public ChargeResponse response(Charge charge) {
+        boolean simulated = gateways.find(charge.getProvider()).map(PaymentGateway::simulated).orElse(false);
+        return ChargeResponse.of(charge, simulated);
+    }
+
+    /** «Mis pagos»: the caller's own charges, newest first, with the link to each electronic invoice. */
+    @Transactional
+    public PageResponse<ChargeResponse> mine(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        PanacheQuery<Charge> query = chargeRepository.pageForPayer(currentUser.id(), safePage, safeSize);
+        return new PageResponse<>(query.list().stream().map(this::response).toList(), safePage, safeSize,
+                query.count());
     }
 
     /** The charge if the caller is its payer or works in the backoffice. */
@@ -51,6 +71,6 @@ public class PaymentQueryService {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
         PanacheQuery<Charge> query = chargeRepository.page(status, safePage, safeSize);
-        return new PageResponse<>(query.list().stream().map(ChargeResponse::of).toList(), safePage, safeSize, query.count());
+        return new PageResponse<>(query.list().stream().map(this::response).toList(), safePage, safeSize, query.count());
     }
 }

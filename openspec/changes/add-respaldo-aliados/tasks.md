@@ -19,7 +19,7 @@ Base: `feat/catalogo-vehiculos`. Migración `V74__respaldo_aliados.sql`.
 - [x] 1.5 Averías con número de caso y revisión de rechazos.
 - [x] 1.6 Reglas de remuneración, liquidación con descuento de anticipos y conciliación mensual.
 - [x] 1.7 Bitácora de envíos al aliado (Ley 8968).
-- [ ] 1.8 `OperationsDeskPort` con adaptador OmniaBrain (webhooks firmados, idempotencia, reintentos) y adaptador manual hasta tener la documentación. (Hecho: el puerto y `ManualOperationsDesk`; falta el adaptador OmniaBrain, que espera la puerta 0.6.)
+- [ ] 1.8 `OperationsDeskPort` con adaptador OmniaBrain (webhooks firmados, idempotencia, reintentos) y adaptador manual hasta tener la documentación. (Hecho: el puerto, `ManualOperationsDesk`, `OmniaBrainOperationsDesk` y `OperationsDeskRouter` detrás de `motoria.omniabrain.enabled`, en `add-integracion-omniabrain`; falta mapear eventos y estados reales, que espera la puerta 0.6.)
 - [x] 1.9 Garantía incluida en la certificación: póliza colectiva, activación con la venta, prima por pagar y oferta de ampliación.
 
 ## 2. Frontend

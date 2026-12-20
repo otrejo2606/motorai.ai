@@ -6,6 +6,8 @@ import ai.motoria.payment.domain.Charge;
 import ai.motoria.payment.domain.ChargeStatus;
 import ai.motoria.payment.dto.ChargeResponse;
 import ai.motoria.payment.exception.PaymentErrorCodes;
+import ai.motoria.common.port.ExternalChargePort;
+import ai.motoria.payment.integration.OmniaBrainPaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway;
 import ai.motoria.payment.integration.SandboxPaymentGateway;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -29,9 +31,20 @@ public class SandboxPaymentService {
     @Inject
     ChargeService chargeService;
 
+    @Inject
+    ExternalChargePort externalCharges;
+
     public ChargeResponse complete(UUID chargeId, boolean succeed) {
-        if (gateways.active().map(gateway -> !SandboxPaymentGateway.NAME.equals(gateway.name())).orElse(true)) {
-            throw new NotFoundException(PaymentErrorCodes.PAYMENT_CHARGE_NOT_FOUND, "Charge not found");
+        PaymentGateway active = gateways.active().filter(PaymentGateway::simulated)
+                .orElseThrow(() -> new NotFoundException(PaymentErrorCodes.PAYMENT_CHARGE_NOT_FOUND, "Charge not found"));
+        if (OmniaBrainPaymentGateway.NAME.equals(active.name())) {
+            // add-integracion-omniabrain demo: the simulator emits the same signed webhook OmniaBrain would send.
+            Charge charge = queries.own(chargeId);
+            if (!OmniaBrainPaymentGateway.NAME.equals(charge.getProvider()) || charge.getStatus() != ChargeStatus.PENDING) {
+                throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE, "The charge is not pending");
+            }
+            externalCharges.simulatePayment(charge.getId(), succeed);
+            return queries.get(chargeId);
         }
         Charge charge = queries.own(chargeId);
         if (!SandboxPaymentGateway.NAME.equals(charge.getProvider()) || charge.getStatus() != ChargeStatus.PENDING) {

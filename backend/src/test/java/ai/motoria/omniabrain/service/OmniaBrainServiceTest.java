@@ -1,0 +1,128 @@
+package ai.motoria.omniabrain.service;
+
+import ai.motoria.common.domain.ChargePurpose;
+import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.port.ChargePort;
+import ai.motoria.common.port.ExternalChargePort;
+import ai.motoria.common.port.OmniaBrainEventsPort;
+import ai.motoria.common.port.UserContactPort;
+import ai.motoria.omniabrain.integration.ManualOmniaBrainTransport;
+import ai.motoria.omniabrain.integration.OmniaBrainTransport;
+import ai.motoria.omniabrain.integration.SimulatorOmniaBrainTransport;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/** add-integracion-omniabrain: the port writes to the outbox only when enabled; charges depend on the adapter. */
+class OmniaBrainServiceTest {
+
+    private OmniaBrainService service;
+    private OutboxWriter outbox;
+    private OmniaBrainTransports transports;
+
+    @BeforeEach
+    void setUp() {
+        service = new OmniaBrainService();
+        outbox = mock(OutboxWriter.class);
+        transports = mock(OmniaBrainTransports.class);
+        service.settings = TestSettings.of(true, "manual");
+        service.outbox = outbox;
+        service.transports = transports;
+        service.log = mock(IntegrationLog.class);
+        service.contacts = mock(UserContactPort.class);
+        service.chargePort = mock(ChargePort.class);
+        service.simulator = mock(OmniaBrainSimulator.class);
+        when(service.contacts.findContact(any())).thenReturn(Optional.empty());
+        ManualOmniaBrainTransport manual = new ManualOmniaBrainTransport();
+        ai.motoria.omniabrain.TestFields.set(manual, "settings", service.settings);
+        when(transports.active()).thenReturn(manual);
+    }
+
+    private static OmniaBrainEventsPort.UsageReport usage() {
+        return new OmniaBrainEventsPort.UsageReport("FEATURED", UUID.randomUUID(), "promo-1", 1, BigDecimal.TEN, "CRC",
+                UUID.randomUUID(), Instant.now());
+    }
+
+    @Test
+    void disabledIntegrationWritesNothing() {
+        service.settings.enabled = false;
+        service.reportUsage(usage());
+        service.reportAttribution(new OmniaBrainEventsPort.AttributionReport(UUID.randomUUID(), UUID.randomUUID(), null,
+                null, "CONTACT", null, BigDecimal.ONE, "USD", true, "2026-12", Instant.now()));
+        service.openTicket(new OmniaBrainEventsPort.ClaimTicketData(UUID.randomUUID(), "MOT-A-1", null, "ENGINE",
+                "REPORTED", false));
+        verifyNoInteractions(outbox, transports);
+        assertFalse(service.refundCharge(new ExternalChargePort.RefundOrder(UUID.randomUUID(), "x", BigDecimal.ONE,
+                "CRC")));
+        assertThrows(BusinessRuleException.class, () -> service.requestCharge(order()));
+    }
+
+    @Test
+    void usageIsKeyedByKindAndReference() {
+        service.reportUsage(usage());
+        verify(outbox).enqueue(eq("usage.reported"), eq("usage:FEATURED:promo-1"), eq("promo-1"), any());
+    }
+
+    private static ExternalChargePort.ChargeOrder order() {
+        return new ExternalChargePort.ChargeOrder(UUID.randomUUID(), ChargePurpose.VERIFICATION_ORDER,
+                UUID.randomUUID(), new BigDecimal("15000.00"), "CRC", "Verificación", "http://localhost/payments/x");
+    }
+
+    @Test
+    void manualChargePointsToThePortalAndIsQueuedForLoadingByHand() {
+        ExternalChargePort.ChargeOrder order = order();
+        ExternalChargePort.ChargeLink link = service.requestCharge(order);
+        assertEquals("MAN-" + order.chargeId(), link.externalChargeId());
+        assertEquals("http://localhost:5173/payments/" + order.chargeId(), link.paymentUrl());
+        verify(outbox).enqueue(eq("charge.requested"), eq("charge:" + order.chargeId()), any(), any());
+    }
+
+    @Test
+    void manualRefundStaysPendingUntilTheOperatorRecordsIt() {
+        UUID chargeId = UUID.randomUUID();
+        assertFalse(service.refundCharge(new ExternalChargePort.RefundOrder(chargeId, "MAN-x", BigDecimal.TEN, "CRC")));
+        verify(outbox).enqueue(eq("charge.refund_requested"), eq("refund:" + chargeId), any(), any());
+    }
+
+    @Test
+    void simulatedRefundIsAcceptedAtOnce() {
+        SimulatorOmniaBrainTransport simulator = new SimulatorOmniaBrainTransport();
+        ai.motoria.omniabrain.TestFields.set(simulator, "settings", TestSettings.of(true, "simulator"));
+        @SuppressWarnings("unchecked")
+        jakarta.enterprise.event.Event<ai.motoria.omniabrain.integration.SimulatedWebhook> events =
+                mock(jakarta.enterprise.event.Event.class);
+        ai.motoria.omniabrain.TestFields.set(simulator, "webhooks", events);
+        when(transports.active()).thenReturn(simulator);
+        assertTrue(service.refundCharge(new ExternalChargePort.RefundOrder(UUID.randomUUID(), "SIM-CH-1", BigDecimal.TEN,
+                "CRC")));
+        verify(events).fire(any());
+    }
+
+    @Test
+    void providerFailureOnAChargeIsADependencyError() {
+        OmniaBrainTransport broken = mock(OmniaBrainTransport.class);
+        when(broken.requestCharge(any(), any())).thenThrow(new OmniaBrainTransport.TransportException("HTTP 500",
+                false));
+        when(transports.active()).thenReturn(broken);
+        assertThrows(ai.motoria.common.exception.DependencyUnavailableException.class,
+                () -> service.requestCharge(order()));
+        verify(service.log).recordSeparately(any(), eq("charge.requested"), any(), any(), eq("FAILED"),
+                startsWith("Transport"));
+    }
+}

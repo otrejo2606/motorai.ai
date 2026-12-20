@@ -36,6 +36,10 @@ public class ChargeRepository implements PanacheRepositoryBase<Charge, UUID> {
                 .firstResultOptional();
     }
 
+    public PanacheQuery<Charge> pageForPayer(UUID payerId, int page, int size) {
+        return find("payerId", Sort.descending("createdAt"), payerId).page(page, size);
+    }
+
     public PanacheQuery<Charge> page(ChargeStatus status, int page, int size) {
         PanacheQuery<Charge> query = status == null
                 ? findAll(Sort.descending("createdAt"))

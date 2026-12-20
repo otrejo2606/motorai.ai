@@ -1,5 +1,6 @@
 package ai.motoria.payment.service;
 
+import ai.motoria.payment.integration.OmniaBrainPaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
@@ -41,6 +42,10 @@ public class PaymentGateways {
         }
         if (find(provider).isEmpty()) {
             throw new IllegalStateException("Unknown payment provider: " + provider);
+        }
+        if (OmniaBrainPaymentGateway.NAME.equals(provider)
+                && !find(provider).map(gateway -> gateway instanceof OmniaBrainPaymentGateway omnia && omnia.enabled()).orElse(false)) {
+            throw new IllegalStateException("The omniabrain payment provider needs motoria.omniabrain.enabled=true");
         }
         if ("sandbox".equals(provider) && mode == LaunchMode.NORMAL) {
             if (!profiles.contains(DEMO_PROFILE)) {

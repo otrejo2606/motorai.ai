@@ -169,6 +169,25 @@ public class ClaimService {
     @Transactional
     public CoverageViews.BackofficeClaim move(UUID claimId, CoverageRequests.MoveClaim data) {
         ClaimCase claim = find(claimId, true);
+        apply(claim, data, true);
+        return detail(claimId);
+    }
+
+    /**
+     * A status that the claims desk (OmniaBrain ticket) sends back (add-integracion-omniabrain D6). Same state machine
+     * and buyer notice as a backoffice move; the desk is not told again about its own change.
+     *
+     * @throws java.util.NoSuchElementException if the case does not exist
+     * @throws InvalidStateException if the case cannot take that status
+     */
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void applyFromDesk(String code, CoverageRequests.MoveClaim data) {
+        ClaimCase found = claims.findByCode(code)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Unknown claim " + code));
+        apply(find(found.getId(), true), data, false);
+    }
+
+    private void apply(ClaimCase claim, CoverageRequests.MoveClaim data, boolean notifyDesk) {
         Instant now = Instant.now();
         ClaimStatus from = claim.getStatus();
         try {
@@ -180,13 +199,14 @@ public class ClaimService {
         String note = data.to() == ClaimStatus.REJECTED ? data.note() + " (cláusula " + data.clause() + ")" : data.note();
         timeline.status(CoverageEvent.Subject.CLAIM, claim.getId(), from, data.to(), note, now);
         Contract contract = contracts.findByIdOptional(claim.getContractId()).orElse(null);
-        operationsDesk.claimUpdated(ticket(claim, contract));
+        if (notifyDesk) {
+            operationsDesk.claimUpdated(ticket(claim, contract));
+        }
         String body = StatusTexts.claim(data.to()) + " · caso " + claim.getCode() + "."
                 + (data.to() == ClaimStatus.REJECTED ? " Motivo: " + data.note() + " Cláusula: " + data.clause()
                 + ". Puede pedir una revisión una vez." : "")
                 + (data.to() == ClaimStatus.PAID ? " Usted paga solo el deducible del plan." : "");
         notifier.notify(claim.getBuyerId(), "Su caso " + claim.getCode() + ": " + StatusTexts.claim(data.to()), body);
-        return detail(claimId);
     }
 
     /**

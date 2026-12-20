@@ -1,5 +1,6 @@
 package ai.motoria.coverage.service;
 
+import ai.motoria.common.port.OmniaBrainEventsPort;
 import ai.motoria.coverage.domain.Agreement;
 import ai.motoria.coverage.domain.AttributionEvent;
 import ai.motoria.coverage.domain.AttributionKind;
@@ -34,6 +35,9 @@ public class AttributionService {
     @Inject
     PartnerRequestRepository requests;
 
+    @Inject
+    OmniaBrainEventsPort omniaBrain;
+
     public void contact(PartnerRequest request, Instant at) {
         if (request.getContactType() == null || events.find(request.getId(), AttributionKind.CONTACT).isPresent()) {
             return;
@@ -43,7 +47,7 @@ public class AttributionService {
                 request.isPriorCustomer(), false, agreement);
         BigDecimal amount = agreement == null ? BigDecimal.ZERO
                 : RemunerationCalculator.contact(rules(agreement), request.getContactType());
-        events.persist(AttributionEvent.record(request, AttributionKind.CONTACT, request.getContactType(), null,
+        record(AttributionEvent.record(request, AttributionKind.CONTACT, request.getContactType(), null,
                 agreement == null ? null : agreement.getCurrency(), decision, amount, at));
     }
 
@@ -61,16 +65,28 @@ public class AttributionService {
                 .orElse(BigDecimal.ZERO);
         BigDecimal amount = agreement == null ? BigDecimal.ZERO
                 : RemunerationCalculator.closing(rules(agreement), base, advance);
-        events.persist(AttributionEvent.record(request, AttributionKind.CLOSING, RuleEvent.CLOSING, base, currency,
+        record(AttributionEvent.record(request, AttributionKind.CLOSING, RuleEvent.CLOSING, base, currency,
                 decision, amount, at));
     }
 
     /** An issued policy or active warranty was annulled: the closing is given back in the reconciliation. */
     public void cancellation(PartnerRequest request, Instant at) {
         events.find(request.getId(), AttributionKind.CLOSING).filter(AttributionEvent::isAttributable)
-                .ifPresent(closing -> events.persist(AttributionEvent.record(request, AttributionKind.CANCELLATION,
+                .ifPresent(closing -> record(AttributionEvent.record(request, AttributionKind.CANCELLATION,
                         RuleEvent.CLOSING, closing.getBaseAmount(), closing.getCurrency(),
                         new AttributionPolicy.Decision(true, null), closing.getExpectedAmount(), at)));
+    }
+
+    /**
+     * Stores the event and reports it to OmniaBrain in the same transaction (add-integracion-omniabrain D5): OmniaBrain
+     * applies the agreement, invoices the partner and reconciles; nothing is sent while the integration is disabled.
+     */
+    private void record(AttributionEvent event) {
+        events.persist(event);
+        omniaBrain.reportAttribution(new OmniaBrainEventsPort.AttributionReport(event.getId(), event.getRequestId(),
+                event.getPartnerId(), event.getAgreementId(), event.getKind().name(), event.getBaseAmount(),
+                event.getExpectedAmount(), event.getCurrency(), event.isAttributable(), event.getPeriod(),
+                event.getOccurredAt()));
     }
 
     private Agreement agreement(PartnerRequest request) {

@@ -2,12 +2,14 @@ package ai.motoria.coverage.integration;
 
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 /**
  * Manual desk of the pilot (design D10): nothing is sent; the case appears in the backoffice claims tray and the
  * operator works it there. Replaced by the OmniaBrain adapter once its documentation exists (task 1.8).
  */
 @ApplicationScoped
+@Typed(ManualOperationsDesk.class)
 public class ManualOperationsDesk implements OperationsDeskPort {
 
     @Override

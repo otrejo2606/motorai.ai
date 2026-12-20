@@ -143,6 +143,9 @@ public class ConversationService {
     }
 
     // ---------- Outbound ----------
+    // TODO(add-whatsapp-asistente, tasks.md «Enviar los mensajes después del commit»): send after commit through an
+    // outbox with retries instead of inside the inbound transaction. Not moved to the OmniaBrain outbox: that one is
+    // signed and reconciled with OmniaBrain; WhatsApp needs its own dispatcher over messaging.message (QUEUED exists).
 
     /** Free-form text: only within the 24-hour window. The message is stored even when the gateway fails. */
     public Message sendText(Conversation conversation, String body, MessageAuthor author, String operator, Instant now) {

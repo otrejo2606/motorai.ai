@@ -64,4 +64,8 @@ public final class ListingErrorCodes {
 
     // add-publicacion-pagada
     public static final String LISTING_PAYMENT_NOT_AVAILABLE = "LISTING_PAYMENT_NOT_AVAILABLE";
+
+    // add-integracion-omniabrain: rights of an agency according to its contract
+    public static final String LISTING_AGENCY_CONTRACT_INACTIVE = "LISTING_AGENCY_CONTRACT_INACTIVE";
+    public static final String LISTING_AGENCY_PLAN_LIMIT = "LISTING_AGENCY_PLAN_LIMIT";
 }

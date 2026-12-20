@@ -68,6 +68,9 @@ class ChargeServiceTest {
     @Mock
     Instance<PaidServicePort> services;
 
+    @Mock
+    jakarta.enterprise.event.Event<ai.motoria.common.signal.ChargePaidSignal> paidSignal;
+
     @InjectMocks
     ChargeService chargeService;
 

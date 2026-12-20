@@ -74,6 +74,18 @@ public class Charge extends AuditableEntity {
     @Column(name = "refunded_at")
     private Instant refundedAt;
 
+    @Column(name = "invoice_key", length = 60)
+    private String invoiceKey;
+
+    @Column(name = "invoice_url", length = 1000)
+    private String invoiceUrl;
+
+    @Column(name = "credit_note_key", length = 60)
+    private String creditNoteKey;
+
+    @Column(name = "credit_note_url", length = 1000)
+    private String creditNoteUrl;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -148,6 +160,35 @@ public class Charge extends AuditableEntity {
         status = ChargeStatus.REFUNDED;
         refundedAt = now;
         closedAt = now;
+    }
+
+    /**
+     * Electronic invoice issued by OmniaBrain for the payment (add-integracion-omniabrain D3). Only a charge that was
+     * paid can have one; a later event with the same key is a no-op.
+     */
+    public void attachInvoice(String key, String url) {
+        ensure(paidAt != null, "attach an invoice to");
+        if (key != null && !key.isBlank()) {
+            this.invoiceKey = limit(key.strip(), 60);
+        }
+        if (url != null && !url.isBlank()) {
+            this.invoiceUrl = limit(url.strip(), 1000);
+        }
+    }
+
+    /** Credit note issued by OmniaBrain for the refund. */
+    public void attachCreditNote(String key, String url) {
+        ensure(status == ChargeStatus.REFUND_PENDING || status == ChargeStatus.REFUNDED, "attach a credit note to");
+        if (key != null && !key.isBlank()) {
+            this.creditNoteKey = limit(key.strip(), 60);
+        }
+        if (url != null && !url.isBlank()) {
+            this.creditNoteUrl = limit(url.strip(), 1000);
+        }
+    }
+
+    private static String limit(String value, int max) {
+        return value.length() > max ? value.substring(0, max) : value;
     }
 
     public boolean isExpired(Instant now) {
@@ -227,5 +268,21 @@ public class Charge extends AuditableEntity {
 
     public Instant getRefundedAt() {
         return refundedAt;
+    }
+
+    public String getInvoiceKey() {
+        return invoiceKey;
+    }
+
+    public String getInvoiceUrl() {
+        return invoiceUrl;
+    }
+
+    public String getCreditNoteKey() {
+        return creditNoteKey;
+    }
+
+    public String getCreditNoteUrl() {
+        return creditNoteUrl;
     }
 }

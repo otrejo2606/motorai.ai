@@ -97,6 +97,7 @@ class PartnerRequestServiceTest {
         attribution.events = attributionEvents;
         attribution.agreements = agreements;
         attribution.requests = requests;
+        attribution.omniaBrain = org.mockito.Mockito.mock(ai.motoria.common.port.OmniaBrainEventsPort.class);
         service.attribution = attribution;
 
         insurer = Partner.create("Aseguradora Demo", PartnerType.INSURER);

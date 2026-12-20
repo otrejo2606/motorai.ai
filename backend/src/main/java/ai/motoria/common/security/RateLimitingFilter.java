@@ -45,7 +45,8 @@ public class RateLimitingFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext requestContext) {
         String path = normalizePath(requestContext.getUriInfo().getPath());
         // The WhatsApp webhook is called by Meta from a few IPs and is authenticated by its HMAC signature.
-        if (path.startsWith("/q/health") || path.startsWith("/q/metrics") || path.startsWith("/whatsapp/webhook")) {
+        if (path.startsWith("/q/health") || path.startsWith("/q/metrics") || path.startsWith("/whatsapp/webhook")
+                || path.startsWith("/integrations/omniabrain/webhook")) {
             return;
         }
 
