@@ -29,6 +29,10 @@ public class CatalogWmi extends AuditableEntity {
     @Column(name = "country_name", length = 80)
     private String countryName;
 
+    /** ISO 3166-1 alpha-2 country of the WMI by its first two characters (ISO 3780, SAE allocation; V70). */
+    @Column(name = "country_code", length = 2)
+    private String countryCode;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "vehicle_type", nullable = false, length = 12)
     private CatalogEnums.VehicleType vehicleType;
@@ -57,6 +61,10 @@ public class CatalogWmi extends AuditableEntity {
 
     public String getCountryName() {
         return countryName;
+    }
+
+    public String getCountryCode() {
+        return countryCode;
     }
 
     public CatalogEnums.VehicleType getVehicleType() {

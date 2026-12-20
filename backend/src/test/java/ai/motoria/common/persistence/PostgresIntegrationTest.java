@@ -117,11 +117,28 @@ class PostgresIntegrationTest {
     @Test
     void theCatalogSeedIsLoadedAndItsCodesAreChecked() throws SQLException {
         try (Connection connection = connect()) {
-            assertEquals(76, count(connection, "catalog.manufacturer"));
+            // V42 (vPIC): 76 manufacturers, 801 WMI, 138 makes, 4845 models; V70 (Costa Rica): 41 manufacturers, 36 makes
+            // and 349 models more.
+            assertEquals(117, count(connection, "catalog.manufacturer"));
             assertEquals(801, count(connection, "catalog.wmi"));
-            assertEquals(138, count(connection, "catalog.make"));
-            assertEquals(4845, count(connection, "catalog.model"), "4847 names, two normalize to an existing code");
+            assertEquals(174, count(connection, "catalog.make"));
+            assertEquals(5194, count(connection, "catalog.model"), "4847 vPIC names (two normalize to one code) + 349");
             assertEquals(0, count(connection, "catalog.version"));
+            assertEquals(0, scalar(connection, "SELECT count(*) FROM catalog.make WHERE manufacturer_code IS NULL"),
+                    "every make has its manufacturer and so its ISO 3166-1 country");
+            assertEquals(0, scalar(connection, "SELECT count(*) FROM catalog.manufacturer WHERE country_code IS NULL"));
+            assertEquals(5, scalar(connection, "SELECT count(*) FROM catalog.wmi WHERE country_code IS NULL"),
+                    "only the WMI ranges without a certain ISO 3780 country stay without one");
+            assertEquals(List.of("DE", "JP", "IT", "MX", "FR"), List.of(
+                    text(connection, "SELECT country_code FROM catalog.wmi WHERE wmi = 'WDD'"),
+                    text(connection, "SELECT country_code FROM catalog.wmi WHERE wmi = 'JTD'"),
+                    text(connection, "SELECT country_code FROM catalog.wmi WHERE wmi = 'ZSG'"),
+                    text(connection, "SELECT country_code FROM catalog.wmi WHERE wmi = '3X1'"),
+                    text(connection, "SELECT country_code FROM catalog.wmi WHERE wmi = 'VYF'")),
+                    "ISO 3780 by the first two characters, not the address that vPIC publishes ('US' for WDD)");
+            assertEquals("TOYOTA.LAND-CRUISER-PRADO", text(connection, "SELECT resolved_code FROM catalog.pending"
+                    + " WHERE level = 'MODEL' AND proposed_code = 'TOYOTA.PRADO' AND status = 'MAPPED'"),
+                    "the spellings of Costa Rica are aliases");
             connection.setAutoCommit(false);
             try {
                 assertThrows(SQLException.class, () -> connection.createStatement().executeUpdate(
@@ -310,6 +327,19 @@ class PostgresIntegrationTest {
         try (ResultSet rows = connection.createStatement().executeQuery("SELECT count(*) FROM " + table)) {
             rows.next();
             return rows.getLong(1);
+        }
+    }
+
+    private static long scalar(Connection connection, String sql) throws SQLException {
+        try (ResultSet rows = connection.createStatement().executeQuery(sql)) {
+            rows.next();
+            return rows.getLong(1);
+        }
+    }
+
+    private static String text(Connection connection, String sql) throws SQLException {
+        try (ResultSet rows = connection.createStatement().executeQuery(sql)) {
+            return rows.next() ? rows.getString(1) : null;
         }
     }
 

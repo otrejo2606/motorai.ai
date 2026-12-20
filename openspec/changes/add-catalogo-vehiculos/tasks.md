@@ -6,7 +6,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 
 ## 0. Puertas del dueño
 
-- [ ] 0.1 (B) Completar las marcas y modelos de Costa Rica que vPIC no trae (Hilux, Fortuner, Land Cruiser Prado, Rush, Yaris Cross, Creta, Picanto, Jimny, D-Max, Navara; Chery, Geely, Great Wall/Haval, Changan, DFSK, BAIC, MG, SsangYong, Jetour, Foton, Seat, Skoda, Citroen; y los pocos modelos de BYD, Peugeot, Renault, Dongfeng y Mahindra) desde el backoffice o la bandeja. No se inventaron datos (design D12).
+- [x] 0.1 (B) Completar las marcas y modelos de Costa Rica que vPIC no trae (Hilux, Fortuner, Land Cruiser Prado, Rush, Yaris Cross, Creta, Picanto, Jimny, D-Max, Navara; Chery, Geely, Great Wall/Haval, Changan, DFSK, BAIC, MG, SsangYong, Jetour, Foton, Seat, Skoda, Citroen; y los pocos modelos de BYD, Peugeot, Renault, Dongfeng y Mahindra) desde el backoffice o la bandeja. No se inventaron datos (design D12). **Hecho en V70 (design D13):** 41 fabricantes con país ISO 3166-1, 36 marcas, 349 modelos, 107 alias de grafías locales y país ISO 3780 de cada WMI. Seat y Skoda no se cargaron porque no aparecen en el mercado medido.
 - [ ] 0.2 (B) Fuente de las versiones (vPIC no trae ninguna): elegir de dónde salen y cargarlas con la importación CSV (design D10).
 - [ ] 0.3 (B) Actualización periódica desde vPIC: autorizar e implementar `VpicCatalogSourcePort` y su corrida en `catalog.sync_run` (design D8).
 - [ ] 0.4 (B) Revisar los pendientes iniciales que deje el primer paso del job sobre los anuncios existentes (`/catalog/pending` del backoffice).

@@ -51,6 +51,7 @@ public class CatalogWmiService {
                 wmi.map(CatalogWmi::getManufacturerCode).orElse(null),
                 wmi.map(CatalogWmi::getManufacturerName).orElse(null),
                 wmi.map(CatalogWmi::getCountryName).orElse(null),
+                wmi.map(CatalogWmi::getCountryCode).orElse(null),
                 wmi.map(found -> found.getVehicleType().name()).orElse(null),
                 makes,
                 consistent);

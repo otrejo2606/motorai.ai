@@ -52,6 +52,8 @@ public final class CatalogViews {
      *
      * @param valid          the VIN has 17 valid characters
      * @param checkDigitOk   check digit of 49 CFR 565.15; null when the VIN is not valid (optional outside America)
+     * @param countryName    country of the manufacturer as vPIC publishes it (its address, not the WMI)
+     * @param countryCode    ISO 3166-1 alpha-2 country of the WMI (ISO 3780); null when the range is not certain
      * @param makes          active makes of the manufacturer of the WMI; empty when the WMI is unknown
      * @param makeConsistent whether the {@code make} asked for is among {@code makes}; null when no make was asked or
      *                       the WMI is unknown
@@ -65,6 +67,7 @@ public final class CatalogViews {
             String manufacturerCode,
             String manufacturerName,
             String countryName,
+            String countryCode,
             String vehicleType,
             List<MakeView> makes,
             Boolean makeConsistent) {

@@ -83,3 +83,22 @@ Motoria guarda la marca y el modelo de cada anuncio como texto (`listing.listing
 - vPIC no trae varias marcas y modelos comunes en Costa Rica ni versiones (lista en proposal.md). No se inventan datos: el `ADMIN` las completa con el backoffice, el CSV y la bandeja (puertas 0.1 y 0.2). Mientras tanto esos anuncios siguen con su texto y se encuentran por el respaldo de D6.
 - El respaldo por slug depende de que el texto del anuncio se parezca al nombre del catálogo; los alias de `MAPPED` cubren las diferencias.
 - Pruebas `@QuarkusTest` de REST pueden necesitar mocks adicionales que solo el CI revela.
+
+## D13. Carga de Costa Rica y normalización ISO (V70)
+
+Cierra la puerta 0.1 con la migración `V70__catalogo_mercado_cr.sql`, con `source = 'MOTORIA'`, idempotente y en ASCII puro como V42.
+
+- **Qué se midió.** Las brechas salen de 10 243 anuncios publicados en crautos.com en diciembre de 2026. Antes de V70, el 65 % de esos anuncios tenía un modelo del catálogo; después, el 95 %. De los anuncios no se copió ningún dato: los nombres son los comerciales de cada marca.
+- **Fabricantes.** Se agregan 41 fabricantes (grupos) con su país ISO 3166-1 alfa-2. Las 30 marcas que V42 dejó sin fabricante reciben uno, solo si siguen en NULL; por ejemplo, Daihatsu va a Toyota, Opel a Stellantis, Zeekr a Geely y Rolls-Royce a BMW. Ya no quedan marcas sin país.
+- **Marcas y modelos.** Se agregan 36 marcas: las chinas (Geely, Chery, Omoda, Jaecoo, Jetour, Changan, MG, Maxus, Haval, Great Wall, Tank, JAC, BAIC, Foton, DFSK, JMC, FAW, Kaiyi, Soueast, XPeng, GAC, Aion, Neta, Xiaomi), SsangYong y KGM, Citroën, Iveco, buses (Higer, Yutong) y marcas históricas (Geo, Oldsmobile, Scion, Samsung). Se agregan también 349 modelos de mercados fuera de Estados Unidos.
+  - Pickups y furgonetas son AUTOMOVIL, el mismo criterio de vPIC para Frontier, Ranger o Sprinter.
+  - Los camiones de carga son CAMION y los buses, AUTOBUS.
+  - Seat y Skoda no se cargaron porque no aparecen en el mercado medido.
+- **Alias.** Se cargan 107 grafías de Costa Rica como alias MAPPED, iguales a una decisión de un `ADMIN`. Ejemplos: «Prado» lleva a Land Cruiser Prado, «Dmax» a D-Max, «Morning» a Picanto, «C200» a C-Class, «Ssang Yong» a SsangYong y «Donfeng (ZNA)» a Dongfeng.
+  - Un nombre que estaba pendiente se resuelve; una decisión previa del `ADMIN` no se toca.
+  - Los pendientes cuyo código ya existe en el catálogo quedan APPROVED.
+- **País del WMI.** La columna nueva `catalog.wmi.country_code` guarda el país del WMI según ISO 3780, que lo asigna por sus dos primeros caracteres (asignación de SAE).
+  - `country_name` se conserva tal como lo publica vPIC, pero es el país de la dirección del fabricante, no el del WMI. Por ejemplo, vPIC pone «US» en WDD (Alemania) y en 9BW (Brasil).
+  - Los rangos dudosos (KF a KK, RS a R0 y AJ a A0) quedan en NULL: 5 de 801 WMI. No se inventa un país.
+  - La sugerencia por VIN devuelve el campo nuevo como `countryCode`.
+- **Fuera de V70.** No se cargan versiones (puerta 0.2), ni WMI de las marcas chinas sin una fuente verificable, ni marcas de motos del mercado local.

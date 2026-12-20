@@ -89,6 +89,20 @@ class MigrationVersionsTest {
     }
 
     @Test
+    void v70ShouldCompleteTheCatalogOfCostaRicaWithIsoCountriesWithoutDroppingAnything() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V70__catalogo_mercado_cr.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V70 must be plain ASCII");
+        assertFalse(sql.contains("DROP "), "V70 must not drop anything");
+        assertFalse(sql.contains("DELETE "), "V70 must not delete rows");
+        assertTrue(sql.contains("ALTER TABLE catalog.wmi ADD COLUMN country_code varchar(2);"), "ISO 3780 country");
+        assertTrue(sql.contains("CONSTRAINT wmi_country_ck CHECK"), "the ISO 3166-1 alpha-2 format is checked");
+        assertTrue(sql.contains("WHERE m.code = v.make_code AND m.manufacturer_code IS NULL"),
+                "only the makes without manufacturer get one");
+        assertTrue(sql.contains("WHERE catalog.pending.status = 'PENDING'"), "a decision of an ADMIN is kept");
+        assertEquals(4, Pattern.compile("ON CONFLICT [(]").matcher(sql).results().count(), "every insert is idempotent");
+    }
+
+    @Test
     void v41ShouldCreateTheCatalogSchemaWithAuditChecksAndOnlyInternalForeignKeys() throws IOException {
         String sql = Files.readString(MIGRATIONS.resolve("V41__catalogo_vehiculos.sql"), StandardCharsets.UTF_8);
         assertTrue(sql.chars().allMatch(character -> character < 128), "V41 must be plain ASCII");

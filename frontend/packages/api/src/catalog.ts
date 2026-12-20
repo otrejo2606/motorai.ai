@@ -96,7 +96,10 @@ export interface VinSuggestion {
   wmi: string | null;
   manufacturerCode: string | null;
   manufacturerName: string | null;
+  /** País del fabricante tal como lo publica vPIC (texto en inglés). */
   countryName: string | null;
+  /** País del WMI según ISO 3780, en código ISO 3166-1 alfa-2; null si el rango no está asignado con certeza. */
+  countryCode: string | null;
   vehicleType: CatalogVehicleType | null;
   makes: CatalogMake[];
   /** null cuando no hay con que comparar. */
