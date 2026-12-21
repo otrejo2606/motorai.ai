@@ -235,4 +235,16 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
         }
         return typed.setMaxResults(limit).getResultList();
     }
+
+    /** add-sello-trust-verified D7: listings with an open suspension of the seal, oldest suspension first. */
+    public List<Listing> trustSealSuspended(int page, int size) {
+        return getEntityManager().createQuery(
+                        "select l from Listing l where l.sealSuspendedAt is not null order by l.sealSuspendedAt, l.id",
+                        Listing.class)
+                .setFirstResult(page * size).setMaxResults(size).getResultList();
+    }
+
+    public long countTrustSealSuspended() {
+        return count("sealSuspendedAt is not null");
+    }
 }

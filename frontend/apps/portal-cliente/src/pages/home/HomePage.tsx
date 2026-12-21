@@ -324,7 +324,7 @@ function SectionHeader({
 
 export function HomePage() {
   const { t } = useTranslation();
-  usePageMeta({ title: t('seo.homeTitle'), description: t('seo.defaultDescription'), canonicalPath: '/' });
+  usePageMeta({ title: t('seo.homeTitle'), description: t('seo.homeDescription'), canonicalPath: '/' });
   // Texto honesto de la seccion de respaldo: «Con aliados en negociación» hasta que el flag de configuracion diga lo contrario.
   const partnersLive = useCoverageSettings().data?.partnersLive ?? false;
   const location = useLocation();
@@ -375,17 +375,32 @@ export function HomePage() {
             <h1 id="home-title" className="m-hero__title">
               {t('home.heroTitleStart')} <mark className="m-hero__mark">{t('home.heroTitleEnd')}</mark>
             </h1>
-            <p className="m-hero__body">{t('home.heroBody')}</p>
-            <div className="m-hero__ctas">
-              <Link className="m-btn m-btn--accent m-btn--pill" to="/search">
-                {t('home.heroCtaBrowse')}
-                <Arrow />
-              </Link>
-              <Link className="m-btn m-btn--pill m-hero__cta-outline" to="/verificar">
-                {t('home.heroCtaVerify')}
-                <Arrow />
-              </Link>
-            </div>
+            <p className="m-hero__body">{partnersLive ? t('home.heroBodyLive') : t('home.heroBody')}</p>
+            {/* Plan maestro, seccion 9: el mismo acceso para quien busca opciones y para quien ya encontro un carro;
+                Mi Garaje es el tercer punto de entrada, para quien ya tiene carro. */}
+            <ul className="m-hero__ctas m-hero__entries">
+              <li>
+                <span className="m-hero__entry-hint">{t('home.heroCtaBrowseHint')}</span>
+                <Link className="m-btn m-btn--accent m-btn--pill m-hero__entry" to="/search">
+                  {t('home.heroCtaBrowse')}
+                  <Arrow />
+                </Link>
+              </li>
+              <li>
+                <span className="m-hero__entry-hint">{t('home.heroCtaVerifyHint')}</span>
+                <Link className="m-btn m-btn--pill m-hero__cta-solid m-hero__entry" to="/verificar">
+                  {t('home.heroCtaVerify')}
+                  <Arrow />
+                </Link>
+              </li>
+              <li>
+                <span className="m-hero__entry-hint">{t('home.heroCtaGarageHint')}</span>
+                <Link className="m-btn m-btn--pill m-hero__cta-outline m-hero__entry" to="/mi-garaje">
+                  {t('home.heroCtaGarage')}
+                  <Arrow />
+                </Link>
+              </li>
+            </ul>
             <ul className="m-hero__proof">
               {(['verified', 'insured', 'warranty'] as const).map((key) => (
                 <li key={key}>

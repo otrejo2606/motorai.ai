@@ -117,7 +117,7 @@ public interface ListingMapper {
 
     /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */
     default ListingTrustSealResponse toTrustSeal(Listing listing, boolean privileged) {
-        return ListingTrustSealResponse.of(listing.trustSeal(Instant.now()), privileged);
+        return ListingTrustSealResponse.of(listing.trustSeal(Instant.now()), listing, privileged);
     }
 
     /** add-publicacion-pagada: the fee comes from configuration and is added by the listing service. */

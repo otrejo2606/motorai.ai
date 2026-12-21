@@ -26,6 +26,26 @@
   --m-color-warning: #8a5a00;
   --m-color-info: #2f5d8a;
   --m-color-focus: #007f75;
+  /*
+   * Ambar para observaciones (add-sello-trust-verified D8). Contraste AA medido: texto #7a4a00 sobre #fff4e0 6,9:1,
+   * sobre blanco 7,5:1 y sobre marfil 7,0:1; borde #b86e00 sobre #fff4e0 3,7:1 (>= 3:1 para elementos graficos);
+   * relleno #f5b83d con texto #3a2a08 7,8:1.
+   */
+  --m-color-amber: #b86e00;
+  --m-color-amber-text: #7a4a00;
+  --m-color-amber-soft: #fff4e0;
+  --m-color-amber-fill: #f5b83d;
+  --m-color-amber-on-fill: #3a2a08;
+  /* Estados de una revision: verde completa, ambar observaciones, rojo critica, gris pendiente (siempre con texto). */
+  --m-review-complete: #007f75;
+  --m-review-complete-text: #005a53;
+  --m-review-complete-soft: #e3f3f1;
+  --m-review-critical: #b42318;
+  --m-review-critical-text: #b42318;
+  --m-review-critical-soft: #fdecea;
+  --m-review-pending: #6b777c;
+  --m-review-pending-text: #4a565c;
+  --m-review-pending-soft: #eef0f1;
   --m-logo-road: #17464b;
   --m-radius: 12px;
   --m-radius-xl: 24px;
@@ -61,6 +81,19 @@
     --m-color-warning: #f5b83d;
     --m-color-info: #8db6e6;
     --m-color-focus: #c6f632;
+    /* Ambar en oscuro: texto #ffd27a sobre #33290f 10,1:1; borde #f5b83d. */
+    --m-color-amber: #f5b83d;
+    --m-color-amber-text: #ffd27a;
+    --m-color-amber-soft: #33290f;
+    --m-review-complete: #3fd3b8;
+    --m-review-complete-text: #8ff0dd;
+    --m-review-complete-soft: #0f3330;
+    --m-review-critical: #f97066;
+    --m-review-critical-text: #ffb4ad;
+    --m-review-critical-soft: #3a1513;
+    --m-review-pending: #a7b8b6;
+    --m-review-pending-text: #d3dedc;
+    --m-review-pending-soft: #1d333c;
     --m-logo-road: #2e5361;
     --m-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
     --m-shadow-md: 0 10px 30px -12px rgb(0 0 0 / 70%);
@@ -3027,3 +3060,106 @@ fieldset.m-choice {
 .m-account__footer { border-top: 1px solid var(--m-color-border, #e5e1d8); margin-top: 0.35rem; padding-top: 0.35rem; }
 .m-account__signout { width: 100%; text-align: left; background: none; border: 0; cursor: pointer; font: inherit; }
 .m-nav__list .m-nav__link { white-space: nowrap; }
+
+/* Modulos del informe y de la ficha (add-sello-trust-verified D8): fecha, fuente y estado con texto. */
+.m-review-modules__title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.m-review-modules__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-review-modules__legend,
+.m-trust-panel__disclaimer {
+  margin: 10px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-review-module {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--m-color-border);
+  border-left: 5px solid var(--m-review-pending);
+  border-radius: 8px;
+  background: var(--m-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.m-review-module--complete { border-left-color: var(--m-review-complete); }
+.m-review-module--observation { border-left-color: var(--m-color-amber); }
+.m-review-module--critical { border-left-color: var(--m-review-critical); }
+
+.m-review-module__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.m-review-module__name {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.m-review-module__meta,
+.m-review-module__pending,
+.m-review-module__none {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+}
+
+.m-review-module__meta { color: var(--m-color-muted); }
+.m-review-module__pending { color: var(--m-review-pending-text); }
+
+.m-review-module__items {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+}
+
+.m-review-module__summary p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+
+.m-review-module__summary {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+
+.m-review-item__tone { font-weight: 700; }
+.m-review-item--observation .m-review-item__tone { color: var(--m-color-amber-text); }
+.m-review-item--critical .m-review-item__tone { color: var(--m-review-critical-text); }
+.m-review-item__by { color: var(--m-color-muted); }
+
+.m-review-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.m-review-chip svg { flex: none; }
+.m-review-chip--complete { color: var(--m-review-complete-text); background: var(--m-review-complete-soft); }
+.m-review-chip--observation { color: var(--m-color-amber-text); background: var(--m-color-amber-soft); border-color: var(--m-color-amber); }
+.m-review-chip--critical { color: var(--m-review-critical-text); background: var(--m-review-critical-soft); }
+.m-review-chip--pending { color: var(--m-review-pending-text); background: var(--m-review-pending-soft); }
+
+.m-badge--amber {
+  color: var(--m-color-amber-text);
+  background: var(--m-color-amber-soft);
+}

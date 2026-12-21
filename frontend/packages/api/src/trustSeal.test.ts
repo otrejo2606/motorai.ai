@@ -27,7 +27,7 @@ describe('trustSeal', () => {
     expect(isTrustSealActive(seal({}), NOW)).toBe(true);
     expect(isTrustSealActive(seal({}), new Date('2026-12-25T00:00:01Z'))).toBe(false);
     expect(isTrustSealActive(seal({ status: 'EXPIRED' }), NOW)).toBe(false);
-    expect(isTrustSealActive(seal({ status: 'BLOCKED' }), NOW)).toBe(false);
+    expect(isTrustSealActive(seal({ status: 'SUSPENDED' }), NOW)).toBe(false);
     expect(isTrustSealActive(seal({ validUntil: null }), NOW)).toBe(false);
     expect(isTrustSealActive(null, NOW)).toBe(false);
   });
@@ -49,7 +49,7 @@ describe('trustSeal', () => {
 
   it('gives a tone per status', () => {
     expect(trustSealTone('ACTIVE')).toBe('success');
-    expect(trustSealTone('BLOCKED')).toBe('error');
+    expect(trustSealTone('SUSPENDED')).toBe('error');
     expect(trustSealTone('INCOMPLETE')).toBe('neutral');
   });
 });

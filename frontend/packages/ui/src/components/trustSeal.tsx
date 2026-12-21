@@ -6,10 +6,12 @@ import {
   trustSealReviewState,
   trustSealTone,
   type ListingTrustSeal,
+  type ReviewModule,
   type TrustSealStatus,
 } from '@motoria/api';
 import { useFormat } from '../format';
 import { Badge } from './feedback';
+import { ReviewModules } from './reviewModules';
 
 // Sello «Motoria Trust Verified» (add-sello-trust-verified). El distintivo usa la lima solo como relleno con texto
 // petroleo y borde jade; se oculta en cuanto vence cualquiera de las tres revisiones.
@@ -57,7 +59,7 @@ export function TrustSealStatusBadge({ status }: { status: TrustSealStatus | nul
  * Detalle del sello: el distintivo o por que no se muestra, las tres revisiones con sus fechas, las observaciones
  * menores (siempre visibles) y, para el vendedor y el backoffice, las alertas criticas.
  */
-export function TrustSealPanel({ seal }: { seal: ListingTrustSeal | null | undefined }) {
+export function TrustSealPanel({ seal, modules }: { seal: ListingTrustSeal | null | undefined; modules?: ReviewModule[] }) {
   const { t } = useTranslation();
   const format = useFormat('CRC');
   const codeLabel = useTrustSealCodeLabel();
@@ -73,6 +75,19 @@ export function TrustSealPanel({ seal }: { seal: ListingTrustSeal | null | undef
           ? t('trustSeal.activeExplain', { date: format.date(seal.validUntil) })
           : t('trustSeal.explain.' + (seal.status === 'ACTIVE' ? 'EXPIRED' : seal.status))}
       </p>
+      {seal.status === 'SUSPENDED' ? (
+        <div className="m-trust-panel__critical" role="status">
+          <h4>{t('trustSeal.suspensionTitle')}</h4>
+          <ul>
+            {(seal.suspensionReasons ?? []).map((reason) => (
+              <li key={reason}>{t('trustSeal.suspension.' + reason)}</li>
+            ))}
+          </ul>
+          {seal.suspendedSince ? <p>{t('trustSeal.suspendedSince', { date: format.date(seal.suspendedSince) })}</p> : null}
+        </div>
+      ) : null}
+      {modules ? <ReviewModules modules={modules} title={null} /> : null}
+      {modules ? null : (
       <ul className="m-trust-panel__reviews">
         {TRUST_SEAL_REVIEWS.map((key) => {
           const review = seal[key];
@@ -92,7 +107,8 @@ export function TrustSealPanel({ seal }: { seal: ListingTrustSeal | null | undef
           );
         })}
       </ul>
-      {seal.observations.length > 0 ? (
+      )}
+      {!modules && seal.observations.length > 0 ? (
         <div className="m-trust-panel__notes">
           <h4>{t('trustSeal.observationsTitle')}</h4>
           <ul>
@@ -103,7 +119,7 @@ export function TrustSealPanel({ seal }: { seal: ListingTrustSeal | null | undef
         </div>
       ) : null}
       {seal.criticalReasons && seal.criticalReasons.length > 0 ? (
-        <div className="m-trust-panel__critical" role="status">
+        <div className="m-trust-panel__critical">
           <h4>{t('trustSeal.criticalTitle')}</h4>
           <ul>
             {seal.criticalReasons.map((code) => (
@@ -112,6 +128,25 @@ export function TrustSealPanel({ seal }: { seal: ListingTrustSeal | null | undef
           </ul>
         </div>
       ) : null}
+      {seal.review?.damageReportedAt ? (
+        <p className="m-trust-panel__explain">
+          {t('trustSeal.reported', {
+            date: format.date(seal.review.damageReportedAt),
+            by: seal.review.damageReportedBy ?? '-',
+            note: seal.review.damageReportNote ?? '',
+          })}
+        </p>
+      ) : null}
+      {seal.review?.liftedAt ? (
+        <p className="m-trust-panel__explain">
+          {t('trustSeal.lifted', {
+            date: format.date(seal.review.liftedAt),
+            by: seal.review.liftedBy ?? '-',
+            note: seal.review.liftNote ?? '',
+          })}
+        </p>
+      ) : null}
+      <p className="m-trust-panel__disclaimer">{t('trustSeal.disclaimer')}</p>
     </section>
   );
 }

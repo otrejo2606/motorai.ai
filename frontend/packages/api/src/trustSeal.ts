@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
 import { useApiClient } from './context';
-import type { ListingTrustSeal, TrustSealReview, TrustSealStatus, Uuid } from './types';
+import type { ListingTrustSeal, Page, SuspendedTrustSeal, TrustSealReview, TrustSealStatus, Uuid } from './types';
 
 // Sello «Motoria Trust Verified» (add-sello-trust-verified). El backend lo calcula al momento de la consulta; el
 // portal vuelve a revisar la fecha para que una pagina abierta mucho tiempo no siga mostrando un sello vencido.
@@ -24,9 +24,16 @@ export function trustSealReviewState(review: TrustSealReview | null | undefined,
 
 /**
  * Clave de i18n de un codigo de observacion o alerta del sello: ALERT_* usa alertCode, DAMAGE_* damageSeverity y
- * REGISTRY_* encumbrance. Un codigo desconocido usa la etiqueta generica.
+ * REGISTRY_* encumbrance. MECHANICAL_* es el mismo codigo hallado por el taller; NEW_DAMAGE_PANEL.TIPO y
+ * NEW_DAMAGE_REPORTED son danos nuevos (D7). Un codigo desconocido usa la etiqueta generica.
  */
 export function trustSealCodeKey(code: string): string {
+  if (code.startsWith('MECHANICAL_')) return trustSealCodeKey(code.slice('MECHANICAL_'.length));
+  if (code.startsWith('NEW_DAMAGE_')) {
+    return code === 'NEW_DAMAGE_REPORTED' ? 'trustSeal.code.NEW_DAMAGE_REPORTED' : 'trustSeal.code.NEW_DAMAGE';
+  }
+  if (code.startsWith('CHECKLIST_')) return 'trustSeal.code.CHECKLIST_FAILED';
+  if (code === 'LISTING_VIN_MISMATCH' || code === 'REGISTRY_OWNER_MISMATCH') return 'trustSeal.code.' + code;
   const [prefix, ...rest] = code.split('_');
   const value = rest.join('_');
   if (!value) return 'trustSeal.code.OTHER';
@@ -49,11 +56,56 @@ export function trustSealTone(status: TrustSealStatus): 'success' | 'warning' | 
       return 'success';
     case 'EXPIRED':
       return 'warning';
-    case 'BLOCKED':
+    case 'SUSPENDED':
       return 'error';
     default:
       return 'neutral';
   }
+}
+
+/** Panel y tipo de un dano nuevo (NEW_DAMAGE_FRONT_RIGHT_DOOR.DENT), o null si el codigo no lo trae. */
+export function newDamageParts(code: string): { panel: string; damageType: string } | null {
+  const base = code.startsWith('MECHANICAL_') ? code.slice('MECHANICAL_'.length) : code;
+  if (!base.startsWith('NEW_DAMAGE_') || base === 'NEW_DAMAGE_REPORTED') return null;
+  const [panel, damageType] = base.slice('NEW_DAMAGE_'.length).split('.');
+  return panel && damageType ? { panel, damageType } : null;
+}
+
+/** Backoffice: cola de revision profesional, anuncios con el sello suspendido (D7). */
+export function useSuspendedTrustSeals(page = 0) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ['trust-seals', 'suspended', page],
+    queryFn: () => client.get<Page<SuspendedTrustSeal>>('/backoffice/listings/trust-seals/suspended', { page, size: 20 }),
+  });
+}
+
+/** Backoffice: reporta un dano nuevo despues de la ultima revision (suspende el sello hasta otra inspeccion). */
+export function useReportTrustSealDamage() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, note }: { listingId: Uuid; note: string }) =>
+      client.post<ListingTrustSeal>('/backoffice/listings/' + seg(listingId) + '/trust-seal/damage-report', { note }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+      void queryClient.invalidateQueries({ queryKey: ['trust-seals'] });
+    },
+  });
+}
+
+/** Backoffice: levanta la suspension con una nota despues de la revision profesional. */
+export function useLiftTrustSeal() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, note }: { listingId: Uuid; note: string }) =>
+      client.post<ListingTrustSeal>('/backoffice/listings/' + seg(listingId) + '/trust-seal/lift', { note }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+      void queryClient.invalidateQueries({ queryKey: ['trust-seals'] });
+    },
+  });
 }
 
 /** Backoffice: vuelve a leer la evidencia del sello ahora, sin esperar la tarea programada. */
@@ -63,6 +115,9 @@ export function useRefreshTrustSeal() {
   return useMutation({
     mutationFn: (listingId: Uuid) =>
       client.post<ListingTrustSeal>('/backoffice/listings/' + seg(listingId) + '/trust-seal/refresh'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['listing'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+      void queryClient.invalidateQueries({ queryKey: ['trust-seals'] });
+    },
   });
 }

@@ -889,3 +889,54 @@
     max-width: calc(var(--m-max-width) - 48px);
   }
 }
+
+/*
+ * Tres puntos de entrada (Plan maestro, seccion 9): «Ver carros» y «Verificar otro carro» con el mismo tamano y peso,
+ * y Mi Garaje como tercero. Cada uno lleva una pista corta de para quien es.
+ */
+.m-hero__entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-hero__entries > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m-hero__entry-hint {
+  color: rgb(255 255 255 / 82%);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.m-hero__entries .m-hero__entry {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 12px 20px 12px 24px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  white-space: normal;
+  text-align: left;
+}
+
+.m-hero__entries .m-hero__entry svg {
+  flex: none;
+}
+
+.m-hero__cta-solid {
+  border: 2px solid #faf7f2;
+  background: #faf7f2;
+  color: #132c38;
+}
+
+.m-hero__cta-solid:hover {
+  background: #ffffff;
+  color: #132c38;
+}

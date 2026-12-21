@@ -24,6 +24,7 @@ const QUEUES: QueueSpec[] = [
   { to: '/listings', path: '/backoffice/listings', params: { status: 'PENDING_REVIEW' }, link: '/listings?status=PENDING_REVIEW' },
   { to: '/inspections', path: '/backoffice/inspections', params: { status: 'IN_REVIEW' }, link: '/inspections?status=IN_REVIEW' },
   { to: '/photo-reviews', path: '/backoffice/photo-reviews', params: {}, link: '/photo-reviews' },
+  { to: '/trust-seals', path: '/backoffice/listings/trust-seals/suspended', params: {}, link: '/trust-seals' },
   {
     to: '/identity-verifications',
     path: '/backoffice/identity-verifications',
@@ -55,7 +56,7 @@ const QUEUES: QueueSpec[] = [
   },
 ];
 
-const DATE_KEYS = ['submittedAt', 'requestedAt', 'createdAt', 'statusChangedAt', 'updatedAt'] as const;
+const DATE_KEYS = ['submittedAt', 'requestedAt', 'suspendedSince', 'createdAt', 'statusChangedAt', 'updatedAt'] as const;
 
 interface QueueState {
   spec: QueueSpec;

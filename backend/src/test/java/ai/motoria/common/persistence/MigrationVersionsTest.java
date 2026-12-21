@@ -45,9 +45,11 @@ class MigrationVersionsTest {
         assertEquals(versions.size(), unique.size(), "repeated migration version");
         // F3 (add-comparador-precio) uses V40 to V59: F2 keeps V26 to V39 for its fixes, and Flyway applies in order, so
         // every F3 migration comes after every F2 one.
-        // F5 (add-cobros-motoria and later F5 changes) uses V60 to V79.
-        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 79),
-                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39, F3 V40 to V59, F5 V60 to V79): "
+        // F5 (add-cobros-motoria and later F5 changes) uses V60 to V79; the changes of the master plan use V80 to V99
+        // (V80 is the suspension of the seal, add-sello-trust-verified D7).
+        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 99),
+                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39, F3 V40 to V59, F5 V60 to V79,"
+                        + " master plan V80 to V99): "
                         + versions);
         assertTrue(unique.contains(11), "V11 (add-caracteristicas-vehiculo) is missing");
         assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");

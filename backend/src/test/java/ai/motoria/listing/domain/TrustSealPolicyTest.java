@@ -88,13 +88,89 @@ class TrustSealPolicyTest {
     }
 
     @Test
-    void aCriticalAlertBlocksTheSealEvenWithCurrentReviews() {
+    void aCriticalAlertSuspendsTheSealEvenWithCurrentReviews() {
         TrustSeal seal = TrustSealPolicy.evaluate(stamp(daysAgo(1), daysAgo(1), daysAgo(1),
                 List.of("REGISTRY_PLEDGE", "ALERT_VIN_MISMATCH"), List.of()), NOW);
 
-        assertEquals(TrustSealStatus.BLOCKED, seal.status());
+        assertEquals(TrustSealStatus.SUSPENDED, seal.status());
         assertEquals(List.of("ALERT_VIN_MISMATCH", "REGISTRY_PLEDGE"), seal.criticalReasons());
+        assertEquals(List.of(TrustSealSuspensionReason.VIN_MISMATCH, TrustSealSuspensionReason.REGISTRY_IMPEDIMENT),
+                seal.suspensionReasons());
         assertNull(seal.validUntil());
+    }
+
+    @Test
+    void theSuspensionComesBeforeAMissingOrExpiredReview() {
+        TrustSeal seal = TrustSealPolicy.evaluate(stamp(null, daysAgo(40), null, List.of("MECHANICAL_DAMAGE_SEVERE"),
+                List.of()), NOW);
+
+        assertEquals(TrustSealStatus.SUSPENDED, seal.status());
+        assertEquals(List.of(TrustSealSuspensionReason.MECHANICAL_RISK), seal.suspensionReasons());
+    }
+
+    @Test
+    void eachCriticalCodeBelongsToOneReason() {
+        assertEquals(TrustSealSuspensionReason.VIN_MISMATCH, TrustSealSuspensionReason.of("LISTING_VIN_MISMATCH"));
+        assertEquals(TrustSealSuspensionReason.VIN_MISMATCH, TrustSealSuspensionReason.of("ALERT_VIN_MISMATCH"));
+        assertEquals(TrustSealSuspensionReason.MECHANICAL_RISK, TrustSealSuspensionReason.of("MECHANICAL_CHECKLIST_BRAKES"));
+        assertEquals(TrustSealSuspensionReason.REGISTRY_IMPEDIMENT, TrustSealSuspensionReason.of("REGISTRY_OWNER_MISMATCH"));
+        assertEquals(TrustSealSuspensionReason.NEW_DAMAGE, TrustSealSuspensionReason.of("NEW_DAMAGE_REPORTED"));
+        assertEquals(TrustSealSuspensionReason.NEW_DAMAGE, TrustSealSuspensionReason.of("NEW_DAMAGE_HOOD.DENT"));
+        assertEquals(TrustSealSuspensionReason.CRITICAL_ALERT, TrustSealSuspensionReason.of("ALERT_PHOTO_REUSED"));
+    }
+
+    @Test
+    void liftedCodesStayVisibleAsObservationsAndDoNotSuspend() {
+        TrustSeal seal = TrustSealPolicy.evaluate(stamp(daysAgo(1), daysAgo(1), daysAgo(1),
+                List.of("NEW_DAMAGE_FRONT_RIGHT_DOOR.SCRATCH"), List.of("DAMAGE_MINOR")),
+                List.of("NEW_DAMAGE_FRONT_RIGHT_DOOR.SCRATCH"), null, NOW);
+
+        assertTrue(seal.isActive());
+        assertEquals(List.of(), seal.criticalReasons());
+        assertEquals(List.of("DAMAGE_MINOR", "NEW_DAMAGE_FRONT_RIGHT_DOOR.SCRATCH"), seal.observations());
+    }
+
+    @Test
+    void theListingOpensTheSuspensionOnceAndClosesItWhenAReviewClearsIt() {
+        Listing listing = Listing.create(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "CR",
+                ListingCategory.CAR, "Title", "Description", java.math.BigDecimal.valueOf(1000), "CRC", 1000);
+
+        assertTrue(listing.applyTrustSeal(stamp(daysAgo(1), daysAgo(1), daysAgo(1), List.of("REGISTRY_PLEDGE"),
+                List.of()), NOW));
+        assertEquals(NOW, listing.getSealSuspendedAt());
+        assertEquals(List.of(TrustSealSuspensionReason.REGISTRY_IMPEDIMENT), listing.getSealSuspensionReasons());
+        Instant later = NOW.plus(Duration.ofHours(1));
+        // Still suspended: not opened again, the start date is kept, a second reason is added.
+        assertFalse(listing.applyTrustSeal(stamp(daysAgo(1), daysAgo(1), daysAgo(1),
+                List.of("REGISTRY_PLEDGE", "ALERT_VIN_MISMATCH"), List.of()), later));
+        assertEquals(NOW, listing.getSealSuspendedAt());
+        assertEquals(NOW, listing.trustSeal(later).suspendedSince());
+        assertEquals(2, listing.getSealSuspensionReasons().size());
+
+        assertFalse(listing.applyTrustSeal(stamp(daysAgo(0), daysAgo(1), daysAgo(1), List.of(), List.of()), later));
+        assertNull(listing.getSealSuspendedAt());
+        assertTrue(listing.trustSeal(later).isActive());
+    }
+
+    @Test
+    void theBackofficeLiftsTheSuspensionWithANoteAndANewCodeSuspendsAgain() {
+        Listing listing = Listing.create(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "CR",
+                ListingCategory.CAR, "Title", "Description", java.math.BigDecimal.valueOf(1000), "CRC", 1000);
+        listing.applyTrustSeal(stamp(daysAgo(1), daysAgo(1), daysAgo(1), List.of("NEW_DAMAGE_HOOD.SCRATCH"), List.of()), NOW);
+        assertThrows(IllegalArgumentException.class, () -> listing.liftTrustSealSuspension(" ", "analyst", NOW));
+
+        listing.liftTrustSealSuspension("Rayón documentado con foto", "analyst", NOW);
+
+        assertTrue(listing.trustSeal(NOW).isActive());
+        assertEquals("Rayón documentado con foto", listing.getSealLiftNote());
+        assertEquals(List.of("NEW_DAMAGE_HOOD.SCRATCH"), listing.trustSeal(NOW).observations());
+        // The same evidence on the next refresh keeps it lifted; a new critical code suspends it again.
+        assertFalse(listing.applyTrustSeal(stamp(daysAgo(1), daysAgo(1), daysAgo(1), List.of("NEW_DAMAGE_HOOD.SCRATCH"),
+                List.of()), NOW));
+        assertTrue(listing.trustSeal(NOW).isActive());
+        assertTrue(listing.applyTrustSeal(stamp(daysAgo(1), daysAgo(1), daysAgo(1),
+                List.of("NEW_DAMAGE_HOOD.SCRATCH", "MECHANICAL_ALERT_STRUCTURAL_DAMAGE"), List.of()), NOW));
+        assertEquals(List.of(TrustSealSuspensionReason.MECHANICAL_RISK), listing.trustSeal(NOW).suspensionReasons());
     }
 
     @Test

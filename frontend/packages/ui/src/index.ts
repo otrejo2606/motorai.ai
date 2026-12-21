@@ -98,3 +98,4 @@ export {
   TechnicalSheet,
 } from './components/listingSections';
 export { TrustSealBadge, TrustSealPanel, TrustSealStatusBadge, useTrustSealCodeLabel } from './components/trustSeal';
+export { ReviewModuleCard, ReviewModules } from './components/reviewModules';

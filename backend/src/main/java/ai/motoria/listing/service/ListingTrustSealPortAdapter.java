@@ -30,7 +30,8 @@ public class ListingTrustSealPortAdapter implements ListingTrustSealPort {
         return listingRepository.findByIdOptional(listingId).map(listing -> {
             TrustSeal seal = listing.trustSeal(Instant.now());
             return new TrustSealSnapshot(seal.status().name(), seal.validUntil(), seal.registry().validUntil(),
-                    seal.aiInspection().validUntil(), seal.mechanicalReview().validUntil(), seal.observations());
+                    seal.aiInspection().validUntil(), seal.mechanicalReview().validUntil(), seal.observations(),
+                    seal.suspensionReasons().stream().map(Enum::name).toList(), seal.suspendedSince());
         });
     }
 }

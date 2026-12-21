@@ -67,6 +67,7 @@ class FrontendEnumSyncTest {
         PAIRS.put("PARTNER_STATUSES", ai.motoria.partner.domain.PartnerStatus.class);
         PAIRS.put("PARTNER_KINDS", ai.motoria.partner.domain.PartnerKind.class);
         PAIRS.put("TRUST_SEAL_STATUSES", ai.motoria.listing.domain.TrustSealStatus.class);
+        PAIRS.put("TRUST_SEAL_SUSPENSION_REASONS", ai.motoria.listing.domain.TrustSealSuspensionReason.class);
         PAIRS.put("VERIFICATION_LEVELS", ai.motoria.verification.domain.VerificationLevel.class);
         PAIRS.put("VERIFICATION_STATUSES", ai.motoria.verification.domain.VerificationStatus.class);
         PAIRS.put("VERIFICATION_VERDICTS", ai.motoria.verification.domain.VerificationVerdict.class);

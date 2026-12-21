@@ -1,8 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
-import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
+import { inspectionReportModules, useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
+import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, ReviewModules, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { InsuranceContactCard } from '../coverage/InsuranceContactDialog';
 
@@ -134,6 +134,10 @@ export function InspectionReportPage() {
         <Button variant="secondary" loading={download.isPending} onClick={openPdf}>
           {t('report.downloadPdf')}
         </Button>
+      </Card>
+
+      <Card title={t('reviewModules.title')}>
+        <ReviewModules modules={inspectionReportModules(data)} title={null} />
       </Card>
 
       <Card title={t('report.findings')}>

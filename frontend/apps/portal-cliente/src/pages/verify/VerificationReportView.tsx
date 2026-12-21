@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { VerificationReport } from '@motoria/api';
-import { Card, useBlockedReason, useFormat } from '@motoria/ui';
+import { useInspectionReport, verificationReportModules, type VerificationReport } from '@motoria/api';
+import { Card, ReviewModules, useBlockedReason, useFormat } from '@motoria/ui';
 
 // Informe entregado de una orden de verificacion (add-orden-verificacion). Solo lectura; lo usan «Mis verificaciones» y
 // el enlace compartido /informe/:token. No incluye datos de contacto.
@@ -11,6 +11,9 @@ export function VerificationReportView({ report }: { report: VerificationReport 
   const format = useFormat('USD');
   const blockedReason = useBlockedReason();
   const registry = report.registry;
+  // El informe de la inspeccion es publico solo con certificado vigente; sin el, los modulos usan los resumenes.
+  const inspection = useInspectionReport(report.inspectionId ?? undefined);
+  const modules = verificationReportModules(report, inspection.data);
   return (
     <div className="m-report">
       <header>
@@ -25,6 +28,10 @@ export function VerificationReportView({ report }: { report: VerificationReport 
           </p>
         ) : null}
       </header>
+
+      <Card title={t('reviewModules.title')}>
+        <ReviewModules modules={modules} title={null} />
+      </Card>
 
       <Card title={t('verifyOrder.reportRegistry')}>
         {!registry || registry.answer === 'NO_DATA' || !registry.status ? (
@@ -51,17 +58,8 @@ export function VerificationReportView({ report }: { report: VerificationReport 
         )}
       </Card>
 
-      {report.aiSummary ? (
-        <Card title={t('verifyOrder.reportAi')}>
-          <p className="m-report__text">{report.aiSummary}</p>
-        </Card>
-      ) : null}
-
-      {report.level === 'FULL' && report.mechanicalSummary ? (
-        <Card title={t('verifyOrder.reportMechanical')}>
-          {report.partner ? <p>{t('verifyOrder.reportPartner', { name: report.partner.name })}</p> : null}
-          <p className="m-report__text">{report.mechanicalSummary}</p>
-        </Card>
+      {report.level === 'FULL' && report.partner ? (
+        <p>{t('verifyOrder.reportPartner', { name: report.partner.name })}</p>
       ) : null}
 
       {report.inspectionId ? (

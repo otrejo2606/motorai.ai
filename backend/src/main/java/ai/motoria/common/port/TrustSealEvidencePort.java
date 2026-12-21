@@ -13,6 +13,34 @@ public interface TrustSealEvidencePort {
     InspectionSealEvidence forListing(UUID listingId);
 
     /**
+     * What the latest completed inspections say about a suspension of the seal (design D7), whatever level they got:
+     * an inspection with a VIN mismatch is never certified, but it must still suspend the seal.
+     */
+    default SuspensionSignals suspensionSignals(UUID listingId) {
+        return SuspensionSignals.NONE;
+    }
+
+    /**
+     * @param vinMismatch        the latest inspection of either mode has an open or confirmed VIN mismatch alert
+     * @param mechanicalCritical critical codes (ALERT_*, DAMAGE_*) of the latest partner inspection, the workshop
+     * @param otherCritical      critical codes of the latest remote inspection
+     * @param newDamages         PANEL.TYPE of the damages that the latest inspection of a mode reports and the previous
+     *                           inspection of the same mode did not
+     * @param latestInspectionAt decision date of the latest completed inspection, null if none
+     */
+    record SuspensionSignals(boolean vinMismatch, List<String> mechanicalCritical, List<String> otherCritical,
+                             List<String> newDamages, Instant latestInspectionAt) {
+
+        public static final SuspensionSignals NONE = new SuspensionSignals(false, List.of(), List.of(), List.of(), null);
+
+        public SuspensionSignals {
+            mechanicalCritical = mechanicalCritical == null ? List.of() : List.copyOf(mechanicalCritical);
+            otherCritical = otherCritical == null ? List.of() : List.copyOf(otherCritical);
+            newDamages = newDamages == null ? List.of() : List.copyOf(newDamages);
+        }
+    }
+
+    /**
      * @param aiInspectedAt        decision date of the last completed inspection with a certified level (null if none)
      * @param mechanicalReviewedAt decision date of the last completed partner inspection with at least
      *                             PARTNER_INSPECTED (null if none)

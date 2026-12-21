@@ -2,12 +2,15 @@ package ai.motoria.listing.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * Rules of the «Motoria Trust Verified» seal (add-sello-trust-verified, design D2): the registry check, the AI inspection
- * and the mechanical review of a partner, each one current, and no critical alert. Expiry is computed from the dates,
+ * Rules of the «Motoria Trust Verified» seal (add-sello-trust-verified, design D2 and D7): the registry check, the AI
+ * inspection and the mechanical review of a partner, each one current, and no open critical alert (which suspends it). Expiry is computed from the dates,
  * so a late job never keeps a badge on screen.
  */
 public final class TrustSealPolicy {
@@ -38,16 +41,32 @@ public final class TrustSealPolicy {
                 distinct(evidence.criticalReasons()), distinct(evidence.observations()));
     }
 
-    /** The seal at {@code now}. */
+    /** The seal at {@code now}, without lifted codes. */
     public static TrustSeal evaluate(TrustSealStamp stamp, Instant now) {
+        return evaluate(stamp, List.of(), null, now);
+    }
+
+    /**
+     * The seal at {@code now} (design D7): any critical code that the backoffice did not lift suspends it, before
+     * looking at the reviews. Lifted codes stay visible as observations.
+     *
+     * @param waived         critical codes lifted by the backoffice with a note
+     * @param suspendedSince start of the suspension as recorded by the last refresh
+     */
+    public static TrustSeal evaluate(TrustSealStamp stamp, Collection<String> waived, Instant suspendedSince,
+                                     Instant now) {
         TrustSealStamp value = stamp == null ? TrustSealStamp.EMPTY : stamp;
+        Set<String> lifted = waived == null ? Set.of() : Set.copyOf(waived);
+        List<String> open = value.criticalReasons().stream().filter(code -> !lifted.contains(code)).toList();
+        List<String> observations = new ArrayList<>(value.observations());
+        value.criticalReasons().stream().filter(lifted::contains).forEach(observations::add);
         TrustSeal.Review registry = review(value.registryAt(), value.registryUntil(), now);
         TrustSeal.Review ai = review(value.aiInspectionAt(), value.aiInspectionUntil(), now);
         TrustSeal.Review mechanical = review(value.mechanicalReviewAt(), value.mechanicalReviewUntil(), now);
         List<TrustSeal.Review> reviews = List.of(registry, ai, mechanical);
         TrustSealStatus status;
-        if (!value.criticalReasons().isEmpty()) {
-            status = TrustSealStatus.BLOCKED;
+        if (!open.isEmpty()) {
+            status = TrustSealStatus.SUSPENDED;
         } else if (reviews.stream().anyMatch(review -> review.completedAt() == null)) {
             status = TrustSealStatus.INCOMPLETE;
         } else if (reviews.stream().anyMatch(review -> !review.current())) {
@@ -58,7 +77,9 @@ public final class TrustSealPolicy {
         Instant validUntil = status == TrustSealStatus.ACTIVE
                 ? reviews.stream().map(TrustSeal.Review::validUntil).min(Instant::compareTo).orElse(null)
                 : null;
-        return new TrustSeal(status, validUntil, registry, ai, mechanical, value.criticalReasons(), value.observations());
+        boolean suspended = status == TrustSealStatus.SUSPENDED;
+        return new TrustSeal(status, validUntil, registry, ai, mechanical, open, distinct(observations),
+                suspended ? TrustSealSuspensionReason.of(open) : List.of(), suspended ? suspendedSince : null);
     }
 
     private static TrustSeal.Review review(Instant completedAt, Instant validUntil, Instant now) {

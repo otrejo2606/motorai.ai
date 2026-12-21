@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { shareTitle, useListing, useReportVerifyClick } from '@motoria/api';
+import {
+  listingReviewModules,
+  shareTitle,
+  useInspectionReport,
+  useListing,
+  useReportVerifyClick,
+  type ListingTrustSeal,
+} from '@motoria/api';
 import {
   Alert,
   AttributeList,
@@ -261,7 +268,7 @@ export function ListingDetailPage() {
         {data.trustSeal ? (
           <>
             <h3>{t('trustSeal.title')}</h3>
-            <TrustSealPanel seal={data.trustSeal} />
+            <ListingSealModules seal={data.trustSeal} inspectionId={data.certification?.inspectionId ?? null} />
           </>
         ) : null}
         {vehicle?.transferBlocked ? (
@@ -382,4 +389,13 @@ export function ListingDetailPage() {
       <CompareTray />
     </article>
   );
+}
+
+/**
+ * Sello y modulos de la ficha (add-sello-trust-verified D8): fecha y fuente por modulo, ambar para observaciones y
+ * verde solo para revisiones completas. Los danos con foto vienen del informe de la inspeccion certificada.
+ */
+function ListingSealModules({ seal, inspectionId }: { seal: ListingTrustSeal; inspectionId: string | null }) {
+  const report = useInspectionReport(inspectionId ?? undefined);
+  return <TrustSealPanel seal={seal} modules={listingReviewModules(seal, report.data)} />;
 }

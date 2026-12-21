@@ -23,6 +23,7 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../config';
 import './listing-review.css';
+import { TrustSealActions } from './SuspendedTrustSealsPage';
 
 const RETURN_REASON_MAX = 400;
 
@@ -142,6 +143,9 @@ export function ListingReviewPage() {
           {refreshSeal.isSuccess ? <Badge tone="success">{t('trustSeal.refreshed')}</Badge> : null}
           <ErrorAlert error={refreshSeal.error} />
         </Card>
+      ) : null}
+      {data.trustSeal && data.status === 'PUBLISHED' ? (
+        <TrustSealActions listingId={data.id} suspended={data.trustSeal.status === 'SUSPENDED'} />
       ) : null}
 
       <Card title={t('backoffice.listingReview.photos', { count: photos.length })}>

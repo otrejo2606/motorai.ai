@@ -25,6 +25,7 @@ export * from './videos';
 export * from './market';
 export * from './financing';
 export * from './trustSeal';
+export * from './reviewModules';
 export * from './verification';
 export * from './coverage';
 export * from './whatsapp';

@@ -11,6 +11,7 @@ import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.TrustSeal;
 import ai.motoria.listing.domain.TrustSealStatus;
+import ai.motoria.listing.domain.TrustSealSuspensionReason;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -96,8 +97,9 @@ class TrustSealServiceTest {
 
         TrustSeal seal = service.refresh(listing, NOW);
 
-        assertEquals(TrustSealStatus.BLOCKED, seal.status());
+        assertEquals(TrustSealStatus.SUSPENDED, seal.status());
         assertEquals(List.of("REGISTRY_PLEDGE", "REGISTRY_SEIZURE"), seal.criticalReasons());
+        assertEquals(List.of(TrustSealSuspensionReason.REGISTRY_IMPEDIMENT), seal.suspensionReasons());
     }
 
     @Test

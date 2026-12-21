@@ -11,6 +11,10 @@ import type {
   RuleEvent,
   RuleMode,
   TrustSealStatus,
+  TrustSealSuspensionReason,
+  ReviewModuleKey,
+  ReviewModuleTone,
+  ReviewSource,
   VerificationLevel,
   VerificationStatus,
   VerificationVerdict,
@@ -201,6 +205,11 @@ export const I18N_CATALOG_COVERAGE: {
   creditIssue: Same<keyof Messages['credit']['issue'], LoanIssue>;
   /** add-sello-trust-verified y add-orden-verificacion. */
   trustSealStatus: Same<keyof Messages['trustSeal']['status'], TrustSealStatus>;
+  trustSealSuspension: Same<keyof Messages['trustSeal']['suspension'], TrustSealSuspensionReason>;
+  reviewModuleKey: Same<keyof Messages['reviewModules']['module'], ReviewModuleKey>;
+  reviewModuleTone: Same<keyof Messages['reviewModules']['tone'], ReviewModuleTone>;
+  reviewSource: Same<keyof Messages['reviewModules']['source'], ReviewSource>;
+  reviewSourceBy: Same<keyof Messages['reviewModules']['by'], ReviewSource>;
   verificationLevel: Same<keyof Messages['verificationLevel'], VerificationLevel>;
   verificationStatus: Same<keyof Messages['verificationStatus'], VerificationStatus>;
   verificationVerdict: Same<keyof Messages['verificationVerdict'], VerificationVerdict>;
@@ -297,6 +306,11 @@ export const I18N_CATALOG_COVERAGE: {
   creditStatus: true,
   creditIssue: true,
   trustSealStatus: true,
+  trustSealSuspension: true,
+  reviewModuleKey: true,
+  reviewModuleTone: true,
+  reviewSource: true,
+  reviewSourceBy: true,
   verificationLevel: true,
   verificationStatus: true,
   verificationVerdict: true,

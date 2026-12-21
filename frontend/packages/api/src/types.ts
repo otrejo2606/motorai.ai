@@ -598,8 +598,19 @@ export interface ListingDetail {
 
 // ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
 
-export const TRUST_SEAL_STATUSES = ['ACTIVE', 'INCOMPLETE', 'EXPIRED', 'BLOCKED'] as const;
+/** SUSPENDED (D7): distinto de vencido (EXPIRED) y de no obtenido (INCOMPLETE); se deriva a revision profesional. */
+export const TRUST_SEAL_STATUSES = ['ACTIVE', 'INCOMPLETE', 'EXPIRED', 'SUSPENDED'] as const;
 export type TrustSealStatus = (typeof TRUST_SEAL_STATUSES)[number];
+
+/** Motivos de la suspension del sello (D7). */
+export const TRUST_SEAL_SUSPENSION_REASONS = [
+  'VIN_MISMATCH',
+  'MECHANICAL_RISK',
+  'REGISTRY_IMPEDIMENT',
+  'NEW_DAMAGE',
+  'CRITICAL_ALERT',
+] as const;
+export type TrustSealSuspensionReason = (typeof TRUST_SEAL_SUSPENSION_REASONS)[number];
 
 /** Las tres revisiones del sello, en el orden en que se muestran. */
 export const TRUST_SEAL_REVIEWS = ['registry', 'aiInspection', 'mechanicalReview'] as const;
@@ -625,6 +636,36 @@ export interface ListingTrustSeal {
   mechanicalReview: TrustSealReview;
   observations: string[];
   criticalReasons: string[] | null;
+  /** Motivos mientras esta SUSPENDED (visibles para todos); vacio en otro estado. */
+  suspensionReasons?: TrustSealSuspensionReason[];
+  suspendedSince?: IsoDateTime | null;
+  /** Lo que hizo el backoffice con la suspension (solo vendedor y backoffice). */
+  review?: TrustSealProfessionalReview | null;
+}
+
+export interface TrustSealProfessionalReview {
+  damageReportedAt: IsoDateTime | null;
+  damageReportedBy: string | null;
+  damageReportNote: string | null;
+  liftedAt: IsoDateTime | null;
+  liftedBy: string | null;
+  liftNote: string | null;
+}
+
+/** Fila de la cola «Sellos suspendidos» del backoffice (D7). */
+export interface SuspendedTrustSeal {
+  listingId: Uuid;
+  publicCode: string | null;
+  title: string | null;
+  brand: string | null;
+  model: string | null;
+  modelYear: number | null;
+  listingStatus: ListingStatus;
+  suspendedSince: IsoDateTime | null;
+  suspensionReasons: TrustSealSuspensionReason[];
+  criticalReasons: string[];
+  damageReportedAt: IsoDateTime | null;
+  damageReportNote: string | null;
 }
 
 /** Codigos de marca, modelo y version del catalogo (cada nivel null si no coincidio). */
@@ -1428,6 +1469,8 @@ export interface CertificationVerification {
     aiInspectionValidUntil: IsoDateTime | null;
     mechanicalReviewValidUntil: IsoDateTime | null;
     observations: string[];
+    suspensionReasons?: string[];
+    suspendedSince?: IsoDateTime | null;
   } | null;
 }
 

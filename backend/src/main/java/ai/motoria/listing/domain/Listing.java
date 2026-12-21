@@ -375,6 +375,38 @@ public class Listing {
     @Column(name = "seal_granted_until")
     private Instant sealGrantedUntil;
 
+    /* add-sello-trust-verified (design D7): suspension of the seal and what the backoffice did about it. */
+    /** Start of the open suspension, null when the seal is not suspended. */
+    @Column(name = "seal_suspended_at")
+    private Instant sealSuspendedAt;
+
+    /** Comma separated {@link TrustSealSuspensionReason} of the open suspension, null when none. */
+    @Column(name = "seal_suspension_reasons", length = 200)
+    private String sealSuspensionReasons;
+
+    /** Comma separated critical codes lifted by the backoffice with a note; shown as observations. */
+    @Column(name = "seal_waived", length = 1000)
+    private String sealWaived;
+
+    @Column(name = "seal_lifted_at")
+    private Instant sealLiftedAt;
+
+    @Column(name = "seal_lifted_by", length = 120)
+    private String sealLiftedBy;
+
+    @Column(name = "seal_lift_note", length = 500)
+    private String sealLiftNote;
+
+    /** A new damage reported by the backoffice after the last review; pending until a newer inspection. */
+    @Column(name = "seal_damage_reported_at")
+    private Instant sealDamageReportedAt;
+
+    @Column(name = "seal_damage_reported_by", length = 120)
+    private String sealDamageReportedBy;
+
+    @Column(name = "seal_damage_report_note", length = 500)
+    private String sealDamageReportNote;
+
     protected Listing() {
     }
 
@@ -1256,9 +1288,28 @@ public class Listing {
         return photos;
     }
 
-    /** Stores the evidence of the seal (add-sello-trust-verified). */
-    public void applyTrustSeal(TrustSealStamp stamp, Instant now) {
+    /**
+     * Stores the evidence of the seal (add-sello-trust-verified) and opens, updates or closes its suspension (design
+     * D7). A lifted code stops being lifted once a review no longer reports it, so it suspends again if it comes back.
+     *
+     * @return true when this evidence opens a new suspension (the backoffice queue and the seller are told once)
+     */
+    public boolean applyTrustSeal(TrustSealStamp stamp, Instant now) {
         TrustSealStamp value = stamp == null ? TrustSealStamp.EMPTY : stamp;
+        List<String> waived = splitCodes(sealWaived).stream().filter(value.criticalReasons()::contains).toList();
+        this.sealWaived = joinCodes(waived);
+        List<String> open = value.criticalReasons().stream().filter(code -> !waived.contains(code)).toList();
+        List<TrustSealSuspensionReason> reasons = TrustSealSuspensionReason.of(open);
+        boolean opened = !reasons.isEmpty() && sealSuspendedAt == null;
+        if (reasons.isEmpty()) {
+            this.sealSuspendedAt = null;
+            this.sealSuspensionReasons = null;
+        } else {
+            if (opened) {
+                this.sealSuspendedAt = now;
+            }
+            this.sealSuspensionReasons = joinCodes(reasons.stream().map(Enum::name).toList());
+        }
         this.sealRegistryAt = value.registryAt();
         this.sealRegistryUntil = value.registryUntil();
         this.sealAiAt = value.aiInspectionAt();
@@ -1268,6 +1319,91 @@ public class Listing {
         this.sealCritical = joinCodes(value.criticalReasons());
         this.sealObservations = joinCodes(value.observations());
         this.sealEvaluatedAt = now;
+        return opened;
+    }
+
+    /**
+     * The backoffice lifts the suspension with a note (design D7): the critical codes reported now stop suspending the
+     * seal and stay visible as observations. A pending damage report is closed too.
+     */
+    public void liftTrustSealSuspension(String note, String by, Instant now) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A note is required to lift the suspension");
+        }
+        List<String> waived = new ArrayList<>(splitCodes(sealWaived));
+        splitCodes(sealCritical).stream().filter(code -> !waived.contains(code)).forEach(waived::add);
+        this.sealWaived = joinCodes(waived);
+        this.sealSuspendedAt = null;
+        this.sealSuspensionReasons = null;
+        this.sealLiftedAt = now;
+        this.sealLiftedBy = by;
+        this.sealLiftNote = note.strip();
+        this.sealDamageReportedAt = null;
+        this.sealDamageReportedBy = null;
+        this.sealDamageReportNote = null;
+    }
+
+    /** The backoffice reports a damage that appeared after the last review (design D7). */
+    public void reportTrustSealDamage(String note, String by, Instant now) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A note is required to report a damage");
+        }
+        this.sealDamageReportedAt = now;
+        this.sealDamageReportedBy = by;
+        this.sealDamageReportNote = note.strip();
+    }
+
+    /**
+     * Whether a damage report still waits for a review: none of the inspections was decided after it.
+     * A newer inspection closes the report (its own findings then decide).
+     */
+    public boolean trustSealDamageReportPending(Instant latestInspectionAt) {
+        if (sealDamageReportedAt == null) {
+            return false;
+        }
+        if (latestInspectionAt != null && latestInspectionAt.isAfter(sealDamageReportedAt)) {
+            this.sealDamageReportedAt = null;
+            this.sealDamageReportedBy = null;
+            this.sealDamageReportNote = null;
+            return false;
+        }
+        return true;
+    }
+
+    public Instant getSealSuspendedAt() {
+        return sealSuspendedAt;
+    }
+
+    public List<TrustSealSuspensionReason> getSealSuspensionReasons() {
+        return splitCodes(sealSuspensionReasons).stream().map(TrustSealSuspensionReason::valueOf).toList();
+    }
+
+    public List<String> getSealWaived() {
+        return splitCodes(sealWaived);
+    }
+
+    public Instant getSealLiftedAt() {
+        return sealLiftedAt;
+    }
+
+    public String getSealLiftedBy() {
+        return sealLiftedBy;
+    }
+
+    public String getSealLiftNote() {
+        return sealLiftNote;
+    }
+
+    public Instant getSealDamageReportedAt() {
+        return sealDamageReportedAt;
+    }
+
+    public String getSealDamageReportedBy() {
+        return sealDamageReportedBy;
+    }
+
+    public String getSealDamageReportNote() {
+        return sealDamageReportNote;
     }
 
     public TrustSealStamp trustSealStamp() {
@@ -1277,7 +1413,7 @@ public class Listing {
 
     /** The seal now; an expired review hides it even if the job has not run yet. */
     public TrustSeal trustSeal(Instant now) {
-        return TrustSealPolicy.evaluate(trustSealStamp(), now);
+        return TrustSealPolicy.evaluate(trustSealStamp(), splitCodes(sealWaived), sealSuspendedAt, now);
     }
 
     /**
