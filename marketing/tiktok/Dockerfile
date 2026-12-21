@@ -30,6 +30,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     && npm init -y >/dev/null && npm install --omit=dev playwright@1.63.0 && npm cache clean --force
 COPY tts.cjs ./
 COPY avatar ./avatar
+COPY fonts ./fonts
 COPY template.html render.cjs voz.py worker.cjs ./
 
 ENV MOTORIA_VOCES=/voces

@@ -4,60 +4,73 @@
 <meta charset="utf-8">
 <title>Motoria · TikTok</title>
 <style>
+  /* Marca Motoria: petróleo #132C38, jade #007F75, marfil #FAF7F2, lima #C6F632 (lima solo de relleno con texto
+     petróleo). Manrope en titulares, Inter en datos. Fuentes locales (OFL) para que el video no dependa de la red. */
+  @font-face { font-family: 'Manrope'; src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; }
+  @font-face { font-family: 'Inter'; src: url('fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+  :root { --petroleo: #132C38; --petroleo-hondo: #0B1E27; --jade: #007F75; --jade-claro: #E3F2EF; --marfil: #FAF7F2;
+    --lima: #C6F632; --gris: #51626B; }
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
   body {
-    font-family: Inter, system-ui, sans-serif; color: #0e1526;
-    background: radial-gradient(1200px 900px at 80% -10%, #4f6bff 0%, #2546e8 38%, #101a3a 100%);
+    font-family: Inter, system-ui, sans-serif; color: var(--petroleo);
+    background: radial-gradient(1100px 900px at 85% -5%, #1C5A5E 0%, var(--petroleo) 45%, var(--petroleo-hondo) 100%);
   }
   .layer { position: absolute; inset: 0; }
-  .logo { position: absolute; top: 80px; left: 70px; display: flex; align-items: center; gap: 20px; color: #fff;
-    font-weight: 800; font-size: 54px; letter-spacing: -1px; }
-  .logo svg { width: 84px; height: 84px; }
-  .tag { position: absolute; top: 86px; right: 70px; background: #ff7a3d; color: #1a0d05; font-weight: 800;
-    font-size: 36px; padding: 14px 28px; border-radius: 999px; }
+  .logo { position: absolute; top: 80px; left: 70px; display: flex; align-items: center; gap: 22px; color: var(--marfil);
+    font-family: Manrope, Inter, sans-serif; font-weight: 800; font-size: 58px; letter-spacing: -1.5px; }
+  .logo svg { width: 150px; height: auto; }
+  .tag { position: absolute; top: 92px; right: 70px; background: var(--lima); color: var(--petroleo); font-weight: 800;
+    font-size: 34px; padding: 14px 28px; border-radius: 999px; }
   #avatar { position: absolute; width: 760px; left: 160px; top: 520px; transform-origin: 50% 100%; }
   #avatar svg { width: 100%; height: auto; display: block; }
-  .caption { position: absolute; left: 70px; right: 70px; bottom: 170px; text-align: center; color: #fff;
-    font-weight: 800; font-size: 64px; line-height: 1.15; text-shadow: 0 4px 24px rgba(0,0,0,.45); }
-  .caption span { background: rgba(7,12,26,.55); padding: 6px 18px; border-radius: 18px;
+  .caption { position: absolute; left: 70px; right: 70px; bottom: 170px; text-align: center; color: var(--marfil);
+    font-weight: 800; font-size: 64px; line-height: 1.15; text-shadow: 0 4px 24px rgba(0,0,0,.35); }
+  .caption span { background: rgba(11,30,39,.72); padding: 6px 18px; border-radius: 18px;
     -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-  .title { position: absolute; left: 70px; right: 70px; top: 250px; color: #fff; font-weight: 900; font-size: 92px;
-    line-height: 1.02; letter-spacing: -2px; }
-  .title em { font-style: normal; color: #ff7a3d; }
-  .card { position: absolute; left: 70px; right: 70px; top: 300px; background: #fff; border-radius: 40px;
+  .title { position: absolute; left: 70px; right: 70px; top: 250px; color: var(--marfil); font-family: Manrope, Inter, sans-serif;
+    font-weight: 800; font-size: 92px; line-height: 1.04; letter-spacing: -2.5px; }
+  .title em { font-style: normal; color: var(--petroleo); background: var(--lima); padding: 0 14px; border-radius: 6px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .card { position: absolute; left: 70px; right: 70px; top: 300px; background: var(--marfil); border-radius: 40px;
     overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.35); }
   .card img { width: 100%; height: 600px; object-fit: cover; display: block; }
   .card .body { padding: 36px 44px 44px; }
-  .card h2 { margin: 0; font-size: 64px; letter-spacing: -1px; }
-  .card .price { margin-top: 10px; font-size: 76px; font-weight: 900; color: #2546e8; letter-spacing: -1px; }
-  .card .meta { margin-top: 14px; font-size: 40px; color: #4f5b70; }
-  .card .badge { display: inline-block; margin-top: 22px; background: #e8f6f1; color: #05775a; font-weight: 800;
+  .card h2 { margin: 0; font-family: Manrope, Inter, sans-serif; font-size: 64px; font-weight: 800; letter-spacing: -1.5px; }
+  .card .price { margin-top: 10px; font-size: 76px; font-weight: 900; color: var(--jade); letter-spacing: -1px; }
+  .card .meta { margin-top: 14px; font-size: 40px; color: var(--gris); }
+  .card .badge { display: inline-block; margin-top: 22px; background: var(--jade-claro); color: var(--jade); font-weight: 800;
     font-size: 36px; padding: 10px 24px; border-radius: 999px; }
   .checks { position: absolute; left: 70px; right: 70px; top: 470px; display: grid; gap: 30px; }
-  .check { display: flex; align-items: center; gap: 30px; background: #fff; border-radius: 32px; padding: 34px 40px;
+  .check { display: flex; align-items: center; gap: 30px; background: var(--marfil); border-radius: 32px; padding: 34px 40px;
     font-size: 50px; font-weight: 800; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-  .check i { flex: none; width: 84px; height: 84px; border-radius: 50%; background: #05775a; display: grid;
+  .check i { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--jade); display: grid;
     place-items: center; }
-  .tip i { background: #ff7a3d; color: #1a0d05; font-style: normal; font-size: 46px; font-weight: 900; }
-  .check small { display: block; font-size: 36px; font-weight: 600; color: #4f5b70; margin-top: 6px; }
-  .cta { position: absolute; left: 70px; right: 70px; top: 300px; text-align: center; color: #fff; }
-  .cta .url { display: inline-block; margin-top: 40px; background: #fff; color: #2546e8; font-weight: 900;
+  .tip i { background: var(--lima); color: var(--petroleo); font-style: normal; font-size: 46px; font-weight: 900; }
+  .check small { display: block; font-size: 36px; font-weight: 600; color: var(--gris); margin-top: 6px; }
+  .cta { position: absolute; left: 70px; right: 70px; top: 300px; text-align: center; color: var(--marfil); }
+  .cta .url { display: inline-block; margin-top: 40px; background: var(--lima); color: var(--petroleo); font-weight: 900;
     font-size: 84px; padding: 26px 56px; border-radius: 999px; letter-spacing: -1px; }
   .cta p { font-size: 50px; font-weight: 700; margin: 34px 0 0; opacity: .95; }
-  .bubble { position: absolute; background: #fff; color: #0e1526; font-weight: 800; font-size: 46px; padding: 26px 34px;
+  .bubble { position: absolute; background: var(--marfil); color: var(--petroleo); font-weight: 800; font-size: 46px; padding: 26px 34px;
     border-radius: 34px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
   .bubble::after { content: ''; position: absolute; bottom: -26px; left: 70px; border: 16px solid transparent;
-    border-top: 26px solid #fff; }
+    border-top: 26px solid var(--marfil); }
 </style>
 </head>
 <body>
   <div class="layer" id="stage"></div>
   <div class="logo">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fff"/>
-      <path d="M9 29V12l11 12 11-12v17" fill="none" stroke="#2546e8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="31" cy="29" r="3" fill="#ff7a3d"/></svg>
-    Motoria
+    <svg viewBox="0 0 350 160" aria-hidden="true">
+      <g stroke-linejoin="round" stroke-width="12">
+        <path d="M10 152 L55 8 L125 8 L210 150 Z" fill="#0B7466" stroke="#0B7466"/>
+        <path d="M226 8 L292 8 L342 134 L292 151 L200 36 Z" fill="#C6F632" stroke="#C6F632"/>
+        <path d="M240 24 L258 24 L296 148 L190 152 Z" fill="#A6D926" stroke="#A6D926"/>
+        <path d="M10 146 L226 14 L248 30 L168 152 L14 152 Z" fill="#2E5361" stroke="#2E5361"/>
+      </g>
+      <path d="M70 140 L236 22" stroke="#FAF7F2" stroke-width="7" stroke-dasharray="26 18" stroke-dashoffset="4" stroke-linecap="round"/>
+    </svg>
+    motoria
   </div>
   <div class="tag" id="tag"></div>
   <div id="avatar"></div>
@@ -106,7 +119,7 @@ function sceneHtml(scene) {
     case 'tips':
       return `<div class="title" style="top:250px;font-size:76px">${scene.title}</div><div class="checks" style="top:${scene.type === 'tips' ? 470 : 470}px">` +
         scene.items.map((item, i) => `<div class="check ${scene.type === 'tips' ? 'tip' : ''}" data-i="${i}">
-          <i>${scene.type === 'tips' ? i + 1 : '<svg width="48" height="48" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>
+          <i>${scene.type === 'tips' ? i + 1 : '<svg width="48" height="48" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FAF7F2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i>
           <div>${esc(item.text)}${item.note ? `<small>${esc(item.note)}</small>` : ''}</div></div>`).join('') + '</div>';
     case 'cta':
       return `<div class="cta"><div class="title" style="position:static">${scene.title}</div>

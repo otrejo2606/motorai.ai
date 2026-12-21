@@ -136,20 +136,20 @@ async function carroSemana(listingId, api, url) {
         + (badge ? ` ${badge}.` : ''),
     },
     {
-      type: 'checks', duration: 6.5, avatar: 'corner', tag: 'Compre con tranquilidad',
-      title: 'En Motoria <em>usted puede</em>',
+      type: 'checks', duration: 6.5, avatar: 'corner', tag: 'Compre con evidencia',
+      title: 'Conozca el carro <em>antes de comprarlo</em>',
       items: [
-        { text: 'Ver si el vendedor verificó su identidad', note: 'Cédula y selfie' },
-        { text: 'Revisar la placa', note: 'Datos del Registro Nacional' },
-        { text: 'Pedir una inspección', note: 'Con IA o con un taller aliado' },
-        { text: 'Hacer el traspaso con notario', note: 'Dentro de la plataforma' },
+        { text: 'Registro Nacional', note: 'Gravámenes y titularidad' },
+        { text: 'Carrocería con IA', note: 'Fotos guiadas, revisadas por una persona' },
+        { text: 'Mecánica en taller aliado', note: 'Informe con fecha' },
+        { text: 'Sello Motoria Trust Verified', note: 'Las tres revisiones vigentes' },
       ],
       caption: 'Así compra sin sorpresas.',
-      say: 'En Motoria usted puede ver si el vendedor verificó su identidad, revisar la placa, pedir una inspección y hacer el traspaso con notario.',
+      say: 'En Motoria conoce el carro antes de comprarlo: Registro Nacional, carrocería con inteligencia artificial y mecánica en un taller aliado. Con las tres al día, lleva el sello Motoria Trust Verified.',
     },
     {
       type: 'cta', duration: 4.5, avatar: 'low', wave: true, tag: 'Motoria',
-      title: 'Encuéntrelo <em>en</em>', url, note: 'Y compare el financiamiento de varios bancos.',
+      title: 'Encuéntrelo <em>en</em>', url, note: 'Cotice el seguro y compare el financiamiento.',
       caption: 'Sígame para ver más carros.',
       say: `Encuéntrelo en ${url}. Sígame para ver el carro de la semana.`,
     },
@@ -181,7 +181,7 @@ function consejos(url) {
     },
     {
       type: 'cta', duration: 4.5, avatar: 'low', wave: true, tag: 'Motoria',
-      title: 'Todo esto <em>en un solo lugar</em>', url, note: 'Carros usados verificados en Costa Rica.',
+      title: 'Todo esto <em>en un solo lugar</em>', url, note: 'Conozca el carro antes de comprarlo.',
       caption: 'Sígame para más consejos.',
       say: `En ${url} lo revisa todo en un solo lugar. Sígame para más consejos.`,
     },
@@ -205,6 +205,7 @@ async function render(video, out, avatarName, voice) {
     const avatar = fs.readFileSync(path.join(HERE, 'avatar', avatarName + '.svg'), 'utf8');
     await page.addInitScript(([v, a]) => { window.VIDEO = v; window.AVATAR_SVG = a; }, [video, avatar]);
     await page.goto('file://' + path.join(HERE, 'template.html'));
+    await page.evaluate(() => document.fonts.ready);
     const total = await page.evaluate(() => window.videoLength());
     await page.evaluate(() => Promise.all([...document.images].map((img) => img.complete ? null
       : new Promise((resolve) => { img.onload = img.onerror = resolve; }))));

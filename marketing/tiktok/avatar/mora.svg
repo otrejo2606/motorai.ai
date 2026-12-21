@@ -3,12 +3,12 @@
   <!--
     Avatar original de Motoria para TikTok. Capas con id para animar: #av-head (cabeza), #av-eyes (parpadeo),
     #av-mouth-closed / #av-mouth-open (habla), #av-hand (saludo), #av-brows (expresion).
-    Colores de la marca: azul #2546e8, naranja #ff7a3d, tinta #070c1a.
+    Colores de la marca: jade #007F75, lima #C6F632, petróleo #132C38.
   -->
   <defs>
     <linearGradient id="mora-jacket" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3355ff"/>
-      <stop offset="1" stop-color="#1a34b8"/>
+      <stop offset="0" stop-color="#129184"/>
+      <stop offset="1" stop-color="#0A5E56"/>
     </linearGradient>
     <linearGradient id="mora-skin" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#c98d63"/>
@@ -22,14 +22,14 @@
     <!-- camisa -->
     <path d="M250 518 L300 615 L350 518 Z" fill="#ffffff"/>
     <!-- solapas -->
-    <path d="M236 520 L300 625 L262 680 L205 550 Z" fill="#1a2fb0"/>
-    <path d="M364 520 L300 625 L338 680 L395 550 Z" fill="#1a2fb0"/>
+    <path d="M236 520 L300 625 L262 680 L205 550 Z" fill="#084F48"/>
+    <path d="M364 520 L300 625 L338 680 L395 550 Z" fill="#084F48"/>
     <!-- gafete de verificado -->
     <g id="mora-badge" transform="translate(395 625)">
       <rect x="-42" y="-30" width="84" height="60" rx="12" fill="#ffffff"/>
-      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#2546e8"/>
+      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#C6F632"/>
       <path d="M-30 -2 V-18 l9 10 l9 -10 V-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="21" cy="-9" r="13" fill="#05775a"/>
+      <circle cx="21" cy="-9" r="13" fill="#007F75"/>
       <path d="M14 -9 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
       <rect x="-36" y="13" width="72" height="6" rx="3" fill="#dde3ee"/>
     </g>
@@ -37,7 +37,7 @@
 
   <!-- Mano que saluda (rota desde la muñeca) -->
   <g id="av-hand" transform="rotate(0 470 600)">
-    <path d="M500 760 C 500 690, 480 640, 470 600" fill="none" stroke="#1a34b8" stroke-width="58" stroke-linecap="round"/>
+    <path d="M500 760 C 500 690, 480 640, 470 600" fill="none" stroke="#0A5E56" stroke-width="58" stroke-linecap="round"/>
     <g transform="translate(470 560)">
       <rect x="-34" y="-40" width="68" height="74" rx="30" fill="url(#mora-skin)"/>
       <rect x="-30" y="-92" width="14" height="60" rx="7" fill="url(#mora-skin)"/>
@@ -68,8 +68,8 @@
     <!-- orejas y aretes -->
     <ellipse cx="190" cy="320" rx="22" ry="32" fill="#b47650"/>
     <ellipse cx="410" cy="320" rx="22" ry="32" fill="#b47650"/>
-    <circle cx="190" cy="362" r="9" fill="#ff7a3d"/>
-    <circle cx="410" cy="362" r="9" fill="#ff7a3d"/>
+    <circle cx="190" cy="362" r="9" fill="#C6F632"/>
+    <circle cx="410" cy="362" r="9" fill="#C6F632"/>
     <!-- cara -->
     <path d="M300 160 C 385 160, 412 230, 410 310 C 408 400, 360 470, 300 470 C 240 470, 192 400, 190 310 C 188 230, 215 160, 300 160 Z" fill="url(#mora-skin)"/>
     <!-- fleco -->
@@ -86,21 +86,21 @@
       <g class="mora-eye">
         <ellipse cx="256" cy="300" rx="21" ry="24" fill="#ffffff"/>
         <circle cx="258" cy="303" r="14" fill="#3b2418"/>
-        <circle cx="258" cy="303" r="7" fill="#070c1a"/>
+        <circle cx="258" cy="303" r="7" fill="#0B1E27"/>
         <circle cx="263" cy="297" r="4.5" fill="#ffffff"/>
       </g>
       <g class="mora-eye">
         <ellipse cx="344" cy="300" rx="21" ry="24" fill="#ffffff"/>
         <circle cx="342" cy="303" r="14" fill="#3b2418"/>
-        <circle cx="342" cy="303" r="7" fill="#070c1a"/>
+        <circle cx="342" cy="303" r="7" fill="#0B1E27"/>
         <circle cx="347" cy="297" r="4.5" fill="#ffffff"/>
       </g>
     </g>
     <!-- nariz -->
     <path d="M300 318 Q 292 352 286 362 Q 300 370 314 362" fill="none" stroke="#9a5f3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- mejillas -->
-    <circle cx="232" cy="362" r="20" fill="#ff7a3d" opacity="0.22"/>
-    <circle cx="368" cy="362" r="20" fill="#ff7a3d" opacity="0.22"/>
+    <circle cx="232" cy="362" r="20" fill="#E8826A" opacity="0.22"/>
+    <circle cx="368" cy="362" r="20" fill="#E8826A" opacity="0.22"/>
     <!-- boca -->
     <g id="av-mouth-closed">
       <path d="M262 395 Q 300 428 338 395" fill="none" stroke="#7a2f22" stroke-width="8" stroke-linecap="round"/>

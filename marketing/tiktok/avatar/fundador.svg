@@ -47,9 +47,9 @@
     <!-- gafete de verificado -->
     <g id="fun-badge" transform="translate(178 640) scale(0.85)">
       <rect x="-42" y="-30" width="84" height="60" rx="12" fill="#ffffff"/>
-      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#2546e8"/>
+      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#C6F632"/>
       <path d="M-30 -2 V-18 l9 10 l9 -10 V-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="21" cy="-9" r="13" fill="#05775a"/>
+      <circle cx="21" cy="-9" r="13" fill="#007F75"/>
       <path d="M14 -9 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
       <rect x="-36" y="13" width="72" height="6" rx="3" fill="#dde3ee"/>
     </g>
@@ -96,14 +96,14 @@
       <g>
         <ellipse cx="252" cy="300" rx="19" ry="17" fill="#ffffff"/>
         <circle cx="254" cy="303" r="11" fill="#4a3426"/>
-        <circle cx="254" cy="303" r="5.5" fill="#070c1a"/>
+        <circle cx="254" cy="303" r="5.5" fill="#0B1E27"/>
         <circle cx="258" cy="298" r="3.5" fill="#ffffff"/>
         <path d="M232 292 Q 252 280 272 292" fill="none" stroke="#b98063" stroke-width="5" stroke-linecap="round"/>
       </g>
       <g>
         <ellipse cx="348" cy="300" rx="19" ry="17" fill="#ffffff"/>
         <circle cx="346" cy="303" r="11" fill="#4a3426"/>
-        <circle cx="346" cy="303" r="5.5" fill="#070c1a"/>
+        <circle cx="346" cy="303" r="5.5" fill="#0B1E27"/>
         <circle cx="350" cy="298" r="3.5" fill="#ffffff"/>
         <path d="M328 292 Q 348 280 368 292" fill="none" stroke="#b98063" stroke-width="5" stroke-linecap="round"/>
       </g>
@@ -120,8 +120,8 @@
       <rect x="208" y="266" width="4" height="12" rx="2"/>
       <rect x="388" y="266" width="4" height="12" rx="2"/>
     </g>
-    <rect x="214" y="270" width="72" height="54" rx="8" fill="#9fb6ff" opacity="0.12"/>
-    <rect x="314" y="270" width="72" height="54" rx="8" fill="#9fb6ff" opacity="0.12"/>
+    <rect x="214" y="270" width="72" height="54" rx="8" fill="#C9E7E2" opacity="0.12"/>
+    <rect x="314" y="270" width="72" height="54" rx="8" fill="#C9E7E2" opacity="0.12"/>
     <!-- nariz -->
     <path d="M300 320 Q 294 346 284 356 Q 300 368 316 356" fill="none" stroke="#b47a5c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- boca -->
