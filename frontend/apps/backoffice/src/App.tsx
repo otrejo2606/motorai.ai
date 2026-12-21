@@ -47,6 +47,7 @@ import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage'
 import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
 import { GaragePage } from './pages/garage/GaragePage';
 import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
+import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSalesPage';
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 
 function Admin({ children }: { children: ReactNode }) {
@@ -103,6 +104,8 @@ export function App() {
           { to: '/transfers', label: t('backoffice.nav.transfers'), icon: 'transfer', hint: t('backoffice.navHints.transfers') },
           { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
           { to: '/verifications', label: t('backoffice.nav.verifications'), icon: 'inspection', hint: t('backoffice.navHints.verifications') },
+          // add-plan-maestro-comercial: venta asistida «Cierre Seguro».
+          { to: '/assisted-sales', label: t('commercial.bo.nav'), icon: 'transfer', hint: t('commercial.bo.navHint') },
           // add-whatsapp-asistente: canal oficial de WhatsApp (asistente, operadores y simulador).
           { to: '/whatsapp', label: t('whatsapp.nav'), icon: 'chat', hint: t('whatsapp.navHint') },
           // add-integracion-omniabrain: contratos, facturacion, cobro y reclamos en OmniaBrain.
@@ -202,6 +205,8 @@ export function App() {
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
         <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />
+        <Route path="/assisted-sales" element={<Staff><AssistedSalesPage /></Staff>} />
+        <Route path="/assisted-sales/:id" element={<Staff><AssistedSaleDetailPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/integrations/omniabrain" element={<Staff><OmniaBrainPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/whatsapp/:id" element={<Staff><WhatsAppPage /></Staff>} />
         <Route path="/social-posts" element={<Staff><SocialPostsPage /></Staff>} />

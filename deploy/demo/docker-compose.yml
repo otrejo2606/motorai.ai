@@ -187,11 +187,23 @@ services:
       # Cobros de Motoria con el simulador (colones).
       MOTORIA_PAYMENT_PROVIDER: sandbox
       MOTORIA_REGISTRY_REQUEST_FEE: "7900"
-      MOTORIA_PUBLICATION_FEE: "5900"
+      # Plan maestro (add-plan-maestro-comercial): anuncio básico gratis por 30 días (sin tarifa de publicación).
+      MOTORIA_PUBLICATION_FEE: ""
+      MOTORIA_LISTING_BASIC_DAYS: "30"
       MOTORIA_INSPECTION_FEE_REMOTE: "25000"
       MOTORIA_INSPECTION_FEE_PARTNER: "45000"
-      MOTORIA_PROMOTION_FEE_FEATURED_7: "9900"
-      MOTORIA_PROMOTION_FEE_FEATURED_15: "16900"
+      # Destacado: solo 15 días a USD 14,99. Los destacados se cobran en colones en el demo: 14,99 × ₡505 (tipo de
+      # cambio de referencia supuesto, MOTORIA_FINANCING_USD_CRC_RATE) = ₡7570. Sin tarifa, el plan de 7 días no se ofrece.
+      MOTORIA_PROMOTION_FEE_FEATURED_7: ""
+      MOTORIA_PROMOTION_FEE_FEATURED_15: "7570"
+      # Verificación (USD): expediente digital 29 y evaluación completa 99 durante el piloto (alternativa por probar: 109).
+      MOTORIA_VERIFICATION_PRICE_BASIC: "29"
+      MOTORIA_VERIFICATION_PRICE_FULL: "99"
+      # Planes de agencia (USD al mes, después del piloto): 10/25/50/100 anuncios activos a 19/39/69/119; más de 100: cotizar.
+      MOTORIA_AGENCY_PLANS: "AGENCIA-10:10:19,AGENCIA-25:25:39,AGENCIA-50:50:69,AGENCIA-100:100:119"
+      MOTORIA_AGENCY_PLANS_ACTIVE: "false"
+      # Venta asistida «Cierre Seguro»: 1 % particular (mín. 100, máx. 500) y 0,5 % agencia (mín. 75, máx. 250), USD.
+      MOTORIA_ASSISTED_SALE_ATTRIBUTION_DAYS: "30"
       # add-respaldo-aliados D11 (reemplazado por D12): la garantía incluida queda apagada
       # (MOTORIA_COVERAGE_INCLUDED_ENABLED=false por defecto). Se conservan sus datos FICTICIOS por si se reactiva.
       MOTORIA_COVERAGE_INCLUDED_POLICY: COL-DEMO-0001

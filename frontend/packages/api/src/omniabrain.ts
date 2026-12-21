@@ -78,6 +78,9 @@ export interface AgencyContract {
   periodEnd: IsoDateTime | null;
   source: 'OMNIABRAIN' | 'MANUAL' | 'SIMULATOR';
   updatedAt: IsoDateTime;
+  /** add-plan-maestro-comercial: precio mensual del plan configurado; null para un plan cotizado. */
+  planMonthlyPrice?: number | null;
+  planCurrency?: string | null;
 }
 
 export interface SetAgencyContract {

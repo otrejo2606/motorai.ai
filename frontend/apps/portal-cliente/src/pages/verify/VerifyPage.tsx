@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
+  LISTING_CODE,
   safeCheckoutUrl,
   useCreateVerificationOrder,
   useVerificationOffers,
@@ -36,6 +37,10 @@ export function VerifyPage() {
   // add-mi-garaje: «Verificar este carro» llega con ?placa= prellenada.
   const [searchParams] = useSearchParams();
   const [plate, setPlate] = useState(() => normalizePlate(searchParams.get('placa') ?? ''));
+  // add-plan-maestro-comercial: «Pedir verificación» desde una ficha llega con ?anuncio=MOT-2587; la placa la pone el
+  // backend a partir del anuncio (nunca se publica).
+  const rawListingCode = (searchParams.get('anuncio') ?? '').trim().toUpperCase();
+  const listingCode = LISTING_CODE.test(rawListingCode) ? rawListingCode : null;
   const [level, setLevel] = useState<VerificationLevel>('BASIC');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
@@ -43,7 +48,9 @@ export function VerifyPage() {
   const [ownerConsent, setOwnerConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const errors = validateOrder({ plate, link, level, contactName, contactPhone, contactEmail, ownerConsent });
+  const errors = validateOrder({ plate, link, level, contactName, contactPhone, contactEmail, ownerConsent }).filter(
+    (field) => !(listingCode && field === 'plate'),
+  );
   const fieldError = (field: OrderField) => (submitted && errors.includes(field) ? t('verifyOrder.errors.' + field) : undefined);
 
   const offerOf = (key: VerificationLevel): VerificationOffer | undefined =>
@@ -64,8 +71,10 @@ export function VerifyPage() {
     t('verify.message', { plan: t('verificationLevel.' + level) }),
     link.trim() ? t('verify.messageLink', { value: link.trim() }) : '',
     normalizePlate(plate) ? t('verify.messagePlate', { value: normalizePlate(plate) }) : '',
+    listingCode ?? '',
   ];
-  const whatsapp = validateVerify({ link, plate }) === null ? whatsappHref(appConfig.whatsappNumber, whatsappLines) : null;
+  const whatsapp =
+    listingCode || validateVerify({ link, plate }) === null ? whatsappHref(appConfig.whatsappNumber, whatsappLines) : null;
   const whatsappEnabled = whatsappHref(appConfig.whatsappNumber, ['x']) !== null;
 
   const submit = () => {
@@ -73,7 +82,8 @@ export function VerifyPage() {
     if (errors.length > 0 || !selected || selected.price == null) return;
     create.mutate(
       {
-        plate: normalizePlate(plate),
+        plate: listingCode ? '' : normalizePlate(plate),
+        listingCode,
         listingUrl: link.trim() || null,
         level,
         acceptedPrice: selected.price,
@@ -152,17 +162,21 @@ export function VerifyPage() {
                 </label>
               ))}
             </fieldset>
-            <TextField
-              label={t('verifyOrder.plateLabel')}
-              hint={t('verifyOrder.plateHint')}
-              error={fieldError('plate')}
-              maxLength={12}
-              autoCapitalize="characters"
-              autoComplete="off"
-              required
-              value={plate}
-              onChange={(event) => setPlate(normalizePlate(event.target.value))}
-            />
+            {listingCode ? (
+              <Alert tone="info">{t('commercial.verifyFromListing', { code: listingCode })}</Alert>
+            ) : (
+              <TextField
+                label={t('verifyOrder.plateLabel')}
+                hint={t('verifyOrder.plateHint')}
+                error={fieldError('plate')}
+                maxLength={12}
+                autoCapitalize="characters"
+                autoComplete="off"
+                required
+                value={plate}
+                onChange={(event) => setPlate(normalizePlate(event.target.value))}
+              />
+            )}
             <TextField
               label={t('verifyOrder.linkLabel')}
               hint={t('verifyOrder.linkHint')}

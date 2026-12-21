@@ -9,6 +9,7 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.ChargePort;
+import ai.motoria.common.port.ListingCodePort;
 import ai.motoria.common.port.ChargeRequest;
 import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.port.NotificationPort;
@@ -78,6 +79,9 @@ public class VerificationOrderService {
     @Inject
     NotificationPort notificationPort;
 
+    @Inject
+    ListingCodePort listingCodePort;
+
     // ---------- Requester ----------
 
     public VerificationViews.Offers offers() {
@@ -92,9 +96,21 @@ public class VerificationOrderService {
                 settings.consentVersion());
     }
 
+    /** The plate written by the person, or the one of the Motoria listing when the order comes from its page. */
+    String plateOf(VerificationRequests.CreateOrder request) {
+        if (request.listingCode() != null && !request.listingCode().isBlank()) {
+            return listingCodePort.findByCode(request.listingCode())
+                    .map(ListingCodePort.ListingRef::plate)
+                    .filter(value -> value != null && !value.isBlank())
+                    .orElseThrow(() -> new InvalidRequestException(VerificationErrorCodes.VERIFICATION_INVALID_PLATE,
+                            "The listing " + request.listingCode() + " was not found"));
+        }
+        return request.plate();
+    }
+
     @Transactional
     public VerificationViews.Order create(UUID requesterId, VerificationRequests.CreateOrder request) {
-        String plate = VerificationPlate.normalize(request.plate());
+        String plate = VerificationPlate.normalize(plateOf(request));
         if (!VerificationPlate.isValid(plate)) {
             throw new InvalidRequestException(VerificationErrorCodes.VERIFICATION_INVALID_PLATE, "Invalid plate");
         }

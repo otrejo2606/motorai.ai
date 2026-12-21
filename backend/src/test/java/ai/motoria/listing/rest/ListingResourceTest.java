@@ -68,6 +68,9 @@ class ListingResourceTest {
     ListingCatalogService listingCatalogService;
 
     @InjectMock
+    ai.motoria.listing.service.ListingContactService listingContactService;
+
+    @InjectMock
     RedisDataSource redisDataSource;
 
     @InjectMock
@@ -288,7 +291,7 @@ class ListingResourceTest {
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
                 null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null,
                 CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"), null,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, "MOT-1001");
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()
@@ -570,6 +573,33 @@ class ListingResourceTest {
                 null, null, null, null, null, null, null, null, null, null, null, null, null, true, false));
     }
 
+    /** add-plan-maestro-comercial D2: «Escribir al vendedor» redirects through the backend; the number is not public. */
+    @Test
+    void sellerWhatsappRedirectsWithoutExposingTheNumber() {
+        UUID id = UUID.randomUUID();
+        when(listingContactService.sellerWhatsappUrl(org.mockito.ArgumentMatchers.eq(id), any(), any()))
+                .thenReturn("https://wa.me/50688887777?text=Hola");
+        given().redirects().follow(false).when().get("/listings/" + id + "/whatsapp").then().statusCode(302)
+                .header("Location", "https://wa.me/50688887777?text=Hola")
+                .header("Cache-Control", "no-store");
+    }
+
+    /** D3: the exit click of «Pedir verificación» is public and answers without content. */
+    @Test
+    void verifyClickIsCountedWithoutSession() {
+        UUID id = UUID.randomUUID();
+        given().when().post("/listings/" + id + "/verify-click").then().statusCode(204);
+        org.mockito.Mockito.verify(listingContactService).record(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.eq(ai.motoria.listing.domain.ContactChannel.VERIFY), any(), any());
+    }
+
+    @Test
+    void onlyASellerSetsTheWhatsappOfAListing() {
+        given().contentType("application/json").body("{\"whatsapp\":\"88887777\"}")
+                .when().put("/listings/" + UUID.randomUUID() + "/contact-whatsapp").then().statusCode(401);
+        org.mockito.Mockito.verify(listingContactService, org.mockito.Mockito.never()).updateContactWhatsapp(any(), any());
+    }
+
     private ListingResponse listingResponse(ListingEquipmentResponse equipment) {
         return new ListingResponse(
                 UUID.randomUUID(),
@@ -606,6 +636,6 @@ class ListingResourceTest {
                 null,
                 null,
                 null, null,
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, false, null);
     }
 }

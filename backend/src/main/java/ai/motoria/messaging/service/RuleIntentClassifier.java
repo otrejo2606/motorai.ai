@@ -12,15 +12,17 @@ import java.util.regex.Pattern;
 
 /**
  * Keyword rules in Spanish (add-whatsapp-asistente, design D7). Accents, case and punctuation are ignored. A tracking
- * code anywhere in the text wins over every other intent.
+ * code anywhere in the text wins over every other intent (a listing code «MOT-2587» starts the verification of that
+ * listing).
  */
 @ApplicationScoped
 @DefaultBean
 public class RuleIntentClassifier implements IntentClassifier {
 
     static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-    static final Pattern CODE = Pattern.compile("\\b(VER-[" + ALPHABET + "]{5}|MOT-A-[" + ALPHABET + "]{5}|MOT-["
-            + ALPHABET + "]{5})\\b");
+    /** A listing code (MOT- and only digits, add-plan-maestro-comercial D1) is tried before a partner request. */
+    static final Pattern CODE = Pattern.compile("\\b(VER-[" + ALPHABET + "]{5}|MOT-A-[" + ALPHABET + "]{5}|MOT-[0-9]{4,10}"
+            + "|MOT-[" + ALPHABET + "]{5})\\b");
 
     private static final Set<String> YES = Set.of("si", "s", "claro", "de acuerdo", "confirmo", "ok", "okay", "dale",
             "correcto", "acepto", "si confirmo", "si claro", "si esta de acuerdo", "si, confirmo");

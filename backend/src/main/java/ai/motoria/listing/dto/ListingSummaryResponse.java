@@ -65,5 +65,6 @@ public record ListingSummaryResponse(
         SellerKind sellerKind,
         VehicleStock stock,
         Instant updatedAt,
-        ListingTrustSealResponse trustSeal) {
+        ListingTrustSealResponse trustSeal,
+        String publicCode) {
 }

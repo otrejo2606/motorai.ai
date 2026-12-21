@@ -1,6 +1,7 @@
 package ai.motoria.omniabrain.service;
 
 import ai.motoria.common.port.AgencyEntitlementPort;
+import ai.motoria.common.port.AgencyPlanPort;
 import ai.motoria.omniabrain.domain.AgencyContract;
 import ai.motoria.omniabrain.domain.AgencyContractStatus;
 import ai.motoria.omniabrain.domain.ContractSource;
@@ -79,5 +80,28 @@ class ContractServiceTest {
         when(repository.lock(dealer)).thenReturn(Optional.of(ended));
         assertThrows(IllegalStateException.class,
                 () -> service.apply(dealer, change(AgencyContractStatus.ACTIVE, null), LogDirection.INBOUND, "e2"));
+    }
+
+    /** add-plan-maestro-comercial D5: a configured plan fixes the listing limit; a quoted plan keeps the given one. */
+    @Test
+    void theConfiguredPlanDefinesTheListingLimit() {
+        AgencyPlanPort plans = () -> java.util.List.of(new AgencyPlanPort.Plan("AGENCIA-25", 25,
+                new java.math.BigDecimal("39"), "USD"));
+        service.plans = plans;
+        AgencyContract.Change planned = new AgencyContract.Change("CT-1", AgencyContractStatus.ACTIVE, "agencia-25", 3,
+                null, null, Instant.now(), ContractSource.MANUAL);
+        AgencyContract.Change applied = service.withPlanLimit(planned);
+        assertEquals(25, applied.maxListings());
+        assertEquals("AGENCIA-25", applied.plan());
+        AgencyContract.Change quoted = new AgencyContract.Change("CT-2", AgencyContractStatus.ACTIVE, "A LA MEDIDA",
+                180, null, null, Instant.now(), ContractSource.MANUAL);
+        assertEquals(180, service.withPlanLimit(quoted).maxListings());
+
+        when(repository.lock(dealer)).thenReturn(Optional.empty());
+        assertTrue(service.apply(dealer, planned, LogDirection.OPERATOR, null));
+        org.mockito.ArgumentCaptor<AgencyContract> stored = org.mockito.ArgumentCaptor.forClass(AgencyContract.class);
+        verify(repository).persist(stored.capture());
+        assertEquals(25, stored.getValue().getMaxListings());
+        assertEquals(new java.math.BigDecimal("39"), service.plan(stored.getValue()).orElseThrow().monthlyPrice());
     }
 }

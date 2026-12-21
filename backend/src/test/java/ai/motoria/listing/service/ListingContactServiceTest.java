@@ -1,0 +1,88 @@
+package ai.motoria.listing.service;
+
+import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.listing.domain.ContactChannel;
+import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.domain.ListingCategory;
+import ai.motoria.listing.repository.ListingViewRepository;
+import io.quarkus.redis.datasource.RedisDataSource;
+import io.quarkus.redis.datasource.value.ValueCommands;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * add-plan-maestro-comercial D2 and D3: the WhatsApp of the seller is optional, normalized and only reached through the
+ * backend (published listings), with the name and code in the text; counting a click never breaks the button.
+ */
+class ListingContactServiceTest {
+
+    private final ListingAccess access = mock(ListingAccess.class);
+    private final RedisDataSource redis = mock(RedisDataSource.class);
+    private ListingContactService service;
+    private Listing listing;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        service = new ListingContactService();
+        service.listingAccess = access;
+        service.listingViewRepository = mock(ListingViewRepository.class);
+        service.redisDataSource = redis;
+        service.defaultCountryCode = "506";
+        listing = Listing.create(UUID.randomUUID(), UUID.randomUUID(), "CR", ListingCategory.CAR, "Toyota RAV4 2019",
+                "d", BigDecimal.TEN, "CRC", 1000);
+        Field code = Listing.class.getDeclaredField("publicCode");
+        code.setAccessible(true);
+        code.set(listing, "MOT-2587");
+        when(access.find(listing.getId())).thenReturn(listing);
+    }
+
+    @Test
+    void normalizesTheNumberOrRemovesIt() {
+        assertEquals("50688887777", ListingContactService.normalize("8888-7777", "506"));
+        assertEquals("50688887777", ListingContactService.normalize("+506 8888 7777", "506"));
+        assertEquals("14155550100", ListingContactService.normalize("+1 (415) 555-0100", "506"));
+        assertNull(ListingContactService.normalize("  ", "506"));
+        assertThrows(InvalidRequestException.class, () -> ListingContactService.normalize("8888", "506"));
+        assertThrows(InvalidRequestException.class, () -> ListingContactService.normalize("llame al 88887777", "506"));
+    }
+
+    @Test
+    void onlyAPublishedListingWithWhatsappHasALinkWithItsCodeAndName() throws Exception {
+        listing.changeContactWhatsapp("50688887777");
+        assertThrows(NotFoundException.class, () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+        Field status = Listing.class.getDeclaredField("status");
+        status.setAccessible(true);
+        status.set(listing, ListingStatus.PUBLISHED);
+        when(redis.value(String.class)).thenThrow(new IllegalStateException("redis down"));
+        String url = service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua");
+        assertTrue(url.startsWith("https://wa.me/50688887777?text="), url);
+        assertTrue(url.contains("MOT-2587") && url.contains("Toyota%20RAV4%202019"), url);
+        listing.changeContactWhatsapp(null);
+        assertThrows(NotFoundException.class, () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFailedCountIsIgnored() {
+        ValueCommands<String, String> values = mock(ValueCommands.class);
+        when(redis.value(String.class)).thenReturn(values);
+        doThrow(new IllegalStateException("down")).when(values).setnx(anyString(), anyString());
+        service.record(listing.getId(), ContactChannel.VERIFY, "1.2.3.4", null);
+        assertEquals(ListingStatus.DRAFT, listing.getStatus());
+    }
+}

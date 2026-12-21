@@ -5,7 +5,9 @@ import {
   OMNIABRAIN_LOG_DIRECTIONS,
   OMNIABRAIN_OUTBOX_STATUSES,
   outboxCsv,
+  findAgencyPlan,
   useAgencyContracts,
+  useAgencyPlans,
   useMarkChargePaidManually,
   useMarkChargeRefundedManually,
   useMarkOutboundHandled,
@@ -375,6 +377,8 @@ function ContractsCard({ status, isAdmin }: { status: OmniaBrainStatus; isAdmin:
   const { t } = useTranslation();
   const format = useFormat('CRC');
   const contracts = useAgencyContracts();
+  const plans = useAgencyPlans();
+  const planList = plans.data?.plans ?? [];
   const set = useSetAgencyContract();
   const simulate = useSimulateOmniaBrainContract();
   const statusOptions = useEnumOptions(AGENCY_CONTRACT_STATUSES, 'omniabrain.contracts.statuses');
@@ -406,6 +410,15 @@ function ContractsCard({ status, isAdmin }: { status: OmniaBrainStatus; isAdmin:
   return (
     <Card title={t('omniabrain.contracts.title')}>
       <p className="m-text-muted">{t('omniabrain.contracts.intro')}</p>
+      {planList.length > 0 ? (
+        <p className="m-text-muted">
+          {t('commercial.bo.plans', {
+            plans: planList
+              .map((item) => item.code + ' (' + item.maxListings + ' · ' + format.price(item.monthlyPrice, item.currency) + ')')
+              .join(', '),
+          })}
+        </p>
+      ) : null}
       <ErrorAlert error={contracts.error} />
       {contracts.data && items.length === 0 ? <p className="m-text-muted">{t('omniabrain.contracts.empty')}</p> : null}
       {items.length > 0 ? (
@@ -434,7 +447,15 @@ function ContractsCard({ status, isAdmin }: { status: OmniaBrainStatus; isAdmin:
                       {t('omniabrain.contracts.statuses.' + contract.status)}
                     </Badge>
                   </td>
-                  <td>{contract.plan ?? '—'}</td>
+                  <td>
+                    {contract.plan ?? '—'}
+                    {contract.planMonthlyPrice != null ? (
+                      <span className="m-field__hint">
+                        {' '}
+                        {t('commercial.bo.planPrice', { price: format.price(contract.planMonthlyPrice, contract.planCurrency) })}
+                      </span>
+                    ) : null}
+                  </td>
                   <td>{contract.maxListings ?? t('omniabrain.contracts.unlimited')}</td>
                   <td>{contract.periodEnd ? format.dateTime(contract.periodEnd) : '—'}</td>
                   <td>{t('omniabrain.contracts.sources.' + contract.source)}</td>
@@ -469,8 +490,13 @@ function ContractsCard({ status, isAdmin }: { status: OmniaBrainStatus; isAdmin:
           <TextField
             label={t('omniabrain.contracts.plan')}
             maxLength={60}
+            hint={planList.length > 0 ? t('commercial.bo.planHint') : undefined}
             value={plan}
-            onChange={(event) => setPlan(event.target.value)}
+            onChange={(event) => {
+              setPlan(event.target.value);
+              const known = findAgencyPlan(planList, event.target.value.trim());
+              if (known) setMaxListings(String(known.maxListings));
+            }}
           />
           <TextField
             label={t('omniabrain.contracts.maxListings')}

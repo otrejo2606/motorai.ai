@@ -49,4 +49,14 @@ class RuleIntentClassifierTest {
         // Confusable characters (0, O, 1, I, L) are not part of a code.
         assertNull(classifier.classify("VER-0O1IL", true).code());
     }
+
+    /** add-plan-maestro-comercial D1: «MOT-» with only digits is a listing; with a letter, a partner request. */
+    @Test
+    void aListingCodeIsRecognizedInThePrefilledMessage() {
+        IntentClassifier.Classification listing = classifier.classify("Quiero verificar el Toyota RAV4 mot-2587", true);
+        assertEquals("MOT-2587", listing.code());
+        assertEquals("MOT-123456", classifier.classify("MOT-123456", true).code());
+        assertEquals("MOT-2345A", classifier.classify("MOT-2345A", true).code());
+        assertEquals(null, classifier.classify("MOT-12", true).code());
+    }
 }

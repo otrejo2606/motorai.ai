@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useListing } from '@motoria/api';
+import { shareTitle, useListing, useReportVerifyClick } from '@motoria/api';
 import {
   Alert,
   AttributeList,
@@ -25,6 +25,7 @@ import { appConfig } from '../config';
 import { FeaturedBadge } from '../components/ListingCard';
 import { PhotoLightbox } from '../components/PhotoLightbox';
 import { ShareButtons } from '../components/ShareButtons';
+import { ContactButtons } from '../components/ContactButtons';
 import { FavoriteButton } from '../components/FavoriteButton';
 import { PriceDropBadge } from '../components/PriceDrop';
 import { BookingPanel } from './appointments/BookingPanel';
@@ -43,6 +44,7 @@ export function ListingDetailPage() {
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
+  const reportVerifyClick = useReportVerifyClick();
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   // «Volver a la búsqueda» lleva a la ultima busqueda de esta pestaña (filtros y pagina) y recupera el desplazamiento.
   const backToSearch = (
@@ -110,6 +112,11 @@ export function ListingDetailPage() {
         {backToSearch}
       </p>
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      {data.publicCode ? (
+        <p className="m-listing-code">
+          {t('commercial.code', { code: data.publicCode })}
+        </p>
+      ) : null}
       {data.featuredUntil ? (
         <p>
           <FeaturedBadge className="m-featured-badge" />
@@ -201,8 +208,25 @@ export function ListingDetailPage() {
           <CompareToggle listingId={data.id} name={name} /> <FavoriteButton listingId={data.id} name={name} />
         </p>
       ) : null}
-      {data.status === 'PUBLISHED' ? <ShareButtons listingId={data.id} title={name + ' · ' + format.price(data.price, data.currency)} /> : null}
-      {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
+      {data.status === 'PUBLISHED' ? (
+        <ContactButtons
+          listingId={data.id}
+          name={name}
+          code={data.publicCode}
+          sellerWhatsapp={Boolean(data.sellerWhatsapp)}
+          apiBaseUrl={appConfig.apiBaseUrl}
+          motoriaWhatsapp={appConfig.whatsappNumber}
+          onVerify={() => reportVerifyClick(data.id)}
+        />
+      ) : null}
+      {data.status === 'PUBLISHED' ? (
+        <ShareButtons listingId={data.id} title={shareTitle(name, format.price(data.price, data.currency), data.publicCode)} />
+      ) : null}
+      {data.status === 'PUBLISHED' ? (
+        <div id="agendar">
+          <BookingPanel listing={data} />
+        </div>
+      ) : null}
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <FinancingCard listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <CoveragePanel origin="LISTING" listingId={data.id} category={data.category} /> : null}

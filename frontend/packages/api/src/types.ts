@@ -364,6 +364,8 @@ export interface ListingSummary {
   updatedAt?: IsoDateTime;
   /** add-sello-trust-verified: el distintivo solo si status es ACTIVE. */
   trustSeal?: ListingTrustSeal | null;
+  /** add-plan-maestro-comercial: codigo corto y estable del anuncio («MOT-2587»). */
+  publicCode?: string | null;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -586,6 +588,12 @@ export interface ListingDetail {
   publication?: ListingPublication | null;
   /** add-sello-trust-verified: sello y las tres revisiones con sus vencimientos. */
   trustSeal?: ListingTrustSeal | null;
+  /** add-plan-maestro-comercial: codigo corto y estable del anuncio («MOT-2587»). */
+  publicCode?: string | null;
+  /** El vendedor recibe compradores por WhatsApp (el numero nunca llega al publico). */
+  sellerWhatsapp?: boolean;
+  /** Numero elegido por el vendedor (solo dueno y backoffice). */
+  contactWhatsapp?: string | null;
 }
 
 // ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
@@ -1562,6 +1570,7 @@ export const CHARGE_PURPOSES = [
   'LISTING_PUBLICATION',
   'VERIFICATION_ORDER',
   'INCLUDED_WARRANTY',
+  'ASSISTED_SALE',
 ] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
@@ -1746,6 +1755,11 @@ export interface ListingStats {
   featuredUntil: IsoDateTime | null;
   publishedAt: IsoDateTime | null;
   availabilityConfirmedAt: IsoDateTime | null;
+  /** add-plan-maestro-comercial: clics de salida de los ultimos 30 dias. */
+  sellerWhatsappClicks30d?: number;
+  verifyClicks30d?: number;
+  sellerWhatsapp?: boolean;
+  publicCode?: string | null;
 }
 
 export const PARSE_WARNINGS = [
@@ -2237,6 +2251,8 @@ export interface CreateVerificationOrderRequest {
   contactPhone: string;
   contactEmail?: string | null;
   ownerConsent: boolean;
+  /** add-plan-maestro-comercial: desde la ficha de un anuncio, la placa la pone el backend. */
+  listingCode?: string | null;
 }
 
 /** Orden tal como la ve quien la pidio («Mis verificaciones»). */

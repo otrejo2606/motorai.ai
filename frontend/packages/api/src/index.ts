@@ -30,3 +30,4 @@ export * from './coverage';
 export * from './whatsapp';
 export * from './omniabrain';
 export * from './garage';
+export * from './commercial';

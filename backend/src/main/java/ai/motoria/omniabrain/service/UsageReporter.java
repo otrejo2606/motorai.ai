@@ -31,6 +31,7 @@ public class UsageReporter {
         String kind = switch (paid.purpose()) {
             case PROMOTION -> "FEATURED";
             case VERIFICATION_ORDER -> "VERIFICATION";
+            case ASSISTED_SALE -> "ASSISTED_SALE";
             default -> null;
         };
         if (kind == null || contracts.findByIdOptional(paid.payerId()).isEmpty()) {

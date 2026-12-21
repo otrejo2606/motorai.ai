@@ -18,6 +18,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -46,6 +47,22 @@ public class Listing {
 
     @Column(name = "title", nullable = false, length = 120)
     private String title;
+
+    /**
+     * Short public code «MOT-2587» (add-plan-maestro-comercial D1): stable, shown on the page and used in WhatsApp. The
+     * database assigns it from a sequence on insert; null only on an entity not yet flushed.
+     */
+    @Generated
+    @Column(name = "public_code", insertable = false, updatable = false, length = 14)
+    private String publicCode;
+
+    /**
+     * WhatsApp number (digits with country code) the seller chose to receive buyers on for this listing; null when the
+     * seller did not give one. Never sent to the public: the portal gets a flag and the click goes through the backend.
+     */
+    @Column(name = "contact_whatsapp", length = 15)
+    private String contactWhatsapp;
+
 
     @Column(name = "description", nullable = false, length = 1024)
     private String description;
@@ -926,6 +943,37 @@ public class Listing {
 
     public UUID getId() {
         return id;
+    }
+
+    public String getPublicCode() {
+        return publicCode;
+    }
+
+    public String getContactWhatsapp() {
+        return contactWhatsapp;
+    }
+
+    /** @param digits normalized digits with country code, or null to stop receiving WhatsApp contacts */
+    public void changeContactWhatsapp(String digits) {
+        this.contactWhatsapp = digits;
+        touch();
+    }
+
+    /** Name shown to buyers: the title, or brand, model and year. */
+    public String displayName() {
+        if (title != null && !title.isBlank()) {
+            return title.strip();
+        }
+        StringBuilder name = new StringBuilder();
+        for (Object part : new Object[]{brand, model, modelYear}) {
+            if (part != null && !part.toString().isBlank()) {
+                if (name.length() > 0) {
+                    name.append(' ');
+                }
+                name.append(part);
+            }
+        }
+        return name.toString();
     }
 
     public String getTitle() {

@@ -109,7 +109,10 @@ public interface ListingMapper {
                 privileged ? toPublication(listing) : null,
                 listing.getSellerKind(),
                 listing.getStock(),
-                toTrustSeal(listing, privileged));
+                toTrustSeal(listing, privileged),
+                listing.getPublicCode(),
+                listing.getContactWhatsapp() != null,
+                privileged ? listing.getContactWhatsapp() : null);
     }
 
     /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */
@@ -258,7 +261,8 @@ public interface ListingMapper {
                 listing.getSellerKind(),
                 listing.getStock(),
                 listing.getUpdatedAt(),
-                toTrustSeal(listing, false));
+                toTrustSeal(listing, false),
+                listing.getPublicCode());
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

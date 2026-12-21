@@ -1,8 +1,15 @@
-import { useId } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { priceNudge, useListing, useListingStats, type ListingStatsDay } from '@motoria/api';
-import { Alert, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
+import {
+  isWhatsappNumber,
+  priceNudge,
+  useListing,
+  useListingStats,
+  useUpdateContactWhatsapp,
+  type ListingStatsDay,
+} from '@motoria/api';
+import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, TextField, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import './market.css';
 
@@ -93,6 +100,47 @@ function DailyViewsChart({ daily }: { daily: ListingStatsDay[] }) {
   );
 }
 
+/**
+ * WhatsApp para compradores de este anuncio (add-plan-maestro-comercial D2): opcional; el numero no se publica, el
+ * boton «Escribir al vendedor» pasa por Motoria con el codigo y el nombre del carro.
+ */
+export function ContactWhatsappCard({ listingId, current }: { listingId: string; current: string | null }) {
+  const { t } = useTranslation();
+  const update = useUpdateContactWhatsapp();
+  const [value, setValue] = useState(current ?? '');
+  const [touched, setTouched] = useState(false);
+  const valid = isWhatsappNumber(value);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setTouched(true);
+    if (valid) update.mutate({ listingId, whatsapp: value.trim() || null });
+  };
+  return (
+    <Card title={t('commercial.whatsapp.title')}>
+      <p>{t('commercial.whatsapp.body')}</p>
+      <form className="m-form" noValidate onSubmit={submit}>
+        <TextField
+          label={t('commercial.whatsapp.label')}
+          hint={t('commercial.whatsapp.hint')}
+          error={touched && !valid ? t('commercial.whatsapp.invalid') : undefined}
+          type="tel"
+          autoComplete="tel"
+          maxLength={24}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <div className="m-actions">
+          <Button type="submit" loading={update.isPending}>
+            {value.trim() ? t('commercial.whatsapp.save') : t('commercial.whatsapp.remove')}
+          </Button>
+          {update.isSuccess ? <Badge tone="success">{t('commercial.whatsapp.saved')}</Badge> : null}
+        </div>
+        <ErrorAlert error={update.error} />
+      </form>
+    </Card>
+  );
+}
+
 /** Estadisticas del vendedor (add-captacion-mercado, design D5). */
 export function ListingStatsPage() {
   const { listingId } = useParams();
@@ -124,6 +172,11 @@ export function ListingStatsPage() {
     { key: 'viewsTotal', value: data.viewsTotal },
     { key: 'favorites', value: data.favorites },
   ];
+  // add-plan-maestro-comercial D3: clics de salida de los dos botones de la ficha.
+  const clickTiles = [
+    { key: 'sellerClicks', value: data.sellerWhatsappClicks30d ?? 0 },
+    { key: 'verifyClicks', value: data.verifyClicks30d ?? 0 },
+  ];
 
   return (
     <>
@@ -142,6 +195,19 @@ export function ListingStatsPage() {
           </li>
         ))}
       </ul>
+
+      <ul className="m-kpis" aria-label={t('commercial.stats.label')}>
+        {clickTiles.map((tile) => (
+          <li key={tile.key} className="m-kpi">
+            <span className="m-kpi__value">{format.number(tile.value)}</span>
+            <span className="m-kpi__label">{t('commercial.stats.' + tile.key)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-text-muted">
+        {data.publicCode ? t('commercial.stats.code', { code: data.publicCode }) + ' ' : ''}
+        {data.sellerWhatsapp ? t('commercial.stats.note') : t('commercial.stats.noWhatsapp')}
+      </p>
 
       <Card title={t('market.stats.dailyTitle')}>
         {data.daily.length > 0 ? <DailyViewsChart daily={data.daily} /> : <p>{t('market.stats.noViews')}</p>}
@@ -202,6 +268,8 @@ export function ListingStatsPage() {
           ) : null}
         </Card>
       </div>
+
+      {detail ? <ContactWhatsappCard key={detail.contactWhatsapp ?? ''} listingId={data.listingId} current={detail.contactWhatsapp ?? null} /> : null}
 
       <Card title={t('market.stats.promoteTitle')}>
         {data.featuredUntil ? (

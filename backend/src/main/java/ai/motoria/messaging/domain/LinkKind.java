@@ -4,5 +4,7 @@ package ai.motoria.messaging.domain;
 public enum LinkKind {
     VERIFICATION_ORDER,
     PARTNER_REQUEST,
-    CLAIM
+    CLAIM,
+    /** The listing the person wrote about («Quiero verificar el … MOT-2587»; add-plan-maestro-comercial D2). */
+    LISTING
 }

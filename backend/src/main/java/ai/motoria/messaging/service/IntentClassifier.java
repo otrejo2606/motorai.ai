@@ -12,7 +12,7 @@ public interface IntentClassifier {
      */
     Classification classify(String text, boolean menuNumbers);
 
-    /** @param code tracking code found in the text (VER-, MOT-, MOT-A-), upper case; null when there is none */
+    /** @param code tracking code found in the text (VER-, MOT-, MOT-A-, or a listing code MOT-2587), upper case; null when there is none */
     record Classification(Intent intent, String code) {
     }
 }

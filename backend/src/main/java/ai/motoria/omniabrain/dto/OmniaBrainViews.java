@@ -1,10 +1,12 @@
 package ai.motoria.omniabrain.dto;
 
+import ai.motoria.common.port.AgencyPlanPort;
 import ai.motoria.omniabrain.domain.AgencyContract;
 import ai.motoria.omniabrain.domain.IntegrationAlert;
 import ai.motoria.omniabrain.domain.IntegrationLogEntry;
 import ai.motoria.omniabrain.domain.OutboundEvent;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -55,13 +57,23 @@ public final class OmniaBrainViews {
         }
     }
 
+    /**
+     * @param planMonthlyPrice price per month of the configured plan (add-plan-maestro-comercial D5); null for a plan
+     *                         that is not configured (quoted agreement) or without plan
+     */
     public record Contract(UUID dealerId, String contractRef, String status, String plan, Integer maxListings,
-                           Instant periodEnd, String source, Instant updatedAt) {
+                           Instant periodEnd, String source, Instant updatedAt, BigDecimal planMonthlyPrice,
+                           String planCurrency) {
 
         public static Contract of(AgencyContract contract) {
+            return of(contract, null);
+        }
+
+        public static Contract of(AgencyContract contract, AgencyPlanPort.Plan plan) {
             return new Contract(contract.getDealerId(), contract.getContractRef(), contract.getStatus().name(),
                     contract.getPlan(), contract.getMaxListings(), contract.getPeriodEnd(), contract.getSource().name(),
-                    contract.getUpdatedAt());
+                    contract.getUpdatedAt(), plan == null ? null : plan.monthlyPrice(),
+                    plan == null ? null : plan.currency());
         }
     }
 

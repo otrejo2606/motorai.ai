@@ -1,0 +1,130 @@
+package ai.motoria.listing.service;
+
+import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.listing.domain.ContactChannel;
+import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.exception.ListingErrorCodes;
+import ai.motoria.listing.repository.ListingViewRepository;
+import io.quarkus.logging.Log;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.redis.datasource.RedisDataSource;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.HexFormat;
+import java.util.UUID;
+
+/**
+ * The two contact buttons of a listing page (add-plan-maestro-comercial D2 and D3): «Escribir al vendedor» opens the
+ * WhatsApp the seller chose for this listing (the number never reaches the public page: the click goes through
+ * {@link #sellerWhatsappUrl}) and «Pedir verificación» opens Motoria's WhatsApp. Both exit clicks are counted once per
+ * visitor, day and button, keyed by a hash so no personal data is kept; counting never breaks the button.
+ */
+@ApplicationScoped
+public class ListingContactService {
+
+    static final String TEXT = "Hola, vi en Motoria el %s (%s). ¿Sigue disponible?";
+
+    @Inject
+    ListingAccess listingAccess;
+
+    @Inject
+    ListingViewRepository listingViewRepository;
+
+    @Inject
+    RedisDataSource redisDataSource;
+
+    @ConfigProperty(name = "motoria.whatsapp.default-country-code", defaultValue = "506")
+    String defaultCountryCode;
+
+    /** The seller chooses (or removes, with null or blank) the WhatsApp that buyers of this listing write to. */
+    @Transactional
+    public Listing updateContactWhatsapp(UUID listingId, String raw) {
+        Listing listing = listingAccess.find(listingId);
+        listingAccess.assertOwner(listing);
+        listing.changeContactWhatsapp(normalize(raw, defaultCountryCode));
+        return listing;
+    }
+
+    /**
+     * wa.me link of the seller with an editable text that carries the name and the code of the listing; counts the
+     * click. Only a published listing whose seller gave a WhatsApp has one.
+     */
+    @Transactional
+    public String sellerWhatsappUrl(UUID listingId, String clientAddress, String userAgent) {
+        Listing listing = listingAccess.find(listingId);
+        if (listing.getStatus() != ListingStatus.PUBLISHED || listing.getContactWhatsapp() == null) {
+            throw new NotFoundException(ListingErrorCodes.LISTING_NO_WHATSAPP, "The listing has no WhatsApp contact");
+        }
+        record(listingId, ContactChannel.SELLER_WHATSAPP, clientAddress, userAgent);
+        return waMe(listing.getContactWhatsapp(), String.format(TEXT, listing.displayName(),
+                listing.getPublicCode() == null ? "Motoria" : listing.getPublicCode()));
+    }
+
+    /** Counts one exit click; any failure (unknown listing, Redis down) only skips the count. */
+    public void record(UUID listingId, ContactChannel channel, String clientAddress, String userAgent) {
+        try {
+            LocalDate day = LocalDate.now(ListingViewCounter.COSTA_RICA);
+            String visitor = hash(listingId + "|" + clientAddress + "|" + (userAgent == null ? "" : userAgent));
+            String key = "listing:click:" + channel.name() + ":" + listingId + ":" + day + ":" + visitor;
+            boolean first = redisDataSource.value(String.class).setnx(key, "1");
+            if (first) {
+                redisDataSource.key().expire(key, Duration.ofHours(26));
+                QuarkusTransaction.requiringNew().run(() ->
+                        listingViewRepository.incrementClick(listingId, day, channel.column()));
+            }
+        } catch (RuntimeException exception) {
+            Log.debugf("Click %s of listing %s not counted: %s", channel, listingId, exception.getMessage());
+        }
+    }
+
+    static String waMe(String digits, String text) {
+        return "https://wa.me/" + digits + "?text=" + URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /**
+     * Digits with country code: a local number of 8 digits gets the default country code. Null or blank removes it.
+     *
+     * @throws InvalidRequestException when it is not a phone number
+     */
+    static String normalize(String raw, String countryCode) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        if (!raw.strip().matches("^\\+?[0-9 ()\\-]{8,24}$")) {
+            throw invalid();
+        }
+        String digits = raw.replaceAll("\\D", "");
+        if (digits.length() == 8) {
+            digits = countryCode + digits;
+        }
+        if (digits.length() < 10 || digits.length() > 15) {
+            throw invalid();
+        }
+        return digits;
+    }
+
+    private static InvalidRequestException invalid() {
+        return new InvalidRequestException(ListingErrorCodes.LISTING_INVALID_WHATSAPP,
+                "Write the WhatsApp number with 8 digits or with its country code");
+    }
+
+    private static String hash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest, 0, 16);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+}

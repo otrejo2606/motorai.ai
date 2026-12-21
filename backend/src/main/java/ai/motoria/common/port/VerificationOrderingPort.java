@@ -21,6 +21,14 @@ public interface VerificationOrderingPort {
 
     Optional<OrderStatus> findByCode(String code);
 
+    /**
+     * Whether this person paid a verification (any level, not refunded) for the plate (add-plan-maestro-comercial D6):
+     * the assisted sale discounts it from its commission. Dashes and spaces of the plate do not count.
+     */
+    default boolean paidFor(UUID requesterId, String plate) {
+        return false;
+    }
+
     record Price(BigDecimal amount, String currency) {
     }
 

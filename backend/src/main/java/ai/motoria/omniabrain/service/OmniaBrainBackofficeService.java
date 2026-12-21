@@ -195,7 +195,8 @@ public class OmniaBrainBackofficeService {
 
     @Transactional
     public List<OmniaBrainViews.Contract> contracts() {
-        return contracts.recent(200).stream().map(OmniaBrainViews.Contract::of).toList();
+        return contracts.recent(200).stream()
+                .map(contract -> OmniaBrainViews.Contract.of(contract, contracts.plan(contract).orElse(null))).toList();
     }
 
     /**
@@ -217,7 +218,9 @@ public class OmniaBrainBackofficeService {
         }
         contacts.findContact(dealerId).ifPresent(contact -> omniaBrain.upsertCustomer(
                 new OmniaBrainPort.Customer(dealerId, contact.fullName(), contact.email(), null)));
-        return contracts.get(dealerId).map(OmniaBrainViews.Contract::of).orElseThrow();
+        return contracts.get(dealerId)
+                .map(contract -> OmniaBrainViews.Contract.of(contract, contracts.plan(contract).orElse(null)))
+                .orElseThrow();
     }
 
     private OutboundEvent event(UUID id) {

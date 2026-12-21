@@ -39,6 +39,16 @@ public class VerificationOrderingAdapter implements VerificationOrderingPort {
     ChargePort chargePort;
 
     @Override
+    @Transactional
+    public boolean paidFor(UUID requesterId, String plate) {
+        if (requesterId == null || plate == null) {
+            return false;
+        }
+        String key = plate.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        return !key.isEmpty() && repository.paidByPlate(requesterId, key);
+    }
+
+    @Override
     public Optional<Price> price(String level) {
         VerificationLevel parsed = level(level);
         if (parsed == null || !chargePort.available()) {

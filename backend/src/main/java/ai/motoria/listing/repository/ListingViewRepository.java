@@ -28,6 +28,30 @@ public class ListingViewRepository {
                 .executeUpdate();
     }
 
+    /**
+     * One exit click of a contact button (add-plan-maestro-comercial D3); {@code column} is a fixed column name chosen
+     * by {@link ai.motoria.listing.domain.ContactChannel}, never client input.
+     */
+    public void incrementClick(UUID listingId, LocalDate day, String column) {
+        entityManager.createNativeQuery("INSERT INTO listing.listing_view_daily (listing_id, day, views, " + column
+                        + ") VALUES (:listing, :day, 0, 1) ON CONFLICT (listing_id, day) DO UPDATE SET " + column
+                        + " = listing.listing_view_daily." + column + " + 1")
+                .setParameter("listing", listingId)
+                .setParameter("day", day)
+                .executeUpdate();
+    }
+
+    /** Exit clicks from {@code from} (inclusive): {seller WhatsApp, verification}. */
+    public long[] clicks(UUID listingId, LocalDate from) {
+        Object[] row = (Object[]) entityManager.createNativeQuery("""
+                        SELECT coalesce(sum(seller_whatsapp_clicks), 0), coalesce(sum(verify_clicks), 0)
+                        FROM listing.listing_view_daily WHERE listing_id = :listing AND day >= :from""")
+                .setParameter("listing", listingId)
+                .setParameter("from", from)
+                .getSingleResult();
+        return new long[]{((Number) row[0]).longValue(), ((Number) row[1]).longValue()};
+    }
+
     /** Views per day from {@code from} (inclusive); days without views are absent. */
     @SuppressWarnings("unchecked")
     public Map<LocalDate, Integer> daily(UUID listingId, LocalDate from) {

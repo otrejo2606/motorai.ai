@@ -21,16 +21,25 @@ public final class VerificationRequests {
     /**
      * @param acceptedPrice the price the person saw; compared with the configured one (never charged from the client)
      * @param ownerConsent  the owner authorized the in-person review; required for FULL
+     * @param listingCode   «MOT-2587» of a Motoria listing (add-plan-maestro-comercial D2): the plate is taken from the
+     *                      listing, so the person does not type it; {@code plate} may then be empty
      */
     public record CreateOrder(
-            @NotBlank @Size(max = 20) String plate,
+            @Size(max = 20) String plate,
             @Size(max = 500) String listingUrl,
             @NotNull VerificationLevel level,
             @NotNull @DecimalMin("0.01") BigDecimal acceptedPrice,
             @NotBlank @Size(max = 120) String contactName,
             @NotBlank @Size(max = 30) String contactPhone,
             @Size(max = 254) String contactEmail,
-            boolean ownerConsent) {
+            boolean ownerConsent,
+            @Size(max = 14) String listingCode) {
+
+        /** Without the listing code (the form of «Verificar otro carro»). */
+        public CreateOrder(String plate, String listingUrl, VerificationLevel level, BigDecimal acceptedPrice,
+                           String contactName, String contactPhone, String contactEmail, boolean ownerConsent) {
+            this(plate, listingUrl, level, acceptedPrice, contactName, contactPhone, contactEmail, ownerConsent, null);
+        }
     }
 
     public record AssignPartner(@NotNull UUID partnerId) {

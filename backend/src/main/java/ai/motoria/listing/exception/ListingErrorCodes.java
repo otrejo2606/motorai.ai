@@ -68,4 +68,8 @@ public final class ListingErrorCodes {
     // add-integracion-omniabrain: rights of an agency according to its contract
     public static final String LISTING_AGENCY_CONTRACT_INACTIVE = "LISTING_AGENCY_CONTRACT_INACTIVE";
     public static final String LISTING_AGENCY_PLAN_LIMIT = "LISTING_AGENCY_PLAN_LIMIT";
+
+    // add-plan-maestro-comercial: WhatsApp of the seller for one listing
+    public static final String LISTING_INVALID_WHATSAPP = "LISTING_INVALID_WHATSAPP";
+    public static final String LISTING_NO_WHATSAPP = "LISTING_NO_WHATSAPP";
 }

@@ -3,6 +3,8 @@ package ai.motoria.messaging.service;
 import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.port.CoverageCaseLookupPort;
 import ai.motoria.common.port.CoverageCaseLookupPort.CaseStatus;
+import ai.motoria.common.port.ListingCodePort;
+import ai.motoria.common.port.ListingCodePort.ListingRef;
 import ai.motoria.common.port.VerificationOrderingPort;
 import ai.motoria.common.port.VerificationOrderingPort.OrderStatus;
 import ai.motoria.common.port.VerificationOrderingPort.PlacedOrder;
@@ -60,6 +62,9 @@ public class WhatsAppAssistant {
     CoverageCaseLookupPort coverage;
 
     @Inject
+    ListingCodePort listingCodes;
+
+    @Inject
     ConversationLinkRepository links;
 
     @Inject
@@ -84,6 +89,12 @@ public class WhatsAppAssistant {
         Intent intent = classification.intent();
         if (classification.code() != null) {
             conversation.botStep(null, null);
+            if (ListingCodePort.isListingCode(classification.code())) {
+                Optional<ListingRef> listing = listingCodes.findByCode(classification.code());
+                if (listing.isPresent()) {
+                    return aboutListing(conversation, listing.get());
+                }
+            }
             return status(conversation, classification.code());
         }
         switch (intent) {
@@ -184,6 +195,48 @@ public class WhatsAppAssistant {
         return List.of(texts.text("verify.ask.level", plate, levelLines()));
     }
 
+    /**
+     * «Pedir verificación» from a listing page (add-plan-maestro-comercial D2): the message carries the listing code, so
+     * the conversation is tied to the listing and the levels are offered right away with the plate of the listing,
+     * which the person never has to type. The plate is not repeated in the chat (only the name and the code).
+     */
+    private List<String> aboutListing(Conversation conversation, ListingRef listing) {
+        conversation.understood();
+        conversation.aboutListing(listing.id());
+        link(conversation, LinkKind.LISTING, listing.id(), listing.code());
+        if (!listing.published()) {
+            return List.of(texts.text("listing.not.available", listing.code()), texts.text("menu"));
+        }
+        if (offered(BASIC).isEmpty() && offered(FULL).isEmpty()) {
+            return List.of(texts.text("verify.unavailable", settings.portalBaseUrl()));
+        }
+        Map<String, String> data = BotData.read(null);
+        data.put("listing", listing.code());
+        data.put("label", label(listing));
+        if (listing.plate() == null || !Plates.isValid(Plates.fromChat(listing.plate()))) {
+            conversation.botStep(FLOW_PLATE, BotData.write(data));
+            return List.of(texts.text("listing.verify.ask.plate", label(listing)));
+        }
+        data.put("plate", Plates.fromChat(listing.plate()));
+        conversation.botStep(FLOW_LEVEL, BotData.write(data));
+        return List.of(texts.text("listing.verify.offer", label(listing), levelLines()));
+    }
+
+    private static String label(ListingRef listing) {
+        String name = listing.name() == null || listing.name().isBlank() ? "carro" : listing.name();
+        return name.length() > 80 ? name.substring(0, 80) + " " + listing.code() : name + " " + listing.code();
+    }
+
+    /** Summary before placing the order: the plate, or the listing when the plate came from it. */
+    private String confirmText(Map<String, String> data) {
+        String level = texts.text("level." + data.get("level"));
+        String price = money(offered(data.get("level")).orElse(null));
+        if (data.get("label") != null && data.get("listing") != null) {
+            return texts.text("verify.confirm.listing", data.get("label"), level, price, data.get("name"));
+        }
+        return texts.text("verify.confirm", data.get("plate"), level, price, data.get("name"));
+    }
+
     private List<String> step(Conversation conversation, String flow, Intent intent, String text, Instant now) {
         Map<String, String> data = BotData.read(conversation.getBotData());
         switch (flow) {
@@ -197,6 +250,7 @@ public class WhatsAppAssistant {
                 }
                 conversation.understood();
                 data.put("plate", plate);
+                data.remove("label");
                 conversation.botStep(FLOW_LEVEL, BotData.write(data));
                 return List.of(texts.text("verify.ask.level", plate, levelLines()));
             }
@@ -232,8 +286,7 @@ public class WhatsAppAssistant {
                 conversation.understood();
                 data.put("name", name);
                 conversation.botStep(FLOW_CONFIRM, BotData.write(data));
-                return List.of(texts.text("verify.confirm", data.get("plate"), texts.text("level." + data.get("level")),
-                        money(offered(data.get("level")).orElse(null)), name));
+                return List.of(confirmText(data));
             }
             case FLOW_CONFIRM -> {
                 if (intent == Intent.YES) {
@@ -245,9 +298,7 @@ public class WhatsAppAssistant {
                     conversation.botStep(null, null);
                     return List.of(texts.text("cancelled"), texts.text("menu"));
                 }
-                return notUnderstood(conversation, List.of(texts.text("verify.confirm", data.get("plate"),
-                        texts.text("level." + data.get("level")), money(offered(data.get("level")).orElse(null)),
-                        data.get("name"))), now);
+                return notUnderstood(conversation, List.of(confirmText(data)), now);
             }
             default -> {
                 conversation.botStep(null, null);

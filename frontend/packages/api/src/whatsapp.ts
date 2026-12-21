@@ -18,7 +18,7 @@ export type WhatsAppDirection = 'IN' | 'OUT';
 export type WhatsAppMessageType = 'TEXT' | 'TEMPLATE' | 'INTERACTIVE' | 'OTHER';
 export type WhatsAppAuthor = 'CUSTOMER' | 'BOT' | 'OPERATOR' | 'SYSTEM';
 export type WhatsAppMessageStatus = 'RECEIVED' | 'QUEUED' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED';
-export type WhatsAppLinkKind = 'VERIFICATION_ORDER' | 'PARTNER_REQUEST' | 'CLAIM';
+export type WhatsAppLinkKind = 'VERIFICATION_ORDER' | 'PARTNER_REQUEST' | 'CLAIM' | 'LISTING';
 
 export interface WhatsAppConversationSummary {
   id: Uuid;
@@ -112,6 +112,8 @@ export function whatsappLinkPath(link: Pick<WhatsAppLink, 'kind' | 'refId'>): st
       return '/coverage/requests/' + id;
     case 'CLAIM':
       return '/coverage/claims/' + id;
+    case 'LISTING':
+      return '/listings/' + id;
   }
 }
 

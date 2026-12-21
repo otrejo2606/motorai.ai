@@ -17,8 +17,16 @@ public final class CoverageCodes {
     private CoverageCodes() {
     }
 
+    /**
+     * Always with at least one letter: «MOT-» followed only by digits is the code of a listing (add-plan-maestro-comercial
+     * D1), so the WhatsApp assistant never confuses them.
+     */
     public static String nextRequest() {
-        return "MOT-" + random();
+        String code = random();
+        while (code.chars().allMatch(Character::isDigit)) {
+            code = random();
+        }
+        return "MOT-" + code;
     }
 
     public static String nextClaim() {

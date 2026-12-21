@@ -24,6 +24,9 @@ import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.dto.ListingTransferTermsRequest;
 import ai.motoria.listing.dto.UpdateListingRequest;
 import ai.motoria.listing.service.ListingCatalogService;
+import ai.motoria.listing.service.ListingContactService;
+import ai.motoria.listing.domain.ContactChannel;
+import ai.motoria.listing.dto.ContactWhatsappRequest;
 import ai.motoria.listing.service.ListingCopyAssistService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
@@ -84,6 +87,9 @@ public class ListingResource {
     @Inject
     ListingCatalogService listingCatalogService;
 
+    @Inject
+    ListingContactService listingContactService;
+
     @POST
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public Response create(@Valid CreateListingRequest request) {
@@ -129,6 +135,43 @@ public class ListingResource {
             listingViewCounter.record(listingId, ClientAddress.resolve(httpRequest), httpRequest.getHeader("User-Agent"));
         }
         return listing;
+    }
+
+    /**
+     * «Escribir al vendedor» (add-plan-maestro-comercial D2): redirects to the seller's WhatsApp with the name and code
+     * of the listing; the number is never in the public page. Counts the exit click (rate limited like every endpoint).
+     */
+    @GET
+    @Path("/{listingId}/whatsapp")
+    @PermitAll
+    public Response sellerWhatsapp(@PathParam("listingId") UUID listingId, @Context HttpServerRequest httpRequest) {
+        String url = listingContactService.sellerWhatsappUrl(listingId,
+                httpRequest == null ? null : ClientAddress.resolve(httpRequest),
+                httpRequest == null ? null : httpRequest.getHeader("User-Agent"));
+        return Response.status(Response.Status.FOUND).location(URI.create(url))
+                .header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").build();
+    }
+
+    /** «Pedir verificación» (D3): the portal opens Motoria's WhatsApp and reports the exit click here. */
+    @POST
+    @Path("/{listingId}/verify-click")
+    @Consumes(MediaType.WILDCARD)
+    @PermitAll
+    public Response verifyClick(@PathParam("listingId") UUID listingId, @Context HttpServerRequest httpRequest) {
+        listingContactService.record(listingId, ContactChannel.VERIFY,
+                httpRequest == null ? null : ClientAddress.resolve(httpRequest),
+                httpRequest == null ? null : httpRequest.getHeader("User-Agent"));
+        return Response.noContent().build();
+    }
+
+    /** The WhatsApp buyers of this listing write to; null or blank stops it (D2). */
+    @PUT
+    @Path("/{listingId}/contact-whatsapp")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse updateContactWhatsapp(@PathParam("listingId") UUID listingId,
+                                                 @Valid @NotNull ContactWhatsappRequest request) {
+        listingContactService.updateContactWhatsapp(listingId, request.whatsapp());
+        return listingService.getById(listingId);
     }
 
     @PUT

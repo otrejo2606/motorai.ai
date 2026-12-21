@@ -16,5 +16,7 @@ public enum ChargePurpose {
     /** «Verificar otro carro» (add-orden-verificacion): the order starts only once paid. */
     VERIFICATION_ORDER,
     /** «Vender con garantía» (add-respaldo-aliados D11): surcharge of the certification for the included warranty. */
-    INCLUDED_WARRANTY
+    INCLUDED_WARRANTY,
+    /** Commission of a closed assisted sale (add-plan-maestro-comercial D6): charged only after the confirmed closing. */
+    ASSISTED_SALE
 }

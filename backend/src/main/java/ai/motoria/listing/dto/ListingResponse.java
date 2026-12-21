@@ -28,6 +28,8 @@ import java.util.UUID;
  * {@code certification} (add-inspeccion-ia-certificacion) is null when the listing has no valid certificate.
  * {@code catalog} (add-catalogo-vehiculos) carries the canonical codes; null when not even the make matched.
  * {@code publication} (add-publicacion-pagada) is null for public viewers.
+ * {@code publicCode} (add-plan-maestro-comercial) is the short code «MOT-2587»; {@code sellerWhatsapp} says whether the
+ * seller receives buyers by WhatsApp (the number itself, {@code contactWhatsapp}, only goes to the owner and backoffice).
  */
 public record ListingResponse(
         UUID id,
@@ -73,7 +75,10 @@ public record ListingResponse(
         ListingPublicationResponse publication,
         SellerKind sellerKind,
         VehicleStock stock,
-        ListingTrustSealResponse trustSeal) {
+        ListingTrustSealResponse trustSeal,
+        String publicCode,
+        boolean sellerWhatsapp,
+        String contactWhatsapp) {
 
     /** The same listing with another publication block (fee from configuration, checkout of the submit). */
     public ListingResponse withPublication(ListingPublicationResponse publication) {
@@ -82,6 +87,6 @@ public record ListingResponse(
                 trustLevel, negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
                 acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
                 catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
-                publication, sellerKind, stock, trustSeal);
+                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp);
     }
 }

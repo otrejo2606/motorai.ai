@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import {
   availabilityReference,
   needsAvailabilityCheck,
+  saleForListing,
   useConfirmAvailability,
+  useMyAssistedSales,
   useMyListings,
   useReactivateListing,
   useSubmitListingForReview,
@@ -54,6 +56,7 @@ export function MyListingsPage() {
   const format = useFormat(appConfig.currency);
   const [page, setPage] = useState(0);
   const listings = useMyListings(page);
+  const assistedSales = useMyAssistedSales();
   const submit = useSubmitListingForReview();
   const confirm = useConfirmAvailability();
   const reactivate = useReactivateListing();
@@ -99,7 +102,17 @@ export function MyListingsPage() {
             <tbody>
               {items.map((listing) => (
                 <tr key={listing.id}>
-                  <td>{nameOf(listing)}</td>
+                  <td>
+                    {nameOf(listing)}
+                    {listing.publicCode ? (
+                      <span className="m-field__hint m-mylist__note">{t('commercial.code', { code: listing.publicCode })}</span>
+                    ) : null}
+                    {saleForListing(assistedSales.data, listing.id) ? (
+                      <span className="m-field__hint m-mylist__note">
+                        {t('commercial.assisted.statusShort.' + saleForListing(assistedSales.data, listing.id)?.status)}
+                      </span>
+                    ) : null}
+                  </td>
                   <td>
                     {format.price(listing.price, listing.currency)}
                     {typeof listing.previousPrice === 'number' && listing.priceDroppedAt ? (
@@ -192,6 +205,12 @@ export function MyListingsPage() {
                             to={'/my-listings/' + encodeURIComponent(listing.id) + '/promote'}
                           >
                             {t('myListings.promote')}
+                          </Link>
+                          <Link
+                            className="m-btn m-btn--secondary"
+                            to={'/my-listings/' + encodeURIComponent(listing.id) + '/venta-asistida'}
+                          >
+                            {t('commercial.assisted.link')}
                           </Link>
                         </>
                       ) : null}

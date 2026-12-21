@@ -37,6 +37,7 @@ export function SiteFooter() {
       links: [
         { to: '/sell', label: t('site.sell') },
         { to: '/my-listings', label: t('site.myListings') },
+        { to: '/agencias', label: t('commercial.agencies.footer') },
       ],
     },
     {

@@ -1,6 +1,7 @@
 package ai.motoria.omniabrain.service;
 
 import ai.motoria.common.port.AgencyEntitlementPort;
+import ai.motoria.common.port.AgencyPlanPort;
 import ai.motoria.omniabrain.domain.AgencyContract;
 import ai.motoria.omniabrain.domain.LogDirection;
 import ai.motoria.omniabrain.repository.AgencyContractRepository;
@@ -29,6 +30,9 @@ public class ContractService implements AgencyEntitlementPort {
     @Inject
     IntegrationLog log;
 
+    @Inject
+    AgencyPlanPort plans;
+
     /**
      * Applies a contract change (webhook, operator or simulator).
      *
@@ -36,7 +40,8 @@ public class ContractService implements AgencyEntitlementPort {
      * @throws IllegalStateException for an invalid transition; IllegalArgumentException for invalid data
      */
     @Transactional(Transactional.TxType.MANDATORY)
-    public boolean apply(UUID dealerId, AgencyContract.Change change, LogDirection direction, String eventId) {
+    public boolean apply(UUID dealerId, AgencyContract.Change requested, LogDirection direction, String eventId) {
+        AgencyContract.Change change = withPlanLimit(requested);
         Optional<AgencyContract> current = repository.lock(dealerId);
         boolean applied;
         if (current.isEmpty()) {
@@ -50,6 +55,28 @@ public class ContractService implements AgencyEntitlementPort {
                 : "OUT_OF_ORDER", "dealer=" + dealerId + " plan=" + change.plan());
         Log.infov("omniabrain.contract dealer={0} status={1} applied={2}", dealerId, change.status(), applied);
         return applied;
+    }
+
+    /**
+     * A configured plan (add-plan-maestro-comercial D5) defines the listing limit: AGENCIA-25 allows 25 listings at once
+     * whatever limit came with the change. A plan that is not configured (a quoted agreement above the largest plan)
+     * keeps the limit given with the change.
+     */
+    AgencyContract.Change withPlanLimit(AgencyContract.Change change) {
+        if (plans == null) {
+            return change;
+        }
+        return plans.find(change.plan())
+                .filter(plan -> !Integer.valueOf(plan.maxListings()).equals(change.maxListings()))
+                .map(plan -> new AgencyContract.Change(change.contractRef(), change.status(), plan.code(),
+                        plan.maxListings(), change.limitsJson(), change.periodEnd(), change.occurredAt(),
+                        change.source()))
+                .orElse(change);
+    }
+
+    /** The configured plan of a contract, if its plan code is one of them. */
+    public Optional<AgencyPlanPort.Plan> plan(AgencyContract contract) {
+        return plans == null ? Optional.empty() : plans.find(contract.getPlan());
     }
 
     @Override

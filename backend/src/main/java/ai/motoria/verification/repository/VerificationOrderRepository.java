@@ -49,6 +49,15 @@ public class VerificationOrderRepository implements PanacheRepositoryBase<Verifi
         return count("requesterId = ?1 and status = ?2", requesterId, VerificationStatus.PENDING_PAYMENT);
     }
 
+    /** Whether the requester paid an order for the plate key that was not refunded (add-plan-maestro-comercial). */
+    public boolean paidByPlate(UUID requesterId, String plateKey) {
+        return count("requesterId = :requester and status in :statuses and replace(replace(plate, '-', ''), ' ', '') = :key",
+                Parameters.with("requester", requesterId)
+                        .and("statuses", List.of(VerificationStatus.PAID, VerificationStatus.IN_PROGRESS,
+                                VerificationStatus.WAITING_OWNER, VerificationStatus.DELIVERED))
+                        .and("key", plateKey)) > 0;
+    }
+
     /** Delivered orders of a requester for a plate key (add-mi-garaje): dashes and spaces do not count. */
     public List<VerificationOrder> listDeliveredByPlate(UUID requesterId, String plateKey) {
         return find("requesterId = :requester and status = :status and replace(replace(plate, '-', ''), ' ', '') = :key",

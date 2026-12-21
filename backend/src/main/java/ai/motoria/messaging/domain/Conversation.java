@@ -68,6 +68,10 @@ public class Conversation extends AuditableEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    /** Last listing the person wrote about by its code (add-plan-maestro-comercial D2); null when none. */
+    @Column(name = "listing_id")
+    private UUID listingId;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -155,6 +159,15 @@ public class Conversation extends AuditableEntity {
         if (userId == null) {
             userId = user;
         }
+    }
+
+    /** The person wrote about this listing (by its code): the operator and the assistant know which car it is. */
+    public void aboutListing(UUID listing) {
+        listingId = Objects.requireNonNull(listing);
+    }
+
+    public UUID getListingId() {
+        return listingId;
     }
 
     public void botStep(String flow, String data) {

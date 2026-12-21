@@ -35,6 +35,8 @@ import { FavoritesPage } from './pages/market/FavoritesPage';
 import { AlertsPage } from './pages/market/AlertsPage';
 import { ReferralsPage } from './pages/market/ReferralsPage';
 import { ListingStatsPage } from './pages/market/ListingStatsPage';
+import { AssistedSalePage } from './pages/market/AssistedSalePage';
+import { AgenciesPage } from './pages/agencies/AgenciesPage';
 import { DealerImportPage } from './pages/market/DealerImportPage';
 import { AvailabilityPage } from './pages/market/AvailabilityPage';
 import { MyVerificationsPage } from './pages/verify/MyVerificationsPage';
@@ -193,6 +195,7 @@ export function App() {
         />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/verificar" element={<VerifyPage />} />
+        <Route path="/agencias" element={<AgenciesPage />} />
         <Route path="/informe/:token" element={<SharedReportPage />} />
         <Route
           path="/mis-verificaciones"
@@ -258,6 +261,14 @@ export function App() {
             <RequireAuth>
               <ReferralsPage />
             </RequireAuth>
+          }
+        />
+        <Route
+          path="/my-listings/:listingId/venta-asistida"
+          element={
+            <RequireRole anyOf={SELLER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <AssistedSalePage />
+            </RequireRole>
           }
         />
         <Route

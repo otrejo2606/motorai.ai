@@ -58,6 +58,7 @@ public class ListingStatsService {
         }
         Object[] peers = listingViewRepository.peerAverage(listingId, listing.getBrand(), listing.getModel(),
                 listing.getCategory() == null ? null : listing.getCategory().name(), from, MIN_PEERS);
+        long[] clicks = listingViewRepository.clicks(listingId, from);
         PriceRange range = listing.getRecommendedPriceRange();
         BigDecimal min = range == null ? null : range.getMin();
         BigDecimal max = range == null ? null : range.getMax();
@@ -77,7 +78,11 @@ public class ListingStatsService {
                 position(listing.getPrice(), min, max),
                 listing.featuredUntil(Instant.now()).orElse(null),
                 listing.getPublishedAt(),
-                listing.getAvailabilityConfirmedAt());
+                listing.getAvailabilityConfirmedAt(),
+                clicks[0],
+                clicks[1],
+                listing.getContactWhatsapp() != null,
+                listing.getPublicCode());
     }
 
     static Integer position(BigDecimal price, BigDecimal min, BigDecimal max) {

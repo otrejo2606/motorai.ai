@@ -2,6 +2,7 @@ package ai.motoria.messaging.service;
 
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.port.CoverageCaseLookupPort;
+import ai.motoria.common.port.ListingCodePort;
 import ai.motoria.common.port.VerificationOrderingPort;
 import ai.motoria.common.port.VerificationOrderingPort.OrderStatus;
 import ai.motoria.common.port.VerificationOrderingPort.PlacedOrder;
@@ -43,6 +44,7 @@ class WhatsAppAssistantTest {
     private final VerificationOrderingPort verifications = mock(VerificationOrderingPort.class);
     private final CoverageCaseLookupPort coverage = mock(CoverageCaseLookupPort.class);
     private final ConversationLinkRepository links = mock(ConversationLinkRepository.class);
+    private final ListingCodePort listingCodes = mock(ListingCodePort.class);
     private final ConsentService consents = mock(ConsentService.class);
     private final HandoffNotifier handoff = mock(HandoffNotifier.class);
     private final Instant now = Instant.parse("2026-12-20T15:00:00Z");
@@ -57,6 +59,7 @@ class WhatsAppAssistantTest {
         assistant.verifications = verifications;
         assistant.coverage = coverage;
         assistant.links = links;
+        assistant.listingCodes = listingCodes;
         assistant.consents = consents;
         assistant.handoffNotifier = handoff;
         assistant.settings = TestSettings.create();
@@ -244,5 +247,50 @@ class WhatsAppAssistantTest {
         assertEquals("FULL", WhatsAppAssistant.level("La completa"));
         assertNull(WhatsAppAssistant.level("tal vez"));
         assertEquals("US$1,250.5", WhatsAppAssistant.money(new Price(new BigDecimal("1250.50"), "USD")));
+    }
+
+    /**
+     * add-plan-maestro-comercial D2: «Pedir verificación» from a listing page carries its code; the conversation keeps
+     * the listing and the levels are offered with the plate of the listing, which is never asked nor repeated.
+     */
+    @Test
+    void aListingCodeOffersTheVerificationWithThePlateOfTheListing() {
+        UUID listingId = UUID.randomUUID();
+        when(listingCodes.findByCode("MOT-2587")).thenReturn(Optional.of(new ListingCodePort.ListingRef(listingId,
+                "MOT-2587", "Toyota RAV4 2019", "BCD123", true, 3, UUID.randomUUID(), false)));
+        when(verifications.place(any(), anyString(), anyString(), anyString(), anyString(), anyBoolean()))
+                .thenReturn(new PlacedOrder(UUID.randomUUID(), "VER-ABCDE", "BCD123", "BASIC", new BigDecimal("29"),
+                        "USD", "https://pay.example/checkout/1"));
+
+        String offer = say("Quiero verificar el Toyota RAV4 2019 MOT-2587").get(0);
+        assertTrue(offer.contains("Toyota RAV4 2019 MOT-2587") && offer.contains("US$29") && offer.contains("US$99"));
+        assertTrue(!offer.contains("BCD"), "the plate is not repeated in the chat");
+        assertEquals(listingId, conversation.getListingId());
+        ArgumentCaptor<ConversationLink> link = ArgumentCaptor.forClass(ConversationLink.class);
+        verify(links).persist(link.capture());
+        assertEquals(LinkKind.LISTING, link.getValue().getKind());
+        assertEquals("MOT-2587", link.getValue().getCode());
+
+        assertTrue(say("1").get(0).contains("nombre completo"));
+        String summary = say("Ana Mora").get(0);
+        assertTrue(summary.contains("MOT-2587") && !summary.contains("BCD"));
+        say("sí");
+        verify(verifications).place(conversation.getId(), "BCD123", "BASIC", "Ana Mora", "+50688887777", false);
+    }
+
+    @Test
+    void anUnknownListingCodeIsNotGuessed() {
+        when(listingCodes.findByCode("MOT-9999")).thenReturn(Optional.empty());
+        when(coverage.findByCode("MOT-9999")).thenReturn(Optional.empty());
+        assertTrue(say("MOT-9999").get(0).contains("No encontramos MOT-9999"));
+        assertNull(conversation.getListingId());
+    }
+
+    @Test
+    void aListingNoLongerPublishedSaysSo() {
+        when(listingCodes.findByCode("MOT-2587")).thenReturn(Optional.of(new ListingCodePort.ListingRef(
+                UUID.randomUUID(), "MOT-2587", "RAV4", "BCD123", false, 3, UUID.randomUUID(), false)));
+        assertTrue(say("MOT-2587").get(0).contains("ya no está publicado"));
+        verify(verifications, never()).place(any(), anyString(), anyString(), anyString(), anyString(), anyBoolean());
     }
 }
