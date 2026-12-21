@@ -1,0 +1,241 @@
+# Motoria: cómo descargar y correr el demo
+
+## Qué recibe
+
+| Archivo | Qué es |
+| --- | --- |
+| `motorai-catalogo-codigo.zip` | Código fuente completo (backend, portal, backoffice, demo, especificaciones) |
+| `motoria-demo-imagenes.tar.gz` | Backend, portal y backoffice ya construidos (unos 170 MB, un solo archivo), para no compilar nada |
+| `motoria-generador-videos-imagen.tar.gz` | Opcional: el generador de videos para redes ya construido (grande) |
+| `catalogo-vehiculos.bundle` | La rama `feat/catalogo-vehiculos` con su historia de git |
+| `motoria-demo-completo.mp4` | Recorrido en video de 21 capítulos (17 min; no incluye lo de videos para redes) |
+| `motoria-videos-redes.zip` | Avatares, videos de muestra con voz, portadas, textos y capturas del backoffice |
+| `Motoria_analisis_de_competencia_y_plan_de_inversion_v3.docx` | Análisis de competencia y plan de inversión |
+
+## Requisitos
+
+- Docker Desktop con unos 6 GB de RAM asignados (Settings → Resources).
+- Libres los puertos 5173, 5174, 8080, 8180, 9000 y 15672.
+
+## Opción A (recomendada): con las imágenes listas, sin compilar
+
+En PowerShell o en la terminal, desde la carpeta donde descargó los archivos:
+
+```bash
+docker load -i motoria-demo-imagenes.tar.gz
+```
+
+Descomprima `motorai-catalogo-codigo.zip` en una carpeta, por ejemplo `D:\motor.ai\motorai-catalogo`, y luego:
+
+```bash
+cd D:\motor.ai\motorai-catalogo\deploy\demo
+docker compose up -d --no-build
+```
+
+## Opción B: compilando desde el código (sin descargar imágenes)
+
+Docker compila el backend (Maven) y el portal y el backoffice (npm) desde el código del zip. Desde PowerShell:
+
+```bash
+cd D:\motor.ai\motorai-catalogo\deploy\demo
+```
+
+Si ya había intentado levantar el demo antes, empiece limpio (borra los datos del demo):
+
+```bash
+docker compose down -v
+```
+
+Compile las tres imágenes (la primera vez tarda de 5 a 15 minutos; necesita internet):
+
+```bash
+docker compose build backend portal backoffice
+```
+
+Levante todo en segundo plano:
+
+```bash
+docker compose up -d --no-build
+```
+
+Revise el estado (en 1 o 2 minutos):
+
+```bash
+docker compose ps -a
+```
+
+Debe ver `postgres`, `redis`, `rabbitmq`, `s3`, `keycloak` y `backend` como `healthy`; `portal` y `backoffice` como `Up`; y `secrets`, `s3-init` y `seed` como `Exited (0)`. Si algún servicio se reinicia al principio es normal: Docker lo vuelve a arrancar solo hasta que sus dependencias están listas.
+
+## Videos para redes (opcional)
+
+Si también descargó el generador, viene en 4 partes (`.parte0` a `.parte3`). Únalas primero.
+En Windows (cmd, no PowerShell):
+
+```
+copy /b motoria-generador-videos-imagen.tar.gz.parte0+motoria-generador-videos-imagen.tar.gz.parte1+motoria-generador-videos-imagen.tar.gz.parte2+motoria-generador-videos-imagen.tar.gz.parte3 motoria-generador-videos-imagen.tar.gz
+```
+
+En Mac o Linux: `cat motoria-generador-videos-imagen.tar.gz.parte* > motoria-generador-videos-imagen.tar.gz`
+
+Luego:
+
+```bash
+docker load -i motoria-generador-videos-imagen.tar.gz
+docker compose --profile videos up --no-build
+```
+
+Sin descargarlo, puede construirlo (necesita internet, tarda unos minutos):
+
+```bash
+docker compose --profile videos up --build video-worker
+```
+
+En el backoffice (`backoffice@motoria.demo`) → **Videos para redes**:
+
+1. **Nuevo video**: "Carro de la semana" (pegue el id de un anuncio publicado, se ve en la dirección del anuncio en el
+   portal) o "Consejos de compra"; avatar Fundador o Mora; voz "Mi voz" o "Voz generada".
+2. **Con su voz, escena por escena**: pulse **Grabar** en cada escena y lea el texto tras el 3-2-1. Sus pausas se
+   respetan. Luego **Generar video**.
+3. **O con su voz encima**: genere el video una vez y en **Poner su voz encima del video** pulse **Grabar encima**: el
+   video corre sin sonido con el texto al lado y usted habla de corrido.
+4. **Descargar MP4** y súbalo a TikTok, Reels de Instagram y Facebook o Shorts de YouTube, con el texto sugerido de cada
+   red (botón **Copiar**).
+
+El navegador pedirá permiso para el micrófono (en `localhost` lo permite sin HTTPS).
+
+## Cuándo está listo
+
+Cuando `docker compose ps -a` muestre `seed` como `Exited (0)`. Entonces abra:
+
+- Portal: http://localhost:5173
+- Backoffice: http://localhost:5174 (en otro navegador o ventana privada)
+
+Usuarios (contraseña `Demo2026!` para todos):
+
+| Usuario | Para qué |
+| --- | --- |
+| `comprador@motoria.demo` | Buscar, guardar favoritos y alertas, simular crédito |
+| `vendedor@motoria.demo` | Publicar y administrar anuncios; tiene identidad verificada, así que también puede pedir precalificación de crédito |
+| `banco@motoria.demo` | Portal del banco (Banco Aurora, ficticio) |
+| `backoffice@motoria.demo` | Revisión y operación |
+| `admin@motoria.demo` | Todo, incluidos bancos y condiciones de crédito |
+| `agencia@motoria.demo` | Cuenta de agencia: puede marcar sus anuncios como **Nuevo** o **Usado** (para publicar debe verificar su identidad, como cualquier vendedor) |
+
+## Para probar el estudio crediticio
+
+1. Sin iniciar sesión, abra un anuncio (por ejemplo el Jeep Wrangler 2016) y pulse **Calcular cuota**: verá la **Comparativa de financiamientos** y una tarjeta por banco con su tabla de amortización.
+2. Para ver la capacidad y pedir una precalificación use `vendedor@motoria.demo`, que ya tiene la identidad verificada (también compra). En **Mi cuenta → Consentimientos** otorgue **Envío a entidades financieras** y complete **Perfil financiero**. Vuelva al simulador: cada banco dirá si le alcanza, y podrá pulsar **Solicitar precalificación** (por ejemplo con el Banco Aurora en colones y ₡12 000 000 de prima).
+3. Entre como `banco@motoria.demo` (en otra ventana privada) → **Portal del banco**: abra la solicitud, vea el presupuesto y pulse **Preaprobar**. El vendedor-comprador recibe el aviso en la campana.
+4. En el backoffice, como `admin@motoria.demo`: **Bancos y crédito** (bancos, operadores y condiciones) y **Solicitudes de crédito**.
+
+## Volver a empezar con datos limpios
+
+```bash
+docker compose down -v
+```
+
+```bash
+docker compose up -d --no-build
+```
+
+Si RabbitMQ da un error de permisos con `.erlang.cookie`, borre además los volúmenes que quedaron (ojo: borra todos los volúmenes de Docker sin uso, no solo los del demo):
+
+```bash
+docker volume prune -af
+```
+
+## Si algo falla
+
+Envíe la salida de `docker compose ps -a` y `docker compose logs <servicio>` (por ejemplo `s3`, `backend` o `seed`).
+
+Es solo para demostración: contraseñas en el archivo, sin TLS, pagos y correos simulados, bancos ficticios.
+
+## Novedad: publicación pagada (prueba rápida)
+
+1. Inicie sesión en el portal como `vendedor@motoria.demo` (contraseña `Demo2026!`) y entre a **Vender mi carro**.
+2. Escriba una placa nueva (por ejemplo `PAG100`). El Registro Nacional **no** se consulta todavía.
+3. En **Su vehículo** escriba marca, modelo y año; complete el anuncio y suba las fotos.
+4. En **Enviar a revisión** aparece la tarifa (₡5 900 en el demo). Pulse **Pagar y enviar a revisión** y luego **Pagar (simulado)**.
+5. En un minuto se consulta el registro (simulado). En **Mis anuncios**, el anuncio muestra «Titularidad verificada»
+   y en la campana llega el aviso. Si el año declarado no coincide con el del registro, se corrige y se avisa.
+
+La tarifa se cambia en `deploy/demo/docker-compose.yml` (`MOTORIA_PUBLICATION_FEE`). Si la quita, publicar es gratis.
+
+## Novedad: motos, cuadraciclos y atajos (prueba rápida)
+
+1. En el portal, la búsqueda tiene las pestañas **Todo / Carros / Motos / Cuadraciclos**. La clasificación por tipo (SUV, sedán, scooter…) se mantiene.
+2. Los atajos **Eléctricos**, **Premium**, **Nuevos de agencia** y **Usados de agencia** están en el inicio y en la búsqueda. No son categorías: se combinan con la sección y el tipo.
+3. Los anuncios de agencia llevan el sello **Agencia · Nuevo** o **Agencia · Usado** en la tarjeta y en la ficha (en el demo: un Range Rover Evoque nuevo y un Lexus GX usado).
+4. Entre como `agencia@motoria.demo` → **Vender mi carro**: en **Su vehículo** aparece **¿El vehículo es nuevo o usado?**. Un vehículo nuevo puede tener como máximo 1 000 km; con más, el sistema lo rechaza. Solo las cuentas de agencia ven esta opción.
+
+## Novedad: revisión de anuncios en el backoffice (prueba rápida)
+
+1. Entre al backoffice como `backoffice@motoria.demo`. El **Panel** muestra arriba **Para atender**: cuántos pendientes hay en cada bandeja y cuánto espera el más antiguo (en naranja si pasan 3 días).
+2. Pulse **Anuncios** y luego **Revisar**: verá la ficha completa (fotos con su ángulo, vehículo, precio con el rango recomendado, estado de la publicación, descripción, mantenimiento y equipamiento).
+3. Decida abajo: **Publicar** o **Devolver al vendedor**. Devolver pide el motivo; el anuncio vuelve a borrador, al vendedor le llega el aviso en la campana con el motivo y, al reenviarlo, no paga de nuevo.
+4. En el celular, el menú (☰) se maneja con el teclado y se cierra con Escape.
+5. En **Precios de referencia**, al escribir un precio se muestra debajo el monto exacto que se guardará (por ejemplo «Se guardará como ₡100,50»); los montos con signos o letras se rechazan.
+
+En el portal: el visor de fotos a pantalla completa en la ficha del anuncio, **Volver a la búsqueda** conserva filtros y posición, y en **Datos del anuncio** los cambios se guardan al salir del paso.
+
+## Novedad: carga masiva de precios de referencia (crautos)
+
+1. Entre al backoffice como `admin@motoria.demo` → **Precios de referencia** → **Importar CSV**.
+2. Elija `precios_referencia_motoria.csv` (viene aparte, junto con el análisis de mercado). La vista previa debe decir **Filas válidas: 1368. Filas con errores: 0**.
+3. Deje marcada **Reemplazar los precios anteriores de la misma fuente** y pulse **Importar 1368 precios**.
+4. Abra un anuncio del portal, por ejemplo el Honda Civic 2013 o el Mitsubishi Outlander 2016: el precio justo ahora se calcula con más referencias del mercado (de 2 a 7 u 8).
+
+Cada mes: vuelva a correr la limpieza con el CSV nuevo de crautos y repita la importación con **Reemplazar** marcado; así los precios del mes anterior se retiran solos.
+
+## Novedad: catálogo de Costa Rica
+
+Al actualizar, el backend aplica la migración V70 solo (no hay que hacer nada). Para comprobarlo:
+
+1. En el portal, **Vender mi carro**: en marca aparecen Geely, Chery, Changan, MG, Haval, JAC, BAIC, SsangYong y las demás marcas chinas; en Toyota aparecen Hilux, Fortuner y Land Cruiser Prado.
+2. En el backoffice, **Catálogo → Pendientes**: quedan solo los nombres que necesitan una decisión (por ejemplo «Discovery 4» o «GX 470»); las grafías locales como «Prado», «Dmax» o «C200» ya se reconocen solas.
+
+Si ya tenía el demo levantado de antes, reinicie con `docker compose up -d --no-build --force-recreate`.
+
+## Novedad: sello, verificación, respaldos, WhatsApp y OmniaBrain
+
+Al actualizar, el backend aplica solo las migraciones V71 a V76. Si ya tenía el demo levantado, reinicie con `docker compose up -d --no-build --force-recreate`. Si recrea también `keycloak`, el realm se vuelve a importar con la pantalla de inicio de sesión de la marca y los usuarios demo.
+
+La sesión se mantiene al recargar la página (F5) y se borra al cerrar la pestaña o al cerrar sesión. Una pestaña nueva pide iniciar sesión.
+
+1. **Sello Trust Verified:** en la búsqueda y en la ficha, los anuncios con las tres revisiones vigentes llevan el sello. En el backoffice, dentro de un anuncio, **Recalcular sello**.
+2. **Verificar otro carro:** en el portal, **Verificar** → complete placa y nivel (USD 29 o USD 99) → **Pagar (simulado)**. Queda una orden VER-XXXXX en **Mi cuenta → Mis verificaciones** y en el backoffice → **Verificaciones**, donde se avanza el estado y se entrega el informe con enlace.
+3. **Seguro y garantía con aliados:** como `comprador@motoria.demo`, abra un anuncio → **Respaldo para este carro** → elija seguro o garantía y acepte el consentimiento. Queda en **Mis respaldos**. En el backoffice, en el menú lateral: **Solicitudes a aliados**, reclamos, **Aliados** (ficticios), garantías incluidas y conciliación.
+4. **Garantía incluida:** como vendedor, al pagar la certificación aparece la opción con garantía incluida (USD 173 en total).
+5. **WhatsApp:** backoffice → **WhatsApp** → **Simulador**. Escriba como cliente, por ejemplo «Hola», luego una placa como `BCD123`, y siga al asistente. «Hablar con una persona» pasa la conversación a la bandeja. Nada sale a Meta.
+6. **OmniaBrain:** backoffice → **Integración OmniaBrain**. En el demo está apagada (`MOTORIA_OMNIABRAIN_ENABLED=false`): Motoria funciona igual. En el portal, **Mi cuenta → Mis pagos** lista los cobros del cliente con su comprobante.
+
+Para producción hay una carpeta aparte, `deploy/prod`, con su propio `README.md` (HTTPS, respaldos, claves y realm sin usuarios demo).
+
+## Novedad: Plan maestro (Mi Garaje, corredora, garantía opcional, venta asistida)
+
+Al actualizar se aplican las migraciones V77 a V80. Si recrea solo el backend, vuelva a correr los datos de ejemplo con `docker compose up --no-build --force-recreate seed`.
+
+1. **Portada:** «Conozca el carro antes de comprarlo.» con tres accesos: «Ver carros», «Verificar otro carro» y «Mi Garaje».
+2. **Mi Garaje:** inicie sesión como `comprador@motoria.demo` → **Mi Garaje**. Ahí está el Corolla BKL482, con el seguro por vencer en unos 25 días y el aviso en la campana. Pruebe «Solicitar contacto de Corredora Demo (ficticia)», «Verificar este carro» y «Publicarlo».
+3. **Ficha:** cada anuncio muestra su código (MOT-…), «Contactar al vendedor» y «Pedir verificación». Más abajo, en **Respaldo para este carro**: contacto con la corredora y **Ver garantía opcional** (3, 6 y 12 meses, con condiciones).
+4. **Agencias:** en el pie de página, **Planes para agencias** (`/agencias`).
+5. **Venta asistida:** como vendedor, en **Mis anuncios** → **Venta asistida**, con calculadora. En el backoffice, **Venta asistida** registra compradores y el cierre; el cobro solo sale con un cierre confirmado.
+6. **Sello:** en el backoffice, **Sellos suspendidos**. En la revisión de un anuncio se puede reportar un daño nuevo, que suspende el sello, y levantar la suspensión con nota.
+7. **Mi Garaje en el backoffice:** **Mi Garaje** muestra conteos y permite marcar una póliza como verificada.
+
+## Novedad: cotizar seguro en línea
+
+Migración V81. Como `comprador@motoria.demo`, en **Mi Garaje** o en la ficha de un carro, pulse **Cotizar seguro en línea**. Complete vehículo, conductor (en el demo puede usar la cédula 109870654) y coberturas, y pulse **Ver opciones**. Aparecen tres aseguradoras ficticias. **Elegir esta opción** deja la cotización lista para que la corredora formalice. En el backoffice: **Cotizaciones de seguro**.
+
+## Novedad: financiamiento (solicitud calificada y liquidación a bancos)
+
+1. Entre al portal (http://localhost:5173) con `banco@motoria.demo` / `Demo2026!` y abra «Portal del banco».
+2. En «Solicitudes» verá la columna «Calificación». Abra una solicitud: la tarjeta «Solicitud calificada» muestra el código MOT, los motivos y la formalización (reportar formalizada o cancelada).
+3. La pestaña «Liquidaciones» muestra lo causado por mes según el convenio del banco.
+4. En el backoffice (http://localhost:5174) con `admin@motoria.demo`: «Liquidaciones de financiamiento» (detalle, CSV, marcar conciliada, generar un mes) y el convenio de cada banco en «Bancos».
+
+Los tres bancos son ficticios: Aurora cobra por desembolso, Cordillera por solicitud y Valle por desembolso con leasing.
+
+## Videos con la marca nueva
+
+El generador ya usa la marca nueva (paleta, logo, Manrope e Inter, avatares Mora y fundador). Cargue la imagen con `docker load -i motoria-generador-videos-imagen.tar.gz`. Hay dos videos de muestra en la carpeta `videos-marca-nueva`.

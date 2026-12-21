@@ -38,6 +38,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: motoria
       POSTGRES_USER: motoria
@@ -52,6 +53,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -60,7 +62,11 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
     environment:
+      # Docker Desktop (Windows/Mac) da un límite de archivos abiertos enorme; Erlang reserva memoria
+      # según ese límite y RabbitMQ se cae o tarda minutos en arrancar. +Q fija la tabla de puertos.
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+Q 65536"
       RABBITMQ_DEFAULT_USER: motoria
       RABBITMQ_DEFAULT_PASS: motoria-demo
     ports:
@@ -69,11 +75,13 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 10s
-      retries: 20
+      retries: 30
+      start_period: 60s
 
   # S3 local (SeaweedFS). El navegador sube y ve las fotos en localhost:9000; el backend entra por s3:9000.
   s3:
     image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
     command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=512"]
     ports:
       - "127.0.0.1:9000:9000"
@@ -123,6 +131,7 @@ services:
   # Mismo URL dentro y fuera de Docker (localhost:8180), para que el emisor de los tokens coincida.
   keycloak:
     image: keycloak/keycloak:26.0
+    restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -149,6 +158,8 @@ services:
   backend:
     build: *backend-build
     image: motoria-backend:demo
+    # Si arranca antes de que RabbitMQ esté listo, Docker lo reinicia solo hasta que conecte.
+    restart: unless-stopped
     depends_on:
       secrets:
         condition: service_completed_successfully
@@ -157,7 +168,7 @@ services:
       redis:
         condition: service_healthy
       rabbitmq:
-        condition: service_healthy
+        condition: service_started
       s3-init:
         condition: service_completed_successfully
       keycloak:
@@ -289,6 +300,7 @@ services:
         VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-portal-cliente
     image: motoria-portal:demo
+    restart: unless-stopped
     depends_on:
       - backend
     ports:
@@ -304,6 +316,7 @@ services:
         VITE_OIDC_CLIENT_ID: motoria-backoffice
         VITE_ENVIRONMENT_LABEL: Demo
     image: motoria-backoffice:demo
+    restart: unless-stopped
     depends_on:
       - backend
     ports:
