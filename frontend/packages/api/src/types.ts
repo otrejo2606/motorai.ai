@@ -1702,6 +1702,7 @@ export const NOTIFICATION_TYPES = [
   'VERIFICATION_ORDER',
   'COVERAGE',
   'WHATSAPP_HANDOFF',
+  'GARAGE_REMINDER',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -2905,3 +2906,14 @@ export interface RegisterIncludedSaleRequest {
   saleDate: IsoDateTime;
   mileage?: number | null;
 }
+
+// ---------- Mi Garaje (add-mi-garaje) ----------
+
+/** DECLARED: lo que escribio el propietario. VERIFIED: numero y fechas revisados por el backoffice con el documento. */
+export const GARAGE_INSURANCE_STATUSES = ['DECLARED', 'VERIFIED'] as const;
+export type GarageInsuranceStatus = (typeof GARAGE_INSURANCE_STATUSES)[number];
+
+/** Informe guardado: una orden de verificacion entregada o una inspeccion completada de un anuncio propio. */
+export const GARAGE_REPORT_KINDS = ['VERIFICATION', 'INSPECTION'] as const;
+export type GarageReportKind = (typeof GARAGE_REPORT_KINDS)[number];
+

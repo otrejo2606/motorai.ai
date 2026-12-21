@@ -65,6 +65,9 @@ public class WhatsAppSettings {
     @ConfigProperty(name = "motoria.whatsapp.templates.reopen", defaultValue = "motoria_retomar_conversacion")
     String templateReopen;
 
+    @ConfigProperty(name = "motoria.whatsapp.templates.insurance-renewal", defaultValue = "motoria_garaje_seguro")
+    String templateInsuranceRenewal;
+
     public String gateway() {
         return gateway;
     }
@@ -135,6 +138,7 @@ public class WhatsAppSettings {
             case VERIFICATION_UPDATE -> templateVerificationUpdate;
             case COVERAGE_UPDATE -> templateCoverageUpdate;
             case REOPEN -> templateReopen;
+            case INSURANCE_RENEWAL -> templateInsuranceRenewal;
         };
     }
 }

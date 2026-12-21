@@ -1,0 +1,26 @@
+/* «Mi Garaje» en el backoffice (add-mi-garaje). */
+.m-bo-garage__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.m-bo-garage__stats div {
+  background: #faf7f2;
+  border: 1px solid #e4ded3;
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.m-bo-garage__stats dt {
+  font-size: 0.85rem;
+  color: #55636a;
+}
+
+.m-bo-garage__stats dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #132c38;
+}

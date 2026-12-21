@@ -78,6 +78,9 @@ class FrontendEnumSyncTest {
         PAIRS.put("RULE_EVENTS", ai.motoria.coverage.domain.RuleEvent.class);
         PAIRS.put("RULE_MODES", ai.motoria.coverage.domain.RuleMode.class);
         PAIRS.put("INCLUDED_WARRANTY_STATUSES", ai.motoria.coverage.domain.IncludedWarrantyStatus.class);
+        PAIRS.put("GARAGE_INSURANCE_STATUSES", ai.motoria.garage.domain.InsuranceStatus.class);
+        PAIRS.put("GARAGE_REPORT_KINDS", ai.motoria.garage.domain.GarageReportKind.class);
+        PAIRS.put("NOTIFICATION_TYPES", ai.motoria.common.port.NotificationPort.NotificationType.class);
         PAIRS.put("RECONCILIATION_STATUSES", ai.motoria.coverage.domain.ReconciliationStatus.class);
         PAIRS.put("LINE_STATUSES", ai.motoria.coverage.domain.LineStatus.class);
         PAIRS.put("ATTRIBUTION_KINDS", ai.motoria.coverage.domain.AttributionKind.class);

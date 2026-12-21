@@ -24,6 +24,6 @@ class TemplateRegistryTest {
         assertEquals(List.of("Su solicitud MOT-23456: Cotización recibida"), message.bodyParameters());
         assertEquals("-", TemplateRegistry.clean("  "));
         assertThrows(IllegalArgumentException.class, () -> registry.build(TemplateKey.REOPEN, List.of()));
-        assertEquals(3, registry.entries().size());
+        assertEquals(4, registry.entries().size());
     }
 }

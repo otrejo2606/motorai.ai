@@ -219,4 +219,26 @@ INSERT INTO coverage.remuneration_rule (id, agreement_id, event, mode, amount, p
     ('77777777-7777-4777-8777-000000000007', '66666666-6666-4666-8666-000000000003', 'COMPLETE_APPLICATION', 'FIXED', 40, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
     ('77777777-7777-4777-8777-000000000008', '66666666-6666-4666-8666-000000000003', 'CLOSING', 'PERCENT', NULL, 1, 100, 500, true, now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+-- add-mi-garaje: un carro en «Mi Garaje» de comprador@motoria.demo, con el vencimiento del seguro declarado en 25 días
+-- y el permiso de avisos aceptado, para que el demo muestre el aviso. El aviso y su registro quedan como si el job
+-- diario ya hubiera corrido (el job no lo repite: un aviso por carro y fecha). WhatsApp: plantillas apagadas en el demo,
+-- solo se registra. Aseguradora FICTICIA.
+INSERT INTO garage.car (id, owner_id, country_code, plate, plate_key, make_code, model_code, brand, model, model_year, nickname, mileage, insurance_expires_on, insurer, insurance_status, version, created_at, created_by, updated_at, updated_by) VALUES
+    ('88888888-8888-4888-8888-000000000001', '11111111-1111-4111-8111-000000000002', 'CR', 'BKL482', 'BKL482', 'TOYOTA', 'TOYOTA.COROLLA', 'Toyota', 'Corolla', 2019, 'Carro de la casa', 68000, current_date + 25, 'Aseguradora Demo (ficticia)', 'DECLARED', 0, now() - interval '20 days', 'demo-seed', now() - interval '20 days', 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO garage.reminder_consent (user_id, granted, text_version, accepted_at, withdrawn_at, created_at, created_by, updated_at, updated_by) VALUES
+    ('11111111-1111-4111-8111-000000000002', true, '2026-12', now() - interval '20 days', NULL, now() - interval '20 days', 'demo-seed', now() - interval '20 days', 'demo-seed')
+ON CONFLICT (user_id) DO NOTHING;
+INSERT INTO garage.reminder (id, car_id, owner_id, kind, due_on, sent_at, whatsapp, created_at, created_by, updated_at, updated_by)
+SELECT '88888888-8888-4888-8888-000000000002', id, owner_id, 'INSURANCE_EXPIRY', insurance_expires_on, now(), 'DISABLED', now(), 'demo-seed', now(), 'demo-seed'
+FROM garage.car WHERE id = '88888888-8888-4888-8888-000000000001'
+ON CONFLICT DO NOTHING;
+INSERT INTO notification.notification (id, user_id, type, title, body, link, created_at, read_at)
+SELECT '88888888-8888-4888-8888-000000000003', owner_id, 'GARAGE_REMINDER', 'El seguro de su carro vence pronto',
+    'El seguro de Carro de la casa (BKL482) vence el ' || to_char(insurance_expires_on, 'DD/MM/YYYY')
+        || ' (fecha declarada por usted). Si quiere renovarlo, en Mi Garaje puede solicitar contacto con la corredora.'
+        || ' Puede retirar el permiso de avisos cuando quiera.',
+    '/mi-garaje', now(), NULL
+FROM garage.car WHERE id = '88888888-8888-4888-8888-000000000001'
+ON CONFLICT (id) DO NOTHING;
 COMMIT;

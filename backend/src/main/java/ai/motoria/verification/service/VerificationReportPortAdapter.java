@@ -10,6 +10,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +38,16 @@ public class VerificationReportPortAdapter implements VerificationReportPort {
         return repository.findByTokenHash(ReportTokens.hash(token))
                 .filter(order -> order.sharedReportReadable(now) && order.getStatus() == VerificationStatus.DELIVERED)
                 .map(VerificationReportPortAdapter::delivered);
+    }
+
+    @Override
+    @Transactional
+    public List<DeliveredReport> listDeliveredByPlate(UUID requesterId, String plateKey) {
+        if (requesterId == null || plateKey == null || plateKey.isBlank()) {
+            return List.of();
+        }
+        return repository.listDeliveredByPlate(requesterId, plateKey).stream()
+                .map(VerificationReportPortAdapter::delivered).toList();
     }
 
     private static DeliveredReport delivered(VerificationOrder order) {

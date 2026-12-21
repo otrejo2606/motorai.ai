@@ -27,6 +27,7 @@ final class TestSettings {
         settings.templateVerificationUpdate = "motoria_verificacion_estado";
         settings.templateCoverageUpdate = "motoria_respaldo_estado";
         settings.templateReopen = "motoria_retomar_conversacion";
+        settings.templateInsuranceRenewal = "motoria_garaje_seguro";
         return settings;
     }
 }

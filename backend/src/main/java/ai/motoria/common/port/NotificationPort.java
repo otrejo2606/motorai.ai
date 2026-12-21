@@ -44,6 +44,8 @@ public interface NotificationPort {
         /** A request to a partner, a policy, a warranty or a claim changed status (add-respaldo-aliados). */
         COVERAGE,
         /** A WhatsApp conversation waits for an operator (add-whatsapp-asistente); only to the configured operators. */
-        WHATSAPP_HANDOFF
+        WHATSAPP_HANDOFF,
+        /** «Mi Garaje»: a reminder the owner authorized (for example, the insurance expires soon) (add-mi-garaje). */
+        GARAGE_REMINDER
     }
 }

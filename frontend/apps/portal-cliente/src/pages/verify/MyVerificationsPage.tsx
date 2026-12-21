@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import {
   reportShareUrl,
   safeCheckoutUrl,
+  savedVerificationIds,
+  useMyGarage,
+  useSaveVerificationToGarage,
   useCancelVerificationOrder,
   useMyVerificationOrders,
   useRevokeVerificationShare,
@@ -45,7 +48,31 @@ function Steps({ order }: { order: VerificationOrder }) {
   );
 }
 
-function OrderCard({ order }: { order: VerificationOrder }) {
+/**
+ * add-mi-garaje: guarda el informe entregado en Mi Garaje con un clic (en el carro de la misma placa; si no existe, lo
+ * registra). Si ya esta guardado, lleva a Mi Garaje.
+ */
+function SaveToGarage({ order, saved }: { order: VerificationOrder; saved: boolean }) {
+  const { t } = useTranslation();
+  const save = useSaveVerificationToGarage();
+  if (saved || save.isSuccess) {
+    return (
+      <Link className="m-btn m-btn--secondary" to="/mi-garaje">
+        {t('garage.savedVerification')} · {t('garage.goGarage')}
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate(order.id)}>
+        {t('garage.saveVerification')}
+      </Button>
+      <ErrorAlert error={save.error} />
+    </>
+  );
+}
+
+function OrderCard({ order, savedInGarage }: { order: VerificationOrder; savedInGarage: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const format = useFormat(order.currency);
@@ -102,6 +129,7 @@ function OrderCard({ order }: { order: VerificationOrder }) {
             {t('verifyOrder.viewReport')}
           </Link>
         ) : null}
+        {order.status === 'DELIVERED' ? <SaveToGarage order={order} saved={savedInGarage} /> : null}
         {actions.share ? (
           <Button
             variant="secondary"
@@ -155,6 +183,9 @@ export function MyVerificationsPage() {
   usePageMeta({ title: t('verifyOrder.mineTitle'), noindex: true });
   const [page, setPage] = useState(0);
   const orders = useMyVerificationOrders(page);
+  const delivered = orders.data?.items.some((order) => order.status === 'DELIVERED') ?? false;
+  const garage = useMyGarage(delivered);
+  const saved = savedVerificationIds(garage.data);
   return (
     <>
       <PageTitle>{t('verifyOrder.mineTitle')}</PageTitle>
@@ -167,7 +198,7 @@ export function MyVerificationsPage() {
       {orders.isLoading ? <Loading /> : null}
       {orders.data && orders.data.items.length === 0 ? <EmptyState>{t('verifyOrder.mineEmpty')}</EmptyState> : null}
       <div className="m-verify-orders">
-        {orders.data?.items.map((order) => <OrderCard key={order.id} order={order} />)}
+        {orders.data?.items.map((order) => <OrderCard key={order.id} order={order} savedInGarage={saved.has(order.id)} />)}
       </div>
       {orders.data && orders.data.total > orders.data.size ? (
         <Pagination page={page} size={orders.data.size} total={orders.data.total} onChange={setPage} />

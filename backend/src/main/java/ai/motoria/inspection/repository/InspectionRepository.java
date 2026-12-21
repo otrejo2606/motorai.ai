@@ -52,4 +52,11 @@ public class InspectionRepository implements PanacheRepositoryBase<Inspection, U
                 Parameters.with("listing", listingId).and("status", InspectionStatus.COMPLETED))
                 .page(0, 20).list();
     }
+
+    /** Completed inspections of a seller for a plate (add-mi-garaje), latest decision first. */
+    public List<Inspection> listCompletedBySellerAndPlate(UUID sellerId, String plateKey) {
+        return find("sellerId = :seller and status = :status and upper(plate) = :plate", Sort.descending("decidedAt"),
+                Parameters.with("seller", sellerId).and("status", InspectionStatus.COMPLETED).and("plate", plateKey))
+                .page(0, 20).list();
+    }
 }

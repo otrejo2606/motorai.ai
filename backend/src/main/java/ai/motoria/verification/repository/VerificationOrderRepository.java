@@ -9,6 +9,7 @@ import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,5 +47,13 @@ public class VerificationOrderRepository implements PanacheRepositoryBase<Verifi
 
     public long countPendingPayment(UUID requesterId) {
         return count("requesterId = ?1 and status = ?2", requesterId, VerificationStatus.PENDING_PAYMENT);
+    }
+
+    /** Delivered orders of a requester for a plate key (add-mi-garaje): dashes and spaces do not count. */
+    public List<VerificationOrder> listDeliveredByPlate(UUID requesterId, String plateKey) {
+        return find("requesterId = :requester and status = :status and replace(replace(plate, '-', ''), ' ', '') = :key",
+                Sort.descending("deliveredAt"), Parameters.with("requester", requesterId)
+                        .and("status", VerificationStatus.DELIVERED).and("key", plateKey))
+                .page(0, 50).list();
     }
 }

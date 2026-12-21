@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
@@ -33,7 +33,9 @@ export function VerifyPage() {
   const create = useCreateVerificationOrder();
 
   const [link, setLink] = useState('');
-  const [plate, setPlate] = useState('');
+  // add-mi-garaje: «Verificar este carro» llega con ?placa= prellenada.
+  const [searchParams] = useSearchParams();
+  const [plate, setPlate] = useState(() => normalizePlate(searchParams.get('placa') ?? ''));
   const [level, setLevel] = useState<VerificationLevel>('BASIC');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');

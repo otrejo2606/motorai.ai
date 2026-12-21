@@ -519,6 +519,21 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* add-mi-garaje: «Verificar otro carro» y «Mi Garaje» como puntos de entrada del piloto (Plan maestro). */}
+      <section className="m-home-section" aria-labelledby="home-garage-title">
+        <div className="m-home-garage">
+          <p className="m-home-garage__eyebrow">{t('garage.home.eyebrow')}</p>
+          <h2 id="home-garage-title" className="m-home-garage__title">
+            {t('garage.home.title')}
+          </h2>
+          <p className="m-home-garage__body">{t('garage.home.body')}</p>
+          <Link className="m-btn m-btn--accent m-btn--pill m-home-garage__cta" to="/mi-garaje">
+            {t('garage.home.cta')}
+            <Arrow />
+          </Link>
+        </div>
+      </section>
+
       {topBrands.length > 0 ? (
         <section className="m-home-section" aria-labelledby="home-brands-title">
           <SectionHeader id="home-brands-title" title={t('home.brandsTitle')} />

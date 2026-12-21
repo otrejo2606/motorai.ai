@@ -40,6 +40,7 @@ import { AvailabilityPage } from './pages/market/AvailabilityPage';
 import { MyVerificationsPage } from './pages/verify/MyVerificationsPage';
 import { MyReportPage } from './pages/verify/MyReportPage';
 import { MyCoveragePage } from './pages/coverage/MyCoveragePage';
+import { MyGaragePage } from './pages/garage/MyGaragePage';
 import { SharedReportPage } from './pages/verify/SharedReportPage';
 import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
 import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
@@ -60,6 +61,8 @@ export function App() {
   const nav: NavItem[] = [
     { to: '/search', label: t('nav.buy') },
     { to: '/verificar', label: t('nav.verify') },
+    // add-mi-garaje: «Verificar otro carro» y «Mi Garaje» son los puntos de entrada del piloto.
+    { to: '/mi-garaje', label: t('nav.myGarage') },
     { to: '/compare', label: t('nav.compare') },
     { to: '/assistant', label: t('nav.assistant') },
   ];
@@ -69,6 +72,7 @@ export function App() {
   if (auth.isAuthenticated) {
     const buying = t('nav.groups.buying');
     account.push(
+      { to: '/mi-garaje', label: t('nav.myGarage'), group: buying },
       { to: '/favorites', label: t('nav.favorites'), group: buying },
       { to: '/alerts', label: t('nav.alerts'), group: buying },
       { to: '/mis-verificaciones', label: t('nav.myVerifications'), group: buying },
@@ -195,6 +199,14 @@ export function App() {
           element={
             <RequireAuth>
               <MyVerificationsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/mi-garaje"
+          element={
+            <RequireAuth>
+              <MyGaragePage />
             </RequireAuth>
           }
         />

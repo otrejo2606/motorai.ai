@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,6 +21,11 @@ const plateSchema = z.object({
 
 type PlateValues = z.infer<typeof plateSchema>;
 
+/** Placa del parametro ?placa= (Mi Garaje): solo letras, numeros, espacios y guiones, hasta 12. */
+export function prefilledPlate(value: string | null): string {
+  return (value ?? '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').trim().slice(0, 12);
+}
+
 /**
  * Tras la placa siempre siguen los datos declarados y las fotos; el estado registral del vehiculo (que puede existir
  * ya) se resuelve despues, en la consulta al registro (add-consulta-credid-vehiculos).
@@ -37,10 +43,12 @@ export function PlateStep({ go, category: initialCategory }: WizardProps) {
     initialCategory && (SELL_CATEGORIES as readonly string[]).includes(initialCategory) ? initialCategory : 'CAR',
   );
   const fieldError = useFieldError();
+  // add-mi-garaje: «Publicarlo» desde Mi Garaje llega con ?placa= prellenada.
+  const [searchParams] = useSearchParams();
   const createVehicle = useCreateVehicle();
   const { register, handleSubmit, formState } = useForm<PlateValues>({
     resolver: zodResolver(plateSchema),
-    defaultValues: { plate: '' },
+    defaultValues: { plate: prefilledPlate(searchParams.get('placa')) },
   });
 
   const onSubmit = (values: PlateValues) => {

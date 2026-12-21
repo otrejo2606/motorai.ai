@@ -45,6 +45,7 @@ import { CoverageClaimDetailPage } from './pages/coverage/CoverageClaimDetailPag
 import { CoveragePartnersPage } from './pages/coverage/CoveragePartnersPage';
 import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage';
 import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
+import { GaragePage } from './pages/garage/GaragePage';
 import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 
@@ -124,6 +125,8 @@ export function App() {
         { to: '/coverage/included', label: t('coverage.nav.included'), icon: 'checklist', hint: t('coverage.nav.hintIncluded') },
         { to: '/coverage/reconciliation', label: t('coverage.nav.reconciliation'), icon: 'chart', hint: t('coverage.nav.hintReconciliation') },
         { to: '/coverage/partners', label: t('coverage.nav.partners'), icon: 'partner', hint: t('coverage.nav.hintPartners') },
+        // add-mi-garaje: carros registrados, seguros declarados, avisos y contactos con la corredora desde el garaje.
+        { to: '/garage', label: t('garage.bo.nav'), icon: 'chart', hint: t('garage.bo.navHint') },
       ],
     });
     if (isAdmin) {
@@ -214,6 +217,7 @@ export function App() {
         <Route path="/coverage/included" element={<Staff><IncludedWarrantiesPage /></Staff>} />
         <Route path="/coverage/reconciliation" element={<Staff><ReconciliationPage canEdit /></Staff>} />
         <Route path="/coverage/partners" element={<Staff><CoveragePartnersPage canEdit={isAdmin} /></Staff>} />
+        <Route path="/garage" element={<Staff><GaragePage /></Staff>} />
         <Route
           path="/photo-protocol"
           element={

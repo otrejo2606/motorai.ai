@@ -1,6 +1,7 @@
 package ai.motoria.common.port;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +20,14 @@ public interface VerificationReportPort {
      */
     default Optional<DeliveredReport> findShared(String token, Instant now) {
         return Optional.empty();
+    }
+
+    /**
+     * Delivered reports of this requester for a plate («Mi Garaje», add-mi-garaje): the plate is compared by its key
+     * (upper case letters and digits only, without dashes or spaces). Latest delivery first.
+     */
+    default List<DeliveredReport> listDeliveredByPlate(UUID requesterId, String plateKey) {
+        return List.of();
     }
 
     record DeliveredReport(UUID orderId, String code, String plate, String listingUrl, UUID vehicleId, UUID inspectionId,
