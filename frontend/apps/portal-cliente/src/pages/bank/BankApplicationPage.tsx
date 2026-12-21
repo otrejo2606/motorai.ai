@@ -33,6 +33,7 @@ import {
   decisionSchema,
   parseOfferedAmount,
   toDecisionRequest,
+  vehicleLabel,
   type DecisionValues,
 } from './decisionForm';
 import { LeadCard } from './LeadCard';
@@ -176,7 +177,7 @@ export function BankApplicationPage() {
   const detail = query.data;
   const application = detail.application;
   const price = (value: number | null) => format.price(value, application.currency);
-  const vehicle = [application.vehicleTitle, application.vehicleYear].filter(Boolean).join(' ');
+  const vehicle = vehicleLabel(application.vehicleTitle, application.vehicleYear);
   const open = CREDIT_OPEN_STATUSES.includes(application.status);
 
   return (

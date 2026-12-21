@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decisionSchema, parseOfferedAmount, parseRate, parseTerm, toDecisionRequest } from './decisionForm';
+import { decisionSchema, parseOfferedAmount, parseRate, parseTerm, toDecisionRequest, vehicleLabel } from './decisionForm';
 
 const EMPTY = { rate: '', term: '', amount: '', note: '' };
 
@@ -42,5 +42,13 @@ describe('decisionForm', () => {
     });
     expect(toDecisionRequest('DECLINED', values)).toEqual({ decision: 'DECLINED', note: 'Aprobado' });
     expect(toDecisionRequest('PREAPPROVED', EMPTY)).toEqual({ decision: 'PREAPPROVED' });
+  });
+});
+
+describe('vehicleLabel', () => {
+  it('does not repeat the year already in the title', () => {
+    expect(vehicleLabel('Mitsubishi Montero Sport 2014', 2014)).toBe('Mitsubishi Montero Sport 2014');
+    expect(vehicleLabel('Toyota Corolla', 2019)).toBe('Toyota Corolla 2019');
+    expect(vehicleLabel('Toyota Corolla', null)).toBe('Toyota Corolla');
   });
 });

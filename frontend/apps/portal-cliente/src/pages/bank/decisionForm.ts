@@ -65,3 +65,11 @@ export function toDecisionRequest(decision: CreditDecision, values: DecisionValu
   }
   return body;
 }
+
+/** Vehicle label for the bank views; the listing title often already ends with the year. */
+export function vehicleLabel(title?: string | null, year?: number | string | null): string {
+  const base = (title ?? '').trim();
+  if (year == null || year === '') return base;
+  const y = String(year);
+  return new RegExp(`\\b${y}\\b`).test(base) ? base : [base, y].filter(Boolean).join(' ');
+}

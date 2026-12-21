@@ -38,6 +38,7 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { vehicleLabel } from './decisionForm';
 import '../credit/credit.css';
 
 type Tab = 'applications' | 'products' | 'settlements';
@@ -93,7 +94,7 @@ function ApplicationsTab() {
             </thead>
             <tbody>
               {items.map((application) => {
-                const vehicle = [application.vehicleTitle, application.vehicleYear].filter(Boolean).join(' ');
+                const vehicle = vehicleLabel(application.vehicleTitle, application.vehicleYear);
                 return (
                   <tr key={application.id}>
                     <td>{application.lead?.motCode ?? ''}</td>
