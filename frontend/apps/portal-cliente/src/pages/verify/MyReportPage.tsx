@@ -21,7 +21,7 @@ export function MyReportPage() {
       <ErrorAlert error={report.error} />
       {report.isLoading ? <Loading /> : null}
       {report.data ? <VerificationReportView report={report.data} /> : null}
-      {report.data && orderId ? <CoveragePanel verificationOrderId={orderId} /> : null}
+      {report.data && orderId ? <CoveragePanel origin="VERIFICATION_REPORT" verificationOrderId={orderId} /> : null}
     </>
   );
 }

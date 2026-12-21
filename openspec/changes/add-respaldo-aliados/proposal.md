@@ -19,6 +19,11 @@ La plataforma ya tiene la verificación (registro, IA, taller aliado, sello) y e
 - **Experiencia del comprador**: en el informe y la ficha, «Cotizar seguro», «Ver garantía» y «Reportar una avería»; «Mis respaldos» con el estado de cada producto; mismos accesos desde «Verificar otro carro».
 - **Backoffice**: aliados y convenios, bandeja de solicitudes por estado, carga de cotizaciones y emisiones del piloto, casos de avería y reporte de conciliación.
 
+## Actualización (Plan maestro, 2026-12-21)
+
+- **Garantía opcional.** La garantía ya no se incluye en la certificación (D11 reemplazado por D12: el margen cae de USD 38,20 a 2,20 a medida que más carros certificados se venden). Es un producto que el comprador elige, con planes de 3, 6 y 12 meses desde USD 99, 199 y 349 (configurables) y condiciones visibles antes de pedir.
+- **Seguros por medio de un corredor.** «Solicitar contacto de GSI» (nombre configurable) con consentimiento, origen y registro en «Mis respaldos»; Motoria no registra ingresos por seguros; la póliza solo se muestra vigente con número, fechas verificadas y documento (D13). Migración `V77__garantia_opcional_corredor_seguros.sql`.
+
 ## Impact
 
 - Specs: nueva capacidad `respaldo-aliados`.

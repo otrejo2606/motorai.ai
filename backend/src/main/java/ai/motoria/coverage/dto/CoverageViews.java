@@ -10,10 +10,12 @@ import ai.motoria.coverage.domain.LineStatus;
 import ai.motoria.coverage.domain.OfferStatus;
 import ai.motoria.coverage.domain.PartnerType;
 import ai.motoria.coverage.domain.ReconciliationStatus;
+import ai.motoria.coverage.domain.RequestOrigin;
 import ai.motoria.coverage.domain.RequestSource;
 import ai.motoria.coverage.domain.RequestStatus;
 import ai.motoria.coverage.domain.RuleEvent;
 import ai.motoria.coverage.domain.RuleMode;
+import ai.motoria.coverage.domain.RvScope;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,8 +29,32 @@ public final class CoverageViews {
     private CoverageViews() {
     }
 
-    /** Public settings for the portal: partners signed or in negotiation, and the included warranty offer. */
-    public record PublicSettings(boolean partnersLive, String consentVersion, IncludedOffer includedWarranty) {
+    /**
+     * Public settings for the portal: partners signed or in negotiation, the optional warranty (D12), the insurance
+     * broker (D13) and the included warranty offer (D11, replaced: {@code available} is false by default).
+     */
+    public record PublicSettings(boolean partnersLive, String consentVersion, IncludedOffer includedWarranty,
+                                 WarrantyCatalog warranty, InsuranceBroker insuranceBroker) {
+    }
+
+    /** A plan of the optional warranty with its starting price; {@code available} false means reserved. */
+    public record WarrantyPlan(int months, BigDecimal startingPrice, boolean available) {
+    }
+
+    /**
+     * What the buyer sees before asking for the optional warranty (D12): components (engine and transmission first),
+     * exclusions, deductible, cap, waiting period, workshops and target times. A null deductible, cap or workshops
+     * means «por confirmar con el aliado». {@code partnerConfirmed} is true only with a provider agreement in force.
+     */
+    public record WarrantyCatalog(String currency, List<WarrantyPlan> plans, List<ClaimComponent> components,
+                                  List<String> exclusions, BigDecimal deductible, BigDecimal maxClaimAmount,
+                                  int waitingDays, int waitingKm, String workshops, long reviewHours,
+                                  long diagnosisHours, long decisionHours, String termsVersion,
+                                  boolean partnerConfirmed) {
+    }
+
+    /** Who advises on insurance (D13): the broker and its license; the insurer is the one the broker proposes. */
+    public record InsuranceBroker(boolean available, String name, String license) {
     }
 
     public record IncludedOffer(boolean available, BigDecimal surcharge, BigDecimal totalReference, String currency,
@@ -37,7 +63,8 @@ public final class CoverageViews {
     }
 
     /** A partner the buyer can choose; the consent text names it. */
-    public record PartnerOption(UUID id, String name, PartnerType type, boolean demo, boolean hasAgreement) {
+    public record PartnerOption(UUID id, String name, PartnerType type, boolean demo, boolean hasAgreement,
+                                String license) {
     }
 
     /** Where the buyer continues with the partner in the pilot (WhatsApp or portal, with the code). */
@@ -61,18 +88,26 @@ public final class CoverageViews {
      * @param covered true only with an issued policy, an active warranty or a disbursed loan (never for a quote)
      */
     public record RequestView(UUID id, String code, CoverageProduct product, RequestStatus status, boolean covered,
-                              String partnerName, UUID partnerId, Vehicle vehicle, UUID listingId,
+                              String partnerName, UUID partnerId, PartnerType partnerType, String partnerLicense,
+                              Vehicle vehicle, UUID listingId,
                               UUID verificationOrderId, UUID creditApplicationId, RequestSource source,
                               String statusNote, boolean awaitingPartnerDecision, Instant createdAt,
                               Instant attributionUntil, BigDecimal closingAmount, String closingCurrency,
-                              List<OfferView> offers, UUID contractId, Handoff handoff, List<TimelineEntry> timeline) {
+                              List<OfferView> offers, UUID contractId, Handoff handoff, List<TimelineEntry> timeline,
+                              RequestOrigin origin, Integer requestedPlanMonths, BigDecimal requestedPrice,
+                              String requestedCurrency, RvScope rvScope) {
+    }
+
+    /** The answer to «Solicitar contacto de …» (D13): the request with its MOT code and who advises. */
+    public record BrokerContactView(RequestView request, String brokerName, String brokerLicense) {
     }
 
     public record ContractView(UUID id, CoverageProduct product, String number, String partnerName, Instant startsAt,
                                Instant endsAt, String claimsChannel, Integer planMonths, List<ClaimComponent> components,
                                BigDecimal premium, BigDecimal maxClaimAmount, String currency, int waitingDays,
                                int waitingKm, ContractStatus status, boolean active, boolean included,
-                               boolean upgradeOffered, String vehicleLabel, UUID listingId, String requestCode) {
+                               boolean upgradeOffered, String vehicleLabel, UUID listingId, String requestCode,
+                               String documentUrl, boolean datesVerified) {
     }
 
     public record ClaimView(UUID id, String code, UUID contractId, String contractNumber, ClaimComponent component,
@@ -92,7 +127,7 @@ public final class CoverageViews {
 
     public record PartnerView(UUID id, String name, PartnerType type, String contactEmail, String whatsapp,
                               String portalUrl, String claimsChannel, UUID bankId, boolean demo, boolean active,
-                              Instant updatedAt) {
+                              Instant updatedAt, String license) {
     }
 
     public record RuleView(UUID id, RuleEvent event, RuleMode mode, BigDecimal amount, BigDecimal percent,
@@ -132,10 +167,26 @@ public final class CoverageViews {
                                      List<AttributionLine> lines) {
     }
 
+    /**
+     * Backoffice tray counts (D13): requests by status, and for insurance the funnel measured separately — requests,
+     * quotes, policies in force and renewals. Motoria records no insurance income by default.
+     */
+    public record RequestCounts(CoverageProduct product, java.util.Map<RequestStatus, Long> byStatus,
+                                InsuranceFunnel insurance) {
+    }
+
+    public record InsuranceFunnel(long requests, long quotes, long policies, long renewals,
+                                  boolean remunerationEnabled) {
+    }
+
     // ---------- Included warranty ----------
 
-    public record PublicListingWarranty(UUID listingId, boolean sellsWithWarranty, Instant validUntil,
-                                        Integer planMonths, List<ClaimComponent> components, String termsVersion) {
+    /**
+     * The warranty seal of a listing: only for a warranty really in force (contract with number, start and claims
+     * channel, within its dates). The «Se vende con garantía» of D11 is gone.
+     */
+    public record PublicListingWarranty(UUID listingId, boolean active, Instant endsAt, Integer planMonths,
+                                        List<ClaimComponent> components) {
     }
 
     public record IncludedView(UUID id, UUID listingId, IncludedWarrantyStatus status, BigDecimal surcharge,

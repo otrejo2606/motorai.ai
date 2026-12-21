@@ -52,9 +52,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Warranty included in the certification (add-respaldo-aliados, design D11). The seller pays the surcharge with the
- * certification; Motoria adds the car to its collective policy with the insurer; the buyer becomes the insured on the
- * sale date and the premium is then owed to the insurer. A certification that ends without a sale activates nothing.
+ * Warranty included in the certification (add-respaldo-aliados, design D11, <b>replaced by D12</b>). The Plan maestro
+ * dropped it: the margin falls as more cars are sold. It is no longer offered unless
+ * {@code motoria.coverage.included.enabled} is turned on; the records already made keep their lifecycle (an included
+ * warranty on sale still activates with the sale or expires without it) and no data is deleted. The listing seal now
+ * comes only from warranties in force ({@link ListingWarrantyService}).
  */
 @ApplicationScoped
 public class IncludedWarrantyService {
@@ -163,33 +165,6 @@ public class IncludedWarrantyService {
                 .map(warranty -> CoverageViewMapper.included(warranty, checkout(warranty), now)).toList();
     }
 
-    // ---------- Public ----------
-
-    /** «Se vende con garantía»: on sale and the certification of the listing still current (checked now). */
-    @Transactional
-    public CoverageViews.PublicListingWarranty forListing(UUID listingId) {
-        Instant now = Instant.now();
-        Optional<IncludedWarranty> warranty = repository.openForListing(listingId)
-                .filter(value -> value.sellsWithWarranty(now));
-        boolean current = warranty.isPresent() && certificationStatusPort.findCurrentByListing(listingId)
-                .filter(cert -> cert.isActiveAt(now) && cert.id().equals(warranty.get().getCertificationId()))
-                .isPresent();
-        if (!current) {
-            return new CoverageViews.PublicListingWarranty(listingId, false, null, null, List.of(), null);
-        }
-        IncludedWarranty value = warranty.get();
-        return new CoverageViews.PublicListingWarranty(listingId, true, value.getCertificationValidUntil(),
-                value.getPlanMonths(), ClaimComponent.POWERTRAIN.stream().sorted().toList(), value.getTermsVersion());
-    }
-
-    /** For listing cards: ids of the listings sold with the warranty (relies on the refresh job for revocations). */
-    @Transactional
-    public List<UUID> listingsWithWarranty(Collection<UUID> listingIds) {
-        Instant now = Instant.now();
-        return repository.onSaleForListings(listingIds).stream().filter(value -> value.sellsWithWarranty(now))
-                .map(IncludedWarranty::getListingId).distinct().toList();
-    }
-
     // ---------- Lifecycle ----------
 
     /**
@@ -227,9 +202,9 @@ public class IncludedWarrantyService {
             timeline.status(CoverageEvent.Subject.INCLUDED_WARRANTY, warranty.getId(), before, warranty.getStatus(),
                     warranty.getCloseReason(), now);
             if (warranty.getStatus() == IncludedWarrantyStatus.EXPIRED_UNSOLD) {
-                notifier.notify(warranty.getSellerId(), "Su anuncio dejó de mostrar «Se vende con garantía»",
+                notifier.notify(warranty.getSellerId(), "La garantía incluida no se activó",
                         "La certificación venció sin que se registrara la venta, así que la garantía incluida no se"
-                                + " activó. Si renueva la certificación, puede volver a incluirla.");
+                                + " activó y no se cobró prima. El comprador puede pedir una garantía opcional aparte.");
             }
             return true;
         }

@@ -103,6 +103,14 @@ public class Contract extends AuditableEntity {
     @Column(name = "upgrade_offered", nullable = false)
     private boolean upgradeOffered;
 
+    /** The document the partner issued (policy or warranty certificate). */
+    @Column(name = "document_url", length = 500)
+    private String documentUrl;
+
+    /** When the operator checked the dates against that document. */
+    @Column(name = "dates_verified_at")
+    private Instant datesVerifiedAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -163,6 +171,29 @@ public class Contract extends AuditableEntity {
         this.listingId = listingId;
         this.vehicleLabel = label == null || label.isBlank() ? null : label.strip();
         this.recordedFailures = recordedFailures == null || recordedFailures.isBlank() ? null : recordedFailures;
+    }
+
+    /**
+     * The issued document and the moment its dates were checked against it. A policy is shown as in force only with
+     * both (design D13): number, verified dates and document.
+     */
+    public void document(String url, Instant verifiedAt) {
+        String clean = url == null || url.isBlank() ? null : url.strip();
+        if (clean != null && !clean.matches("(?i)^https?://\\S+$")) {
+            throw new IllegalArgumentException("The document must be an http or https address");
+        }
+        this.documentUrl = clean;
+        this.datesVerifiedAt = verifiedAt;
+    }
+
+    /** Number, start and claims channel always exist; a policy also needs its document and verified dates. */
+    public boolean evidenced() {
+        return product != CoverageProduct.INSURANCE || (documentUrl != null && datesVerifiedAt != null);
+    }
+
+    /** Shown as «vigente» / «activa»: within its dates and with the evidence its product needs. */
+    public boolean inForceAt(Instant now) {
+        return coversAt(now) && evidenced();
     }
 
     public void offerUpgrade() {
@@ -302,6 +333,14 @@ public class Contract extends AuditableEntity {
 
     public ContractStatus getStatus() {
         return status;
+    }
+
+    public String getDocumentUrl() {
+        return documentUrl;
+    }
+
+    public Instant getDatesVerifiedAt() {
+        return datesVerifiedAt;
     }
 
     public boolean isUpgradeOffered() {

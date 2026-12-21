@@ -119,6 +119,13 @@ public class BackofficeCoverageResource {
         return requestService.tray(product, status, page, size);
     }
 
+    /** Requests by status and, for insurance, requests, quotes, policies and renewals measured separately. */
+    @GET
+    @Path("/requests/counts")
+    public CoverageViews.RequestCounts counts(@QueryParam("product") CoverageProduct product) {
+        return requestService.counts(product);
+    }
+
     @GET
     @Path("/requests/{requestId}")
     public CoverageViews.BackofficeRequest request(@PathParam("requestId") UUID requestId) {

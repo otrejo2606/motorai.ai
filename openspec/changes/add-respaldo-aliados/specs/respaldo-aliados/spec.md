@@ -69,13 +69,65 @@ El sistema DEBE (SHALL) atribuir un cierre a Motoria solo dentro de la ventana d
 - **WHEN** la póliza se emite 40 días después de la solicitud con una ventana de 30 días
 - **THEN** la conciliación la muestra como no atribuible
 
-### Requirement: Garantía incluida en la certificación
-El sistema DEBE (SHALL) permitir que una certificación incluya una cobertura de garantía básica contratada por Motoria con una aseguradora, que se active a nombre del comprador en la fecha de la venta.
+### Requirement: Garantía mecánica opcional elegida por el comprador
+El sistema DEBE (SHALL) ofrecer la garantía mecánica como un producto opcional que el comprador elige y que se cotiza aparte del sello, con planes de 3, 6 y 12 meses y precios de partida configurables (USD 99, 199 y 349 por defecto; el plan de 24 meses queda reservado y apagado). Antes de la solicitud DEBE mostrar qué cubre (motor y transmisión primero), exclusiones, deducible, tope, período de espera, talleres y tiempos, y aclarar que no reemplaza la garantía legal del vendedor y que el sello por sí solo no cubre averías. NO DEBE (MUST NOT) incluir la garantía en el pago de la certificación: esa opción (D11) queda reemplazada y apagada por configuración, sin borrar datos.
 
-#### Scenario: Carro certificado vendido
-- **WHEN** se registra la venta de un carro con certificación vigente que incluye garantía
-- **THEN** la cobertura queda activa a nombre del comprador, se registra la prima a pagar a la aseguradora y se ofrece la ampliación
+#### Scenario: El vendedor paga la certificación
+- **WHEN** un vendedor paga la certificación con la configuración por defecto
+- **THEN** no se le ofrece la «certificación con garantía incluida» y el anuncio no muestra «Se vende con garantía»
 
-#### Scenario: Certificación vencida sin venta
-- **WHEN** la certificación vence sin que el carro se venda
-- **THEN** no se activa la cobertura ni se registra prima, y el anuncio deja de mostrar «Se vende con garantía»
+#### Scenario: Comprador elige un plan
+- **WHEN** el comprador pide la garantía del plan de 6 meses después de ver sus condiciones
+- **THEN** la solicitud guarda el plan y su precio de partida (USD 199) y el comprador la ve en «Mis respaldos»
+
+#### Scenario: Plan no ofrecido
+- **WHEN** el comprador pide el plan de 24 meses mientras está reservado
+- **THEN** la solicitud se rechaza con `COVERAGE_PLAN_NOT_AVAILABLE` y la lista de planes ofrecidos
+
+#### Scenario: Sin convenio con el proveedor
+- **WHEN** no hay convenio vigente con un proveedor de garantías
+- **THEN** la solicitud queda «En cotización con el aliado» y no se muestra activa sin número, fecha de inicio y canal de reclamos
+
+#### Scenario: Distintivo del anuncio
+- **WHEN** un anuncio no tiene una garantía vigente con contrato
+- **THEN** el anuncio no muestra el distintivo «Garantía activa»
+
+### Requirement: Alcance de la garantía en casas rodantes
+El sistema DEBE (SHALL) pedir, en la solicitud de garantía de una casa rodante, si cubre solo chasis y motor o también la zona habitable.
+
+#### Scenario: Casa rodante sin alcance
+- **WHEN** el comprador pide la garantía de una casa rodante sin indicar el alcance
+- **THEN** la solicitud se rechaza con `COVERAGE_RV_SCOPE_REQUIRED`
+
+### Requirement: Contacto con el corredor de seguros
+El sistema DEBE (SHALL) ofrecer «Solicitar contacto de {corredor}» en la ficha del anuncio y en los informes compartibles de verificación y certificación, con el nombre y la licencia del corredor tomados de la configuración, y aclarar que la cobertura la respalda la aseguradora que el corredor elija y que el comprador puede seguir sin seguro. DEBE pedir autorización explícita para compartir solo nombre, teléfono y vehículo, y registrar la solicitud con código, fecha, consentimiento, origen (anuncio, informe o Mi Garaje) y estado. NO DEBE (MUST NOT) sembrar el nombre de un corredor real en los datos del demo.
+
+#### Scenario: Comprador pide contacto desde el informe compartido
+- **WHEN** el comprador acepta compartir sus datos desde un informe compartido vigente
+- **THEN** se crea una solicitud de seguro con origen `SHARED_REPORT`, se registra el envío al corredor y el comprador la ve en «Mis respaldos» con el asesor y su licencia
+
+#### Scenario: Sin teléfono
+- **WHEN** el comprador no tiene teléfono en su perfil
+- **THEN** la solicitud no se crea y se le pide completarlo (`COVERAGE_CONTACT_PHONE_REQUIRED`)
+
+#### Scenario: Entrada desde Mi Garaje
+- **WHEN** el futuro «Mi Garaje» pide el contacto con un vehículo propio
+- **THEN** el mismo servicio crea la solicitud con origen `MI_GARAJE`
+
+### Requirement: Motoria sin ingresos por seguros y con medición separada
+El sistema NO DEBE (MUST NOT) registrar ingresos por seguros mientras la remuneración de seguros esté apagada (por defecto), y DEBE (SHALL) medir por separado solicitudes, cotizaciones, pólizas y renovaciones.
+
+#### Scenario: Póliza emitida por medio del corredor
+- **WHEN** se emite una póliza atribuida con un convenio que tiene reglas de pago
+- **THEN** se registra el evento de atribución con remuneración esperada 0
+
+#### Scenario: Conteos en el backoffice
+- **WHEN** el operador abre la bandeja o la conciliación
+- **THEN** ve los conteos por estado y el embudo de seguros: solicitudes, cotizaciones, pólizas vigentes y renovaciones
+
+### Requirement: Póliza vigente solo con evidencia
+El sistema DEBE (SHALL) mostrar una póliza como vigente solo con número, fechas verificadas y documento.
+
+#### Scenario: Emisión sin documento
+- **WHEN** el operador registra una póliza sin enlace al documento o sin confirmar las fechas
+- **THEN** la emisión se rechaza con `COVERAGE_POLICY_EVIDENCE_REQUIRED`

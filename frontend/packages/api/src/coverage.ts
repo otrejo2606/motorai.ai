@@ -17,12 +17,16 @@ import type {
   CoveragePublicSettings,
   CoverageReconciliation,
   CoverageRequest,
+  CoverageRequestCounts,
+  CoverageRequestOrigin,
   CoverageRequestStatus,
   CreateCoverageRequest,
-  IncludedWarranty,
   IncludedWarrantyStatus,
+  InsuranceContactRequest,
+  InsuranceContactResult,
   IssueContractRequest,
   LineStatus,
+  ManualCoverageVehicle,
   MoveClaimRequest,
   MyCoverage,
   Page,
@@ -33,11 +37,14 @@ import type {
   SaveCoverageAgreementRequest,
   SaveCoveragePartnerRequest,
   Uuid,
+  WarrantyCatalog,
+  WarrantyPlan,
 } from './types';
 
-// Respaldo con aliados (add-respaldo-aliados): seguro, garantia mecanica y financiamiento con aliados, casos de
-// averia y la garantia incluida en la certificacion (D11). Motoria no emite polizas: el portal nunca muestra
-// «cubierto» por una cotizacion; solo con poliza emitida, garantia activa o credito desembolsado.
+// Respaldo con aliados (add-respaldo-aliados): seguro canalizado por una corredora (D13), garantia mecanica opcional
+// que elige el comprador (D12), financiamiento con aliados y casos de averia. La garantia incluida en la certificacion
+// (D11) fue reemplazada y ya no se ofrece. Motoria no emite polizas: el portal nunca muestra «cubierto» por una
+// cotizacion; solo con poliza emitida (numero, fechas verificadas y documento), garantia activa o credito desembolsado.
 
 export type CoverageTone = 'success' | 'warning' | 'error' | 'neutral' | 'info';
 
@@ -50,7 +57,50 @@ const EXITS: readonly CoverageRequestStatus[] = ['DECLINED_BY_PARTNER', 'DECLINE
 
 /** Producto que atiende cada tipo de aliado. */
 export function productForPartnerType(type: CoveragePartner['type']): CoverageProduct {
-  return type === 'INSURER' ? 'INSURANCE' : type === 'WARRANTY_PROVIDER' ? 'WARRANTY' : 'FINANCING';
+  return type === 'INSURER' || type === 'INSURANCE_BROKER' ? 'INSURANCE' : type === 'WARRANTY_PROVIDER' ? 'WARRANTY' : 'FINANCING';
+}
+
+/** Planes de la garantia opcional que el comprador puede elegir ahora (los reservados no se muestran). */
+export function availableWarrantyPlans(catalog: Pick<WarrantyCatalog, 'plans'> | null | undefined): WarrantyPlan[] {
+  return (catalog?.plans ?? []).filter((plan) => plan.available);
+}
+
+/**
+ * Casas rodantes (design D12): con la categoria RV hay que decir si se pide tambien el habitaculo; si la categoria no
+ * se conoce (un informe), la eleccion es opcional; para otros vehiculos no aplica.
+ */
+export function rvScopeMode(category: string | null | undefined): 'required' | 'optional' | 'none' {
+  if (category === 'RV') return 'required';
+  return category ? 'none' : 'optional';
+}
+
+/** Cuerpo de «Solicitar contacto de …» segun el origen; null si falta el dato del carro. */
+export function insuranceContactPayload(
+  origin: CoverageRequestOrigin,
+  target: {
+    listingId?: Uuid | null;
+    verificationOrderId?: Uuid | null;
+    reportToken?: string | null;
+    inspectionId?: Uuid | null;
+    vehicle?: ManualCoverageVehicle | null;
+  },
+  consentVersion: string,
+): InsuranceContactRequest | null {
+  const base = { origin, consentAccepted: true, consentVersion };
+  switch (origin) {
+    case 'LISTING':
+      return target.listingId ? { ...base, listingId: target.listingId } : null;
+    case 'VERIFICATION_REPORT':
+      return target.verificationOrderId ? { ...base, verificationOrderId: target.verificationOrderId } : null;
+    case 'SHARED_REPORT':
+      return target.reportToken ? { ...base, reportToken: target.reportToken } : null;
+    case 'CERTIFICATION_REPORT':
+      return target.inspectionId ? { ...base, inspectionId: target.inspectionId } : null;
+    case 'MI_GARAJE':
+      if (target.listingId) return { ...base, listingId: target.listingId };
+      if (target.verificationOrderId) return { ...base, verificationOrderId: target.verificationOrderId };
+      return target.vehicle && target.vehicle.plate.trim() ? { ...base, vehicle: target.vehicle } : null;
+  }
 }
 
 /** Sigue en curso (cuenta para la regla de una solicitud abierta por vehiculo y producto). */
@@ -158,16 +208,13 @@ export function validateClaimForm(input: ClaimFormInput): { description?: string
   return errors;
 }
 
-/** Pagar la garantia incluida solo mientras el cobro esta abierto. */
-export function includedWarrantyActions(warranty: Pick<IncludedWarranty, 'status' | 'checkoutUrl'>) {
-  return { pay: warranty.status === 'PENDING_PAYMENT' && Boolean(warranty.checkoutUrl) };
-}
-
+/** Garantia incluida (D11, historico): solo ACTIVE es una cobertura; en venta todavia no cubre nada. */
 export function includedWarrantyTone(status: IncludedWarrantyStatus): CoverageTone {
   switch (status) {
     case 'ACTIVE':
-    case 'ON_SALE':
       return 'success';
+    case 'ON_SALE':
+      return 'info';
     case 'PENDING_PAYMENT':
     case 'AWAITING_CERTIFICATION':
       return 'warning';
@@ -216,7 +263,6 @@ export const coverageKeys = {
   listing: (id: Uuid) => ['coverage', 'listing', id] as const,
   listings: (ids: string) => ['coverage', 'listings', ids] as const,
   mine: () => ['coverage', 'mine'] as const,
-  included: (listingId: Uuid) => ['coverage', 'included', listingId] as const,
 };
 
 // ---------- Publico ----------
@@ -240,24 +286,24 @@ export function useCoveragePartners(product: CoverageProduct, enabled = true) {
   });
 }
 
-/** «Se vende con garantía» de un anuncio. */
+/** Sello de garantia de un anuncio: solo con una garantia vigente. */
 export function useListingWarranty(listingId: Uuid | undefined) {
   const client = useApiClient();
   return useQuery({
     queryKey: coverageKeys.listing(listingId ?? ''),
-    queryFn: () => client.get<PublicListingWarranty>('/coverage/listings/' + seg(listingId ?? '') + '/included-warranty'),
+    queryFn: () => client.get<PublicListingWarranty>('/coverage/listings/' + seg(listingId ?? '') + '/warranty'),
     enabled: Boolean(listingId),
     staleTime: 60_000,
   });
 }
 
-/** De estas tarjetas, cuales se venden con garantia (hasta 60 ids). */
+/** De estas tarjetas, cuales tienen una garantia vigente (hasta 60 ids). */
 export function useListingsWithWarranty(ids: Uuid[]) {
   const client = useApiClient();
   const joined = [...ids].sort().slice(0, 60).join(',');
   return useQuery({
     queryKey: coverageKeys.listings(joined),
-    queryFn: () => client.get<Uuid[]>('/coverage/listings/included-warranty', { ids: joined }),
+    queryFn: () => client.get<Uuid[]>('/coverage/listings/warranty', { ids: joined }),
     enabled: joined.length > 0,
     staleTime: 60_000,
   });
@@ -311,19 +357,14 @@ export function useRequestClaimReview() {
   return useCoverageMutation((claimId: Uuid) => client.post<ClaimCaseView>('/me/coverage/claims/' + seg(claimId) + '/review'));
 }
 
-export function useMyIncludedWarranties(listingId: Uuid | undefined) {
+/**
+ * «Solicitar contacto de …» (design D13): entrada publica del servicio de seguros con la corredora. La usan la ficha,
+ * los informes y «Mi Garaje» (origen MI_GARAJE).
+ */
+export function useRequestInsuranceContact() {
   const client = useApiClient();
-  return useQuery({
-    queryKey: coverageKeys.included(listingId ?? ''),
-    queryFn: () => client.get<IncludedWarranty[]>('/me/coverage/included-warranties', { listingId }),
-    enabled: Boolean(listingId),
-  });
-}
-
-export function useEnrollIncludedWarranty() {
-  const client = useApiClient();
-  return useCoverageMutation((request: { listingId: Uuid; acceptedSurcharge: number; termsAccepted: boolean }) =>
-    client.post<IncludedWarranty>('/me/coverage/included-warranties', request),
+  return useCoverageMutation((request: InsuranceContactRequest) =>
+    client.post<InsuranceContactResult>('/me/coverage/insurance-contact', request),
   );
 }
 
@@ -383,6 +424,15 @@ export function useCoverageRequestsTray(product: CoverageProduct | '', status: C
         size: DEFAULT_PAGE_SIZE,
       }),
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Conteos por estado y embudo de seguros (solicitudes, cotizaciones, polizas y renovaciones por separado). */
+export function useCoverageRequestCounts(product: CoverageProduct | '') {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: ['backoffice', 'coverage', 'counts', product],
+    queryFn: () => client.get<CoverageRequestCounts>(BO + '/requests/counts', { product: product || undefined }),
   });
 }
 

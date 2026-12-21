@@ -8,12 +8,15 @@ import {
   coverageRequestActions,
   coverageStatusTone,
   coverageSteps,
-  includedWarrantyActions,
+  availableWarrantyPlans,
+  includedWarrantyTone,
+  insuranceContactPayload,
   isClaimDelayed,
   isCoverageRequestOpen,
   isCovered,
   productForPartnerType,
   reconciliationNext,
+  rvScopeMode,
   safePartnerUrl,
   validateClaimForm,
 } from './coverage';
@@ -112,15 +115,46 @@ describe('coverage', () => {
     expect(reconciliationNext('CLOSED')).toEqual([]);
   });
 
-  it('checks codes, payment of the included warranty and partner links', () => {
+  it('checks codes, the legacy included warranty tone and partner links', () => {
     expect(COVERAGE_REQUEST_CODE.test('MOT-AB23C')).toBe(true);
     expect(COVERAGE_REQUEST_CODE.test('MOT-AB0OC')).toBe(false);
     expect(CLAIM_CODE.test('MOT-A-XY234')).toBe(true);
-    expect(includedWarrantyActions({ status: 'PENDING_PAYMENT', checkoutUrl: 'https://pay' }).pay).toBe(true);
-    expect(includedWarrantyActions({ status: 'ON_SALE', checkoutUrl: null }).pay).toBe(false);
+    expect(includedWarrantyTone('ACTIVE')).toBe('success');
+    expect(includedWarrantyTone('ON_SALE')).toBe('info');
     expect(safePartnerUrl('https://wa.me/50670000001?text=MOT-AB23C')).toBe('https://wa.me/50670000001?text=MOT-AB23C');
     expect(safePartnerUrl('javascript:alert(1)')).toBeNull();
     expect(safePartnerUrl('http://example.com')).toBeNull();
     expect(safePartnerUrl(null)).toBeNull();
+  });
+
+  it('offers only the enabled warranty plans and asks motorhomes for the living area', () => {
+    const plans = availableWarrantyPlans({
+      plans: [
+        { months: 3, startingPrice: 99, available: true },
+        { months: 6, startingPrice: 199, available: true },
+        { months: 12, startingPrice: 349, available: true },
+        { months: 24, startingPrice: 599, available: false },
+      ],
+    });
+    expect(plans.map((plan) => plan.months)).toEqual([3, 6, 12]);
+    expect(availableWarrantyPlans(null)).toEqual([]);
+    expect(rvScopeMode('RV')).toBe('required');
+    expect(rvScopeMode('CAR')).toBe('none');
+    expect(rvScopeMode(null)).toBe('optional');
+  });
+
+  it('builds the broker contact for each origin and needs the car', () => {
+    expect(productForPartnerType('INSURANCE_BROKER')).toBe('INSURANCE');
+    expect(insuranceContactPayload('LISTING', { listingId: 'l1' }, '2026-12')).toEqual({
+      origin: 'LISTING',
+      listingId: 'l1',
+      consentAccepted: true,
+      consentVersion: '2026-12',
+    });
+    expect(insuranceContactPayload('LISTING', {}, '2026-12')).toBeNull();
+    expect(insuranceContactPayload('SHARED_REPORT', { reportToken: 'tok' }, '2026-12')?.reportToken).toBe('tok');
+    expect(insuranceContactPayload('CERTIFICATION_REPORT', { inspectionId: 'i1' }, '2026-12')?.inspectionId).toBe('i1');
+    expect(insuranceContactPayload('MI_GARAJE', { vehicle: { plate: 'BCD456' } }, '2026-12')?.vehicle?.plate).toBe('BCD456');
+    expect(insuranceContactPayload('MI_GARAJE', { vehicle: { plate: '  ' } }, '2026-12')).toBeNull();
   });
 });

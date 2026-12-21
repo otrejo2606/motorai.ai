@@ -81,6 +81,8 @@ class FrontendEnumSyncTest {
         PAIRS.put("RECONCILIATION_STATUSES", ai.motoria.coverage.domain.ReconciliationStatus.class);
         PAIRS.put("LINE_STATUSES", ai.motoria.coverage.domain.LineStatus.class);
         PAIRS.put("ATTRIBUTION_KINDS", ai.motoria.coverage.domain.AttributionKind.class);
+        PAIRS.put("COVERAGE_REQUEST_ORIGINS", ai.motoria.coverage.domain.RequestOrigin.class);
+        PAIRS.put("RV_SCOPES", ai.motoria.coverage.domain.RvScope.class);
     }
 
     /** Values the server creates itself and the portals never send (MediaKind javadoc). */

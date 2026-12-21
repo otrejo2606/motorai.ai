@@ -5,4 +5,7 @@ dist/
 .env.*.local
 *.log
 .vite/
-coverage/
+# Test coverage reports only (not the coverage pages of the portals: src/pages/coverage).
+/coverage/
+apps/*/coverage/
+packages/*/coverage/

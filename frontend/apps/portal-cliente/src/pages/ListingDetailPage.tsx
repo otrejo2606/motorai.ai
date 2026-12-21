@@ -205,7 +205,7 @@ export function ListingDetailPage() {
       {data.status === 'PUBLISHED' ? <BookingPanel listing={data} /> : null}
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <FinancingCard listingId={data.id} /> : null}
-      {data.status === 'PUBLISHED' ? <CoveragePanel listingId={data.id} /> : null}
+      {data.status === 'PUBLISHED' ? <CoveragePanel origin="LISTING" listingId={data.id} category={data.category} /> : null}
 
       <Card title={t('listing.trustTitle')}>
         <p>

@@ -4,7 +4,9 @@ import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.coverage.domain.Agreement;
+import ai.motoria.coverage.domain.CoverageProduct;
 import ai.motoria.coverage.domain.Partner;
+import ai.motoria.coverage.domain.PartnerType;
 import ai.motoria.coverage.domain.RemunerationRule;
 import ai.motoria.coverage.domain.RuleMode;
 import ai.motoria.coverage.dto.CoverageRequests;
@@ -71,6 +73,7 @@ public class PartnerAdminService {
     private static void apply(Partner partner, CoverageRequests.SavePartner data) {
         invalidData(() -> {
             partner.contact(data.contactEmail(), data.whatsapp(), data.portalUrl(), data.claimsChannel());
+            partner.license(data.license());
             return partner;
         });
         partner.markDemo(data.demo());
@@ -90,7 +93,9 @@ public class PartnerAdminService {
     @Transactional
     public CoverageViews.AgreementView createAgreement(CoverageRequests.SaveAgreement data) {
         Partner partner = partner(data.partnerId());
-        if (partner.getType() != data.product().partnerType()) {
+        boolean broker = data.product() == CoverageProduct.INSURANCE
+                && partner.getType() == PartnerType.INSURANCE_BROKER;
+        if (partner.getType() != data.product().partnerType() && !broker) {
             throw new InvalidRequestException(CoverageErrorCodes.COVERAGE_INVALID_DATA,
                     "The partner does not offer this product");
         }

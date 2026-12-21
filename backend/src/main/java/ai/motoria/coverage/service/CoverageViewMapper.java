@@ -53,20 +53,25 @@ final class CoverageViewMapper {
     static CoverageViews.RequestView request(PartnerRequest request, Partner partner, List<Offer> offers,
                                              Contract contract, PartnerHandoff handoff, List<CoverageEvent> timeline) {
         RequestStatus status = request.getStatus();
-        // «Asegurado» / «Con garantía activa» only with the contract (design D3); a disbursed loan has none.
+        // «Asegurado» / «Con garantía activa» only with the contract (design D3); a disbursed loan has none. A policy
+        // also needs its document and verified dates (design D13).
         boolean covered = status.isCovered()
                 && (request.getProduct() == CoverageProduct.FINANCING || (contract != null
-                && contract.getStatus() == ContractStatus.ACTIVE));
+                && contract.getStatus() == ContractStatus.ACTIVE && contract.evidenced()));
         boolean awaitingDecision = request.getProduct() == CoverageProduct.WARRANTY
                 && request.getRecordedFailures() != null && request.getPartnerDecisionNote() == null
                 && status.isOpen();
         return new CoverageViews.RequestView(request.getId(), request.getCode(), request.getProduct(), status, covered,
-                partner == null ? null : partner.getName(), request.getPartnerId(), vehicle(request.vehicle()),
+                partner == null ? null : partner.getName(), request.getPartnerId(),
+                partner == null ? null : partner.getType(), partner == null ? null : partner.getLicense(),
+                vehicle(request.vehicle()),
                 request.getListingId(), request.getVerificationOrderId(), request.getCreditApplicationId(),
                 request.getSource(), request.getStatusNote(), awaitingDecision, request.getCreatedAt(),
                 request.getAttributionUntil(), request.getClosingAmount(), request.getClosingCurrency(),
                 offers.stream().map(CoverageViewMapper::offer).toList(), contract == null ? null : contract.getId(),
-                handoff(handoff), timeline.stream().map(CoverageViewMapper::entry).toList());
+                handoff(handoff), timeline.stream().map(CoverageViewMapper::entry).toList(), request.getOrigin(),
+                request.getRequestedPlanMonths(), request.getRequestedPrice(), request.getRequestedCurrency(),
+                request.getRvScope());
     }
 
     static CoverageViews.ContractView contract(Contract contract, Partner partner, String requestCode, Instant now) {
@@ -74,9 +79,9 @@ final class CoverageViewMapper {
                 partner == null ? null : partner.getName(), contract.getStartsAt(), contract.getEndsAt(),
                 contract.getClaimsChannel(), contract.getPlanMonths(), components(contract), contract.getPremium(),
                 contract.getMaxClaimAmount(), contract.getCurrency(), contract.getWaitingDays(),
-                contract.getWaitingKm(), contract.getStatus(), contract.coversAt(now),
+                contract.getWaitingKm(), contract.getStatus(), contract.inForceAt(now),
                 contract.getIncludedWarrantyId() != null, contract.isUpgradeOffered(), contract.getVehicleLabel(),
-                contract.getListingId(), requestCode);
+                contract.getListingId(), requestCode, contract.getDocumentUrl(), contract.getDatesVerifiedAt() != null);
     }
 
     static List<ClaimComponent> components(Contract contract) {
@@ -96,7 +101,7 @@ final class CoverageViewMapper {
     static CoverageViews.PartnerView partner(Partner partner) {
         return new CoverageViews.PartnerView(partner.getId(), partner.getName(), partner.getType(),
                 partner.getContactEmail(), partner.getWhatsapp(), partner.getPortalUrl(), partner.getClaimsChannel(),
-                partner.getBankId(), partner.isDemo(), partner.isActive(), partner.getUpdatedAt());
+                partner.getBankId(), partner.isDemo(), partner.isActive(), partner.getUpdatedAt(), partner.getLicense());
     }
 
     static CoverageViews.AgreementView agreement(Agreement agreement, Partner partner, Instant now) {

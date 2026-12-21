@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * An insurer, warranty provider or bank (design D1). In the pilot the buyer reaches it through WhatsApp or its portal
- * with the request code; a BANK partner may point to a bank of the financing module.
+ * An insurer, warranty provider, bank or insurance broker (design D1 and D13). In the pilot the buyer reaches it
+ * through WhatsApp or its portal with the request code; a BANK partner may point to a bank of the financing module.
  */
 @Entity(name = "CoveragePartner")
 @Table(name = "partner", schema = "coverage")
@@ -45,6 +45,10 @@ public class Partner extends AuditableEntity {
 
     @Column(name = "bank_id")
     private UUID bankId;
+
+    /** License of an insurance broker (design D13), shown to the client next to its name. */
+    @Column(name = "license", length = 60)
+    private String license;
 
     @Column(name = "demo", nullable = false)
     private boolean demo;
@@ -93,6 +97,14 @@ public class Partner extends AuditableEntity {
         this.claimsChannel = blankToNull(claimsChannel);
     }
 
+    public void license(String value) {
+        String clean = blankToNull(value);
+        if (clean != null && clean.length() > 60) {
+            throw new IllegalArgumentException("The license has at most 60 characters");
+        }
+        this.license = clean;
+    }
+
     public void markDemo(boolean demo) {
         this.demo = demo;
     }
@@ -101,8 +113,10 @@ public class Partner extends AuditableEntity {
         this.active = active;
     }
 
+    /** An insurance broker also serves insurance (design D13): it places the policy with the insurer it chooses. */
     public boolean serves(CoverageProduct product) {
-        return active && product.partnerType() == type;
+        return active && (product.partnerType() == type
+                || (product == CoverageProduct.INSURANCE && type == PartnerType.INSURANCE_BROKER));
     }
 
     private static String blankToNull(String value) {
@@ -139,6 +153,10 @@ public class Partner extends AuditableEntity {
 
     public UUID getBankId() {
         return bankId;
+    }
+
+    public String getLicense() {
+        return license;
     }
 
     public boolean isDemo() {

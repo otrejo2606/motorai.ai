@@ -48,9 +48,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * add-respaldo-aliados D11: the seller pays the surcharge, the listing shows «Se vende con garantía» while the
- * certification is current, the sale activates the coverage for the buyer with the premium owed, and an expired
- * certification without a sale activates nothing.
+ * add-respaldo-aliados D11, replaced by D12: off by default (no longer offered nor enrollable); when turned back on, the
+ * seller pays the surcharge, the sale activates the coverage for the buyer with the premium owed, and an expired
+ * certification without a sale activates nothing. Records already made keep their lifecycle while it is off.
  */
 class IncludedWarrantyServiceTest {
 
@@ -87,6 +87,7 @@ class IncludedWarrantyServiceTest {
         timeline.repository = mock(CoverageEventRepository.class);
         service.timeline = timeline;
         CoverageSettings settings = new CoverageSettings();
+        settings.includedEnabled = true;
         settings.includedSurcharge = Optional.of(new BigDecimal("74"));
         settings.includedTotalReference = Optional.of(new BigDecimal("173"));
         settings.includedCurrency = "USD";
@@ -120,6 +121,31 @@ class IncludedWarrantyServiceTest {
         when(listingSalePort.findSale(listing)).thenReturn(Optional.of(new ListingSaleSnapshot(listing, seller,
                 UUID.randomUUID(), "CR", status, "Toyota RAV4 2019", "Toyota", "RAV4", 2019, new BigDecimal("15000"),
                 "USD", false, null)));
+    }
+
+    @Test
+    void replacedByTheOptionalWarrantyItIsNoLongerOfferedByDefault() throws NoSuchFieldException {
+        service.settings.includedEnabled = false;
+        assertFalse(service.offer().available(), "D11 replaced: off even with the policy configured");
+        BusinessRuleException error = assertThrows(BusinessRuleException.class, () -> service.enroll(seller,
+                new CoverageRequests.EnrollIncluded(listing, new BigDecimal("74"), true)));
+        assertEquals(CoverageErrorCodes.COVERAGE_INCLUDED_NOT_AVAILABLE, error.getCode());
+        verify(repository, never()).persist(any(IncludedWarranty.class));
+        verify(chargePort, never()).open(any());
+        assertEquals("false", CoverageSettings.class.getDeclaredField("includedEnabled")
+                .getAnnotation(org.eclipse.microprofile.config.inject.ConfigProperty.class).defaultValue(),
+                "motoria.coverage.included.enabled is false by default");
+    }
+
+    @Test
+    void anExistingRecordKeepsItsLifecycleWhileTheOfferIsOff() {
+        service.settings.includedEnabled = false;
+        IncludedWarranty warranty = onSale(Instant.now().minus(Duration.ofMinutes(5)), UUID.randomUUID());
+        listingIs(ListingStatus.PUBLISHED);
+        when(certifications.findCurrentByListing(listing)).thenReturn(Optional.empty());
+        assertTrue(service.refresh(warranty, Instant.now()));
+        assertEquals(IncludedWarrantyStatus.EXPIRED_UNSOLD, warranty.getStatus(), "nothing is deleted nor activated");
+        verify(premiums, never()).persist(any(PremiumPayable.class));
     }
 
     @Test
@@ -201,35 +227,17 @@ class IncludedWarrantyServiceTest {
     }
 
     @Test
-    void anExpiredCertificationWithoutSaleEndsItAndTheBadgeDisappears() {
+    void anExpiredCertificationWithoutSaleEndsIt() {
         UUID certification = UUID.randomUUID();
         IncludedWarranty warranty = onSale(Instant.now().minus(Duration.ofMinutes(5)), certification);
         listingIs(ListingStatus.PUBLISHED);
         when(certifications.findCurrentByListing(listing)).thenReturn(Optional.empty());
-        when(repository.openForListing(listing)).thenReturn(Optional.of(warranty));
-        assertFalse(service.forListing(listing).sellsWithWarranty());
 
         assertTrue(service.refresh(warranty, Instant.now()));
 
         assertEquals(IncludedWarrantyStatus.EXPIRED_UNSOLD, warranty.getStatus());
         verify(premiums, never()).persist(any(PremiumPayable.class));
         verify(notifier).notify(eq(seller), anyString(), anyString());
-    }
-
-    @Test
-    void theListingShowsTheBadgeOnlyWithTheCurrentCertification() {
-        UUID certification = UUID.randomUUID();
-        Instant validUntil = Instant.now().plus(Duration.ofDays(20));
-        IncludedWarranty warranty = onSale(validUntil, certification);
-        when(repository.openForListing(listing)).thenReturn(Optional.of(warranty));
-        when(certifications.findCurrentByListing(listing)).thenReturn(Optional.of(new CertificationSnapshot(
-                certification, UUID.randomUUID(), listing, "AI_INSPECTED", "ACTIVE", Instant.now(), validUntil)));
-        CoverageViews.PublicListingWarranty view = service.forListing(listing);
-        assertTrue(view.sellsWithWarranty());
-        assertEquals(3, view.planMonths());
-        when(certifications.findCurrentByListing(listing)).thenReturn(Optional.of(new CertificationSnapshot(
-                certification, UUID.randomUUID(), listing, "AI_INSPECTED", "REVOKED", Instant.now(), validUntil)));
-        assertFalse(service.forListing(listing).sellsWithWarranty(), "a revoked certificate hides it at once");
     }
 
     @Test

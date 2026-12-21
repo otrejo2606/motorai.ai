@@ -126,7 +126,16 @@ Reparto:
 - **Adaptador**: el formato exacto lo define la documentación de integración de OmniaBrain (pendiente). Hasta tenerla, el adaptador del piloto es manual: el operador abre el ticket y actualiza el estado en Motoria.
 - Las solicitudes de seguro y garantía (D2) pueden usar la misma vía después, como oportunidades en el CRM de OmniaBrain; el primer alcance son las averías.
 
-## D11. Garantía incluida en la certificación
+## D11. Garantía incluida en la certificación — REEMPLAZADO por D12 (Plan maestro, 2026-12-21)
+
+> **Reemplazado.** La garantía ya no se incluye en la certificación. El margen de la opción cae a medida que se venden más carros certificados: el vendedor paga USD 70 extra; cada activación cuesta USD 60 de prima; la operación cuesta USD 5 y la pasarela 4 % de los USD 70 (USD 2,80).
+>
+> | Carros vendidos dentro de la vigencia (activaciones) | 40 % | 60 % | 80 % | 100 % |
+> |---|---|---|---|---|
+> | Margen por certificación (USD) | 38,20 | 26,20 | 14,20 | 2,20 |
+>
+> Es decir, cuanto mejor funciona el mercado, menos gana Motoria y más riesgo de precio asume; además, Motoria quedaría como tomador de una póliza colectiva. La opción «certificación con garantía incluida» (USD 173) se retira del pago del vendedor y se apaga por configuración (`motoria.coverage.included.enabled=false`, por defecto). No se borran datos ni tablas: los registros existentes conservan su ciclo de vida y la opción puede reactivarse solo con una decisión nueva. El texto siguiente queda como historia.
+
 
 El vendedor que paga la certificación puede vender su carro «con garantía». Una porción del pago es la **prima de la cobertura de garantía** que Motoria contrata con la aseguradora.
 
@@ -137,8 +146,28 @@ El vendedor que paga la certificación puede vender su carro «con garantía». 
 - **Información.** El anuncio muestra «Se vende con garantía», la vigencia y un enlace a las condiciones. También aclara que no reemplaza la garantía legal del vendedor (Ley 7472).
 - **Variante.** La misma cobertura puede ser una cobertura opcional, «Garantía de compra usado», dentro de la póliza de autos que la aseguradora ya vende, para el comprador que contrata ese seguro.
 
+## D12. Garantía mecánica opcional, elegida por el comprador
+
+- **Producto aparte.** La garantía mecánica es un producto opcional que el comprador elige y que se cotiza por separado del sello. El sello por sí solo no cubre averías y la garantía no reemplaza la garantía legal del vendedor (Ley 7472).
+- **Planes.** 3, 6 y 12 meses desde USD 99, 199 y 349 (precios «desde», configurables: `motoria.coverage.warranty.plan-prices`, `…enabled-months`, `…currency`). El plan de 24 meses (USD 599) queda reservado y apagado hasta que el proveedor lo confirme. Una solicitud de garantía nombra un plan ofrecido y guarda el precio de partida (`requested_plan_months`, `requested_price`, `requested_currency`); un plan apagado o sin precio se rechaza con `COVERAGE_PLAN_NOT_AVAILABLE`.
+- **Condiciones antes de pedir.** Antes de la solicitud se muestra el catálogo (`GET /coverage/settings` → `warranty`): qué cubre (motor y transmisión primero), exclusiones, deducible, tope, período de espera (30 días o 1.000 km por defecto), talleres y tiempos de revisión, diagnóstico y decisión. Lo que no esté confirmado por convenio se muestra «por confirmar con el aliado».
+- **Riesgo.** La aseguradora o su administradora asume el riesgo; Motoria no financia reparaciones.
+- **Sin convenio.** Sin convenio vigente con un proveedor de garantías, la solicitud queda «En cotización con el aliado» y nunca se muestra activa sin número, fecha de inicio y canal de reclamos.
+- **Distintivo.** `ListingWarrantyBadge` («Garantía activa») solo aparece con una garantía realmente vigente (`GET /coverage/listings/{id}/warranty`). Desaparece todo rastro de «Se vende con garantía».
+- **Casas rodantes.** Para un vehículo de categoría `RV`, la solicitud exige indicar si pide solo chasis y motor (`CHASSIS_ENGINE`) o también la zona habitable (`CHASSIS_ENGINE_AND_LIVING_AREA`) (`rv_scope`, `COVERAGE_RV_SCOPE_REQUIRED`).
+
+## D13. Seguros por medio de un corredor (GSI) configurable
+
+- **Aliado corredor.** Tipo de aliado nuevo `INSURANCE_BROKER` con nombre y licencia. El corredor real (GSI) entra solo por configuración (`motoria.coverage.insurance-broker.enabled`, `.name`, `.license`, `.partner-id`); el demo usa «Corredora Demo (ficticia)» y GSI nunca aparece en datos sembrados.
+- **Botón «Solicitar contacto de {corredor}».** En la ficha del anuncio y en los informes compartibles de verificación y de certificación. Muestra quién asesora (corredor y licencia) y quién respalda la cobertura (la aseguradora que el corredor elija). Pide autorización explícita para compartir datos mínimos (nombre, teléfono y vehículo) y aclara que el comprador puede seguir sin seguro.
+- **Registro.** Reutiliza las solicitudes con código `MOT-XXXXX` y «Mis respaldos»: guarda fecha, versión del consentimiento, origen (`LISTING`, `VERIFICATION_REPORT`, `SHARED_REPORT`, `CERTIFICATION_REPORT`, `MI_GARAJE`) y estado, y anota en la bitácora el envío de datos al corredor.
+- **Entrada para Mi Garaje.** Servicio público `POST /me/coverage/insurance-contact` (origen `MI_GARAJE` con anuncio, verificación o vehículo manual) y el componente `InsuranceContactButton`/`InsuranceContactTarget` del portal, listos para el futuro «Mi Garaje».
+- **Sin ingresos por seguros.** Motoria no registra ingresos por seguros: la remuneración esperada de `INSURANCE` es 0 por defecto (`motoria.coverage.insurance.remuneration-enabled=false`); los eventos de atribución se siguen registrando para medir.
+- **Medición separada.** La bandeja y la conciliación muestran conteos por estado y el embudo de seguros por separado: solicitudes, cotizaciones, pólizas y renovaciones (`GET /backoffice/coverage/requests/counts`).
+- **Póliza vigente con evidencia.** Una póliza solo se muestra vigente con número, fechas verificadas y documento (`contract.document_url`, `contract.dates_verified_at`); sin ellos la emisión se rechaza (`COVERAGE_POLICY_EVIDENCE_REQUIRED`).
+
 ## Riesgos
 
 - Clasificación regulatoria de la garantía: si SUGESE la considera seguro, solo puede ofrecerla un canal autorizado. Puerta 0.3.
-- Conflicto de interés entre verificar y vender cobertura: el informe no cambia según el producto contratado; lo revisa un tercero (puerta 0.2).
+- Conflicto de interés entre verificar y referir al corredor o vender cobertura: el informe no cambia según el producto contratado; lo revisa un tercero (puerta 0.2).
 - Dependencia del aliado para cargar estados en el piloto: se mide el tiempo de respuesta por aliado.

@@ -3,7 +3,9 @@ package ai.motoria.coverage.rest;
 import ai.motoria.coverage.domain.CoverageProduct;
 import ai.motoria.coverage.dto.CoverageViews;
 import ai.motoria.coverage.service.CoverageSettings;
+import ai.motoria.coverage.service.CoverageCatalogService;
 import ai.motoria.coverage.service.IncludedWarrantyService;
+import ai.motoria.coverage.service.ListingWarrantyService;
 import ai.motoria.coverage.service.PartnerRequestService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -20,8 +22,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Public side of add-respaldo-aliados: whether partners are signed (home text), the partners of each product (the
- * consent names them) and «Se vende con garantía» of a listing.
+ * Public side of add-respaldo-aliados: whether partners are signed (home text), the optional warranty and what it
+ * covers (D12), the insurance broker (D13), the partners of each product (the consent names them) and the warranty seal
+ * of a listing (only for a warranty in force).
  */
 @Path("/coverage")
 @Produces(MediaType.APPLICATION_JSON)
@@ -39,11 +42,17 @@ public class CoverageResource {
     @Inject
     IncludedWarrantyService includedWarrantyService;
 
+    @Inject
+    ListingWarrantyService listingWarrantyService;
+
+    @Inject
+    CoverageCatalogService catalogService;
+
     @GET
     @Path("/public/settings")
     public CoverageViews.PublicSettings settings() {
         return new CoverageViews.PublicSettings(settings.partnersLive(), settings.consentVersion(),
-                includedWarrantyService.offer());
+                includedWarrantyService.offer(), catalogService.warranty(), catalogService.broker());
     }
 
     @GET
@@ -53,14 +62,14 @@ public class CoverageResource {
     }
 
     @GET
-    @Path("/listings/{listingId}/included-warranty")
+    @Path("/listings/{listingId}/warranty")
     public CoverageViews.PublicListingWarranty listing(@PathParam("listingId") UUID listingId) {
-        return includedWarrantyService.forListing(listingId);
+        return listingWarrantyService.forListing(listingId);
     }
 
-    /** Listing cards: which of these listings (comma separated ids, at most 60) are sold with the warranty. */
+    /** Listing cards: which of these listings (comma separated ids, at most 60) have a warranty in force. */
     @GET
-    @Path("/listings/included-warranty")
+    @Path("/listings/warranty")
     public List<UUID> listings(@QueryParam("ids") String ids) {
         List<UUID> parsed = new ArrayList<>();
         if (ids != null) {
@@ -75,6 +84,6 @@ public class CoverageResource {
                 }
             }
         }
-        return includedWarrantyService.listingsWithWarranty(parsed);
+        return listingWarrantyService.listingsWithWarranty(parsed);
     }
 }

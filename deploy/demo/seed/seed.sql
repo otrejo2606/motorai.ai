@@ -200,6 +200,15 @@ INSERT INTO coverage.agreement (id, partner_id, product, reference, signed_at, v
     ('66666666-6666-4666-8666-000000000002', '55555555-5555-4555-8555-000000000002', 'WARRANTY', 'DEMO-GAR-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo.', true, now(), 'demo-seed', now(), 'demo-seed'),
     ('66666666-6666-4666-8666-000000000003', '55555555-5555-4555-8555-000000000003', 'FINANCING', 'DEMO-FIN-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo.', true, now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+-- Garantía opcional y corredor de seguros (V77): corredora FICTICIA del demo. El nombre real del corredor (p. ej. GSI)
+-- solo entra por configuración (MOTORIA_COVERAGE_INSURANCE_BROKER_NAME / _LICENSE / _PARTNER_ID), nunca en este seed.
+-- Sin reglas de remuneración: Motoria no registra ingresos por seguros (MOTORIA_COVERAGE_INSURANCE_REMUNERATION=false).
+INSERT INTO coverage.partner (id, name, type, license, contact_email, whatsapp, portal_url, claims_channel, bank_id, demo, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('55555555-5555-4555-8555-000000000004', 'Corredora Demo (ficticia)', 'INSURANCE_BROKER', 'Licencia demo (ficticia)', 'asesoria@corredora.demo', '+50670000004', NULL, 'WhatsApp +506 7000-0004 (demo)', NULL, true, true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO coverage.agreement (id, partner_id, product, reference, signed_at, valid_from, valid_until, attribution_days, compliance_approved_at, currency, notes, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('66666666-6666-4666-8666-000000000004', '55555555-5555-4555-8555-000000000004', 'INSURANCE', 'DEMO-COR-01', now() - interval '10 days', current_date - 10, NULL, 30, NULL, 'USD', 'Convenio ficticio del demo. Sin remuneración para Motoria.', true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
 INSERT INTO coverage.remuneration_rule (id, agreement_id, event, mode, amount, percent, min_amount, max_amount, deduct_advance, created_at, created_by, updated_at, updated_by) VALUES
     ('77777777-7777-4777-8777-000000000001', '66666666-6666-4666-8666-000000000001', 'BASIC_CONTACT', 'FIXED', 4, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),
     ('77777777-7777-4777-8777-000000000002', '66666666-6666-4666-8666-000000000001', 'QUALIFIED_CONTACT', 'FIXED', 10, NULL, NULL, NULL, false, now(), 'demo-seed', now(), 'demo-seed'),

@@ -5,6 +5,7 @@ import ai.motoria.coverage.domain.Agreement;
 import ai.motoria.coverage.domain.AttributionEvent;
 import ai.motoria.coverage.domain.AttributionKind;
 import ai.motoria.coverage.domain.AttributionPolicy;
+import ai.motoria.coverage.domain.CoverageProduct;
 import ai.motoria.coverage.domain.PartnerRequest;
 import ai.motoria.coverage.domain.RemunerationCalculator;
 import ai.motoria.coverage.domain.RemunerationRule;
@@ -38,6 +39,9 @@ public class AttributionService {
     @Inject
     OmniaBrainEventsPort omniaBrain;
 
+    @Inject
+    CoverageSettings settings;
+
     public void contact(PartnerRequest request, Instant at) {
         if (request.getContactType() == null || events.find(request.getId(), AttributionKind.CONTACT).isPresent()) {
             return;
@@ -45,7 +49,7 @@ public class AttributionService {
         Agreement agreement = agreement(request);
         AttributionPolicy.Decision decision = AttributionPolicy.evaluate(request.getAttributionUntil(), at,
                 request.isPriorCustomer(), false, agreement);
-        BigDecimal amount = agreement == null ? BigDecimal.ZERO
+        BigDecimal amount = !remunerable(request, agreement) ? BigDecimal.ZERO
                 : RemunerationCalculator.contact(rules(agreement), request.getContactType());
         record(AttributionEvent.record(request, AttributionKind.CONTACT, request.getContactType(), null,
                 agreement == null ? null : agreement.getCurrency(), decision, amount, at));
@@ -63,7 +67,7 @@ public class AttributionService {
         BigDecimal advance = events.find(request.getId(), AttributionKind.CONTACT)
                 .filter(AttributionEvent::isAttributable).map(AttributionEvent::getExpectedAmount)
                 .orElse(BigDecimal.ZERO);
-        BigDecimal amount = agreement == null ? BigDecimal.ZERO
+        BigDecimal amount = !remunerable(request, agreement) ? BigDecimal.ZERO
                 : RemunerationCalculator.closing(rules(agreement), base, advance);
         record(AttributionEvent.record(request, AttributionKind.CLOSING, RuleEvent.CLOSING, base, currency,
                 decision, amount, at));
@@ -87,6 +91,18 @@ public class AttributionService {
                 event.getPartnerId(), event.getAgreementId(), event.getKind().name(), event.getBaseAmount(),
                 event.getExpectedAmount(), event.getCurrency(), event.isAttributable(), event.getPeriod(),
                 event.getOccurredAt()));
+    }
+
+    /**
+     * Motoria budgets zero income from insurance (Plan maestro, design D13): the event is still recorded, so requests,
+     * quotes, policies and renewals are measured, but its expected amount is 0 unless explicitly enabled.
+     */
+    private boolean remunerable(PartnerRequest request, Agreement agreement) {
+        if (agreement == null) {
+            return false;
+        }
+        return request.getProduct() != CoverageProduct.INSURANCE
+                || (settings != null && settings.insuranceRemunerationEnabled());
     }
 
     private Agreement agreement(PartnerRequest request) {

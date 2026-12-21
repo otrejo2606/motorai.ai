@@ -5,6 +5,7 @@ import ai.motoria.coverage.dto.CoverageRequests;
 import ai.motoria.coverage.dto.CoverageViews;
 import ai.motoria.coverage.service.ClaimService;
 import ai.motoria.coverage.service.IncludedWarrantyService;
+import ai.motoria.coverage.service.InsuranceBrokerService;
 import ai.motoria.coverage.service.MyCoverageService;
 import ai.motoria.coverage.service.PartnerRequestService;
 import io.quarkus.security.Authenticated;
@@ -48,6 +49,9 @@ public class MyCoverageResource {
     @Inject
     IncludedWarrantyService includedWarrantyService;
 
+    @Inject
+    InsuranceBrokerService insuranceBrokerService;
+
     @GET
     public CoverageViews.MyCoverage mine() {
         return myCoverageService.mine(currentUser.id());
@@ -58,6 +62,18 @@ public class MyCoverageResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response create(@Valid @NotNull CoverageRequests.CreateRequest request) {
         return Response.status(Response.Status.CREATED).entity(requestService.create(currentUser.id(), request)).build();
+    }
+
+    /**
+     * «Solicitar contacto de …» (design D13): the request to the insurance broker with the client's authorization.
+     * Public entry point of the service: the listing, the reports and «Mi Garaje» (origin MI_GARAJE) call it.
+     */
+    @POST
+    @Path("/insurance-contact")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response insuranceContact(@Valid @NotNull CoverageRequests.BrokerContact request) {
+        return Response.status(Response.Status.CREATED)
+                .entity(insuranceBrokerService.requestContact(currentUser.id(), request)).build();
     }
 
     @POST

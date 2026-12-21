@@ -1,12 +1,15 @@
 package ai.motoria.verification.service;
 
 import ai.motoria.common.port.VerificationReportPort;
+import ai.motoria.verification.domain.ReportTokens;
+import ai.motoria.verification.domain.VerificationOrder;
 import ai.motoria.verification.domain.VerificationStatus;
 import ai.motoria.verification.repository.VerificationOrderRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,7 +25,22 @@ public class VerificationReportPortAdapter implements VerificationReportPort {
     public Optional<DeliveredReport> findDelivered(UUID orderId, UUID requesterId) {
         return repository.findByIdOptional(orderId)
                 .filter(order -> order.belongsTo(requesterId) && order.getStatus() == VerificationStatus.DELIVERED)
-                .map(order -> new DeliveredReport(order.getId(), order.getCode(), order.getPlate(),
-                        order.getListingUrl(), order.getVehicleId(), order.getInspectionId(), order.getDeliveredAt()));
+                .map(VerificationReportPortAdapter::delivered);
+    }
+
+    @Override
+    @Transactional
+    public Optional<DeliveredReport> findShared(String token, Instant now) {
+        if (!ReportTokens.wellFormed(token)) {
+            return Optional.empty();
+        }
+        return repository.findByTokenHash(ReportTokens.hash(token))
+                .filter(order -> order.sharedReportReadable(now) && order.getStatus() == VerificationStatus.DELIVERED)
+                .map(VerificationReportPortAdapter::delivered);
+    }
+
+    private static DeliveredReport delivered(VerificationOrder order) {
+        return new DeliveredReport(order.getId(), order.getCode(), order.getPlate(), order.getListingUrl(),
+                order.getVehicleId(), order.getInspectionId(), order.getDeliveredAt());
     }
 }

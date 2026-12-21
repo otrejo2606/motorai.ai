@@ -10,8 +10,10 @@ import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -78,5 +80,27 @@ public class PartnerRequestRepository implements PanacheRepositoryBase<PartnerRe
                     RequestStatus.IN_REVIEW, RequestStatus.PREAPPROVED));
         }
         return find(query.toString(), Sort.ascending("createdAt"), parameters).page(page, size);
+    }
+
+    /** Requests by status, of one product or of all of them. */
+    public Map<RequestStatus, Long> countByStatus(CoverageProduct product) {
+        String query = "select r.status, count(r) from PartnerRequest r"
+                + (product == null ? "" : " where r.product = :product") + " group by r.status";
+        var typed = getEntityManager().createQuery(query, Object[].class);
+        if (product != null) {
+            typed.setParameter("product", product);
+        }
+        Map<RequestStatus, Long> counts = new EnumMap<>(RequestStatus.class);
+        for (Object[] row : typed.getResultList()) {
+            counts.put((RequestStatus) row[0], (Long) row[1]);
+        }
+        return counts;
+    }
+
+    /** Requests of the product that received at least one partner offer (a quote), whatever happened next. */
+    public long countQuoted(CoverageProduct product) {
+        return getEntityManager().createQuery("select count(r) from PartnerRequest r where r.product = :product"
+                        + " and exists (select o.id from Offer o where o.requestId = r.id)", Long.class)
+                .setParameter("product", product).getSingleResult();
     }
 }

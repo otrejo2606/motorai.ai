@@ -30,7 +30,6 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { PartnerPicker } from './PartnerPicker';
-import { IncludedWarrantyOption } from '../coverage/IncludedWarrantyOption';
 
 /**
  * Pedir la certificacion de un anuncio (F2 design D1): opciones con tarifa, modalidad, agenda en un aliado y estado.
@@ -208,8 +207,6 @@ export function CertificationPage() {
           </Card>
         </div>
       ) : null}
-
-      <IncludedWarrantyOption listingId={data.listingId} />
 
       {history.data && history.data.items.length > 0 ? (
         <Card title={t('certify.history')}>

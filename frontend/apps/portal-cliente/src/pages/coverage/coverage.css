@@ -1,0 +1,77 @@
+.m-coverage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.m-coverage-partners {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m-coverage-partners legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.m-coverage-badge {
+  margin: 0.75rem 0;
+}
+
+.m-coverage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.m-coverage-item {
+  border: 1px solid var(--m-border, #d9dde3);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.m-coverage-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.m-coverage-timeline {
+  font-size: 0.9rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.m-coverage-item--late {
+  border-color: var(--m-warning, #b45309);
+}
+
+.m-coverage-terms {
+  border-left: 3px solid #007f75;
+  padding-left: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.m-coverage-facts {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.m-coverage-who {
+  margin: 0 0 0.75rem;
+}
+
+.m-coverage-who dt {
+  font-weight: 600;
+}
+
+.m-coverage-who dd {
+  margin: 0 0 0.5rem;
+}

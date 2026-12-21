@@ -40,6 +40,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -67,6 +68,7 @@ class PartnerRequestServiceTest {
     private final UUID buyer = UUID.randomUUID();
     private final UUID listing = UUID.randomUUID();
     private PartnerRequestService service;
+    private CoverageSettings settings;
     private Partner insurer;
 
     @BeforeEach
@@ -86,9 +88,12 @@ class PartnerRequestServiceTest {
         CoverageTimeline timeline = new CoverageTimeline();
         timeline.repository = events;
         service.timeline = timeline;
-        CoverageSettings settings = new CoverageSettings();
+        settings = new CoverageSettings();
         settings.consentVersion = "2026-12";
         settings.attributionDays = 30;
+        settings.warrantyPlanPrices = "3:99,6:199,12:349,24:599";
+        settings.warrantyEnabledMonths = "3,6,12";
+        settings.warrantyCurrency = "USD";
         service.settings = settings;
         ManualPartnerAdapter adapter = new ManualPartnerAdapter();
         service.insurancePort = adapter;
@@ -98,6 +103,7 @@ class PartnerRequestServiceTest {
         attribution.agreements = agreements;
         attribution.requests = requests;
         attribution.omniaBrain = org.mockito.Mockito.mock(ai.motoria.common.port.OmniaBrainEventsPort.class);
+        attribution.settings = settings;
         service.attribution = attribution;
 
         insurer = Partner.create("Aseguradora Demo", PartnerType.INSURER);
@@ -236,13 +242,118 @@ class PartnerRequestServiceTest {
         request.move(RequestStatus.ACCEPTED, null, Instant.now());
         service.issue(request.getId(), issue());
         assertEquals(RequestStatus.ISSUED, request.getStatus());
-        verify(contracts).persist(any(ai.motoria.coverage.domain.Contract.class));
+        ArgumentCaptor<ai.motoria.coverage.domain.Contract> contract =
+                ArgumentCaptor.forClass(ai.motoria.coverage.domain.Contract.class);
+        verify(contracts).persist(contract.capture());
+        assertEquals("https://aseguradora.demo/polizas/POL-DEMO-1.pdf", contract.getValue().getDocumentUrl());
+        assertNotNull(contract.getValue().getDatesVerifiedAt());
+        assertTrue(contract.getValue().inForceAt(Instant.now().plusSeconds(60)));
         verify(notifier).notify(eq(buyer), any(), any());
+    }
+
+    @Test
+    void aPolicyIsNotIssuedWithoutItsDocumentAndVerifiedDates() {
+        PartnerRequest request = PartnerRequest.create("MOT-AB2C3", CoverageProduct.INSURANCE, buyer, insurer.getId(),
+                null, "P:ABC", listing, null, null, new VehicleInfo("ABC", null, "Toyota", "RAV4", 2019, 80000,
+                        Instant.now()), "2026-12", Instant.now(), Duration.ofDays(30), null);
+        request.move(RequestStatus.SENT, null, Instant.now());
+        request.move(RequestStatus.QUOTED, null, Instant.now());
+        request.move(RequestStatus.ACCEPTED, null, Instant.now());
+        when(requests.findForUpdate(request.getId())).thenReturn(Optional.of(request));
+        Instant start = Instant.now();
+        CoverageRequests.Issue withoutDocument = new CoverageRequests.Issue("POL-DEMO-1", start,
+                start.plus(Duration.ofDays(365)), "WhatsApp 8888-0000", new BigDecimal("400"), "USD", 12, null, null,
+                null, null, null, null);
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.issue(request.getId(), withoutDocument));
+        assertEquals(CoverageErrorCodes.COVERAGE_POLICY_EVIDENCE_REQUIRED, error.getCode());
+        CoverageRequests.Issue notVerified = new CoverageRequests.Issue("POL-DEMO-1", start,
+                start.plus(Duration.ofDays(365)), "WhatsApp 8888-0000", new BigDecimal("400"), "USD", 12, null, null,
+                null, null, null, null, "https://aseguradora.demo/p.pdf", false);
+        assertThrows(BusinessRuleException.class, () -> service.issue(request.getId(), notVerified));
+        assertEquals(RequestStatus.ACCEPTED, request.getStatus());
+        verify(contracts, never()).persist(any(ai.motoria.coverage.domain.Contract.class));
+    }
+
+    @Test
+    void aWarrantyRequestNamesAnOfferedPlanWithItsStartingPrice() {
+        Partner provider = Partner.create("Garantías Demo", PartnerType.WARRANTY_PROVIDER);
+        when(partners.findByIdOptional(provider.getId())).thenReturn(Optional.of(provider));
+        when(partners.list(any(String.class), any(Object[].class))).thenReturn(List.of(provider));
+        BusinessRuleException noPlan = assertThrows(BusinessRuleException.class, () -> service.create(buyer,
+                warranty(provider, null, null)));
+        assertEquals(CoverageErrorCodes.COVERAGE_PLAN_NOT_AVAILABLE, noPlan.getCode());
+        BusinessRuleException reserved = assertThrows(BusinessRuleException.class, () -> service.create(buyer,
+                warranty(provider, 24, null)), "24 months is reserved for a later stage");
+        assertEquals(List.of("3", "6", "12"), reserved.getDetails());
+
+        CoverageViews.RequestView view = service.create(buyer, warranty(provider, 6, null));
+
+        assertEquals(6, view.requestedPlanMonths());
+        assertEquals(new BigDecimal("199"), view.requestedPrice());
+        assertEquals("USD", view.requestedCurrency());
+        assertEquals(ai.motoria.coverage.domain.RequestOrigin.LISTING, view.origin());
+        assertEquals(RequestStatus.REQUESTED, view.status(), "in quote with the provider, never active");
+        assertFalse(view.covered());
+        assertNull(view.rvScope(), "not a motorhome");
+    }
+
+    @Test
+    void aMotorhomeSaysWhetherTheLivingAreaIsAskedToo() {
+        Partner provider = Partner.create("Garantías Demo", PartnerType.WARRANTY_PROVIDER);
+        when(partners.findByIdOptional(provider.getId())).thenReturn(Optional.of(provider));
+        when(partners.list(any(String.class), any(Object[].class))).thenReturn(List.of(provider));
+        when(vehicles.fromListing(eq(listing), any())).thenReturn(Optional.of(new VehicleResolver.Resolved("P:CR1234",
+                new VehicleInfo("CR1234", null, "Winnebago", "View", 2018, 60000, Instant.now()), listing, null, null,
+                null, RuleEvent.BASIC_CONTACT, "RV")));
+        BusinessRuleException error = assertThrows(BusinessRuleException.class, () -> service.create(buyer,
+                warranty(provider, 12, null)));
+        assertEquals(CoverageErrorCodes.COVERAGE_RV_SCOPE_REQUIRED, error.getCode());
+
+        CoverageViews.RequestView view = service.create(buyer, warranty(provider, 12,
+                ai.motoria.coverage.domain.RvScope.CHASSIS_ENGINE_AND_LIVING_AREA));
+
+        assertEquals(ai.motoria.coverage.domain.RvScope.CHASSIS_ENGINE_AND_LIVING_AREA, view.rvScope());
+    }
+
+    @Test
+    void insuranceRecordsNoIncomeForMotoriaUnlessTurnedOn() {
+        Agreement agreement = Agreement.create(insurer.getId(), CoverageProduct.INSURANCE, LocalDate.of(2026, 1, 1), "USD");
+        agreement.sign(Instant.parse("2026-01-01T00:00:00Z"));
+        agreement.approveCompliance(Instant.parse("2026-01-02T00:00:00Z"));
+        agreement.replaceRules(List.of(RemunerationRule.fixed(RuleEvent.QUALIFIED_CONTACT, new BigDecimal("10"))));
+        when(agreements.findByIdOptional(agreement.getId())).thenReturn(Optional.of(agreement));
+        PartnerRequest request = PartnerRequest.create("MOT-AB2C3", CoverageProduct.INSURANCE, buyer, insurer.getId(),
+                agreement.getId(), "P:ABC", listing, null, null, new VehicleInfo("ABC", null, null, null, null, null,
+                        Instant.now()), "2026-12", Instant.now(), Duration.ofDays(30), null);
+        request.contactType(RuleEvent.QUALIFIED_CONTACT);
+        ArgumentCaptor<AttributionEvent> captor = ArgumentCaptor.forClass(AttributionEvent.class);
+
+        service.attribution.contact(request, Instant.now());
+        verify(attributionEvents).persist(captor.capture());
+        assertTrue(captor.getValue().isAttributable(), "the contact is still measured");
+        assertEquals(0, captor.getValue().getExpectedAmount().signum(), "Motoria budgets zero from insurance");
+
+        settings.insuranceRemunerationEnabled = true;
+        PartnerRequest second = PartnerRequest.create("MOT-AB2C4", CoverageProduct.INSURANCE, buyer, insurer.getId(),
+                agreement.getId(), "P:XYZ", listing, null, null, new VehicleInfo("XYZ", null, null, null, null, null,
+                        Instant.now()), "2026-12", Instant.now(), Duration.ofDays(30), null);
+        second.contactType(RuleEvent.QUALIFIED_CONTACT);
+        service.attribution.contact(second, Instant.now());
+        verify(attributionEvents, org.mockito.Mockito.times(2)).persist(captor.capture());
+        assertEquals(new BigDecimal("10.00"), captor.getValue().getExpectedAmount());
+    }
+
+    private CoverageRequests.CreateRequest warranty(Partner provider, Integer months,
+                                                    ai.motoria.coverage.domain.RvScope scope) {
+        return new CoverageRequests.CreateRequest(CoverageProduct.WARRANTY, provider.getId(), listing, null, null, true,
+                "2026-12", months, scope, null);
     }
 
     private static CoverageRequests.Issue issue() {
         Instant start = Instant.now();
         return new CoverageRequests.Issue("POL-DEMO-1", start, start.plus(Duration.ofDays(365)), "WhatsApp 8888-0000",
-                new BigDecimal("400"), "USD", 12, null, null, null, null, null, null);
+                new BigDecimal("400"), "USD", 12, null, null, null, null, null, null,
+                "https://aseguradora.demo/polizas/POL-DEMO-1.pdf", true);
     }
 }

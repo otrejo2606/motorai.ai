@@ -2,6 +2,7 @@ package ai.motoria.coverage.repository;
 
 import ai.motoria.coverage.domain.AttributionEvent;
 import ai.motoria.coverage.domain.AttributionKind;
+import ai.motoria.coverage.domain.CoverageProduct;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -29,5 +30,12 @@ public class AttributionEventRepository implements PanacheRepositoryBase<Attribu
         return getEntityManager().createQuery(
                         "select distinct e.partnerId from AttributionEvent e where e.period = :period", UUID.class)
                 .setParameter("period", period).getResultList();
+    }
+
+    /** Renewals reported for requests of the product (measured apart from first policies, design D13). */
+    public long countRenewals(CoverageProduct product) {
+        return getEntityManager().createQuery("select count(e) from AttributionEvent e where e.kind = :kind"
+                        + " and e.requestId in (select r.id from PartnerRequest r where r.product = :product)", Long.class)
+                .setParameter("kind", AttributionKind.RENEWAL).setParameter("product", product).getSingleResult();
     }
 }

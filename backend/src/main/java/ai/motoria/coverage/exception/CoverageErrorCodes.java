@@ -27,6 +27,11 @@ public final class CoverageErrorCodes {
     public static final String COVERAGE_LISTING_NOT_SOLD = "COVERAGE_LISTING_NOT_SOLD";
     public static final String COVERAGE_CERTIFICATION_NOT_CURRENT = "COVERAGE_CERTIFICATION_NOT_CURRENT";
     public static final String COVERAGE_BUYER_NOT_FOUND = "COVERAGE_BUYER_NOT_FOUND";
+    public static final String COVERAGE_PLAN_NOT_AVAILABLE = "COVERAGE_PLAN_NOT_AVAILABLE";
+    public static final String COVERAGE_RV_SCOPE_REQUIRED = "COVERAGE_RV_SCOPE_REQUIRED";
+    public static final String COVERAGE_BROKER_NOT_AVAILABLE = "COVERAGE_BROKER_NOT_AVAILABLE";
+    public static final String COVERAGE_CONTACT_PHONE_REQUIRED = "COVERAGE_CONTACT_PHONE_REQUIRED";
+    public static final String COVERAGE_POLICY_EVIDENCE_REQUIRED = "COVERAGE_POLICY_EVIDENCE_REQUIRED";
 
     private CoverageErrorCodes() {
     }

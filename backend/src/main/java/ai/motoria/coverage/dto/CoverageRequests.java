@@ -6,9 +6,11 @@ import ai.motoria.coverage.domain.CoverageProduct;
 import ai.motoria.coverage.domain.LineStatus;
 import ai.motoria.coverage.domain.PartnerType;
 import ai.motoria.coverage.domain.ReconciliationStatus;
+import ai.motoria.coverage.domain.RequestOrigin;
 import ai.motoria.coverage.domain.RequestStatus;
 import ai.motoria.coverage.domain.RuleEvent;
 import ai.motoria.coverage.domain.RuleMode;
+import ai.motoria.coverage.domain.RvScope;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -34,7 +36,8 @@ public final class CoverageRequests {
     /**
      * A buyer asks a partner for insurance or a warranty. The vehicle comes from a Motoria listing, a delivered
      * verification report or an included warranty (upgrade). {@code consentAccepted} and {@code consentVersion} are the
-     * specific consent for this product and partner.
+     * specific consent for this product and partner. A warranty names the plan the buyer chose ({@code planMonths},
+     * design D12) and, for a motorhome, whether it also asks for the living area ({@code rvScope}).
      */
     public record CreateRequest(
             @NotNull CoverageProduct product,
@@ -42,6 +45,39 @@ public final class CoverageRequests {
             UUID listingId,
             UUID verificationOrderId,
             UUID upgradeContractId,
+            boolean consentAccepted,
+            @Size(max = 20) String consentVersion,
+            @Min(1) @Max(60) Integer planMonths,
+            RvScope rvScope,
+            RequestOrigin origin) {
+
+        public CreateRequest(CoverageProduct product, UUID partnerId, UUID listingId, UUID verificationOrderId,
+                             UUID upgradeContractId, boolean consentAccepted, String consentVersion) {
+            this(product, partnerId, listingId, verificationOrderId, upgradeContractId, consentAccepted,
+                    consentVersion, null, null, null);
+        }
+    }
+
+    /** A car registered by hand in «Mi Garaje» (it was not bought on Motoria nor verified here). */
+    public record ManualVehicle(
+            @NotBlank @Size(max = 12) String plate,
+            @Size(max = 80) String brand,
+            @Size(max = 80) String model,
+            @Min(1950) @Max(2100) Integer year) {
+    }
+
+    /**
+     * «Solicitar contacto de …» (design D13): the client authorizes sharing name, phone and the car with the insurance
+     * broker. The car comes from the origin: a listing, an own report, a shared report (token), a certification report
+     * (inspection) or «Mi Garaje» (any of those, or a car registered by hand).
+     */
+    public record BrokerContact(
+            @NotNull RequestOrigin origin,
+            UUID listingId,
+            UUID verificationOrderId,
+            @Size(max = 100) String reportToken,
+            UUID inspectionId,
+            @Valid ManualVehicle vehicle,
             boolean consentAccepted,
             @Size(max = 20) String consentVersion) {
     }
@@ -65,7 +101,13 @@ public final class CoverageRequests {
             @Size(max = 200) String claimsChannel,
             UUID bankId,
             boolean demo,
-            boolean active) {
+            boolean active,
+            @Size(max = 60) String license) {
+
+        public SavePartner(String name, PartnerType type, String contactEmail, String whatsapp, String portalUrl,
+                           String claimsChannel, UUID bankId, boolean demo, boolean active) {
+            this(name, type, contactEmail, whatsapp, portalUrl, claimsChannel, bankId, demo, active, null);
+        }
     }
 
     public record SaveRule(
@@ -114,7 +156,10 @@ public final class CoverageRequests {
             @Size(max = 2000) String terms) {
     }
 
-    /** The partner issued the policy or activated the warranty (pilot: the operator copies the partner's data). */
+    /**
+     * The partner issued the policy or activated the warranty (pilot: the operator copies the partner's data). A policy
+     * also needs the issued document and the operator's confirmation that the dates match it (design D13).
+     */
     public record Issue(
             @NotBlank @Size(max = 60) String number,
             @NotNull Instant startsAt,
@@ -128,7 +173,16 @@ public final class CoverageRequests {
             @Min(0) @Max(365) Integer waitingDays,
             @Min(0) @Max(100_000) Integer waitingKm,
             @Min(0) Integer startKm,
-            @Min(0) Integer maxKm) {
+            @Min(0) Integer maxKm,
+            @Size(max = 500) String documentUrl,
+            Boolean datesVerified) {
+
+        public Issue(String number, Instant startsAt, Instant endsAt, String claimsChannel, BigDecimal premium,
+                     String currency, Integer planMonths, Set<ClaimComponent> components, BigDecimal maxClaimAmount,
+                     Integer waitingDays, Integer waitingKm, Integer startKm, Integer maxKm) {
+            this(number, startsAt, endsAt, claimsChannel, premium, currency, planMonths, components, maxClaimAmount,
+                    waitingDays, waitingKm, startKm, maxKm, null, null);
+        }
     }
 
     public record Disburse(@NotNull @DecimalMin("0.01") BigDecimal amount, @NotNull @Pattern(regexp = "CRC|USD") String currency) {

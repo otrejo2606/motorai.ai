@@ -2343,7 +2343,7 @@ export interface VerificationReport {
 export const COVERAGE_PRODUCTS = ['INSURANCE', 'WARRANTY', 'FINANCING'] as const;
 export type CoverageProduct = (typeof COVERAGE_PRODUCTS)[number];
 
-export const COVERAGE_PARTNER_TYPES = ['INSURER', 'WARRANTY_PROVIDER', 'BANK'] as const;
+export const COVERAGE_PARTNER_TYPES = ['INSURER', 'WARRANTY_PROVIDER', 'BANK', 'INSURANCE_BROKER'] as const;
 export type CoveragePartnerType = (typeof COVERAGE_PARTNER_TYPES)[number];
 
 export const COVERAGE_REQUEST_STATUSES = [
@@ -2419,6 +2419,55 @@ export type CoverageOfferStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED
 export type CoverageContractStatus = 'ACTIVE' | 'CANCELLED' | 'ENDED';
 export type CoverageRequestSource = 'BUYER' | 'CREDIT_APPLICATION' | 'INCLUDED_UPGRADE';
 
+/** Desde donde se pidio (design D13): ficha, informe propio, informe compartido, informe de certificacion o Mi Garaje. */
+export const COVERAGE_REQUEST_ORIGINS = [
+  'LISTING',
+  'VERIFICATION_REPORT',
+  'SHARED_REPORT',
+  'CERTIFICATION_REPORT',
+  'MI_GARAJE',
+] as const;
+export type CoverageRequestOrigin = (typeof COVERAGE_REQUEST_ORIGINS)[number];
+
+/** Casas rodantes (design D12): solo chasis y motor, o tambien el habitaculo. */
+export const RV_SCOPES = ['CHASSIS_ENGINE', 'CHASSIS_ENGINE_AND_LIVING_AREA'] as const;
+export type RvScope = (typeof RV_SCOPES)[number];
+
+/** Plan de la garantia opcional con su precio de partida; available false = reservado. */
+export interface WarrantyPlan {
+  months: number;
+  startingPrice: number;
+  available: boolean;
+}
+
+/**
+ * Lo que el comprador ve antes de pedir la garantia opcional (design D12). Un deducible, tope o talleres en null
+ * significa «por confirmar con el aliado».
+ */
+export interface WarrantyCatalog {
+  currency: string;
+  plans: WarrantyPlan[];
+  components: ClaimComponent[];
+  exclusions: string[];
+  deductible: number | null;
+  maxClaimAmount: number | null;
+  waitingDays: number;
+  waitingKm: number;
+  workshops: string | null;
+  reviewHours: number;
+  diagnosisHours: number;
+  decisionHours: number;
+  termsVersion: string;
+  partnerConfirmed: boolean;
+}
+
+/** Quien asesora en seguros (design D13): la corredora configurada y su licencia. */
+export interface InsuranceBrokerInfo {
+  available: boolean;
+  name: string;
+  license: string | null;
+}
+
 export interface IncludedWarrantyOffer {
   available: boolean;
   surcharge: number | null;
@@ -2435,7 +2484,10 @@ export interface CoveragePublicSettings {
   /** false: los aliados siguen en negociacion y el portal lo dice. */
   partnersLive: boolean;
   consentVersion: string;
+  /** Garantia incluida en la certificacion (D11, reemplazada): available es false por defecto. */
   includedWarranty: IncludedWarrantyOffer;
+  warranty: WarrantyCatalog;
+  insuranceBroker: InsuranceBrokerInfo;
 }
 
 export interface CoveragePartnerOption {
@@ -2444,6 +2496,7 @@ export interface CoveragePartnerOption {
   type: CoveragePartnerType;
   demo: boolean;
   hasAgreement: boolean;
+  license: string | null;
 }
 
 export interface CoverageHandoff {
@@ -2496,6 +2549,8 @@ export interface CoverageRequest {
   covered: boolean;
   partnerName: string;
   partnerId: Uuid;
+  partnerType: CoveragePartnerType | null;
+  partnerLicense: string | null;
   vehicle: CoverageVehicle;
   listingId: Uuid | null;
   verificationOrderId: Uuid | null;
@@ -2511,6 +2566,50 @@ export interface CoverageRequest {
   contractId: Uuid | null;
   handoff: CoverageHandoff | null;
   timeline: CoverageTimelineEntry[];
+  origin: CoverageRequestOrigin | null;
+  requestedPlanMonths: number | null;
+  requestedPrice: number | null;
+  requestedCurrency: string | null;
+  rvScope: RvScope | null;
+}
+
+/** Respuesta de «Solicitar contacto de …» (design D13). */
+export interface InsuranceContactResult {
+  request: CoverageRequest;
+  brokerName: string;
+  brokerLicense: string | null;
+}
+
+/** Carro registrado a mano en «Mi Garaje». */
+export interface ManualCoverageVehicle {
+  plate: string;
+  brand?: string | null;
+  model?: string | null;
+  year?: number | null;
+}
+
+export interface InsuranceContactRequest {
+  origin: CoverageRequestOrigin;
+  listingId?: Uuid | null;
+  verificationOrderId?: Uuid | null;
+  reportToken?: string | null;
+  inspectionId?: Uuid | null;
+  vehicle?: ManualCoverageVehicle | null;
+  consentAccepted: boolean;
+  consentVersion: string;
+}
+
+/** Conteos de la bandeja (design D13): por estado y, para seguros, solicitudes, cotizaciones, polizas y renovaciones. */
+export interface CoverageRequestCounts {
+  product: CoverageProduct | null;
+  byStatus: Partial<Record<CoverageRequestStatus, number>>;
+  insurance: {
+    requests: number;
+    quotes: number;
+    policies: number;
+    renewals: number;
+    remunerationEnabled: boolean;
+  } | null;
 }
 
 export interface CoverageContract {
@@ -2535,6 +2634,8 @@ export interface CoverageContract {
   vehicleLabel: string;
   listingId: Uuid | null;
   requestCode: string | null;
+  documentUrl: string | null;
+  datesVerified: boolean;
 }
 
 export interface ClaimCaseView {
@@ -2577,6 +2678,9 @@ export interface CreateCoverageRequest {
   upgradeContractId?: Uuid | null;
   consentAccepted: boolean;
   consentVersion: string;
+  planMonths?: number | null;
+  rvScope?: RvScope | null;
+  origin?: CoverageRequestOrigin | null;
 }
 
 export interface ReportClaimRequest {
@@ -2599,6 +2703,7 @@ export interface CoveragePartner {
   demo: boolean;
   active: boolean;
   updatedAt: IsoDateTime;
+  license: string | null;
 }
 
 export type SaveCoveragePartnerRequest = Omit<CoveragePartner, 'id' | 'updatedAt'>;
@@ -2729,6 +2834,9 @@ export interface IssueContractRequest {
   waitingKm?: number | null;
   startKm?: number | null;
   maxKm?: number | null;
+  /** Poliza: documento emitido y fechas verificadas contra ese documento (design D13). */
+  documentUrl?: string | null;
+  datesVerified?: boolean | null;
 }
 
 export interface AddCoverageOfferRequest {
@@ -2753,13 +2861,13 @@ export interface MoveClaimRequest {
   preexistingAuthorization?: string | null;
 }
 
+/** Sello de garantia del anuncio: solo con una garantia vigente (numero, inicio y canal de reclamos). */
 export interface PublicListingWarranty {
   listingId: Uuid;
-  sellsWithWarranty: boolean;
-  validUntil: IsoDateTime | null;
+  active: boolean;
+  endsAt: IsoDateTime | null;
   planMonths: number | null;
   components: ClaimComponent[];
-  termsVersion: string | null;
 }
 
 export interface IncludedWarranty {

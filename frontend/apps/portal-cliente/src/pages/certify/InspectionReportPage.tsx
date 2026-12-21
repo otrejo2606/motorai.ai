@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { InsuranceContactCard } from '../coverage/InsuranceContactDialog';
 
 /**
  * Foto publica con las cajas de los danos marcadas encima (coordenadas relativas 0..1 de la imagen original). La foto se
@@ -216,6 +217,9 @@ export function InspectionReportPage() {
             ))}
           </div>
         </section>
+      ) : null}
+      {data.certificationValid ? (
+        <InsuranceContactCard origin="CERTIFICATION_REPORT" target={{ inspectionId: data.inspectionId }} />
       ) : null}
       <p className="m-field__hint">{t('report.disclaimer')}</p>
     </article>

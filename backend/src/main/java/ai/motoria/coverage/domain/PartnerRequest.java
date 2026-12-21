@@ -125,6 +125,23 @@ public class PartnerRequest extends AuditableEntity {
     @Column(name = "source", nullable = false, length = 20, updatable = false)
     private RequestSource source;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origin", length = 25, updatable = false)
+    private RequestOrigin origin;
+
+    @Column(name = "requested_plan_months")
+    private Integer requestedPlanMonths;
+
+    @Column(name = "requested_price", precision = 12, scale = 2)
+    private BigDecimal requestedPrice;
+
+    @Column(name = "requested_currency", length = 3)
+    private String requestedCurrency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rv_scope", length = 35)
+    private RvScope rvScope;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -178,6 +195,35 @@ public class PartnerRequest extends AuditableEntity {
             throw new IllegalStateException("Only a financing request mirrors a credit request");
         }
         this.creditApplicationId = Objects.requireNonNull(creditApplicationId);
+    }
+
+    /** Where the buyer asked from (design D13). Set once, when the request is created. */
+    public void origin(RequestOrigin origin) {
+        this.origin = origin;
+    }
+
+    /**
+     * The optional warranty plan the buyer chose (design D12) with its starting price. It is a reference for the
+     * provider's quote: the price the buyer pays is the one in the provider's offer.
+     */
+    public void requestPlan(int months, BigDecimal startingPrice, String currency) {
+        if (product != CoverageProduct.WARRANTY) {
+            throw new IllegalStateException("Only a warranty request has a plan");
+        }
+        if (months < 1 || months > 60) {
+            throw new IllegalArgumentException("A plan lasts between 1 and 60 months");
+        }
+        this.requestedPlanMonths = months;
+        this.requestedPrice = startingPrice;
+        this.requestedCurrency = startingPrice == null ? null : currency;
+    }
+
+    /** Motorhomes: chassis and engine only, or also the living area (data for the provider). */
+    public void rvScope(RvScope scope) {
+        if (scope != null && product != CoverageProduct.WARRANTY) {
+            throw new IllegalStateException("Only a warranty request distinguishes chassis and living area");
+        }
+        this.rvScope = scope;
     }
 
     public void contactType(RuleEvent type) {
@@ -353,5 +399,25 @@ public class PartnerRequest extends AuditableEntity {
 
     public RequestSource getSource() {
         return source;
+    }
+
+    public RequestOrigin getOrigin() {
+        return origin;
+    }
+
+    public Integer getRequestedPlanMonths() {
+        return requestedPlanMonths;
+    }
+
+    public BigDecimal getRequestedPrice() {
+        return requestedPrice;
+    }
+
+    public String getRequestedCurrency() {
+        return requestedCurrency;
+    }
+
+    public RvScope getRvScope() {
+        return rvScope;
     }
 }

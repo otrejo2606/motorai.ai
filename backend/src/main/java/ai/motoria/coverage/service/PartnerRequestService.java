@@ -19,8 +19,10 @@ import ai.motoria.coverage.domain.Offer;
 import ai.motoria.coverage.domain.Partner;
 import ai.motoria.coverage.domain.PartnerRequest;
 import ai.motoria.coverage.domain.ProductFlow;
+import ai.motoria.coverage.domain.RequestOrigin;
 import ai.motoria.coverage.domain.RequestSource;
 import ai.motoria.coverage.domain.RequestStatus;
+import ai.motoria.coverage.domain.RvScope;
 import ai.motoria.coverage.domain.VehicleInfo;
 import ai.motoria.coverage.dto.CoverageRequests;
 import ai.motoria.coverage.dto.CoverageViews;
@@ -43,6 +45,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -121,7 +124,8 @@ public class PartnerRequestService {
         Instant now = Instant.now();
         return partners.activeOfType(product.partnerType()).stream()
                 .map(partner -> new CoverageViews.PartnerOption(partner.getId(), partner.getName(), partner.getType(),
-                        partner.isDemo(), agreements.inForce(partner.getId(), product, now).isPresent()))
+                        partner.isDemo(), agreements.inForce(partner.getId(), product, now).isPresent(),
+                        partner.getLicense()))
                 .toList();
     }
 
@@ -131,11 +135,7 @@ public class PartnerRequestService {
             throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_FINANCING_USES_CREDIT,
                     "Financing is requested through the credit study");
         }
-        if (!request.consentAccepted() || !settings.consentVersion().equals(request.consentVersion())) {
-            throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_CONSENT_REQUIRED,
-                    "The specific consent for this product and partner is required",
-                    List.of(settings.consentVersion()));
-        }
+        requireConsent(request.consentAccepted(), request.consentVersion());
         Partner partner = partners.findByIdOptional(request.partnerId())
                 .filter(value -> value.serves(request.product()))
                 .orElseThrow(() -> new BusinessRuleException(CoverageErrorCodes.COVERAGE_PARTNER_NOT_AVAILABLE,
@@ -159,36 +159,109 @@ public class PartnerRequestService {
         }
         VehicleResolver.Resolved vehicle = resolved.orElseThrow(() -> new BusinessRuleException(
                 CoverageErrorCodes.COVERAGE_VEHICLE_REQUIRED, "A Motoria listing or a delivered report is required"));
-        requests.findBlocking(buyerId, vehicle.key(), request.product()).ifPresent(existing -> {
+        Plan plan = request.product() == CoverageProduct.WARRANTY ? plan(request.planMonths(), source) : null;
+        RvScope rvScope = request.product() == CoverageProduct.WARRANTY ? rvScope(vehicle, request.rvScope()) : null;
+        RequestOrigin origin = request.origin() != null ? request.origin()
+                : request.listingId() != null ? RequestOrigin.LISTING
+                : request.verificationOrderId() != null ? RequestOrigin.VERIFICATION_REPORT : null;
+        PartnerRequest entity = open(buyerId, request.product(), partner, vehicle, request.consentVersion(), source,
+                origin, created -> {
+                    if (plan != null) {
+                        created.requestPlan(plan.months(), plan.price(), plan.currency());
+                    }
+                    created.rvScope(rvScope);
+                }, now);
+        return view(entity, partner, handoff(entity, partner));
+    }
+
+    /**
+     * Creates and stores a request with the buyer's consent (shared by «Cotizar» and the broker contact of design D13):
+     * one open request per buyer, vehicle and product; contact attribution; data sent only with the consent.
+     */
+    PartnerRequest open(UUID buyerId, CoverageProduct product, Partner partner, VehicleResolver.Resolved vehicle,
+                        String consentVersion, RequestSource source, RequestOrigin origin,
+                        java.util.function.Consumer<PartnerRequest> details, Instant now) {
+        requests.findBlocking(buyerId, vehicle.key(), product).ifPresent(existing -> {
             throw duplicate(existing.getCode());
         });
-        Optional<Agreement> agreement = agreements.inForce(partner.getId(), request.product(), now);
+        Optional<Agreement> agreement = agreements.inForce(partner.getId(), product, now);
         Duration window = agreement.map(value -> Duration.ofDays(value.getAttributionDays()))
                 .orElse(settings.attributionWindow());
-        PartnerRequest entity = PartnerRequest.create(newCode(), request.product(), buyerId, partner.getId(),
+        PartnerRequest entity = PartnerRequest.create(newCode(), product, buyerId, partner.getId(),
                 agreement.map(Agreement::getId).orElse(null), vehicle.key(), vehicle.listingId(), vehicle.externalUrl(),
-                vehicle.verificationOrderId(), vehicle.vehicle(), request.consentVersion(), now, window, source);
+                vehicle.verificationOrderId(), vehicle.vehicle(), consentVersion, now, window, source);
         entity.contactType(vehicle.contact());
-        if (request.product() == CoverageProduct.WARRANTY) {
+        entity.origin(origin);
+        if (product == CoverageProduct.WARRANTY) {
             entity.recordFailures(vehicle.failures());
+        }
+        if (details != null) {
+            try {
+                details.accept(entity);
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                throw new InvalidRequestException(CoverageErrorCodes.COVERAGE_INVALID_DATA, exception.getMessage());
+            }
         }
         requests.persist(entity);
         try {
             requests.flush();
         } catch (PersistenceException exception) {
             if (UniqueViolations.isUniqueViolation(exception)) {
-                String code = requests.findBlocking(buyerId, vehicle.key(), request.product())
+                String code = requests.findBlocking(buyerId, vehicle.key(), product)
                         .map(PartnerRequest::getCode).orElse(null);
                 throw duplicate(code);
             }
             throw exception;
         }
         timeline.status(CoverageEvent.Subject.REQUEST, entity.getId(), null, entity.getStatus(),
-                "Consentimiento " + entity.getConsentVersion(), now);
+                "Consentimiento " + entity.getConsentVersion()
+                        + (origin == null ? "" : " · origen " + origin.name()), now);
         attribution.contact(entity, now);
-        Log.infov("coverage.request.created request={0} code={1} product={2}", entity.getId(), entity.getCode(),
-                entity.getProduct());
-        return view(entity, partner, handoff(entity, partner));
+        Log.infov("coverage.request.created request={0} code={1} product={2} origin={3}", entity.getId(),
+                entity.getCode(), entity.getProduct(), origin);
+        return entity;
+    }
+
+    void requireConsent(boolean accepted, String version) {
+        if (!accepted || !settings.consentVersion().equals(version)) {
+            throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_CONSENT_REQUIRED,
+                    "The specific consent for this product and partner is required",
+                    List.of(settings.consentVersion()));
+        }
+    }
+
+    /** The optional warranty plan (design D12): one of the enabled plans, with its configured starting price. */
+    private Plan plan(Integer months, RequestSource source) {
+        if (months == null) {
+            if (source == RequestSource.INCLUDED_UPGRADE) {
+                return null;
+            }
+            throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_PLAN_NOT_AVAILABLE,
+                    "Choose a warranty plan", settings.warrantyEnabledMonths().stream().map(String::valueOf).toList());
+        }
+        BigDecimal price = settings.warrantyPlanPrices().get(months);
+        if (price == null || !settings.warrantyEnabledMonths().contains(months)) {
+            throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_PLAN_NOT_AVAILABLE,
+                    "That warranty plan is not offered", settings.warrantyEnabledMonths().stream()
+                    .map(String::valueOf).toList());
+        }
+        return new Plan(months, price, settings.warrantyCurrency());
+    }
+
+    /** A motorhome must say whether it asks for the living area too; for other vehicles the choice does not apply. */
+    private static RvScope rvScope(VehicleResolver.Resolved vehicle, RvScope requested) {
+        if (vehicle.isMotorhome()) {
+            if (requested == null) {
+                throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_RV_SCOPE_REQUIRED,
+                        "Say whether the warranty covers the chassis and engine only or the living area too");
+            }
+            return requested;
+        }
+        // A report does not say the category: the buyer may still say it is a motorhome.
+        return vehicle.category() == null ? requested : null;
+    }
+
+    private record Plan(int months, BigDecimal price, String currency) {
     }
 
     /** «Mis respaldos»: requests (the financing ones mirrored from the credit study), policies, warranties and claims. */
@@ -245,6 +318,24 @@ public class PartnerRequestService {
         int safeSize = Math.min(Math.max(1, size), 100);
         PanacheQuery<PartnerRequest> query = requests.tray(product, status, safePage, safeSize);
         return new PageResponse<>(views(query.list()), safePage, safeSize, query.count());
+    }
+
+    /**
+     * Counts of the tray by status, and for insurance the funnel measured separately (design D13): requests, quotes
+     * received, policies in force (with number, verified dates and document) and renewals.
+     */
+    @Transactional
+    public CoverageViews.RequestCounts counts(CoverageProduct product) {
+        Map<RequestStatus, Long> byStatus = new java.util.EnumMap<>(RequestStatus.class);
+        requests.countByStatus(product).forEach(byStatus::put);
+        CoverageViews.InsuranceFunnel insurance = null;
+        if (product == null || product == CoverageProduct.INSURANCE) {
+            insurance = new CoverageViews.InsuranceFunnel(requests.count("product", CoverageProduct.INSURANCE),
+                    requests.countQuoted(CoverageProduct.INSURANCE), contracts.countEvidencedPolicies(Instant.now()),
+                    attributionEvents.countRenewals(CoverageProduct.INSURANCE),
+                    settings.insuranceRemunerationEnabled());
+        }
+        return new CoverageViews.RequestCounts(product, byStatus, insurance);
     }
 
     @Transactional
@@ -358,6 +449,12 @@ public class PartnerRequestService {
             throw new InvalidStateException(CoverageErrorCodes.COVERAGE_INVALID_STATE,
                     "Only an accepted insurance or warranty request can be issued");
         }
+        boolean datesVerified = Boolean.TRUE.equals(data.datesVerified());
+        if (request.getProduct() == CoverageProduct.INSURANCE
+                && (data.documentUrl() == null || data.documentUrl().isBlank() || !datesVerified)) {
+            throw new BusinessRuleException(CoverageErrorCodes.COVERAGE_POLICY_EVIDENCE_REQUIRED,
+                    "A policy is shown in force only with its number, verified dates and the issued document");
+        }
         Instant now = Instant.now();
         Set<ClaimComponent> components = data.components() == null || data.components().isEmpty() ? null
                 : EnumSet.copyOf(data.components());
@@ -373,6 +470,11 @@ public class PartnerRequestService {
             throw new InvalidRequestException(CoverageErrorCodes.COVERAGE_INVALID_DATA, exception.getMessage());
         }
         contract.describeVehicle(request.getListingId(), request.vehicle().label(), request.getRecordedFailures());
+        try {
+            contract.document(data.documentUrl(), datesVerified ? now : null);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidRequestException(CoverageErrorCodes.COVERAGE_INVALID_DATA, exception.getMessage());
+        }
         contracts.persist(contract);
         RequestStatus from = request.getStatus();
         transition(() -> request.markCovered(contract, now));
