@@ -138,7 +138,7 @@ docker compose down -v
 docker compose up -d --no-build
 ```
 
-Si RabbitMQ da un error de permisos con `.erlang.cookie`, borre además los volúmenes que quedaron (ojo: borra todos los volúmenes de Docker sin uso, no solo los del demo):
+Si un RabbitMQ viejo dejó volúmenes sueltos, puede borrarlos (ojo: borra todos los volúmenes de Docker sin uso, no solo los del demo):
 
 ```bash
 docker volume prune -af

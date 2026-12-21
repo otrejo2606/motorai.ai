@@ -63,6 +63,11 @@ services:
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
+    # Datos en memoria, limpios en cada arranque. Si no, Docker reutiliza el volumen anónimo de un intento
+    # anterior y en Windows el .erlang.cookie puede quedar sin permiso ("Error when reading
+    # /var/lib/rabbitmq/.erlang.cookie: eacces"). El demo no necesita conservar las colas.
+    tmpfs:
+      - /var/lib/rabbitmq:uid=100,gid=101,mode=0700
     environment:
       # Docker Desktop (Windows/Mac) da un límite de archivos abiertos enorme; Erlang reserva memoria
       # según ese límite y RabbitMQ se cae o tarda minutos en arrancar. +Q fija la tabla de puertos.
