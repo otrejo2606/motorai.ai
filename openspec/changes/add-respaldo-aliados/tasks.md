@@ -10,7 +10,8 @@ Base: `feat/catalogo-vehiculos`. Migraciones `V74__respaldo_aliados.sql` y `V77_
 - [ ] 0.5 (B) Convenios firmados con montos, ventana de atribución, plazos de rechazo y devoluciones.
 - [ ] 0.6 (B) Documentación de integración de OmniaBrain (webhooks entrantes y salientes, firma, tipificación y estados del ticket).
 - [ ] ~~0.7 (B) Aseguradora: prima de la garantía básica incluida, momento de pago y póliza colectiva.~~ Ya no aplica: D11 reemplazado por D12.
-- [ ] 0.8 (B) Corredor de seguros (GSI): verificar la licencia vigente ante SUGESE (registro SC-16-122 u otro), convenio firmado y el texto del consentimiento para compartir nombre, teléfono y vehículo.
+- [ ] 0.8 (B) Corredor de seguros (GSI): licencia vigente ante SUGESE confirmada por el dueño (2026-12-21; guardar la constancia de SUGESE con fecha en el expediente del convenio). Falta: convenio firmado, alcance del canal digital y el texto del consentimiento para compartir nombre, teléfono y vehículo.
+- [ ] 0.11 (B) Canal de cotización: las solicitudes de seguro viajan a Broker Nexus, el broker de OmniaBrain, por la bandeja de salida firmada. GSI sigue siendo el asesor que ve el cliente. Mapear eventos y estados (cotizada, póliza emitida, renovación) cuando llegue la documentación de Broker Nexus.
 - [ ] 0.9 (B) Conflicto de interés: revisión de un tercero de que el informe y el sello no cambian según se pida o no contacto con el corredor; Motoria sin remuneración por seguros mientras no haya decisión de cumplimiento.
 - [ ] 0.10 (B) Proveedor de garantías: confirmar precios de los planes 3/6/12 meses, deducible, tope, talleres y si ofrece el de 24 meses y la zona habitable de casas rodantes.
 
