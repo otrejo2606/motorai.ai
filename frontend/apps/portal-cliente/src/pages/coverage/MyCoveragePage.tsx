@@ -39,9 +39,10 @@ import {
 } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { CoverageRequestDialog } from './CoverageRequestDialog';
+import { MyInsuranceQuotesCard } from './MyInsuranceQuotes';
 import './coverage.css';
 
-/** «Mis respaldos» (add-respaldo-aliados): solicitudes, coberturas y casos de avería del comprador. */
+/** «Mis respaldos» (add-respaldo-aliados): cotizaciones de seguro en línea (D14), solicitudes, coberturas y casos de avería. */
 export function MyCoveragePage() {
   const { t } = useTranslation();
   usePageMeta({ title: t('coverage.mine.title'), noindex: true });
@@ -54,6 +55,7 @@ export function MyCoveragePage() {
       <ErrorAlert error={mine.error} />
       {mine.isLoading ? <Loading /> : null}
       {empty ? <EmptyState>{t('coverage.mine.empty')}</EmptyState> : null}
+      <MyInsuranceQuotesCard />
       {data && data.contracts.length > 0 ? (
         <Card title={t('coverage.mine.contracts')}>
           <ul className="m-coverage-list">

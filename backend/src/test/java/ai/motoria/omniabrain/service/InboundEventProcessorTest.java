@@ -2,6 +2,7 @@ package ai.motoria.omniabrain.service;
 
 import ai.motoria.common.port.ExternalChargeConfirmationPort;
 import ai.motoria.common.port.ExternalClaimDeskPort;
+import ai.motoria.common.port.ExternalInsuranceQuotePort;
 import ai.motoria.omniabrain.domain.AgencyContract;
 import ai.motoria.omniabrain.domain.AgencyContractStatus;
 import ai.motoria.omniabrain.domain.ContractSource;
@@ -60,7 +61,11 @@ class InboundEventProcessorTest {
         processor.outbound = outbound;
         processor.alerts = mock(IntegrationAlertRepository.class);
         processor.log = mock(IntegrationLog.class);
+        insuranceQuotes = mock(ExternalInsuranceQuotePort.class);
+        processor.insuranceQuotes = insuranceQuotes;
     }
+
+    private ExternalInsuranceQuotePort insuranceQuotes;
 
     private InboundEnvelope envelope(String json) {
         return InboundEnvelope.parse(mapper, json.getBytes(StandardCharsets.UTF_8));
@@ -155,5 +160,39 @@ class InboundEventProcessorTest {
                  "idempotencyKeys":["attribution:1"]}}""".formatted(reconciliation)), ContractSource.OMNIABRAIN);
         assertEquals(OutboundStatus.CONFIRMED, sent.getStatus());
         verify(claimDesk).reconciliationConfirmed(eq(reconciliation), any());
+    }
+    @Test
+    void readyQuoteCarriesBrokerNexusOptionsToTheQuote() {
+        String result = processor.process(envelope("""
+                {"eventId":"OB-Q1","type":"insurance.quote.ready","data":{"quoteReference":"MOT-C-ABCDE",
+                "externalReference":"BN-77","options":[{"insurer":"Aseguradora X","product":"Plan","annualPremium":"420000",
+                "monthlyPremium":"36750","currency":"CRC","coverages":["CIVIL_LIABILITY","OWN_DAMAGE"],
+                "deductible":"15 %","conditions":"Resumen","validUntil":"2027-01-05T00:00:00Z","optionId":"BN-77-1"}]}}"""),
+                ContractSource.OMNIABRAIN);
+        assertEquals(InboundEventProcessor.PROCESSED, result);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ExternalInsuranceQuotePort.QuoteOption>> options = ArgumentCaptor.forClass(List.class);
+        verify(insuranceQuotes).quoteReady(eq("MOT-C-ABCDE"), eq("BN-77"), options.capture());
+        ExternalInsuranceQuotePort.QuoteOption option = options.getValue().get(0);
+        assertEquals(new BigDecimal("420000"), option.annualPremium());
+        assertEquals(List.of("CIVIL_LIABILITY", "OWN_DAMAGE"), option.coverages());
+        assertEquals(Instant.parse("2027-01-05T00:00:00Z"), option.validUntil());
+        assertEquals("BN-77-1", option.externalOptionId());
+    }
+
+    @Test
+    void aReadyQuoteWithoutOptionsIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> processor.process(envelope("""
+                {"eventId":"OB-Q2","type":"insurance.quote.ready","data":{"quoteReference":"MOT-C-ABCDE","options":[]}}"""),
+                ContractSource.OMNIABRAIN));
+        verifyNoInteractions(insuranceQuotes);
+    }
+
+    @Test
+    void failedQuoteIsRouted() {
+        processor.process(envelope("""
+                {"eventId":"OB-Q3","type":"insurance.quote.failed","data":{"quoteReference":"MOT-C-ABCDE","reason":"Sin mercado"}}"""),
+                ContractSource.OMNIABRAIN);
+        verify(insuranceQuotes).quoteFailed("MOT-C-ABCDE", "Sin mercado");
     }
 }

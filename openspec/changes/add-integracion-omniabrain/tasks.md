@@ -16,6 +16,7 @@ Base: `feat/catalogo-vehiculos`. Migración `V76__integracion_omniabrain.sql`.
 - [x] 1.5 Derechos de agencias según el estado del contrato (suspendida o terminada: sin anuncios nuevos; límite de anuncios del plan). Pendiente: qué pasa con los anuncios vigentes al terminar el periodo pagado.
 - [x] 1.6 Eventos de uso facturable (destacados y verificaciones pagadas por agencias con contrato) y de atribución. Pendiente: contactos calificados por convenio.
 - [x] 1.7 Casos de avería con ticket en OmniaBrain (`add-respaldo-aliados` D4).
+- [x] 1.8 Eventos de cotización de seguro con Broker Nexus (D9): salida `insurance.quote.requested` y `insurance.quote.chosen`; entrada `insurance.quote.ready` y `insurance.quote.failed` con mapeo provisional.
 
 ## 2. Frontend
 - [x] 2.1 Enlace al comprobante electrónico en «Mis pagos».
@@ -30,3 +31,8 @@ Base: `feat/catalogo-vehiculos`. Migración `V76__integracion_omniabrain.sql`.
 - [ ] 4.1 Mapear eventos, rutas, cabeceras y esquema de firma del adaptador `http` (`OmniaBrainSignature`, `motoria.omniabrain.http.*`).
 - [ ] 4.2 Prueba de contrato contra el ambiente de pruebas de OmniaBrain; luego `MOTORIA_OMNIABRAIN_ADAPTER=http` y `MOTORIA_PAYMENT_PROVIDER=omniabrain`.
 - [ ] 4.3 Consulta del detalle de facturación mensual para el panel de agencia (2.2).
+
+## 5. Al llegar la documentación de Broker Nexus
+- [ ] 5.1 Confirmar la ruta, el esquema de `insurance.quote.requested`/`chosen` y el de las opciones de `insurance.quote.ready` (aseguradoras, coberturas, deducibles, moneda y vigencia); ajustar `OmniaBrainService`, `InboundEventProcessor` y `OmniaBrainInsuranceQuoteAdapter` (marcados `TODO(Broker Nexus)`).
+- [ ] 5.2 Eventos de póliza emitida y renovación desde Broker Nexus.
+- [ ] 5.3 Prueba de contrato contra el ambiente de pruebas; luego `MOTORIA_COVERAGE_INSURANCE_QUOTE_ADAPTER=brokernexus`.

@@ -40,6 +40,7 @@ public final class TestSettings {
         settings.pathUsage = "/usage-events";
         settings.pathAttribution = "/attribution-events";
         settings.pathTickets = "/tickets";
+        settings.pathInsuranceQuotes = "/broker-nexus/quotes";
         settings.fieldChargeId = "id";
         settings.fieldPaymentUrl = "paymentUrl";
         settings.fieldConfirmed = "confirmed";

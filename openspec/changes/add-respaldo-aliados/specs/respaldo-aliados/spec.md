@@ -131,3 +131,26 @@ El sistema DEBE (SHALL) mostrar una póliza como vigente solo con número, fecha
 #### Scenario: Emisión sin documento
 - **WHEN** el operador registra una póliza sin enlace al documento o sin confirmar las fechas
 - **THEN** la emisión se rechaza con `COVERAGE_POLICY_EVIDENCE_REQUIRED`
+
+### Requirement: Cotización de seguro en línea
+El sistema DEBE (SHALL) ofrecer «Cotizar seguro en línea» como camino principal en la ficha, los informes y Mi Garaje, con datos del vehículo, del titular y de las coberturas, y mostrar opciones por aseguradora con prima anual y mensual, coberturas, deducibles, vigencia y condiciones. DEBE pedir consentimiento explícito con versión para compartir los datos con el cotizador (Broker Nexus) y el corredor, y aclarar que una cotización no es una póliza. El contacto con el corredor DEBE quedar como alternativa. NO DEBE (MUST NOT) mostrar una póliza vigente solo por haber elegido una opción.
+
+#### Scenario: Cotización con el simulador del demo
+- **WHEN** el comprador completa los pasos y acepta el consentimiento vigente con el adaptador `simulator`
+- **THEN** la cotización pasa a `QUOTED` con opciones de aseguradoras ficticias y primas deterministas, y ningún dato sale de Motoria
+
+#### Scenario: Cotización por Broker Nexus
+- **WHEN** el adaptador es `brokernexus`
+- **THEN** la cotización queda en `QUOTING`, se encola `insurance.quote.requested` en la bandeja de salida y pasa a `QUOTED` al recibir `insurance.quote.ready` firmado
+
+#### Scenario: Sin consentimiento vigente
+- **WHEN** la solicitud no trae la versión vigente del consentimiento
+- **THEN** se rechaza con `COVERAGE_CONSENT_REQUIRED`
+
+#### Scenario: Elegir una opción
+- **WHEN** el comprador elige una opción de una cotización vigente
+- **THEN** la cotización pasa a `CHOSEN`, se abre la solicitud de seguro al corredor para que formalice y se encola `insurance.quote.chosen`
+
+#### Scenario: Cotización vencida
+- **WHEN** pasa la vigencia de las opciones o el plazo sin respuesta del cotizador
+- **THEN** la cotización pasa a `EXPIRED`, no se puede elegir (`COVERAGE_QUOTE_EXPIRED`) y se reducen los datos personales guardados

@@ -160,6 +160,72 @@ public class OmniaBrainService implements OmniaBrainPort, OmniaBrainEventsPort, 
                 + ":" + UUID.randomUUID(), ticket.code(), ticketData(ticket));
     }
 
+    /**
+     * {@code insurance.quote.requested} (add-respaldo-aliados D14): the data the client authorized, for Broker Nexus.
+     * TODO(Broker Nexus): field names and the path of the http adapter are provisional until its documentation arrives.
+     */
+    @Override
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void requestInsuranceQuote(InsuranceQuoteRequest quote) {
+        if (!enabled()) {
+            return;
+        }
+        Map<String, Object> vehicle = new LinkedHashMap<>();
+        vehicle.put("plate", quote.plate());
+        vehicle.put("brand", quote.brand());
+        vehicle.put("model", quote.model());
+        vehicle.put("year", quote.year());
+        vehicle.put("type", quote.vehicleType());
+        vehicle.put("use", quote.vehicleUse());
+        vehicle.put("insuredValue", quote.insuredValue().toPlainString());
+        vehicle.put("currency", quote.currency());
+        Map<String, Object> holder = new LinkedHashMap<>();
+        holder.put("name", quote.holderName());
+        holder.put("idType", quote.holderIdType());
+        holder.put("idNumber", quote.holderIdNumber());
+        holder.put("birthDate", quote.holderBirthDate() == null ? null : quote.holderBirthDate().toString());
+        holder.put("province", quote.province());
+        holder.put("phone", quote.phone());
+        holder.put("email", quote.email());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("quoteReference", quote.quoteCode());
+        data.put("quoteId", quote.quoteId().toString());
+        data.put("broker", quote.broker());
+        data.put("vehicle", vehicle);
+        data.put("holder", holder);
+        data.put("coverages", quote.coverages());
+        data.put("deductiblePreference", quote.deductible());
+        data.put("consentVersion", quote.consentVersion());
+        data.put("consentedAt", quote.consentedAt().toString());
+        data.put("requestedAt", quote.requestedAt().toString());
+        outbox.enqueue(OmniaBrainEventTypes.INSURANCE_QUOTE_REQUESTED, "insurance-quote:" + quote.quoteId()
+                + ":requested", quote.quoteCode(), data);
+    }
+
+    /** {@code insurance.quote.chosen}: the option the client chose, for the broker (GSI) to formalize. */
+    @Override
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void reportInsuranceQuoteChosen(InsuranceQuoteChoice choice) {
+        if (!enabled()) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("quoteReference", choice.quoteCode());
+        data.put("quoteId", choice.quoteId().toString());
+        data.put("externalReference", choice.externalReference());
+        data.put("adapter", choice.adapter());
+        data.put("broker", choice.broker());
+        data.put("insurer", choice.insurer());
+        data.put("externalOptionId", choice.externalOptionId());
+        data.put("annualPremium", choice.annualPremium().toPlainString());
+        data.put("monthlyPremium", choice.monthlyPremium().toPlainString());
+        data.put("currency", choice.currency());
+        data.put("requestReference", choice.requestCode());
+        data.put("chosenAt", choice.chosenAt().toString());
+        outbox.enqueue(OmniaBrainEventTypes.INSURANCE_QUOTE_CHOSEN, "insurance-quote:" + choice.quoteId() + ":chosen",
+                choice.quoteCode(), data);
+    }
+
     private static Map<String, Object> ticketData(ClaimTicketData ticket) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("caseReference", ticket.code());

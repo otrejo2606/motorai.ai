@@ -23,6 +23,8 @@ import java.util.UUID;
  * of its plans are configuration. The warranty included in the certification (D11, replaced) is off by default.</li>
  * <li>D13: insurance requests go through a configurable insurance broker (name and license); Motoria records no income
  * from insurance unless explicitly enabled.</li>
+ * <li>D14: insurance is quoted online through a configurable adapter (simulator, Broker Nexus or manual); the contact
+ * request stays only as the fallback.</li>
  * </ul>
  */
 @ApplicationScoped
@@ -151,6 +153,32 @@ public class CoverageSettings {
     @ConfigProperty(name = "motoria.coverage.insurance.remuneration-enabled", defaultValue = "false")
     boolean insuranceRemunerationEnabled;
 
+    // ---------- D14: online insurance quote ----------
+
+    /** simulator (demo), brokernexus (through OmniaBrain), manual (the backoffice loads the options) or off. */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.adapter", defaultValue = "manual")
+    String quoteAdapter;
+
+    /** Version of the consent to send the quote data to Broker Nexus and to the broker (GSI). */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.consent-version", defaultValue = "2026-12-COT")
+    String quoteConsentVersion;
+
+    /** Name of the quoting platform shown in the consent (Broker Nexus, OmniaBrain's broker). */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.platform-name", defaultValue = "Broker Nexus")
+    String quotePlatformName;
+
+    /** Days the simulator holds its prices. */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.validity-days", defaultValue = "15")
+    int quoteValidityDays;
+
+    /** A quote still without options after this time expires (the client is told to ask for contact). */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.quoting-timeout", defaultValue = "PT72H")
+    Duration quoteQuotingTimeout;
+
+    /** Reference exchange rate of the simulator for quotes in dollars (fixed amounts are defined in colones). */
+    @ConfigProperty(name = "motoria.coverage.insurance-quote.simulator.usd-crc-rate", defaultValue = "505")
+    BigDecimal quoteSimulatorUsdRate;
+
     public String consentVersion() {
         return consentVersion;
     }
@@ -255,6 +283,32 @@ public class CoverageSettings {
         } catch (IllegalArgumentException exception) {
             return Optional.empty();
         }
+    }
+
+    public String quoteAdapter() {
+        return quoteAdapter == null ? "" : quoteAdapter.strip();
+    }
+
+    public String quoteConsentVersion() {
+        return quoteConsentVersion;
+    }
+
+    public String quotePlatformName() {
+        return quotePlatformName == null || quotePlatformName.isBlank() ? "Broker Nexus" : quotePlatformName.strip();
+    }
+
+    public int quoteValidityDays() {
+        return Math.max(1, quoteValidityDays);
+    }
+
+    public Duration quoteQuotingTimeout() {
+        return quoteQuotingTimeout == null || quoteQuotingTimeout.isNegative() || quoteQuotingTimeout.isZero()
+                ? Duration.ofHours(72) : quoteQuotingTimeout;
+    }
+
+    public BigDecimal quoteSimulatorUsdRate() {
+        return quoteSimulatorUsdRate == null || quoteSimulatorUsdRate.signum() <= 0 ? new BigDecimal("505")
+                : quoteSimulatorUsdRate;
     }
 
     public boolean insuranceRemunerationEnabled() {

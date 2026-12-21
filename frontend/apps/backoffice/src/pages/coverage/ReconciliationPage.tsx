@@ -7,11 +7,13 @@ import {
   useGenerateReconciliations,
   useMoveReconciliation,
   useCoverageRequestCounts,
+  useInsuranceQuoteCounts,
   useReconciliations,
   type CoverageReconciliation,
 } from '@motoria/api';
 import { Badge, Button, Card, EmptyState, ErrorAlert, Loading, PageTitle, TextField, useFormat } from '@motoria/ui';
 import { InsuranceFunnel } from './CoverageRequestsPage';
+import { QuoteFunnel } from './InsuranceQuotesPage';
 import './coverage.css';
 
 /**
@@ -24,6 +26,7 @@ export function ReconciliationPage({ canEdit }: { canEdit: boolean }) {
   const list = useReconciliations(period);
   const generate = useGenerateReconciliations();
   const insurance = useCoverageRequestCounts('INSURANCE');
+  const quotes = useInsuranceQuoteCounts();
   return (
     <>
       <PageTitle subtitle={t('coverage.bo.reconciliationIntro')}>{t('coverage.bo.reconciliationTitle')}</PageTitle>
@@ -36,6 +39,11 @@ export function ReconciliationPage({ canEdit }: { canEdit: boolean }) {
       {insurance.data?.insurance ? (
         <Card title={t('coverage.bo.funnelTitle')}>
           <InsuranceFunnel funnel={insurance.data.insurance} showTitle={false} />
+        </Card>
+      ) : null}
+      {quotes.data ? (
+        <Card title={t('coverage.quoteBo.funnelTitle')}>
+          <QuoteFunnel funnel={quotes.data.funnel} showTitle={false} />
         </Card>
       ) : null}
       <ErrorAlert error={list.error ?? generate.error} />

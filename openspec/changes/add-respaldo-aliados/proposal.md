@@ -23,6 +23,7 @@ La plataforma ya tiene la verificación (registro, IA, taller aliado, sello) y e
 
 - **Garantía opcional.** La garantía ya no se incluye en la certificación (D11 reemplazado por D12: el margen cae de USD 38,20 a 2,20 a medida que más carros certificados se venden). Es un producto que el comprador elige, con planes de 3, 6 y 12 meses desde USD 99, 199 y 349 (configurables) y condiciones visibles antes de pedir.
 - **Seguros por medio de un corredor.** «Solicitar contacto de GSI» (nombre configurable) con consentimiento, origen y registro en «Mis respaldos»; Motoria no registra ingresos por seguros; la póliza solo se muestra vigente con número, fechas verificadas y documento (D13). Migración `V77__garantia_opcional_corredor_seguros.sql`.
+- **Cotización de seguro en línea (D14).** Reemplaza el contacto como camino principal: «Cotizar seguro en línea» con pasos (vehículo, conductor, coberturas, resultado) y opciones por aseguradora con prima anual y mensual. La cotización viaja a Broker Nexus (broker de OmniaBrain); GSI asesora y formaliza; la aseguradora emite. El contacto queda como «Prefiero que me contacten». Migración `V81__cotizacion_seguro_en_linea.sql`.
 
 ## Impact
 

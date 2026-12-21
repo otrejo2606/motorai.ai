@@ -20,7 +20,9 @@ public class CoverageEvent {
     public enum Subject {
         REQUEST,
         CLAIM,
-        INCLUDED_WARRANTY
+        INCLUDED_WARRANTY,
+        /** Online insurance quote (design D14). */
+        QUOTE
     }
 
     public enum Kind {

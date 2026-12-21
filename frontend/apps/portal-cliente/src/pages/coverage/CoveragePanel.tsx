@@ -7,8 +7,9 @@ import { InsuranceContactButton } from './InsuranceContactDialog';
 import './coverage.css';
 
 /**
- * Respaldo del detalle de un anuncio y del informe de verificacion: «Solicitar contacto de …» (seguro por la corredora,
- * design D13) y «Ver garantía opcional» (design D12). Sin corredora disponible, el seguro vuelve a «Cotizar seguro».
+ * Respaldo del detalle de un anuncio y del informe de verificacion: «Cotizar seguro en línea» (D14, con «Prefiero que me
+ * contacten» de la corredora como respaldo, D13) y «Ver garantía opcional» (D12). Sin cotizador ni corredora, el seguro
+ * vuelve a la solicitud a un aliado («Cotizar seguro»).
  */
 export function CoveragePanel({
   origin,
@@ -18,13 +19,13 @@ export function CoveragePanel({
   const { t } = useTranslation();
   const settings = useCoverageSettings();
   const [product, setProduct] = useState<CoverageProduct | null>(null);
-  const broker = settings.data?.insuranceBroker;
+  const insuranceOn = Boolean(settings.data?.insuranceQuote?.available || settings.data?.insuranceBroker?.available);
   return (
     <Card title={t('coverage.cta.title')}>
       <p>{t('coverage.cta.body')}</p>
       {settings.data && !settings.data.partnersLive ? <p className="m-field__hint">{t('coverage.cta.negotiating')}</p> : null}
       <div className="m-coverage-actions">
-        {broker?.available ? (
+        {insuranceOn ? (
           <InsuranceContactButton
             origin={origin}
             target={{ listingId: target.listingId, verificationOrderId: target.verificationOrderId }}

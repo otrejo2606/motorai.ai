@@ -31,10 +31,11 @@ public final class CoverageViews {
 
     /**
      * Public settings for the portal: partners signed or in negotiation, the optional warranty (D12), the insurance
-     * broker (D13) and the included warranty offer (D11, replaced: {@code available} is false by default).
+     * broker (D13, now the fallback contact), the online insurance quote (D14) and the included warranty offer (D11, replaced: {@code available} is false by default).
      */
     public record PublicSettings(boolean partnersLive, String consentVersion, IncludedOffer includedWarranty,
-                                 WarrantyCatalog warranty, InsuranceBroker insuranceBroker) {
+                                 WarrantyCatalog warranty, InsuranceBroker insuranceBroker,
+                                 InsuranceQuoteViews.QuoteSettings insuranceQuote) {
     }
 
     /** A plan of the optional warranty with its starting price; {@code available} false means reserved. */

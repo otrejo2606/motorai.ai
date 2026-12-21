@@ -16,6 +16,10 @@ public final class OmniaBrainEventTypes {
     public static final String ATTRIBUTION_REPORTED = "attribution.reported";
     public static final String TICKET_OPENED = "ticket.opened";
     public static final String TICKET_UPDATED = "ticket.updated";
+    /** Online insurance quote for Broker Nexus, OmniaBrain's broker (add-respaldo-aliados D14). */
+    public static final String INSURANCE_QUOTE_REQUESTED = "insurance.quote.requested";
+    /** The client chose an option: the broker (GSI) formalizes it. */
+    public static final String INSURANCE_QUOTE_CHOSEN = "insurance.quote.chosen";
 
     // inbound
     public static final String CHARGE_PAID = "charge.paid";
@@ -25,9 +29,14 @@ public final class OmniaBrainEventTypes {
     public static final String TICKET_STATUS_CHANGED = "ticket.status_changed";
     public static final String RECONCILIATION_CONFIRMED = "reconciliation.confirmed";
     public static final String EVENT_CONFIRMED = "event.confirmed";
+    /** Broker Nexus' options of an online quote. */
+    public static final String INSURANCE_QUOTE_READY = "insurance.quote.ready";
+    /** Broker Nexus could not quote. */
+    public static final String INSURANCE_QUOTE_FAILED = "insurance.quote.failed";
 
     public static final Set<String> INBOUND = Set.of(CHARGE_PAID, CHARGE_FAILED, CHARGE_REFUNDED,
-            CONTRACT_STATUS_CHANGED, TICKET_STATUS_CHANGED, RECONCILIATION_CONFIRMED, EVENT_CONFIRMED);
+            CONTRACT_STATUS_CHANGED, TICKET_STATUS_CHANGED, RECONCILIATION_CONFIRMED, EVENT_CONFIRMED,
+            INSURANCE_QUOTE_READY, INSURANCE_QUOTE_FAILED);
 
     /** Version of the payload schema Motoria writes; raised when a payload changes in an incompatible way. */
     public static final int SCHEMA_VERSION = 1;

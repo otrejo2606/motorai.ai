@@ -125,4 +125,47 @@ class OmniaBrainServiceTest {
         verify(service.log).recordSeparately(any(), eq("charge.requested"), any(), any(), eq("FAILED"),
                 startsWith("Transport"));
     }
+    // ---------- add-respaldo-aliados D14: online insurance quotes for Broker Nexus ----------
+
+    private static OmniaBrainEventsPort.InsuranceQuoteRequest quoteRequest(UUID id) {
+        return new OmniaBrainEventsPort.InsuranceQuoteRequest(id, "MOT-C-ABCDE", "Corredora Demo (ficticia)",
+                "BKL482", "Toyota", "Corolla", 2019, "CAR", "PRIVATE", new BigDecimal("9500000"), "CRC", "Ana Mora",
+                "CEDULA", "102340567", java.time.LocalDate.of(1990, 5, 4), "SAN_JOSE", "+50688887777", "ana@demo.cr",
+                java.util.List.of("CIVIL_LIABILITY", "OWN_DAMAGE"), "MEDIUM", "2026-12-COT", Instant.now(),
+                Instant.now());
+    }
+
+    @Test
+    void insuranceQuoteGoesToTheOutboxKeyedByTheQuote() {
+        UUID id = UUID.randomUUID();
+        service.requestInsuranceQuote(quoteRequest(id));
+        org.mockito.ArgumentCaptor<Object> data = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).enqueue(eq("insurance.quote.requested"), eq("insurance-quote:" + id + ":requested"),
+                eq("MOT-C-ABCDE"), data.capture());
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> payload = (java.util.Map<String, Object>) data.getValue();
+        assertEquals("MOT-C-ABCDE", payload.get("quoteReference"));
+        assertEquals(java.util.List.of("CIVIL_LIABILITY", "OWN_DAMAGE"), payload.get("coverages"));
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> vehicle = (java.util.Map<String, Object>) payload.get("vehicle");
+        assertEquals("9500000", vehicle.get("insuredValue"));
+        assertEquals("2026-12-COT", payload.get("consentVersion"));
+    }
+
+    @Test
+    void theChosenOptionGoesToTheOutboxOnce() {
+        UUID id = UUID.randomUUID();
+        service.reportInsuranceQuoteChosen(new OmniaBrainEventsPort.InsuranceQuoteChoice(id, "MOT-C-ABCDE", null,
+                "SIMULATOR", "Corredora Demo (ficticia)", "Aseguradora Demo A (ficticia)", "SIM-0",
+                new BigDecimal("400000.00"), new BigDecimal("35000.00"), "CRC", "MOT-ABCDE", Instant.now()));
+        verify(outbox).enqueue(eq("insurance.quote.chosen"), eq("insurance-quote:" + id + ":chosen"),
+                eq("MOT-C-ABCDE"), any());
+    }
+
+    @Test
+    void insuranceQuotesWriteNothingWhileTheIntegrationIsOff() {
+        service.settings.enabled = false;
+        service.requestInsuranceQuote(quoteRequest(UUID.randomUUID()));
+        verifyNoInteractions(outbox);
+    }
 }

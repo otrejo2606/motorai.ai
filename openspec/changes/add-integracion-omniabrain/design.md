@@ -87,6 +87,19 @@ Se trasladan aquí desde el diseño D10 de `add-respaldo-aliados`. Cada caso `MO
 
 A OmniaBrain solo viaja lo necesario para facturar, cobrar u operar el caso: nombre, identificación fiscal, correo, montos y referencias. Los informes completos y las fotos se quedan en Motoria; si un caso los necesita, se comparten por enlace temporal. Cada envío queda en la bitácora (Ley 8968).
 
+## D9. Cotización de seguros con Broker Nexus (2026-12-21)
+
+Broker Nexus es el broker de OmniaBrain. Las cotizaciones de seguro en línea de `add-respaldo-aliados` D14 viajan por la misma bandeja de salida firmada:
+
+- **Salida:**
+  - `insurance.quote.requested`: código de la cotización, vehículo, titular (datos mínimos con consentimiento), coberturas, deducible, versión del consentimiento y corredor que asesora. Clave de idempotencia `insurance-quote:{id}:requested`.
+  - `insurance.quote.chosen`: opción elegida, aseguradora, prima y código de la solicitud al corredor. Clave `insurance-quote:{id}:chosen`.
+- **Entrada (webhook firmado):**
+  - `insurance.quote.ready`: opciones por aseguradora (prima anual y mensual, moneda, coberturas, deducibles, vigencia, condiciones). Pasa la cotización a `QUOTED`.
+  - `insurance.quote.failed`: motivo. Pasa la cotización a `FAILED` y el portal ofrece el contacto.
+- **Ruta provisional** `motoria.omniabrain.http.path.insurance-quotes` (`/broker-nexus/quotes`) para los tipos `insurance.quote.*`.
+- **Formato provisional.** El esquema de los eventos y la lista de aseguradoras se confirman con la documentación de Broker Nexus; hasta entonces el adaptador de cotización por defecto es `manual`.
+
 ## Riesgos
 
 - **Dependencia operativa.** Si OmniaBrain no responde, Motoria no cobra en línea. La bandeja de salida y el adaptador manual evitan perder eventos, y el sitio muestra «pago temporalmente no disponible» en lugar de prestar el servicio sin cobro.

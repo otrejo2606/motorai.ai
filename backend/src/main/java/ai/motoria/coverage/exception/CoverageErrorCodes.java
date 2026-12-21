@@ -32,6 +32,14 @@ public final class CoverageErrorCodes {
     public static final String COVERAGE_BROKER_NOT_AVAILABLE = "COVERAGE_BROKER_NOT_AVAILABLE";
     public static final String COVERAGE_CONTACT_PHONE_REQUIRED = "COVERAGE_CONTACT_PHONE_REQUIRED";
     public static final String COVERAGE_POLICY_EVIDENCE_REQUIRED = "COVERAGE_POLICY_EVIDENCE_REQUIRED";
+    // D14: online insurance quote
+    public static final String COVERAGE_QUOTE_NOT_AVAILABLE = "COVERAGE_QUOTE_NOT_AVAILABLE";
+    public static final String COVERAGE_QUOTE_NOT_FOUND = "COVERAGE_QUOTE_NOT_FOUND";
+    public static final String COVERAGE_QUOTE_OPTION_NOT_FOUND = "COVERAGE_QUOTE_OPTION_NOT_FOUND";
+    public static final String COVERAGE_QUOTE_EXPIRED = "COVERAGE_QUOTE_EXPIRED";
+    public static final String COVERAGE_QUOTE_IN_PROGRESS = "COVERAGE_QUOTE_IN_PROGRESS";
+    public static final String COVERAGE_HOLDER_ID_INVALID = "COVERAGE_HOLDER_ID_INVALID";
+    public static final String COVERAGE_HOLDER_UNDERAGE = "COVERAGE_HOLDER_UNDERAGE";
 
     private CoverageErrorCodes() {
     }

@@ -100,6 +100,10 @@ public class OmniaBrainSettings {
     @ConfigProperty(name = "motoria.omniabrain.http.path.tickets", defaultValue = "/tickets")
     String pathTickets;
 
+    /** TODO(Broker Nexus): provisional path of the online insurance quotes until its documentation arrives. */
+    @ConfigProperty(name = "motoria.omniabrain.http.path.insurance-quotes", defaultValue = "/broker-nexus/quotes")
+    String pathInsuranceQuotes;
+
     @ConfigProperty(name = "motoria.omniabrain.http.field.charge-id", defaultValue = "id")
     String fieldChargeId;
 
@@ -214,6 +218,10 @@ public class OmniaBrainSettings {
 
     public Optional<String> apiKey() {
         return apiKey.filter(value -> !value.isBlank());
+    }
+
+    public String pathInsuranceQuotes() {
+        return pathInsuranceQuotes;
     }
 
     public String pathCustomers() {

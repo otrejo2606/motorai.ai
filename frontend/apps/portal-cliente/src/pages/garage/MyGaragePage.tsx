@@ -25,6 +25,7 @@ import {
 import { Alert, Badge, Button, CheckboxField, ErrorAlert, Loading, PageTitle, TextField, useFormat } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { InsuranceContactButton } from '../coverage/InsuranceContactDialog';
+import { GarageQuotes } from '../coverage/MyInsuranceQuotes';
 import { GarageCarDialog } from './GarageCarDialog';
 import './garage.css';
 
@@ -128,6 +129,7 @@ function CarCard({ car, garage, onEdit }: { car: GarageCar; garage: Garage; onEd
         </Button>
       </header>
       <InsuranceBlock car={car} garage={garage} />
+      <GarageQuotes plate={car.plate} />
       <ReportsBlock car={car} />
       <div className="m-garage-car__actions" role="group" aria-label={t('garage.car.actions')}>
         <InsuranceContactButton origin="MI_GARAJE" target={{ vehicle: garageCoverageVehicle(car) }} />

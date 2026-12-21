@@ -75,3 +75,120 @@
 .m-coverage-who dd {
   margin: 0 0 0.5rem;
 }
+
+/* Cotización de seguro en línea (D14): móvil primero, una columna; dos columnas en pantallas anchas. */
+.m-quote {
+  display: grid;
+  gap: 1rem;
+}
+
+.m-quote__fields {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.m-quote__row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 560px) {
+  .m-quote__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.m-quote__coverages {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m-quote__coverages legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.m-quote__contact {
+  margin: 0;
+  text-align: center;
+}
+
+.m-quote__title {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.1rem;
+  color: #132c38;
+}
+
+.m-quote__code {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.m-quote__options {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .m-quote__options {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+.m-quote-option {
+  border: 1px solid var(--m-border, #d9dde3);
+  border-radius: 12px;
+  padding: 1rem;
+  background: #fff;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m-quote-option p {
+  margin: 0;
+}
+
+.m-quote-option--chosen {
+  border-color: #007f75;
+  box-shadow: 0 0 0 2px rgba(0, 127, 117, 0.2);
+}
+
+.m-quote-option__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.m-quote-option__price {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #132c38;
+}
+
+.m-quote-option__monthly {
+  color: #007f75;
+  font-weight: 600;
+}
+
+.m-quote__legal {
+  border-left: 3px solid #007f75;
+  padding-left: 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.m-garage-quotes {
+  margin: 0.75rem 0;
+}
+
+.m-garage-quotes__title {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}

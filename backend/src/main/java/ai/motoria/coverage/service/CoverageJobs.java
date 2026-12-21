@@ -12,7 +12,7 @@ import java.time.YearMonth;
 /**
  * Periodic work of add-respaldo-aliados: overdue claims (design D4), the included warranties that follow the
  * certification of their listing (D11), the financing mirror of the credit requests (D3) and the draft reconciliation
- * of the previous month (D6).
+ * of the previous month (D6), and the expiry of the online insurance quotes (D14).
  */
 @ApplicationScoped
 public class CoverageJobs {
@@ -28,6 +28,9 @@ public class CoverageJobs {
 
     @Inject
     ReconciliationService reconciliationService;
+
+    @Inject
+    InsuranceQuoteService quoteService;
 
     @ConfigProperty(name = "motoria.coverage.jobs.enabled", defaultValue = "true")
     boolean enabled;
@@ -52,6 +55,18 @@ public class CoverageJobs {
         if (enabled) {
             includedWarrantyService.refreshWaiting(Instant.now(), batch);
             financingMirror.syncRecent(Instant.now(), batch);
+        }
+    }
+
+    /** D14: online quotes whose options lapsed, or that nobody answered in time, expire. */
+    @Scheduled(every = "{motoria.coverage.jobs.quotes-every:15m}", delayed = "3m",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void quotes() {
+        if (enabled) {
+            int expired = quoteService.expireDue(Instant.now(), batch);
+            if (expired > 0) {
+                Log.infov("coverage.job.quotes.expired expired={0}", expired);
+            }
         }
     }
 

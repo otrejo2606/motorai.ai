@@ -46,6 +46,8 @@ import { CoverageClaimDetailPage } from './pages/coverage/CoverageClaimDetailPag
 import { CoveragePartnersPage } from './pages/coverage/CoveragePartnersPage';
 import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage';
 import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
+import { InsuranceQuotesPage } from './pages/coverage/InsuranceQuotesPage';
+import { InsuranceQuoteDetailPage } from './pages/coverage/InsuranceQuoteDetailPage';
 import { GaragePage } from './pages/garage/GaragePage';
 import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
 import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSalesPage';
@@ -126,6 +128,7 @@ export function App() {
       id: 'coverage',
       label: t('coverage.nav.group'),
       items: [
+        { to: '/coverage/quotes', label: t('coverage.nav.quotes'), icon: 'request', hint: t('coverage.nav.hintQuotes') },
         { to: '/coverage/requests', label: t('coverage.nav.requests'), icon: 'request', hint: t('coverage.nav.hintRequests') },
         { to: '/coverage/claims', label: t('coverage.nav.claims'), icon: 'inspection', hint: t('coverage.nav.hintClaims') },
         { to: '/coverage/included', label: t('coverage.nav.included'), icon: 'checklist', hint: t('coverage.nav.hintIncluded') },
@@ -219,6 +222,8 @@ export function App() {
         <Route path="/social-videos/:id" element={<Staff><SocialVideoDetailPage /></Staff>} />
         <Route path="/financing/banks" element={<Staff><BanksPage canEdit={isAdmin} /></Staff>} />
         <Route path="/financing/credit-applications" element={<Staff><CreditApplicationsPage /></Staff>} />
+        <Route path="/coverage/quotes" element={<Staff><InsuranceQuotesPage /></Staff>} />
+        <Route path="/coverage/quotes/:id" element={<Staff><InsuranceQuoteDetailPage /></Staff>} />
         <Route path="/coverage/requests" element={<Staff><CoverageRequestsPage /></Staff>} />
         <Route path="/coverage/requests/:id" element={<Staff><CoverageRequestDetailPage /></Staff>} />
         <Route path="/coverage/claims" element={<Staff><CoverageClaimsPage /></Staff>} />

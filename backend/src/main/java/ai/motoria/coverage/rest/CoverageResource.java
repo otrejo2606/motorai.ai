@@ -48,11 +48,15 @@ public class CoverageResource {
     @Inject
     CoverageCatalogService catalogService;
 
+    @Inject
+    ai.motoria.coverage.service.InsuranceQuoteService quoteService;
+
     @GET
     @Path("/public/settings")
     public CoverageViews.PublicSettings settings() {
         return new CoverageViews.PublicSettings(settings.partnersLive(), settings.consentVersion(),
-                includedWarrantyService.offer(), catalogService.warranty(), catalogService.broker());
+                includedWarrantyService.offer(), catalogService.warranty(), catalogService.broker(),
+                quoteService.publicSettings());
     }
 
     @GET

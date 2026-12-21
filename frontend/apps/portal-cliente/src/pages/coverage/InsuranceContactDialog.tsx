@@ -14,6 +14,7 @@ import {
   type Uuid,
 } from '@motoria/api';
 import { Alert, Button, Card, CheckboxField, Dialog, ErrorAlert, useSignIn } from '@motoria/ui';
+import { InsuranceQuoteActions } from './InsuranceQuoteFlow';
 import './coverage.css';
 
 /** El carro de la solicitud segun el origen (ficha, informe propio, informe compartido, certificacion o Mi Garaje). */
@@ -26,7 +27,8 @@ export interface InsuranceContactTarget {
 }
 
 /**
- * «Solicitar contacto de …» (add-respaldo-aliados, design D13). Muestra quien asesora (la corredora y su licencia) y
+ * «Solicitar contacto de …» (add-respaldo-aliados, design D13), desde D14 solo como respaldo de la cotización en línea
+ * («Prefiero que me contacten»). Muestra quien asesora (la corredora y su licencia) y
  * quien respalda la cobertura, pide la autorizacion explicita para compartir nombre, telefono y el carro, y deja claro
  * que puede seguir con la compra sin pedir seguro. Componente reutilizable: «Mi Garaje» lo usa con origen MI_GARAJE.
  */
@@ -147,7 +149,11 @@ export function InsuranceContactDialog({
   );
 }
 
-/** Boton «Solicitar contacto de …»; no se muestra si la corredora no esta disponible. */
+/**
+ * Seguro desde la ficha, los informes y «Mi Garaje» (origen LISTING, VERIFICATION_REPORT, SHARED_REPORT,
+ * CERTIFICATION_REPORT o MI_GARAJE). Desde D14 el camino principal es «Cotizar seguro en línea»; el contacto con la
+ * corredora queda como respaldo («Prefiero que me contacten») o como único camino si el cotizador está apagado.
+ */
 export function InsuranceContactButton({
   origin,
   target,
@@ -157,30 +163,30 @@ export function InsuranceContactButton({
   target: InsuranceContactTarget;
   variant?: 'primary' | 'secondary';
 }) {
-  const { t } = useTranslation();
-  const settings = useCoverageSettings();
-  const [open, setOpen] = useState(false);
-  const broker = settings.data?.insuranceBroker;
-  if (!broker || !broker.available) return null;
   return (
-    <>
-      <Button variant={variant} onClick={() => setOpen(true)}>
-        {t('coverage.broker.cta', { broker: broker.name })}
-      </Button>
-      {open ? <InsuranceContactDialog origin={origin} target={target} open onClose={() => setOpen(false)} /> : null}
-    </>
+    <InsuranceQuoteActions
+      origin={origin}
+      target={target}
+      variant={variant}
+      renderContact={({ open, onClose }) => (
+        <InsuranceContactDialog origin={origin} target={target} open={open} onClose={onClose} />
+      )}
+    />
   );
 }
 
-/** Tarjeta para informes compartibles: el boton y la aclaracion de que el seguro es opcional. */
+/** Tarjeta para informes compartibles: el botón y la aclaración de que el seguro es opcional. */
 export function InsuranceContactCard({ origin, target }: { origin: CoverageRequestOrigin; target: InsuranceContactTarget }) {
   const { t } = useTranslation();
   const settings = useCoverageSettings();
-  if (!settings.data?.insuranceBroker.available) return null;
+  const quoteOn = Boolean(settings.data?.insuranceQuote?.available);
+  if (!quoteOn && !settings.data?.insuranceBroker.available) return null;
   return (
     <Card title={t('coverage.cta.title')}>
-      <p>{t('coverage.broker.optional')}</p>
-      <InsuranceContactButton origin={origin} target={target} />
+      <p>{quoteOn ? t('coverage.quote.optional') : t('coverage.broker.optional')}</p>
+      <div className="m-coverage-actions">
+        <InsuranceContactButton origin={origin} target={target} />
+      </div>
     </Card>
   );
 }

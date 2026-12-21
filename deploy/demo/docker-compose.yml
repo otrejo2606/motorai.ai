@@ -214,6 +214,8 @@ services:
       MOTORIA_COVERAGE_INSURANCE_BROKER_NAME: "Corredora Demo (ficticia)"
       MOTORIA_COVERAGE_INSURANCE_BROKER_LICENSE: "Licencia demo (ficticia)"
       MOTORIA_COVERAGE_INSURANCE_BROKER_PARTNER_ID: 55555555-5555-4555-8555-000000000004
+      # D14: cotización de seguro en línea con el simulador (aseguradoras y primas FICTICIAS; ningún dato sale de Motoria).
+      MOTORIA_COVERAGE_INSURANCE_QUOTE_ADAPTER: simulator
       # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
       MOTORIA_AI_PROVIDER: stub
       MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub

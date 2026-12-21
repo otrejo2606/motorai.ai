@@ -2548,6 +2548,8 @@ export interface CoveragePublicSettings {
   includedWarranty: IncludedWarrantyOffer;
   warranty: WarrantyCatalog;
   insuranceBroker: InsuranceBrokerInfo;
+  /** Cotizacion en linea (D14), el camino principal del seguro; sin ella solo queda el contacto. */
+  insuranceQuote?: InsuranceQuoteSettings;
 }
 
 export interface CoveragePartnerOption {
@@ -2657,6 +2659,180 @@ export interface InsuranceContactRequest {
   vehicle?: ManualCoverageVehicle | null;
   consentAccepted: boolean;
   consentVersion: string;
+}
+
+// ---------- Cotizacion de seguro en linea (add-respaldo-aliados D14) ----------
+
+export const INSURANCE_QUOTE_STATUSES = ['QUOTING', 'QUOTED', 'CHOSEN', 'EXPIRED', 'FAILED'] as const;
+export type InsuranceQuoteStatus = (typeof INSURANCE_QUOTE_STATUSES)[number];
+
+export const INSURANCE_COVERAGES = ['CIVIL_LIABILITY', 'OWN_DAMAGE', 'THEFT', 'ROADSIDE'] as const;
+export type InsuranceCoverage = (typeof INSURANCE_COVERAGES)[number];
+
+export const INSURED_VEHICLE_TYPES = ['CAR', 'MOTORCYCLE', 'MOTORHOME'] as const;
+export type InsuredVehicleType = (typeof INSURED_VEHICLE_TYPES)[number];
+
+export const VEHICLE_USES = ['PRIVATE', 'COMMERCIAL', 'PLATFORM'] as const;
+export type VehicleUse = (typeof VEHICLE_USES)[number];
+
+export const HOLDER_ID_TYPES = ['CEDULA', 'DIMEX'] as const;
+export type HolderIdType = (typeof HOLDER_ID_TYPES)[number];
+
+export const DEDUCTIBLE_PREFERENCES = ['LOW', 'MEDIUM', 'HIGH'] as const;
+export type DeductiblePreference = (typeof DEDUCTIBLE_PREFERENCES)[number];
+
+export const CR_PROVINCES = ['SAN_JOSE', 'ALAJUELA', 'CARTAGO', 'HEREDIA', 'GUANACASTE', 'PUNTARENAS', 'LIMON'] as const;
+export type CostaRicaProvince = (typeof CR_PROVINCES)[number];
+
+/** Quien cotiza (Broker Nexus) y quien asesora y formaliza (la corredora, GSI). */
+export interface InsuranceQuoteSettings {
+  available: boolean;
+  /** simulator, brokernexus, manual u off. */
+  adapter: string;
+  consentVersion: string;
+  platformName: string;
+  advisorName: string;
+  advisorLicense: string | null;
+}
+
+export interface InsuranceQuoteVehicle {
+  plate: string | null;
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  type: InsuredVehicleType | null;
+  use: VehicleUse | null;
+  insuredValue: number | null;
+  currency: 'CRC' | 'USD' | null;
+}
+
+/** Tomador: la identificacion siempre llega enmascarada. */
+export interface InsuranceQuoteHolder {
+  name: string | null;
+  idType: HolderIdType | null;
+  idMasked: string | null;
+  province: CostaRicaProvince | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface InsuranceQuoteOption {
+  id: Uuid;
+  insurer: string;
+  product: string | null;
+  annualPremium: number;
+  monthlyPremium: number;
+  currency: 'CRC' | 'USD';
+  coverages: InsuranceCoverage[];
+  deductible: string;
+  conditions: string | null;
+  validUntil: IsoDateTime;
+  /** Se puede elegir ahora (cotizacion con opciones y opcion vigente). */
+  valid: boolean;
+  chosen: boolean;
+}
+
+/** Tras elegir: la solicitud MOT-XXXXX que formaliza la corredora y si la poliza ya esta vigente (con evidencia). */
+export interface InsuranceQuoteFormalization {
+  requestId: Uuid;
+  requestCode: string;
+  status: CoverageRequestStatus;
+  policyInForce: boolean;
+}
+
+export interface InsuranceQuote {
+  id: Uuid;
+  code: string;
+  status: InsuranceQuoteStatus;
+  origin: CoverageRequestOrigin | null;
+  listingId: Uuid | null;
+  vehicle: InsuranceQuoteVehicle;
+  holder: InsuranceQuoteHolder;
+  coverages: InsuranceCoverage[];
+  deductible: DeductiblePreference;
+  requestedAt: IsoDateTime;
+  quotedAt: IsoDateTime | null;
+  validUntil: IsoDateTime | null;
+  options: InsuranceQuoteOption[];
+  chosenOptionId: Uuid | null;
+  chosenAt: IsoDateTime | null;
+  failureReason: string | null;
+  formalization: InsuranceQuoteFormalization | null;
+  advisorName: string;
+  advisorLicense: string | null;
+  platformName: string;
+}
+
+export interface InsuranceQuotePrefill {
+  origin: CoverageRequestOrigin | null;
+  vehicle: InsuranceQuoteVehicle | null;
+  holder: InsuranceQuoteHolder | null;
+  vehicleKey: string | null;
+}
+
+export interface CreateInsuranceQuoteRequest {
+  origin: CoverageRequestOrigin;
+  listingId?: Uuid | null;
+  verificationOrderId?: Uuid | null;
+  reportToken?: string | null;
+  inspectionId?: Uuid | null;
+  vehicle: {
+    plate: string;
+    brand: string;
+    model: string;
+    year: number;
+    type: InsuredVehicleType;
+    use: VehicleUse;
+    insuredValue: number;
+    currency: 'CRC' | 'USD';
+  };
+  holder: {
+    name: string;
+    idType: HolderIdType;
+    idNumber: string;
+    birthDate: string;
+    province: CostaRicaProvince;
+    phone: string;
+    email: string;
+  };
+  coverages: InsuranceCoverage[];
+  deductible: DeductiblePreference;
+  consentAccepted: boolean;
+  consentVersion: string;
+}
+
+export interface BackofficeInsuranceQuote {
+  quote: InsuranceQuote;
+  clientId: Uuid;
+  adapter: string;
+  externalReference: string | null;
+  consentVersion: string;
+  consentedAt: IsoDateTime;
+  dataReducedAt: IsoDateTime | null;
+  timeline: CoverageTimelineEntry[];
+}
+
+export interface InsuranceQuoteCounts {
+  byStatus: Partial<Record<InsuranceQuoteStatus, number>>;
+  funnel: { quotes: number; quoted: number; chosen: number; policies: number };
+}
+
+export interface InsuranceQuoteOptionInput {
+  insurer: string;
+  product?: string | null;
+  annualPremium: number;
+  monthlyPremium: number;
+  currency: 'CRC' | 'USD';
+  coverages: InsuranceCoverage[];
+  deductible: string;
+  conditions?: string | null;
+  /** AAAA-MM-DD */
+  validUntil: string;
+}
+
+export interface LoadInsuranceQuoteOptionsRequest {
+  options: InsuranceQuoteOptionInput[];
+  externalReference?: string | null;
 }
 
 /** Conteos de la bandeja (design D13): por estado y, para seguros, solicitudes, cotizaciones, polizas y renovaciones. */

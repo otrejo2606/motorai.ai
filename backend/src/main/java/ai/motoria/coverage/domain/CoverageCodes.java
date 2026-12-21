@@ -12,6 +12,8 @@ public final class CoverageCodes {
     static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     public static final Pattern REQUEST = Pattern.compile("^MOT-[" + ALPHABET + "]{5}$");
     public static final Pattern CLAIM = Pattern.compile("^MOT-A-[" + ALPHABET + "]{5}$");
+    /** Online insurance quote (design D14): «MOT-C-XXXXX». */
+    public static final Pattern QUOTE = Pattern.compile("^MOT-C-[" + ALPHABET + "]{5}$");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private CoverageCodes() {
@@ -27,6 +29,10 @@ public final class CoverageCodes {
             code = random();
         }
         return "MOT-" + code;
+    }
+
+    public static String nextQuote() {
+        return "MOT-C-" + random();
     }
 
     public static String nextClaim() {

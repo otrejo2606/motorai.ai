@@ -35,3 +35,14 @@ El sistema DEBE (SHALL) aceptar de OmniaBrain solo webhooks con firma válida de
 #### Scenario: Firma inválida
 - **WHEN** llega un webhook sin firma válida
 - **THEN** se rechaza sin cambios y queda en la bitácora
+
+### Requirement: Cotización de seguros por Broker Nexus
+El sistema DEBE (SHALL) enviar las cotizaciones de seguro a Broker Nexus por la bandeja de salida firmada con clave de idempotencia, y DEBE aceptar las opciones y fallas solo por el webhook firmado.
+
+#### Scenario: Opciones recibidas
+- **WHEN** llega `insurance.quote.ready` firmado para una cotización en `QUOTING`
+- **THEN** se guardan las opciones y la cotización pasa a `QUOTED`
+
+#### Scenario: Evento repetido
+- **WHEN** el mismo `insurance.quote.ready` llega dos veces
+- **THEN** el registro de idempotencia evita procesarlo de nuevo

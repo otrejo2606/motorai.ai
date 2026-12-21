@@ -166,6 +166,24 @@ El vendedor que paga la certificación puede vender su carro «con garantía». 
 - **Medición separada.** La bandeja y la conciliación muestran conteos por estado y el embudo de seguros por separado: solicitudes, cotizaciones, pólizas y renovaciones (`GET /backoffice/coverage/requests/counts`).
 - **Póliza vigente con evidencia.** Una póliza solo se muestra vigente con número, fechas verificadas y documento (`contract.document_url`, `contract.dates_verified_at`); sin ellos la emisión se rechaza (`COVERAGE_POLICY_EVIDENCE_REQUIRED`).
 
+## D14. Cotización de seguro en línea como camino principal (decisión del dueño, 2026-12-21)
+
+Reemplaza a «Solicitar contacto de {corredor}» (D13) como el camino principal: el comprador cotiza en línea y ve opciones con prima antes de hablar con nadie. El contacto queda solo como alternativa («Prefiero que me contacten»), con el mismo registro de D13.
+
+- **Quién hace qué.** La cotización viaja a **Broker Nexus**, el broker de OmniaBrain, por la bandeja de salida firmada (`add-integracion-omniabrain` D9). **GSI** (correduría registrada en SUGESE, nombre configurable) asesora y formaliza la contratación; la aseguradora emite la póliza. El resultado lo dice textualmente: «Una cotización no es una póliza. {corredor}, correduría registrada en SUGESE, le asesora y formaliza la contratación; la aseguradora emite la póliza.»
+- **Puerto `InsuranceQuotePort` y adaptadores**, elegidos por `motoria.coverage.insurance-quote.adapter`:
+  - `simulator` (demo): 2 o 3 aseguradoras ficticias («Aseguradora Demo A/B/C (ficticia)») con prima anual y mensual determinista según valor, antigüedad, tipo, uso, edad del conductor, provincia, coberturas y deducible. Ningún dato sale de Motoria. El backend se niega a arrancar con él en producción sin el perfil `demo`.
+  - `brokernexus`: esqueleto. Encola `insurance.quote.requested` en la bandeja de salida de OmniaBrain y recibe `insurance.quote.ready` / `insurance.quote.failed` por el webhook firmado. Requiere `motoria.omniabrain.enabled=true`. El mapeo de campos espera la documentación de Broker Nexus (marcado `TODO(Broker Nexus)` en el código).
+  - `manual` (por defecto en producción): el equipo carga las opciones de las aseguradoras desde el backoffice.
+  - `off`: sin cotización en línea; solo queda el contacto.
+- **Estados.** `QUOTING` → `QUOTED` → `CHOSEN`; `QUOTING` o `QUOTED` → `EXPIRED` (vencida la vigencia, o sin respuesta tras `quoting-timeout`, 72 h por defecto); `QUOTING` → `FAILED` (el cotizador falla o el operador la marca). Una sola cotización en curso por cliente y vehículo (`COVERAGE_QUOTE_IN_PROGRESS`). El portal consulta cada 2 s durante 20 s y luego muestra «le avisamos»; la cotización queda en «Mis respaldos».
+- **Datos (Costa Rica).** Vehículo: placa, marca, modelo, año, valor asegurado (CRC o USD), uso (particular, comercial o plataforma) y tipo (carro, moto o casa rodante). Titular: nombre, cédula o DIMEX (validados), fecha de nacimiento (mayor de edad), provincia, teléfono y correo. Coberturas: responsabilidad civil, daños propios, robo y asistencia; preferencia de deducible. Se precargan del anuncio, del informe o de Mi Garaje y del perfil.
+- **Consentimiento y datos mínimos.** Autorización explícita con versión (`motoria.coverage.insurance-quote.consent-version`) para compartir los datos con Broker Nexus y el corredor; sin la versión vigente se rechaza (`COVERAGE_CONSENT_REQUIRED`). Cada envío se anota en la bitácora de la cotización (Ley 8968). Las vistas muestran la identificación enmascarada; al vencer o fallar, se enmascara la identificación guardada y se borra la fecha de nacimiento.
+- **Resultado.** Opciones por aseguradora con prima anual y mensual, coberturas, deducibles, vigencia y condiciones resumidas. «Elegir esta opción» pasa a `CHOSEN`, abre (o reutiliza) la solicitud de seguro `MOT-XXXXX` al corredor para que formalice y encola `insurance.quote.chosen`. La póliza solo se muestra vigente con la regla de D13 (número, fechas verificadas y documento).
+- **Dónde.** «Cotizar seguro en línea» en la ficha, los informes y Mi Garaje (mismo componente, con origen); «Mis respaldos» y cada carro de Mi Garaje muestran sus cotizaciones con estado, opciones y vencimiento.
+- **Backoffice.** Bandeja de cotizaciones por estado, detalle con bitácora, carga manual de opciones, «marcar fallida» y embudo (cotizaciones, cotizadas, elegidas, pólizas) también en la conciliación.
+- **Registro.** Tablas `coverage.insurance_quote` y `coverage.insurance_quote_option`, código `MOT-C-XXXXX`; migración `V81__cotizacion_seguro_en_linea.sql`.
+
 ## Riesgos
 
 - Clasificación regulatoria de la garantía: si SUGESE la considera seguro, solo puede ofrecerla un canal autorizado. Puerta 0.3.

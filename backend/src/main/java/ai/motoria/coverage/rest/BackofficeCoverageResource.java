@@ -4,12 +4,16 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.coverage.domain.ClaimStatus;
 import ai.motoria.coverage.domain.CoverageProduct;
 import ai.motoria.coverage.domain.IncludedWarrantyStatus;
+import ai.motoria.coverage.domain.InsuranceQuoteStatus;
 import ai.motoria.coverage.domain.RequestStatus;
 import ai.motoria.coverage.dto.CoverageRequests;
 import ai.motoria.coverage.dto.CoverageViews;
+import ai.motoria.coverage.dto.InsuranceQuoteRequests;
+import ai.motoria.coverage.dto.InsuranceQuoteViews;
 import ai.motoria.coverage.service.ClaimService;
 import ai.motoria.coverage.service.FinancingMirror;
 import ai.motoria.coverage.service.IncludedWarrantyService;
+import ai.motoria.coverage.service.InsuranceQuoteService;
 import ai.motoria.coverage.service.PartnerAdminService;
 import ai.motoria.coverage.service.PartnerRequestService;
 import ai.motoria.coverage.service.ReconciliationService;
@@ -59,6 +63,48 @@ public class BackofficeCoverageResource {
 
     @Inject
     IncludedWarrantyService includedWarrantyService;
+
+    @Inject
+    InsuranceQuoteService quoteService;
+
+    // ---------- D14: online insurance quotes ----------
+
+    @GET
+    @Path("/insurance-quotes")
+    public PageResponse<InsuranceQuoteViews.QuoteView> quotes(@QueryParam("status") InsuranceQuoteStatus status,
+                                                              @QueryParam("page") @DefaultValue("0") int page,
+                                                              @QueryParam("size") @DefaultValue("20") int size) {
+        return quoteService.tray(status, page, size);
+    }
+
+    @GET
+    @Path("/insurance-quotes/counts")
+    public InsuranceQuoteViews.QuoteCounts quoteCounts() {
+        return quoteService.counts();
+    }
+
+    @GET
+    @Path("/insurance-quotes/{quoteId}")
+    public InsuranceQuoteViews.BackofficeQuote quote(@PathParam("quoteId") UUID quoteId) {
+        return quoteService.detail(quoteId);
+    }
+
+    /** Manual adapter: the options the broker sent. */
+    @POST
+    @Path("/insurance-quotes/{quoteId}/options")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public InsuranceQuoteViews.BackofficeQuote loadQuoteOptions(@PathParam("quoteId") UUID quoteId,
+                                                                @Valid @NotNull InsuranceQuoteRequests.LoadOptions data) {
+        return quoteService.loadOptions(quoteId, data);
+    }
+
+    @POST
+    @Path("/insurance-quotes/{quoteId}/fail")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public InsuranceQuoteViews.BackofficeQuote failQuote(@PathParam("quoteId") UUID quoteId,
+                                                         @Valid @NotNull InsuranceQuoteRequests.FailQuote data) {
+        return quoteService.markFailed(quoteId, data);
+    }
 
     // ---------- Partners and agreements ----------
 

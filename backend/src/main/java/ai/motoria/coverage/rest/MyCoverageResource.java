@@ -2,10 +2,14 @@ package ai.motoria.coverage.rest;
 
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.coverage.dto.CoverageRequests;
+import ai.motoria.coverage.domain.RequestOrigin;
 import ai.motoria.coverage.dto.CoverageViews;
+import ai.motoria.coverage.dto.InsuranceQuoteRequests;
+import ai.motoria.coverage.dto.InsuranceQuoteViews;
 import ai.motoria.coverage.service.ClaimService;
 import ai.motoria.coverage.service.IncludedWarrantyService;
 import ai.motoria.coverage.service.InsuranceBrokerService;
+import ai.motoria.coverage.service.InsuranceQuoteService;
 import ai.motoria.coverage.service.MyCoverageService;
 import ai.motoria.coverage.service.PartnerRequestService;
 import io.quarkus.security.Authenticated;
@@ -52,6 +56,9 @@ public class MyCoverageResource {
     @Inject
     InsuranceBrokerService insuranceBrokerService;
 
+    @Inject
+    InsuranceQuoteService insuranceQuoteService;
+
     @GET
     public CoverageViews.MyCoverage mine() {
         return myCoverageService.mine(currentUser.id());
@@ -74,6 +81,49 @@ public class MyCoverageResource {
     public Response insuranceContact(@Valid @NotNull CoverageRequests.BrokerContact request) {
         return Response.status(Response.Status.CREATED)
                 .entity(insuranceBrokerService.requestContact(currentUser.id(), request)).build();
+    }
+
+    // ---------- D14: online insurance quote (main path; the contact above is the fallback) ----------
+
+    @GET
+    @Path("/insurance-quotes")
+    public List<InsuranceQuoteViews.QuoteView> quotes() {
+        return insuranceQuoteService.mine(currentUser.id());
+    }
+
+    /** The car from the listing, the report or «Mi Garaje», and the contact data of the profile. */
+    @GET
+    @Path("/insurance-quotes/prefill")
+    public InsuranceQuoteViews.Prefill prefill(@QueryParam("origin") RequestOrigin origin,
+                                               @QueryParam("listingId") UUID listingId,
+                                               @QueryParam("verificationOrderId") UUID verificationOrderId,
+                                               @QueryParam("reportToken") String reportToken,
+                                               @QueryParam("inspectionId") UUID inspectionId) {
+        return insuranceQuoteService.prefill(currentUser.id(), origin, listingId, verificationOrderId,
+                reportToken == null || reportToken.length() > 100 ? null : reportToken, inspectionId);
+    }
+
+    @POST
+    @Path("/insurance-quotes")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response quote(@Valid @NotNull InsuranceQuoteRequests.CreateQuote request) {
+        return Response.status(Response.Status.CREATED)
+                .entity(insuranceQuoteService.create(currentUser.id(), request)).build();
+    }
+
+    /** Short polling while the quote is QUOTING. */
+    @GET
+    @Path("/insurance-quotes/{quoteId}")
+    public InsuranceQuoteViews.QuoteView quote(@PathParam("quoteId") UUID quoteId) {
+        return insuranceQuoteService.mine(currentUser.id(), quoteId);
+    }
+
+    @POST
+    @Path("/insurance-quotes/{quoteId}/options/{optionId}/choose")
+    @Consumes(MediaType.WILDCARD)
+    public InsuranceQuoteViews.QuoteView choose(@PathParam("quoteId") UUID quoteId,
+                                                @PathParam("optionId") UUID optionId) {
+        return insuranceQuoteService.choose(currentUser.id(), quoteId, optionId);
     }
 
     @POST

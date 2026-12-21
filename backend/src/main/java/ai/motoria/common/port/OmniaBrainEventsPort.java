@@ -27,6 +27,34 @@ public interface OmniaBrainEventsPort {
     void updateTicket(ClaimTicketData ticket);
 
     /**
+     * An online insurance quote for Broker Nexus, OmniaBrain's broker (add-respaldo-aliados D14): the answer comes back
+     * by webhook as {@code insurance.quote.ready}. Sent only with the client's consent.
+     */
+    void requestInsuranceQuote(InsuranceQuoteRequest quote);
+
+    /** The client chose an option of an online quote: the broker (GSI) formalizes it. */
+    void reportInsuranceQuoteChosen(InsuranceQuoteChoice choice);
+
+    /**
+     * Minimum data to quote (Costa Rica). TODO(Broker Nexus): field names provisional until its documentation arrives.
+     *
+     * @param coverages CIVIL_LIABILITY, OWN_DAMAGE, THEFT, ROADSIDE
+     */
+    record InsuranceQuoteRequest(UUID quoteId, String quoteCode, String broker, String plate, String brand,
+                                 String model, int year, String vehicleType, String vehicleUse,
+                                 BigDecimal insuredValue, String currency, String holderName, String holderIdType,
+                                 String holderIdNumber, java.time.LocalDate holderBirthDate, String province,
+                                 String phone, String email, java.util.List<String> coverages, String deductible,
+                                 String consentVersion, Instant consentedAt, Instant requestedAt) {
+    }
+
+    /** The option the client chose; {@code requestCode} is the MOT-XXXXX request the broker formalizes. */
+    record InsuranceQuoteChoice(UUID quoteId, String quoteCode, String externalReference, String adapter,
+                                String broker, String insurer, String externalOptionId, BigDecimal annualPremium,
+                                BigDecimal monthlyPremium, String currency, String requestCode, Instant chosenAt) {
+    }
+
+    /**
      * @param kind           FEATURED, VERIFICATION_ORDER, ...
      * @param customerId     Motoria user (agency) that uses the service
      * @param reference      id of the service in Motoria
