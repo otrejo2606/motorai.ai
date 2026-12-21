@@ -121,6 +121,9 @@ public class HttpOmniaBrainTransport implements OmniaBrainTransport {
         if (type.startsWith("ticket.")) {
             return settings.pathTickets();
         }
+        if (type.startsWith("settlement.")) {
+            return settings.pathSettlements();
+        }
         if (type.startsWith("insurance.quote.")) {
             return settings.pathInsuranceQuotes();
         }

@@ -33,6 +33,9 @@ public final class ProductFlow {
         Map<RequestStatus, Set<RequestStatus>> financing = chain(List.of(RequestStatus.SENT, RequestStatus.IN_REVIEW,
                 RequestStatus.PREAPPROVED, RequestStatus.DISBURSED));
         financing.get(RequestStatus.SENT).add(RequestStatus.PREAPPROVED);
+        // add-estudio-crediticio D11: the bank can report the formalization without a preapproval first.
+        financing.get(RequestStatus.SENT).add(RequestStatus.DISBURSED);
+        financing.get(RequestStatus.IN_REVIEW).add(RequestStatus.DISBURSED);
         financing.get(RequestStatus.DISBURSED).remove(RequestStatus.CANCELLED);
         FLOWS.put(CoverageProduct.FINANCING, financing);
     }

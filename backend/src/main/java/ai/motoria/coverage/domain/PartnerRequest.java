@@ -103,6 +103,13 @@ public class PartnerRequest extends AuditableEntity {
     @Column(name = "partner_decision_note", length = MAX_NOTE)
     private String partnerDecisionNote;
 
+    /**
+     * Evidence that a policy is not the insurance a bank already included in the buyer's loan (add-estudio-crediticio
+     * D14): without it, such a policy is not attributed to Motoria.
+     */
+    @Column(name = "loan_insurance_evidence", length = 500)
+    private String loanInsuranceEvidence;
+
     @Column(name = "status_note", length = MAX_NOTE)
     private String statusNote;
 
@@ -236,6 +243,14 @@ public class PartnerRequest extends AuditableEntity {
     /** Failures recorded by the inspection (for example a leak): the warranty needs a written decision before an offer. */
     public void recordFailures(String failures) {
         this.recordedFailures = failures == null || failures.isBlank() ? null : cut(failures.strip(), 500);
+    }
+
+    public void loanInsuranceEvidence(String evidence) {
+        this.loanInsuranceEvidence = evidence == null || evidence.isBlank() ? null : cut(evidence.strip(), 500);
+    }
+
+    public String getLoanInsuranceEvidence() {
+        return loanInsuranceEvidence;
     }
 
     public void partnerDecision(String note) {

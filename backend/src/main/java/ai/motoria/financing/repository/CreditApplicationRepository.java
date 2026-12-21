@@ -26,6 +26,21 @@ public class CreditApplicationRepository implements PanacheRepositoryBase<Credit
                 OPEN) > 0;
     }
 
+    /** Another request of the same buyer for the same car to the same bank sent since this moment (D9 duplicate). */
+    public boolean sentSince(UUID buyerId, UUID listingId, UUID bankId, java.time.Instant since) {
+        return count("buyerId = ?1 and listingId = ?2 and bankId = ?3 and createdAt >= ?4", buyerId, listingId, bankId,
+                since) > 0;
+    }
+
+    public boolean codeTaken(String code) {
+        return count("motCode", code) > 0;
+    }
+
+    /** Loans the bank reported with insurance included, for this buyer (D14). */
+    public List<CreditApplication> withIncludedInsurance(UUID buyerId) {
+        return list("buyerId = ?1 and includesInsurance = true", Sort.descending("createdAt"), buyerId);
+    }
+
     public long countSentSince(UUID buyerId, java.time.Instant since) {
         return count("buyerId = ?1 and createdAt >= ?2", buyerId, since);
     }

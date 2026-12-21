@@ -23,8 +23,45 @@ Requisitos: identidad nivel 2, perfil, consentimiento `SHARE_BANK` vigente, anun
 ## D6 Moneda
 Cada línea de crédito tiene su moneda. El precio, la prima y el presupuesto se convierten con el tipo de cambio de referencia `motoria.financing.usd-crc-rate` (variable `MOTORIA_FINANCING_USD_CRC_RATE`, 505 por defecto). Es una referencia para comparar: el banco aplica el suyo al formalizar. Pendiente: tomarlo del servicio web del BCCR.
 
+## D7 Cobro al banco, no al comprador
+Motoria cobra a cada banco por las solicitudes que le genera (Plan maestro, «5. Cómo cobrar por cada solicitud»). El comprador nunca paga ni ve remuneraciones: en «Mis solicitudes de crédito» solo ve el estado, la oferta y, si se formalizó, la fecha, el monto desembolsado y si incluye seguro. El convenio vive en el módulo `financing` (`financing.bank_agreement`, uno por banco). En el registro de atribución de respaldo (`coverage`), los eventos `FINANCING` se siguen anotando para medir, pero con monto cero, para no cobrar dos veces lo mismo.
+
+## D8 Código MOT y ventana de atribución
+Cada solicitud lleva un código `MOT-XXXXX` (el mismo alfabeto del respaldo; el espejo de respaldo reutiliza ese código). La ventana de atribución es de 30 días desde el envío, configurable por convenio (`attributionDays`) y por defecto con `MOTORIA_FINANCING_ATTRIBUTION_DAYS`. Lo que el banco acepta o formaliza fuera de la ventana no causa remuneración.
+
+## D9 Solicitud calificada
+Al enviarse, la solicitud se evalúa y queda **calificada** solo si tiene vehículo, monto a financiar, prima disponible (mayor que cero), plazo, identidad nivel 2, consentimiento vigente para enviar a entidades financieras y un teléfono válido de Costa Rica (8 dígitos, opcionalmente con 506, que empiezan con 2, 4, 5, 6, 7 u 8). Exclusiones: duplicada (mismo comprador, vehículo y banco enviada dentro de la ventana), contacto previo documentado por el banco (D11) y teléfono inválido. Se guardan el resultado, los motivos (`MISSING_VEHICLE`, `MISSING_AMOUNT`, `MISSING_DOWN_PAYMENT`, `MISSING_TERM`, `IDENTITY_NOT_VERIFIED`, `NO_BANK_CONSENT`, `INVALID_PHONE`, `DUPLICATE`, `PRIOR_CONTACT`) y la fecha. Los ven el banco en su portal y el backoffice; el comprador no.
+
+## D10 Tipo de línea
+`financing.loan_product.kind`: `LOAN` (préstamo) o `LEASING`. El tipo se copia a la solicitud y decide el porcentaje al formalizar.
+
+## D11 Aceptación, contacto previo y cierre
+- Estado del prospecto, aparte del estado del crédito: `PENDING` (calificada, por aceptar), `NOT_QUALIFIED`, `ACCEPTED`, `REJECTED` (rechazada como no calificada, con motivo obligatorio).
+- **Contacto previo**: mientras esté `PENDING` y dentro de N días desde el envío (por defecto 7, `MOTORIA_FINANCING_PRIOR_CONTACT_DAYS`, o el del convenio), el banco documenta con nota y enlace https a la evidencia que ya tenía contacto con la persona por ese vehículo. La solicitud deja de ser calificada (`PRIOR_CONTACT`).
+- **Formalizada**: el banco reporta el monto desembolsado, la fecha (entre el envío y hoy) y si el préstamo incluye seguro. Si estaba `PENDING`, la formalización la acepta. Estado del crédito `FORMALIZED`.
+- **Cancelada**: el banco reporta que no se formalizará (`CANCELLED`, nota opcional).
+- Una rechazada como no calificada no se remunera aunque luego se formalice.
+
+## D12 Convenio y modalidades
+Un convenio por banco, con **una sola modalidad activa**. Causa remuneración solo si está activo, firmado y vigente en la fecha.
+- `POR_SOLICITUD` (`PER_REQUEST`): tarifa por solicitud calificada **aceptada**, dentro de la ventana. Referencias: apertura USD 30, objetivo USD 25, piso USD 20; la tarifa pactada nunca baja del piso.
+- `POR_DESEMBOLSO` (`PER_DISBURSEMENT`): porcentaje del monto desembolsado (0,85 % por defecto) al **formalizar** dentro de la ventana, con mínimo USD 100 y máximo USD 500 por crédito. Se descuenta lo ya causado por la misma solicitud (anticipo) y nunca queda negativo.
+- Leasing: su propio porcentaje (1 % por defecto, entre 0,75 % y 1 %) sobre el monto financiado, con el mismo mínimo y máximo.
+- Todo en USD. Un crédito en colones se convierte con `MOTORIA_FINANCING_USD_CRC_RATE`; la tasa usada queda en cada línea para auditarla.
+- Valores de referencia configurables: `MOTORIA_FINANCING_REQUEST_FEE_OPENING`, `_TARGET`, `_FLOOR`, `MOTORIA_FINANCING_DISBURSEMENT_PCT`, `MOTORIA_FINANCING_LEASING_PCT`, `MOTORIA_FINANCING_MIN_FEE`, `MOTORIA_FINANCING_MAX_FEE`.
+- Cada causación es una fila de `financing.credit_commission` (una por solicitud y concepto: `REQUEST_FEE`, `DISBURSEMENT_FEE`, `LEASING_FEE`).
+
+## D13 Liquidación mensual
+Un job el día 1 de cada mes (`MOTORIA_FINANCING_SETTLEMENT_CRON`, por defecto `0 45 6 1 * ?`; se apaga con `MOTORIA_FINANCING_JOBS_ENABLED=false`) liquida el mes cerrado: agrupa por banco todo lo causado y sin liquidar hasta el fin del mes, con detalle por solicitud (código MOT, fecha, modalidad, concepto y monto). Si el banco ya tiene liquidación para ese mes, lo nuevo pasa al siguiente. Cada liquidación se envía a OmniaBrain por el outbox como `settlement.ready` (ruta `MOTORIA_OMNIABRAIN_PATH_SETTLEMENTS`, `/settlements` provisional), que emite la factura. El backoffice la ve con su detalle, la exporta en CSV y la marca conciliada; el ADMIN puede generar un mes a mano. El banco ve sus liquidaciones y su convenio en su portal.
+
+## D14 Seguro dentro del préstamo
+Si el banco reporta que el préstamo incluye seguro, el cotizador de seguros no atribuye una póliza para el mismo comprador y vehículo dentro de la ventana, salvo que se registre evidencia de que es otra póliza (`loanInsuranceEvidence` al emitir). La regla vive en `coverage`, que consulta a financiamiento por el puerto `CreditApplicationPort.loanIncludesInsurance`.
+
 ## Contrato
 - Público: `GET /financing/products`, `POST /financing/simulations`, `GET /financing/products/{id}/schedule?loanAmount=&termMonths=`.
 - Comprador: `GET|PUT|DELETE /me/financial-profile`, `GET|POST /me/credit-applications`, `POST /me/credit-applications/{id}/withdraw`.
 - Banco (`BANK`): `GET /bank/me`, `POST /bank/products`, `PUT /bank/products/{id}`, `GET /bank/credit-applications`, `GET /bank/credit-applications/{id}`, `POST /bank/credit-applications/{id}/decision`.
 - ADMIN (BACKOFFICE solo lectura): `GET|POST /admin/financing/banks`, `PUT /admin/financing/banks/{id}`, `POST|DELETE /admin/financing/banks/{id}/operators[/{userId}]`, `POST /admin/financing/banks/{id}/products`, `PUT /admin/financing/loan-products/{id}`, `GET /admin/financing/credit-applications`.
+- Banco, solicitud calificada (D9 a D13): `POST /bank/credit-applications/{id}/lead`, `POST /bank/credit-applications/{id}/prior-contact`, `POST /bank/credit-applications/{id}/formalization`, `POST /bank/credit-applications/{id}/cancellation`, `GET /bank/agreement`, `GET /bank/settlements`, `GET /bank/settlements/{id}`, `GET /bank/settlements/{id}/csv`.
+- Backoffice, convenios y liquidaciones: `GET /admin/financing/agreement-defaults`, `GET|PUT /admin/financing/banks/{bankId}/agreement` (PUT solo ADMIN), `GET /admin/financing/settlements?period=&bankId=`, `POST /admin/financing/settlements/generate` (ADMIN), `GET /admin/financing/settlements/{id}`, `GET /admin/financing/settlements/{id}/csv`, `POST /admin/financing/settlements/{id}/reconcile`.
+- Evento a OmniaBrain: `settlement.ready` con banco, mes, total en USD y líneas.

@@ -4,6 +4,9 @@ import { useApiClient } from './context';
 import type {
   AmortizationSchedule,
   Bank,
+  BankAgreement,
+  BankAgreementDefaults,
+  BankAgreementRequest,
   BankCreditApplication,
   BankRequest,
   CreditApplication,
@@ -15,10 +18,14 @@ import type {
   CreditSimulationOption,
   CreditSimulationRequest,
   FinancialProfileRequest,
+  FinancingSettlement,
+  FormalizationRequest,
+  LeadDecisionRequest,
   LoanProduct,
   LoanProductRequest,
   MyFinancialProfile,
   Page,
+  PriorContactRequest,
   Uuid,
 } from './types';
 
@@ -40,6 +47,14 @@ export const financingKeys = {
   adminBanks: () => ['backoffice', 'financing', 'banks'] as const,
   adminApplications: (status: string, page: number) =>
     ['backoffice', 'financing', 'credit-applications', status, page] as const,
+  bankAgreement: () => ['bank', 'agreement'] as const,
+  bankSettlements: () => ['bank', 'settlements'] as const,
+  bankSettlement: (id: Uuid) => ['bank', 'settlements', id] as const,
+  agreementDefaults: () => ['backoffice', 'financing', 'agreement-defaults'] as const,
+  adminAgreement: (bankId: Uuid) => ['backoffice', 'financing', 'agreement', bankId] as const,
+  adminSettlements: (period: string, bankId: string) =>
+    ['backoffice', 'financing', 'settlements', 'list', period, bankId] as const,
+  adminSettlement: (id: Uuid) => ['backoffice', 'financing', 'settlements', 'detail', id] as const,
 };
 
 // ---------- Logica pura (probada con Vitest) ----------
@@ -146,6 +161,94 @@ export function compareCreditOptions(
 
 export function canWithdrawCredit(status: CreditApplicationStatus): boolean {
   return CREDIT_OPEN_STATUSES.includes(status);
+}
+
+/** Lo que el banco puede reportar de una solicitud (add-estudio-crediticio D11). */
+export interface CreditLeadActions {
+  accept: boolean;
+  reject: boolean;
+  priorContact: boolean;
+  formalize: boolean;
+  cancel: boolean;
+}
+
+export function creditLeadActions(application: CreditApplication, now: Date = new Date()): CreditLeadActions {
+  const lead = application.lead;
+  const pending = lead?.leadStatus === 'PENDING' && application.status !== 'WITHDRAWN';
+  const deadline = lead?.priorContactDeadline ? new Date(lead.priorContactDeadline) : null;
+  const open = CREDIT_OPEN_STATUSES.includes(application.status);
+  return {
+    accept: pending,
+    reject: pending,
+    priorContact: pending && deadline !== null && now.getTime() <= deadline.getTime(),
+    formalize: open,
+    cancel: open,
+  };
+}
+
+/** Mes anterior a la fecha, como AAAA-MM: el que liquida el job del dia 1. */
+export function previousPeriod(now: Date = new Date()): string {
+  const year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const month = now.getMonth() === 0 ? 12 : now.getMonth();
+  return year + '-' + String(month).padStart(2, '0');
+}
+
+/** Nombre del archivo CSV de una liquidacion: liquidacion-banco-aurora-demo-2026-11.csv */
+export function settlementCsvFilename(settlement: Pick<FinancingSettlement, 'bankName' | 'period'>): string {
+  const bank = (settlement.bankName ?? 'banco')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return 'liquidacion-' + (bank || 'banco') + '-' + settlement.period + '.csv';
+}
+
+/** Descarga un Blob como archivo en el navegador. */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Convenio nuevo con los valores de referencia del Plan maestro (tarifa objetivo, 0,85 %, 100-500 USD). */
+export function defaultAgreementRequest(
+  defaults: BankAgreementDefaults,
+  today: string = new Date().toISOString().slice(0, 10),
+): BankAgreementRequest {
+  return {
+    mode: 'PER_REQUEST',
+    requestFee: defaults.requestFeeTarget,
+    disbursementPct: defaults.disbursementPct,
+    leasingPct: defaults.leasingPct,
+    minFee: defaults.minFee,
+    maxFee: defaults.maxFee,
+    attributionDays: defaults.attributionDays,
+    priorContactDays: defaults.priorContactDays,
+    validFrom: today,
+    validUntil: null,
+    signedAt: null,
+    active: true,
+    reference: null,
+    notes: null,
+  };
+}
+
+/** Problemas del formulario del convenio, como claves de traduccion; vacio si se puede guardar. */
+export function agreementProblems(request: BankAgreementRequest, floor: number): string[] {
+  const problems: string[] = [];
+  if (!(request.requestFee >= floor)) problems.push('requestFeeBelowFloor');
+  if (!(request.disbursementPct > 0 && request.disbursementPct <= 5)) problems.push('disbursementPct');
+  if (!(request.leasingPct >= 0.75 && request.leasingPct <= 1)) problems.push('leasingPct');
+  if (request.minFee !== null && request.maxFee !== null && request.maxFee < request.minFee) problems.push('bounds');
+  if (!(request.attributionDays >= 1 && request.attributionDays <= 365)) problems.push('attributionDays');
+  if (!(request.priorContactDays >= 1 && request.priorContactDays <= 90)) problems.push('priorContactDays');
+  if (!request.validFrom) problems.push('validFrom');
+  if (request.validUntil && request.validFrom && request.validUntil < request.validFrom) problems.push('validity');
+  return problems;
 }
 
 export interface CreditReadiness {
@@ -339,7 +442,177 @@ export function useDecideCreditApplication() {
   });
 }
 
+function useSetBankApplication() {
+  const queryClient = useQueryClient();
+  return (id: Uuid, data: BankCreditApplication) => {
+    queryClient.setQueryData(financingKeys.bankApplication(id), data);
+    void queryClient.invalidateQueries({ queryKey: ['bank', 'credit-applications', 'list'] });
+  };
+}
+
+/** El banco acepta la solicitud calificada o la rechaza como no calificada, con el motivo. */
+export function useDecideCreditLead() {
+  const client = useApiClient();
+  const set = useSetBankApplication();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: Uuid; body: LeadDecisionRequest }) =>
+      client.post<BankCreditApplication>('/bank/credit-applications/' + seg(id) + '/lead', body),
+    onSuccess: (data, variables) => set(variables.id, data),
+  });
+}
+
+export function useReportPriorContact() {
+  const client = useApiClient();
+  const set = useSetBankApplication();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: Uuid; body: PriorContactRequest }) =>
+      client.post<BankCreditApplication>('/bank/credit-applications/' + seg(id) + '/prior-contact', body),
+    onSuccess: (data, variables) => set(variables.id, data),
+  });
+}
+
+export function useFormalizeCredit() {
+  const client = useApiClient();
+  const set = useSetBankApplication();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: Uuid; body: FormalizationRequest }) =>
+      client.post<BankCreditApplication>('/bank/credit-applications/' + seg(id) + '/formalization', body),
+    onSuccess: (data, variables) => set(variables.id, data),
+  });
+}
+
+export function useCancelCredit() {
+  const client = useApiClient();
+  const set = useSetBankApplication();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: Uuid; note?: string }) =>
+      client.post<BankCreditApplication>('/bank/credit-applications/' + seg(id) + '/cancellation', { note }),
+    onSuccess: (data, variables) => set(variables.id, data),
+  });
+}
+
+/** Convenio del propio banco; null cuando todavia no tiene. */
+export function useMyBankAgreement() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.bankAgreement(),
+    queryFn: () => client.get<BankAgreement>('/bank/agreement').catch(nullWhenNoAgreement),
+    retry: false,
+  });
+}
+
+export function useMyBankSettlements() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.bankSettlements(),
+    queryFn: () => client.get<FinancingSettlement[]>('/bank/settlements'),
+    retry: false,
+  });
+}
+
+export function useMyBankSettlement(id: Uuid | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.bankSettlement(id ?? ''),
+    queryFn: () => client.get<FinancingSettlement>('/bank/settlements/' + seg(id ?? '')),
+    enabled: Boolean(id),
+  });
+}
+
+/** CSV de una liquidacion: del propio banco (scope 'bank') o desde el backoffice. */
+export function useSettlementCsv(scope: 'bank' | 'admin') {
+  const client = useApiClient();
+  return useMutation({
+    mutationFn: (id: Uuid) =>
+      client.blob((scope === 'bank' ? '/bank/settlements/' : '/admin/financing/settlements/') + seg(id) + '/csv'),
+  });
+}
+
+function nullWhenNoAgreement(error: unknown): null {
+  if (error && typeof error === 'object' && 'code' in error && error.code === 'BANK_AGREEMENT_NOT_FOUND') {
+    return null;
+  }
+  throw error;
+}
+
 // ---------- Backoffice ----------
+
+export function useBankAgreementDefaults() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.agreementDefaults(),
+    queryFn: () => client.get<BankAgreementDefaults>('/admin/financing/agreement-defaults'),
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** Convenio del banco; null cuando todavia no se ha firmado ninguno. */
+export function useAdminBankAgreement(bankId: Uuid | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.adminAgreement(bankId ?? ''),
+    queryFn: () =>
+      client.get<BankAgreement>('/admin/financing/banks/' + seg(bankId ?? '') + '/agreement').catch(nullWhenNoAgreement),
+    enabled: Boolean(bankId),
+    retry: false,
+  });
+}
+
+export function useSaveBankAgreement() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bankId, body }: { bankId: Uuid; body: BankAgreementRequest }) =>
+      client.put<BankAgreement>('/admin/financing/banks/' + seg(bankId) + '/agreement', body),
+    onSuccess: (data, variables) => queryClient.setQueryData(financingKeys.adminAgreement(variables.bankId), data),
+  });
+}
+
+export function useAdminSettlements(period: string, bankId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.adminSettlements(period, bankId),
+    queryFn: () =>
+      client.get<FinancingSettlement[]>('/admin/financing/settlements', {
+        period: period || undefined,
+        bankId: bankId || undefined,
+      }),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useAdminSettlement(id: Uuid | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.adminSettlement(id ?? ''),
+    queryFn: () => client.get<FinancingSettlement>('/admin/financing/settlements/' + seg(id ?? '')),
+    enabled: Boolean(id),
+  });
+}
+
+export function useReconcileSettlement() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: Uuid; note?: string }) =>
+      client.post<FinancingSettlement>('/admin/financing/settlements/' + seg(id) + '/reconcile', { note }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(financingKeys.adminSettlement(data.id), data);
+      void queryClient.invalidateQueries({ queryKey: ['backoffice', 'financing', 'settlements', 'list'] });
+    },
+  });
+}
+
+/** ADMIN: liquida un mes cerrado (el job lo hace el dia 1). */
+export function useGenerateSettlements() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (period: string) =>
+      client.post<FinancingSettlement[]>('/admin/financing/settlements/generate', { period }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['backoffice', 'financing', 'settlements'] }),
+  });
+}
 
 export function useAdminBanks() {
   const client = useApiClient();

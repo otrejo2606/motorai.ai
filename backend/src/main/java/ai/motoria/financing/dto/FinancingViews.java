@@ -3,7 +3,10 @@ package ai.motoria.financing.dto;
 import ai.motoria.financing.domain.CapacityResult;
 import ai.motoria.financing.domain.CreditApplicationStatus;
 import ai.motoria.financing.domain.EmploymentType;
+import ai.motoria.financing.domain.LeadStatus;
 import ai.motoria.financing.domain.LoanProduct.Issue;
+import ai.motoria.financing.domain.ProductKind;
+import ai.motoria.financing.domain.QualificationReason;
 import ai.motoria.financing.domain.RateType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
@@ -19,6 +22,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,7 +59,8 @@ public final class FinancingViews {
             @Min(0) @Max(40) Integer maxVehicleAgeYears,
             @Min(0) @Max(240) Integer minEmploymentMonths,
             Boolean active,
-            @Size(max = 500) String notes) {
+            @Size(max = 500) String notes,
+            ProductKind kind) {
 
         @AssertTrue(message = "maxTermMonths must not be less than minTermMonths")
         public boolean isTermRangeValid() {
@@ -72,7 +77,8 @@ public final class FinancingViews {
                               BigDecimal annualRate, RateType rateType, BigDecimal minDownPaymentPct,
                               int minTermMonths, int maxTermMonths, BigDecimal maxDebtRatioPct,
                               BigDecimal originationFeePct, BigDecimal minAmount, BigDecimal maxAmount,
-                              Integer maxVehicleAgeYears, Integer minEmploymentMonths, boolean active, String notes) {
+                              Integer maxVehicleAgeYears, Integer minEmploymentMonths, boolean active, String notes,
+                              ProductKind kind) {
     }
 
     public record OperatorView(UUID userId, String email, Instant addedAt) {
@@ -160,14 +166,19 @@ public final class FinancingViews {
             @Min(1) @Max(120) int termMonths) {
     }
 
-    /** What the buyer sees of a request. Amounts in the loan currency. */
+    /**
+     * What the buyer sees of a request. Amounts in the loan currency. {@code lead} (qualification and acceptance) is
+     * filled only for the bank; the buyer never sees remunerations.
+     */
     public record ApplicationView(UUID id, UUID listingId, UUID bankId, String bankName, String productName,
                                   String vehicleTitle, Integer vehicleYear, String currency, BigDecimal vehiclePrice,
                                   BigDecimal downPayment, BigDecimal loanAmount, int termMonths,
                                   BigDecimal annualRate, BigDecimal monthlyPayment, BigDecimal debtRatioPct,
                                   CapacityResult capacity, CreditApplicationStatus status, String bankNote,
                                   BigDecimal offeredRate, Integer offeredTermMonths, BigDecimal offeredAmount,
-                                  Instant sentAt, Instant decidedAt) {
+                                  Instant sentAt, Instant decidedAt, BigDecimal disbursedAmount,
+                                  LocalDate formalizedOn, boolean includesInsurance, Instant cancelledAt,
+                                  RemunerationViews.LeadView lead) {
     }
 
     public record BuyerContact(String fullName, String email, String phone) {
@@ -188,9 +199,12 @@ public final class FinancingViews {
             @DecimalMin(value = "0", inclusive = false) @Digits(integer = 12, fraction = 2) BigDecimal offeredAmount) {
     }
 
-    /** Backoffice oversight: no income or contact data. */
+    /** Backoffice oversight: no income or contact data. With the qualification and the bank's acceptance (D9, D11). */
     public record OversightItem(UUID id, String bankName, String vehicleTitle, String currency, BigDecimal loanAmount,
                                 int termMonths, CapacityResult capacity, CreditApplicationStatus status,
-                                Instant sentAt, Instant decidedAt) {
+                                Instant sentAt, Instant decidedAt, String motCode, boolean qualified,
+                                List<QualificationReason> reasons, LeadStatus leadStatus, String leadNote,
+                                String priorContactNote, String priorContactEvidence, BigDecimal disbursedAmount,
+                                LocalDate formalizedOn, boolean includesInsurance) {
     }
 }

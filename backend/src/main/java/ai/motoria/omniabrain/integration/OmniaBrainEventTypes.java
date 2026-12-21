@@ -20,6 +20,8 @@ public final class OmniaBrainEventTypes {
     public static final String INSURANCE_QUOTE_REQUESTED = "insurance.quote.requested";
     /** The client chose an option: the broker (GSI) formalizes it. */
     public static final String INSURANCE_QUOTE_CHOSEN = "insurance.quote.chosen";
+    /** Monthly settlement of a bank's remuneration (add-estudio-crediticio D13): OmniaBrain invoices and collects. */
+    public static final String SETTLEMENT_READY = "settlement.ready";
 
     // inbound
     public static final String CHARGE_PAID = "charge.paid";

@@ -20,6 +20,12 @@ public interface OmniaBrainEventsPort {
     /** An event attributable to a partner request inside its window (design D5). */
     void reportAttribution(AttributionReport attribution);
 
+    /**
+     * Monthly settlement of what a partner owes Motoria (add-estudio-crediticio D13, {@code settlement.ready}): one
+     * line per request with its MOT code. OmniaBrain invoices it and reports the collection.
+     */
+    void reportSettlement(SettlementReport settlement);
+
     /** A claim case opened in Motoria: OmniaBrain opens its ticket (design D6). */
     void openTicket(ClaimTicketData ticket);
 
@@ -71,6 +77,20 @@ public interface OmniaBrainEventsPort {
     record AttributionReport(UUID eventId, UUID requestId, UUID partnerId, UUID agreementId, String kind,
                              BigDecimal baseAmount, BigDecimal expectedAmount, String currency, boolean attributable,
                              String period, Instant occurredAt) {
+    }
+
+    /**
+     * @param settlementId the idempotency key
+     * @param product      FINANCING
+     */
+    record SettlementReport(UUID settlementId, String product, UUID partnerId, String partnerName, String period,
+                            String currency, BigDecimal totalAmount, java.util.List<SettlementLine> lines,
+                            Instant generatedAt) {
+    }
+
+    /** @param mode PER_REQUEST or PER_DISBURSEMENT; @param kind REQUEST_FEE, DISBURSEMENT_FEE or LEASING_FEE */
+    record SettlementLine(String code, UUID requestId, Instant accruedAt, String mode, String kind, BigDecimal baseUsd,
+                          BigDecimal advanceDeducted, BigDecimal amount) {
     }
 
     /** Minimum data of a case (design D8): no report, no photos. */

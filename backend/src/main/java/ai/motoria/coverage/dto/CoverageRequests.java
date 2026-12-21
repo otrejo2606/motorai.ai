@@ -175,13 +175,22 @@ public final class CoverageRequests {
             @Min(0) Integer startKm,
             @Min(0) Integer maxKm,
             @Size(max = 500) String documentUrl,
-            Boolean datesVerified) {
+            Boolean datesVerified,
+            @Size(max = 500) String loanInsuranceEvidence) {
 
         public Issue(String number, Instant startsAt, Instant endsAt, String claimsChannel, BigDecimal premium,
                      String currency, Integer planMonths, Set<ClaimComponent> components, BigDecimal maxClaimAmount,
                      Integer waitingDays, Integer waitingKm, Integer startKm, Integer maxKm) {
             this(number, startsAt, endsAt, claimsChannel, premium, currency, planMonths, components, maxClaimAmount,
-                    waitingDays, waitingKm, startKm, maxKm, null, null);
+                    waitingDays, waitingKm, startKm, maxKm, null, null, null);
+        }
+
+        public Issue(String number, Instant startsAt, Instant endsAt, String claimsChannel, BigDecimal premium,
+                     String currency, Integer planMonths, Set<ClaimComponent> components, BigDecimal maxClaimAmount,
+                     Integer waitingDays, Integer waitingKm, Integer startKm, Integer maxKm, String documentUrl,
+                     Boolean datesVerified) {
+            this(number, startsAt, endsAt, claimsChannel, premium, currency, planMonths, components, maxClaimAmount,
+                    waitingDays, waitingKm, startKm, maxKm, documentUrl, datesVerified, null);
         }
     }
 

@@ -182,16 +182,16 @@ class PartnerRequestServiceTest {
 
     @Test
     void theClosingDiscountsTheRecognizedContactWhenTheAgreementSaysSo() {
-        Agreement agreement = Agreement.create(UUID.randomUUID(), CoverageProduct.FINANCING, LocalDate.of(2026, 1, 1), "USD");
+        Agreement agreement = Agreement.create(UUID.randomUUID(), CoverageProduct.WARRANTY, LocalDate.of(2026, 1, 1), "USD");
         agreement.sign(Instant.parse("2026-01-01T00:00:00Z"));
         agreement.replaceRules(List.of(RemunerationRule.fixed(RuleEvent.COMPLETE_APPLICATION, new BigDecimal("20")),
                 RemunerationRule.percent(RuleEvent.CLOSING, BigDecimal.ONE, new BigDecimal("100"), new BigDecimal("500"),
                         true)));
         when(agreements.findByIdOptional(agreement.getId())).thenReturn(Optional.of(agreement));
         Instant created = Instant.now().minus(Duration.ofDays(5));
-        PartnerRequest request = PartnerRequest.create("MOT-AB2C3", CoverageProduct.FINANCING, buyer,
+        PartnerRequest request = PartnerRequest.create("MOT-AB2C3", CoverageProduct.WARRANTY, buyer,
                 agreement.getPartnerId(), agreement.getId(), "L:x", listing, null, null,
-                new VehicleInfo(null, null, null, null, null, null, created), "CREDIT", created, Duration.ofDays(30), null);
+                new VehicleInfo(null, null, null, null, null, null, created), "v1", created, Duration.ofDays(30), null);
         request.contactType(RuleEvent.COMPLETE_APPLICATION);
         service.attribution.contact(request, created);
         ArgumentCaptor<AttributionEvent> captor = ArgumentCaptor.forClass(AttributionEvent.class);
@@ -207,6 +207,59 @@ class PartnerRequestServiceTest {
         assertEquals(AttributionKind.CLOSING, closing.getKind());
         assertTrue(closing.isAttributable());
         assertEquals(new BigDecimal("130.00"), closing.getExpectedAmount(), "150 less the 20 already recognized");
+    }
+
+    @Test
+    void financingEventsAreMeasuredWithZeroBecauseTheBankAgreementPaysThem() {
+        Agreement agreement = Agreement.create(UUID.randomUUID(), CoverageProduct.FINANCING, LocalDate.of(2026, 1, 1), "USD");
+        agreement.sign(Instant.parse("2026-01-01T00:00:00Z"));
+        agreement.replaceRules(List.of(RemunerationRule.fixed(RuleEvent.COMPLETE_APPLICATION, new BigDecimal("40")),
+                RemunerationRule.percent(RuleEvent.CLOSING, BigDecimal.ONE, new BigDecimal("100"), new BigDecimal("500"),
+                        true)));
+        when(agreements.findByIdOptional(agreement.getId())).thenReturn(Optional.of(agreement));
+        Instant created = Instant.now().minus(Duration.ofDays(5));
+        PartnerRequest request = PartnerRequest.create("MOT-AB2C4", CoverageProduct.FINANCING, buyer,
+                agreement.getPartnerId(), agreement.getId(), "L:y", listing, null, null,
+                new VehicleInfo(null, null, null, null, null, null, created), "CREDIT", created, Duration.ofDays(30), null);
+        request.contactType(RuleEvent.COMPLETE_APPLICATION);
+        service.attribution.contact(request, created);
+        service.attribution.closing(request, new BigDecimal("15000"), "USD", Instant.now());
+        ArgumentCaptor<AttributionEvent> captor = ArgumentCaptor.forClass(AttributionEvent.class);
+        verify(attributionEvents, org.mockito.Mockito.times(2)).persist(captor.capture());
+        for (AttributionEvent event : captor.getAllValues()) {
+            assertTrue(event.isAttributable(), "still measured as attributable");
+            assertEquals(BigDecimal.ZERO.setScale(2), event.getExpectedAmount().setScale(2),
+                    "the financing module accrues the bank's remuneration");
+        }
+    }
+
+    @Test
+    void aPolicyIsNotAttributedWhenTheBuyersLoanAlreadyIncludesInsuranceUnlessThereIsEvidence() {
+        Agreement agreement = Agreement.create(UUID.randomUUID(), CoverageProduct.INSURANCE, LocalDate.of(2026, 1, 1), "USD");
+        agreement.sign(Instant.parse("2026-01-01T00:00:00Z"));
+        agreement.approveCompliance(Instant.parse("2026-01-01T00:00:00Z"));
+        when(agreements.findByIdOptional(agreement.getId())).thenReturn(Optional.of(agreement));
+        ai.motoria.common.port.CreditApplicationPort creditPort =
+                org.mockito.Mockito.mock(ai.motoria.common.port.CreditApplicationPort.class);
+        when(creditPort.loanIncludesInsurance(eq(buyer), eq(listing), any())).thenReturn(true);
+        service.attribution.creditPort = creditPort;
+        Instant created = Instant.now().minus(Duration.ofDays(3));
+        PartnerRequest withoutEvidence = PartnerRequest.create("MOT-AB2C5", CoverageProduct.INSURANCE, buyer,
+                agreement.getPartnerId(), agreement.getId(), "L:z", listing, null, null,
+                new VehicleInfo(null, null, null, null, null, null, created), "v1", created, Duration.ofDays(30), null);
+        PartnerRequest withEvidence = PartnerRequest.create("MOT-AB2C6", CoverageProduct.INSURANCE, buyer,
+                agreement.getPartnerId(), agreement.getId(), "L:w", listing, null, null,
+                new VehicleInfo(null, null, null, null, null, null, created), "v1", created, Duration.ofDays(30), null);
+        withEvidence.loanInsuranceEvidence("https://aseguradora.demo/poliza-distinta.pdf");
+
+        service.attribution.closing(withoutEvidence, new BigDecimal("900"), "USD", Instant.now());
+        service.attribution.closing(withEvidence, new BigDecimal("900"), "USD", Instant.now());
+
+        ArgumentCaptor<AttributionEvent> captor = ArgumentCaptor.forClass(AttributionEvent.class);
+        verify(attributionEvents, org.mockito.Mockito.times(2)).persist(captor.capture());
+        assertFalse(captor.getAllValues().get(0).isAttributable());
+        assertEquals("LOAN_INCLUDES_INSURANCE", captor.getAllValues().get(0).getReason());
+        assertTrue(captor.getAllValues().get(1).isAttributable(), "with evidence the policy can be attributed");
     }
 
     @Test

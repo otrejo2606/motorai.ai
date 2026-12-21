@@ -85,6 +85,14 @@ public class FinancingMirror {
         if (target == null || request.getStatus() == target || request.getStatus() == RequestStatus.DISBURSED) {
             return;
         }
+        if (target == RequestStatus.DISBURSED) {
+            // add-estudio-crediticio D11: the bank reported the formalization in its portal, with the amount.
+            if (application.disbursedAmount() != null && ProductFlow.canMove(CoverageProduct.FINANCING,
+                    request.getStatus(), RequestStatus.DISBURSED)) {
+                recordDisbursement(request, application.disbursedAmount(), application.currency(), Instant.now());
+            }
+            return;
+        }
         if (!ProductFlow.canMove(CoverageProduct.FINANCING, request.getStatus(), target)) {
             Log.debugv("coverage.financing.skip request={0} from={1} to={2}", request.getId(), request.getStatus(), target);
             return;
@@ -108,7 +116,7 @@ public class FinancingMirror {
                 .orElse(settings.attributionWindow());
         // The credit study allows one open request per bank and listing: the key includes the bank.
         String key = "L:" + application.listingId() + ":B:" + application.bankId();
-        PartnerRequest request = PartnerRequest.create(newCode(), CoverageProduct.FINANCING, application.buyerId(),
+        PartnerRequest request = PartnerRequest.create(code(application.motCode()), CoverageProduct.FINANCING, application.buyerId(),
                 partner.getId(), agreement.map(Agreement::getId).orElse(null), key, application.listingId(), null, null,
                 new VehicleInfo(null, null, application.vehicleTitle(), null, application.vehicleYear(), null, created),
                 CREDIT_CONSENT, created, window, RequestSource.CREDIT_APPLICATION);
@@ -126,17 +134,20 @@ public class FinancingMirror {
     public PartnerRequest disburse(UUID requestId, BigDecimal amount, String currency) {
         PartnerRequest request = requests.findForUpdate(requestId)
                 .orElseThrow(() -> new NotFoundException(CoverageErrorCodes.COVERAGE_REQUEST_NOT_FOUND, "Not found"));
-        Instant now = Instant.now();
-        RequestStatus from = request.getStatus();
         try {
-            request.disburse(amount, currency, now);
+            recordDisbursement(request, amount, currency, Instant.now());
         } catch (IllegalStateException exception) {
             throw new InvalidStateException(CoverageErrorCodes.COVERAGE_INVALID_STATE, exception.getMessage());
         }
+        return request;
+    }
+
+    private void recordDisbursement(PartnerRequest request, BigDecimal amount, String currency, Instant now) {
+        RequestStatus from = request.getStatus();
+        request.disburse(amount, currency, now);
         timeline.status(CoverageEvent.Subject.REQUEST, request.getId(), from, RequestStatus.DISBURSED,
                 amount.toPlainString() + " " + currency, now);
         attribution.closing(request, amount, currency, now);
-        return request;
     }
 
     static RequestStatus target(String creditStatus) {
@@ -146,8 +157,19 @@ public class FinancingMirror {
             case "PREAPPROVED" -> RequestStatus.PREAPPROVED;
             case "DECLINED" -> RequestStatus.DECLINED_BY_PARTNER;
             case "WITHDRAWN" -> RequestStatus.DECLINED_BY_BUYER;
+            case "FORMALIZED" -> RequestStatus.DISBURSED;
+            case "CANCELLED" -> RequestStatus.CANCELLED;
             default -> null;
         };
+    }
+
+    /** The credit request's own MOT code when it is free, so the bank and the backoffice speak of the same code. */
+    private String code(String preferred) {
+        if (preferred != null && CoverageCodes.REQUEST.matcher(preferred).matches()
+                && requests.findByCode(preferred).isEmpty()) {
+            return preferred;
+        }
+        return newCode();
     }
 
     private String newCode() {

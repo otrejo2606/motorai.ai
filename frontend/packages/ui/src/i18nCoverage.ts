@@ -90,6 +90,12 @@ import type {
   SoldVia,
   CapacityResult,
   CreditApplicationStatus,
+  LoanProductKind,
+  LeadStatus,
+  QualificationReason,
+  RemunerationMode,
+  CommissionKind,
+  FinancingSettlementStatus,
   EmploymentType,
   LoanIssue,
   RateType,
@@ -203,6 +209,12 @@ export const I18N_CATALOG_COVERAGE: {
   creditCapacity: Same<keyof Messages['credit']['capacity'], CapacityResult>;
   creditStatus: Same<keyof Messages['credit']['status'], CreditApplicationStatus>;
   creditIssue: Same<keyof Messages['credit']['issue'], LoanIssue>;
+  creditProductKind: Same<keyof Messages['credit']['productKind'], LoanProductKind>;
+  creditLeadStatus: Same<keyof Messages['credit']['lead']['status'], LeadStatus>;
+  creditQualificationReason: Same<keyof Messages['credit']['lead']['reason'], QualificationReason>;
+  creditRemunerationMode: Same<keyof Messages['credit']['settlement']['mode'], RemunerationMode>;
+  creditCommissionKind: Same<keyof Messages['credit']['settlement']['kind'], CommissionKind>;
+  creditSettlementStatus: Same<keyof Messages['credit']['settlement']['status'], FinancingSettlementStatus>;
   /** add-sello-trust-verified y add-orden-verificacion. */
   trustSealStatus: Same<keyof Messages['trustSeal']['status'], TrustSealStatus>;
   trustSealSuspension: Same<keyof Messages['trustSeal']['suspension'], TrustSealSuspensionReason>;
@@ -305,6 +317,12 @@ export const I18N_CATALOG_COVERAGE: {
   creditCapacity: true,
   creditStatus: true,
   creditIssue: true,
+  creditProductKind: true,
+  creditLeadStatus: true,
+  creditQualificationReason: true,
+  creditRemunerationMode: true,
+  creditCommissionKind: true,
+  creditSettlementStatus: true,
   trustSealStatus: true,
   trustSealSuspension: true,
   reviewModuleKey: true,

@@ -99,6 +99,9 @@ public class CreditStudyService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    LeadQualifier leadQualifier;
+
     // ---------- simulation (public; capacity only for a signed-in buyer with a profile) ----------
 
     @Transactional
@@ -196,12 +199,15 @@ public class CreditStudyService {
                     "At most " + MAX_REQUESTS_PER_DAY + " requests a day");
         }
         Budget budget = budget(profile, product.getCurrency());
+        Instant now = Instant.now();
         CreditApplication application = CreditApplication.send(new CreditApplication.Snapshot(buyerId,
                 listing.listingId(), bank.getId(), product.getId(), title(listing), listing.modelYear(),
                 product.getCurrency(), option.price(), option.downPayment(), option.termMonths(),
                 product.getAnnualRate(), option.monthlyPayment(), budget.monthlyIncome(), budget.monthlyExpenses(),
                 budget.monthlyDebtPayments(), profile.getEmploymentType(), profile.getEmploymentMonths(),
                 option.capacity().debtRatioPct(), option.capacity().result(), identityRank));
+        // D9: qualified lead or not, with its reasons, its MOT code and its attribution window.
+        leadQualifier.qualify(application, product, identityRank, true, now);
         applicationRepository.persist(application);
         applicationRepository.flush();
         for (UUID operator : operatorRepository.userIds(bank.getId())) {
@@ -238,8 +244,9 @@ public class CreditStudyService {
         int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(0, page);
         Map<UUID, Bank> banks = banks();
+        int priorContactDays = leadQualifier.priorContactDays(bankId);
         List<ApplicationView> items = applicationRepository.forBank(bankId, status, safePage, safeSize).stream()
-                .map(application -> view(application, banks)).toList();
+                .map(application -> view(application, banks, priorContactDays)).toList();
         return new PageResponse<>(items, safePage, safeSize, applicationRepository.countForBank(bankId, status));
     }
 
@@ -297,7 +304,9 @@ public class CreditStudyService {
         List<OversightItem> items = applicationRepository.all(status, safePage, safeSize).stream()
                 .map(a -> new OversightItem(a.getId(), nameOf(banks.get(a.getBankId())), a.getVehicleTitle(),
                         a.getCurrency(), a.getLoanAmount(), a.getTermMonths(), a.getCapacity(), a.getStatus(),
-                        a.getSentAt(), a.getDecidedAt()))
+                        a.getSentAt(), a.getDecidedAt(), a.getMotCode(), a.isQualified(), a.qualificationReasons(),
+                        a.getLeadStatus(), a.getLeadNote(), a.getPriorContactNote(), a.getPriorContactEvidence(),
+                        a.getDisbursedAmount(), a.getFormalizedOn(), a.isIncludesInsurance()))
                 .toList();
         return new PageResponse<>(items, safePage, safeSize, applicationRepository.countAll(status));
     }
@@ -329,7 +338,7 @@ public class CreditStudyService {
                         "The listing is not available"));
     }
 
-    private CreditApplication ownBankApplication(UUID applicationId) {
+    CreditApplication ownBankApplication(UUID applicationId) {
         UUID bankId = catalogService.myBankId();
         CreditApplication application = applicationRepository.findById(applicationId);
         if (application == null || !application.getBankId().equals(bankId)) {
@@ -338,22 +347,31 @@ public class CreditStudyService {
         return application;
     }
 
-    private BankApplicationView bankView(CreditApplication a) {
+    BankApplicationView bankView(CreditApplication a) {
         BigDecimal free = a.getMonthlyIncome().subtract(a.getMonthlyExpenses()).subtract(a.getMonthlyDebtPayments())
                 .subtract(a.getMonthlyPayment()).multiply(BigDecimal.valueOf(100))
                 .divide(a.getMonthlyIncome(), 2, RoundingMode.HALF_UP);
         BuyerContact contact = userContactPort.findContact(a.getBuyerId())
                 .map(c -> new BuyerContact(c.fullName(), c.email(), c.phone()))
                 .orElse(null);
-        return new BankApplicationView(view(a, banks()), a.getMonthlyIncome(), a.getMonthlyExpenses(),
+        return new BankApplicationView(view(a, banks(), leadQualifier.priorContactDays(a.getBankId())),
+                a.getMonthlyIncome(), a.getMonthlyExpenses(),
                 a.getMonthlyDebtPayments(), a.getEmploymentType(), a.getEmploymentMonths(), a.getIdentityRank(),
                 free, contact);
     }
 
+    /** What the buyer sees: no qualification, no remuneration. */
     private ApplicationView view(CreditApplication application, Map<UUID, Bank> banks) {
         LoanProduct product = productRepository.findById(application.getProductId());
         return FinancingViewMapper.application(application, nameOf(banks.get(application.getBankId())),
                 product == null ? null : product.getName());
+    }
+
+    /** What the bank sees: with the qualification and its acceptance (D9, D11). */
+    private ApplicationView view(CreditApplication application, Map<UUID, Bank> banks, int priorContactDays) {
+        LoanProduct product = productRepository.findById(application.getProductId());
+        return FinancingViewMapper.application(application, nameOf(banks.get(application.getBankId())),
+                product == null ? null : product.getName(), FinancingViewMapper.lead(application, priorContactDays));
     }
 
     private Map<UUID, Bank> banks() {

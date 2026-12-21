@@ -480,6 +480,7 @@ public class PartnerRequestService {
         transition(() -> request.markCovered(contract, now));
         timeline.status(CoverageEvent.Subject.REQUEST, request.getId(), from, request.getStatus(),
                 "N.º " + contract.getNumber(), now);
+        request.loanInsuranceEvidence(data.loanInsuranceEvidence());
         attribution.closing(request, data.premium(), data.currency(), now);
         notifyBuyer(request, "Número " + contract.getNumber() + ". Reclamos: " + contract.getClaimsChannel() + ".");
         return detail(requestId);

@@ -9,6 +9,7 @@ import {
   CapacityBadge,
   CreditStatusBadge,
   EmptyState,
+  LeadStatusBadge,
   ErrorAlert,
   Loading,
   PageTitle,
@@ -56,6 +57,7 @@ export function CreditApplicationsPage() {
           <table className="m-table">
             <thead>
               <tr>
+                <th scope="col">{t('credit.bank.codeColumn')}</th>
                 <th scope="col">{t('backoffice.creditOversight.columns.bank')}</th>
                 <th scope="col">{t('backoffice.creditOversight.columns.vehicle')}</th>
                 <th scope="col">{t('backoffice.creditOversight.columns.amount')}</th>
@@ -64,11 +66,13 @@ export function CreditApplicationsPage() {
                 <th scope="col">{t('backoffice.creditOversight.columns.status')}</th>
                 <th scope="col">{t('backoffice.creditOversight.columns.sentAt')}</th>
                 <th scope="col">{t('backoffice.creditOversight.columns.decidedAt')}</th>
+                <th scope="col">{t('credit.bank.leadColumn')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
+                  <td>{item.motCode}</td>
                   <td>{item.bankName}</td>
                   <td>{item.vehicleTitle}</td>
                   <td>{format.price(item.loanAmount, item.currency)}</td>
@@ -81,6 +85,31 @@ export function CreditApplicationsPage() {
                   </td>
                   <td>{format.dateTime(item.sentAt)}</td>
                   <td>{format.dateTime(item.decidedAt)}</td>
+                  <td>
+                    <LeadStatusBadge status={item.leadStatus} />
+                    {item.reasons.length > 0 ? (
+                      <ul className="m-text-muted">
+                        {item.reasons.map((reason) => (
+                          <li key={reason}>{t('credit.lead.reason.' + reason)}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {item.leadNote ? <p className="m-pre">{item.leadNote}</p> : null}
+                    {item.priorContactEvidence ? (
+                      <a href={item.priorContactEvidence} target="_blank" rel="noopener noreferrer">
+                        {t('credit.lead.evidenceLink')}
+                      </a>
+                    ) : null}
+                    {item.formalizedOn ? (
+                      <p>
+                        {t('credit.lead.formalized', {
+                          date: format.date(item.formalizedOn),
+                          amount: format.price(item.disbursedAmount, item.currency),
+                        })}{' '}
+                        {item.includesInsurance ? t('credit.lead.insuranceIncluded') : null}
+                      </p>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -136,6 +136,28 @@ class OmniaBrainServiceTest {
     }
 
     @Test
+    void aMonthlySettlementGoesToTheOutboxAsSettlementReady() {
+        UUID id = UUID.randomUUID();
+        UUID applicationId = UUID.randomUUID();
+        java.time.Instant at = java.time.Instant.parse("2026-11-20T15:00:00Z");
+        service.reportSettlement(new OmniaBrainEventsPort.SettlementReport(id, "FINANCING", UUID.randomUUID(),
+                "Banco Aurora (demo)", "2026-11", "USD", new java.math.BigDecimal("145.00"),
+                java.util.List.of(new OmniaBrainEventsPort.SettlementLine("MOT-AUR7K", applicationId, at,
+                        "PER_DISBURSEMENT", "DISBURSEMENT_FEE", new java.math.BigDecimal("20000.00"),
+                        new java.math.BigDecimal("25.00"), new java.math.BigDecimal("145.00"))), at));
+        org.mockito.ArgumentCaptor<Object> data = org.mockito.ArgumentCaptor.forClass(Object.class);
+        verify(outbox).enqueue(eq("settlement.ready"), eq("settlement:" + id), eq(id.toString()), data.capture());
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> payload = (java.util.Map<String, Object>) data.getValue();
+        assertEquals("2026-11", payload.get("period"));
+        assertEquals("145.00", payload.get("totalAmount"));
+        @SuppressWarnings("unchecked")
+        java.util.List<java.util.Map<String, Object>> lines = (java.util.List<java.util.Map<String, Object>>) payload.get("lines");
+        assertEquals("MOT-AUR7K", lines.get(0).get("code"));
+        assertEquals("25.00", lines.get(0).get("advanceDeducted"));
+    }
+
+    @Test
     void insuranceQuoteGoesToTheOutboxKeyedByTheQuote() {
         UUID id = UUID.randomUUID();
         service.requestInsuranceQuote(quoteRequest(id));

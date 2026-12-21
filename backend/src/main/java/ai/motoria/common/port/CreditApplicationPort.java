@@ -17,10 +17,27 @@ public interface CreditApplicationPort {
     List<CreditApplicationSnapshot> createdSince(Instant since, int limit);
 
     /**
-     * @param status SENT, IN_REVIEW, PREAPPROVED, DECLINED or WITHDRAWN
+     * Whether the bank reported a loan with insurance included for this buyer and car (add-estudio-crediticio D14):
+     * true when the moment falls in the attribution window of that credit request. With {@code listingId} null (a car
+     * not bought on Motoria) any such loan of the buyer counts.
+     */
+    boolean loanIncludesInsurance(UUID buyerId, UUID listingId, Instant at);
+
+    /**
+     * @param status          SENT, IN_REVIEW, PREAPPROVED, DECLINED, WITHDRAWN, FORMALIZED or CANCELLED
+     * @param motCode         the MOT code of the request (the mirror reuses it when it is free)
+     * @param disbursedAmount with FORMALIZED, the amount the bank disbursed (loan currency)
      */
     record CreditApplicationSnapshot(UUID id, UUID buyerId, UUID listingId, UUID bankId, String bankName,
                                      String status, BigDecimal loanAmount, String currency, String vehicleTitle,
-                                     Integer vehicleYear, Instant createdAt) {
+                                     Integer vehicleYear, Instant createdAt, String motCode,
+                                     BigDecimal disbursedAmount, boolean includesInsurance) {
+
+        public CreditApplicationSnapshot(UUID id, UUID buyerId, UUID listingId, UUID bankId, String bankName,
+                                         String status, BigDecimal loanAmount, String currency, String vehicleTitle,
+                                         Integer vehicleYear, Instant createdAt) {
+            this(id, buyerId, listingId, bankId, bankName, status, loanAmount, currency, vehicleTitle, vehicleYear,
+                    createdAt, null, null, false);
+        }
     }
 }

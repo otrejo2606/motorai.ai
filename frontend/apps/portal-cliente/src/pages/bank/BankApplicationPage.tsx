@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CREDIT_IDENTITY_RANK,
+  CREDIT_OPEN_STATUSES,
   useBankCreditApplication,
   useDecideCreditApplication,
   type BankCreditApplication,
@@ -34,6 +35,7 @@ import {
   toDecisionRequest,
   type DecisionValues,
 } from './decisionForm';
+import { LeadCard } from './LeadCard';
 import '../credit/credit.css';
 
 function DecisionForm({
@@ -175,7 +177,7 @@ export function BankApplicationPage() {
   const application = detail.application;
   const price = (value: number | null) => format.price(value, application.currency);
   const vehicle = [application.vehicleTitle, application.vehicleYear].filter(Boolean).join(' ');
-  const open = application.status !== 'DECLINED' && application.status !== 'WITHDRAWN';
+  const open = CREDIT_OPEN_STATUSES.includes(application.status);
 
   return (
     <>
@@ -306,6 +308,8 @@ export function BankApplicationPage() {
           )}
         </Card>
       </div>
+
+      <LeadCard key={'lead-' + application.id} application={application} />
 
       <Card title={t('credit.bank.decisionTitle')}>
         {decide.isSuccess ? <Alert tone="success" title={t('credit.bank.decided')} /> : null}

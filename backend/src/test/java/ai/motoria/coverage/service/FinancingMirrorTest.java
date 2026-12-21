@@ -99,4 +99,32 @@ class FinancingMirrorTest {
         mirror.syncBuyer(buyer);
         assertEquals(RequestStatus.DECLINED_BY_BUYER, existing.getStatus());
     }
+
+    @Test
+    void aFormalizationReportedByTheBankDisbursesTheMirrorWithItsCode() {
+        UUID applicationId = UUID.randomUUID();
+        when(requests.findByCreditApplication(applicationId)).thenReturn(Optional.empty());
+        when(creditPort.forBuyer(buyer)).thenReturn(List.of(new CreditApplicationSnapshot(applicationId, buyer,
+                UUID.randomUUID(), bank, "Banco Aurora (demo)", "FORMALIZED", new BigDecimal("12000"), "USD",
+                "Toyota RAV4", 2019, Instant.now(), "MOT-AUR7K", new BigDecimal("11500"), true)));
+        mirror.syncBuyer(buyer);
+        ArgumentCaptor<PartnerRequest> created = ArgumentCaptor.forClass(PartnerRequest.class);
+        verify(requests).persist(created.capture());
+        PartnerRequest request = created.getValue();
+        assertEquals("MOT-AUR7K", request.getCode(), "the mirror keeps the code of the credit request");
+        assertEquals(RequestStatus.DISBURSED, request.getStatus());
+    }
+
+    @Test
+    void aCancellationReportedByTheBankCancelsTheMirror() {
+        UUID applicationId = UUID.randomUUID();
+        PartnerRequest existing = PartnerRequest.create("MOT-AB2C7", CoverageProduct.FINANCING, buyer, UUID.randomUUID(),
+                null, "L:x:B:z", null, null, null, new ai.motoria.coverage.domain.VehicleInfo(null, null, null, null,
+                        null, null, Instant.now()), "CREDIT", Instant.now(), java.time.Duration.ofDays(30),
+                RequestSource.CREDIT_APPLICATION);
+        when(requests.findByCreditApplication(applicationId)).thenReturn(Optional.of(existing));
+        when(creditPort.forBuyer(buyer)).thenReturn(List.of(application(applicationId, "CANCELLED")));
+        mirror.syncBuyer(buyer);
+        assertEquals(RequestStatus.CANCELLED, existing.getStatus());
+    }
 }

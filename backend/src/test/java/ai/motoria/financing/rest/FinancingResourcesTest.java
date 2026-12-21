@@ -2,7 +2,10 @@ package ai.motoria.financing.rest;
 
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.financing.dto.FinancingViews;
+import ai.motoria.financing.service.BankAgreementService;
 import ai.motoria.financing.service.BankCatalogService;
+import ai.motoria.financing.service.CreditLeadService;
+import ai.motoria.financing.service.SettlementService;
 import ai.motoria.financing.service.BuyerProfileService;
 import ai.motoria.financing.service.CreditStudyService;
 import io.quarkus.redis.datasource.RedisDataSource;
@@ -40,6 +43,15 @@ class FinancingResourcesTest {
 
     @InjectMock
     CreditStudyService creditStudyService;
+
+    @InjectMock
+    CreditLeadService creditLeadService;
+
+    @InjectMock
+    BankAgreementService agreementService;
+
+    @InjectMock
+    SettlementService settlementService;
 
     @InjectMock
     RedisDataSource redisDataSource;
@@ -150,5 +162,88 @@ class FinancingResourcesTest {
                 .when().post("/admin/financing/banks/" + bank + "/products").then().statusCode(400);
         given().contentType("application/json").body(product.replace("\"currency\":\"CRC\"", "\"currency\":\"EUR\""))
                 .when().post("/admin/financing/banks/" + bank + "/products").then().statusCode(400);
+    }
+
+    @Test
+    @TestSecurity(user = "bank", roles = "BANK")
+    void aBankAcceptsFormalizesAndSeesItsSettlements() {
+        UUID id = UUID.randomUUID();
+        given().contentType("application/json").body("{\"decision\":\"ACCEPTED\"}")
+                .when().post("/bank/credit-applications/" + id + "/lead").then().statusCode(204);
+        verify(creditLeadService).decideLead(eq(id), any());
+        given().contentType("application/json").body("{\"decision\":\"REJECTED\"}")
+                .when().post("/bank/credit-applications/" + id + "/lead").then().statusCode(400);
+        given().contentType("application/json").body("{\"decision\":\"PENDING\",\"note\":\"x\"}")
+                .when().post("/bank/credit-applications/" + id + "/lead").then().statusCode(400);
+        given().contentType("application/json").body("{\"note\":\"Ya era cliente\",\"evidenceUrl\":\"crm 12\"}")
+                .when().post("/bank/credit-applications/" + id + "/prior-contact").then().statusCode(400);
+        given().contentType("application/json")
+                .body("{\"note\":\"Ya era cliente\",\"evidenceUrl\":\"https://banco.demo/crm/12\"}")
+                .when().post("/bank/credit-applications/" + id + "/prior-contact").then().statusCode(204);
+        given().contentType("application/json").body("{\"disbursedAmount\":15000}")
+                .when().post("/bank/credit-applications/" + id + "/formalization").then().statusCode(400);
+        given().contentType("application/json")
+                .body("{\"disbursedAmount\":15000,\"formalizedOn\":\"2026-12-01\",\"includesInsurance\":true}")
+                .when().post("/bank/credit-applications/" + id + "/formalization").then().statusCode(204);
+        verify(creditLeadService).formalize(eq(id), any());
+        given().contentType("application/json").body("{\"note\":\"Desistió\"}")
+                .when().post("/bank/credit-applications/" + id + "/cancellation").then().statusCode(204);
+        given().when().get("/bank/settlements").then().statusCode(200);
+        given().when().get("/bank/agreement").then().statusCode(204);
+        when(settlementService.myCsv(id)).thenReturn("codigo_mot\n");
+        given().when().get("/bank/settlements/" + id + "/csv").then().statusCode(200)
+                .contentType(org.hamcrest.Matchers.containsString("text/csv"));
+        given().when().get("/admin/financing/settlements").then().statusCode(403);
+    }
+
+    @Test
+    @TestSecurity(user = "buyer", roles = "BUYER")
+    void aBuyerSeesNoRemuneration() {
+        given().when().get("/bank/settlements").then().statusCode(403);
+        given().when().get("/bank/agreement").then().statusCode(403);
+        given().when().get("/admin/financing/settlements").then().statusCode(403);
+        given().when().get("/admin/financing/banks/" + UUID.randomUUID() + "/agreement").then().statusCode(403);
+    }
+
+    @Test
+    @TestSecurity(user = "backoffice", roles = "BACKOFFICE")
+    void theBackofficeWorksTheSettlementsButDoesNotSignAgreements() {
+        given().when().get("/admin/financing/settlements?period=2026-11").then().statusCode(200);
+        verify(settlementService).list(eq("2026-11"), isNull());
+        UUID id = UUID.randomUUID();
+        given().contentType("application/json").body("{\"note\":\"Confirmada\"}")
+                .when().post("/admin/financing/settlements/" + id + "/reconcile").then().statusCode(204);
+        verify(settlementService).reconcile(id, "Confirmada");
+        when(settlementService.csv(id)).thenReturn("codigo_mot\n");
+        given().when().get("/admin/financing/settlements/" + id + "/csv").then().statusCode(200);
+        given().contentType("application/json").body("{\"period\":\"2026-11\"}")
+                .when().post("/admin/financing/settlements/generate").then().statusCode(403);
+        given().contentType("application/json").body(AGREEMENT)
+                .when().put("/admin/financing/banks/" + id + "/agreement").then().statusCode(403);
+        given().when().get("/admin/financing/agreement-defaults").then().statusCode(204);
+    }
+
+    private static final String AGREEMENT = """
+            {"mode":"PER_DISBURSEMENT","requestFee":25,"disbursementPct":0.85,"leasingPct":1,"minFee":100,
+             "maxFee":500,"attributionDays":30,"priorContactDays":7,"validFrom":"2026-01-01"}""";
+
+    @Test
+    @TestSecurity(user = "admin", roles = "ADMIN")
+    void anAdminSignsTheAgreementAndSettlesAClosedMonth() {
+        UUID bankId = UUID.randomUUID();
+        given().contentType("application/json").body(AGREEMENT)
+                .when().put("/admin/financing/banks/" + bankId + "/agreement").then().statusCode(204);
+        verify(agreementService).save(eq(bankId), any());
+        given().contentType("application/json").body(AGREEMENT.replace("\"leasingPct\":1", "\"leasingPct\":0.5"))
+                .when().put("/admin/financing/banks/" + bankId + "/agreement").then().statusCode(400);
+        given().contentType("application/json").body(AGREEMENT.replace("\"maxFee\":500", "\"maxFee\":50"))
+                .when().put("/admin/financing/banks/" + bankId + "/agreement").then().statusCode(400);
+        given().contentType("application/json").body(AGREEMENT.replace("\"mode\":\"PER_DISBURSEMENT\",", ""))
+                .when().put("/admin/financing/banks/" + bankId + "/agreement").then().statusCode(400);
+        given().contentType("application/json").body("{\"period\":\"2026-13\"}")
+                .when().post("/admin/financing/settlements/generate").then().statusCode(400);
+        given().contentType("application/json").body("{\"period\":\"2026-11\"}")
+                .when().post("/admin/financing/settlements/generate").then().statusCode(200);
+        verify(settlementService).generateNow("2026-11");
     }
 }

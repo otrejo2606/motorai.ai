@@ -1,5 +1,6 @@
 package ai.motoria.coverage.service;
 
+import ai.motoria.common.port.CreditApplicationPort;
 import ai.motoria.common.port.OmniaBrainEventsPort;
 import ai.motoria.coverage.domain.Agreement;
 import ai.motoria.coverage.domain.AttributionEvent;
@@ -21,7 +22,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Records the remunerable events of a request (design D5 and D6). Each request has at most one contact and one closing;
+ * Records the remunerable events of a request (design D5 and D6). Financing events are measured with amount zero: the
+ * bank pays under its agreement in the financing module (add-estudio-crediticio D12). Each request has at most one contact and one closing;
  * the closing discounts the advance already recognized for the contact when the agreement says so.
  */
 @ApplicationScoped
@@ -41,6 +43,9 @@ public class AttributionService {
 
     @Inject
     CoverageSettings settings;
+
+    @Inject
+    CreditApplicationPort creditPort;
 
     public void contact(PartnerRequest request, Instant at) {
         if (request.getContactType() == null || events.find(request.getId(), AttributionKind.CONTACT).isPresent()) {
@@ -63,7 +68,7 @@ public class AttributionService {
         Agreement agreement = agreement(request);
         boolean duplicate = requests.coveredSiblingExists(request);
         AttributionPolicy.Decision decision = AttributionPolicy.evaluate(request.getAttributionUntil(), at,
-                request.isPriorCustomer(), duplicate, agreement);
+                request.isPriorCustomer(), duplicate, loanInsuranceWithoutEvidence(request, at), agreement);
         BigDecimal advance = events.find(request.getId(), AttributionKind.CONTACT)
                 .filter(AttributionEvent::isAttributable).map(AttributionEvent::getExpectedAmount)
                 .orElse(BigDecimal.ZERO);
@@ -94,11 +99,29 @@ public class AttributionService {
     }
 
     /**
+     * A policy for a buyer whose loan for the same car already includes insurance (the bank reported it,
+     * add-estudio-crediticio D14) is not attributed without evidence that it is a different one. The rule lives here;
+     * the fact comes from the financing module through its port.
+     */
+    boolean loanInsuranceWithoutEvidence(PartnerRequest request, Instant at) {
+        if (request.getProduct() != CoverageProduct.INSURANCE || creditPort == null
+                || request.getLoanInsuranceEvidence() != null) {
+            return false;
+        }
+        return creditPort.loanIncludesInsurance(request.getBuyerId(), request.getListingId(), at);
+    }
+
+    /**
      * Motoria budgets zero income from insurance (Plan maestro, design D13): the event is still recorded, so requests,
      * quotes, policies and renewals are measured, but its expected amount is 0 unless explicitly enabled.
      */
     private boolean remunerable(PartnerRequest request, Agreement agreement) {
         if (agreement == null) {
+            return false;
+        }
+        if (request.getProduct() == CoverageProduct.FINANCING) {
+            // The bank's remuneration is accrued and settled by the financing module (add-estudio-crediticio D12, D13)
+            // under the bank's own agreement: here the events are only measured, so nothing is counted twice.
             return false;
         }
         return request.getProduct() != CoverageProduct.INSURANCE

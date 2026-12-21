@@ -38,3 +38,67 @@ El sistema DEBE (SHALL) enviar una solicitud de precalificación solo con identi
 #### Scenario: El banco preaprueba
 - **WHEN** el operador del banco preaprueba la solicitud con una tasa y un plazo
 - **THEN** el comprador recibe el aviso y ve las condiciones ofrecidas en sus solicitudes
+
+### Requirement: Solicitud calificada
+El sistema DEBE (SHALL) marcar una solicitud como calificada solo si tiene vehículo, monto, prima disponible, plazo, identidad nivel 2, consentimiento para enviarla a entidades financieras y un teléfono válido de Costa Rica, y DEBE guardar el resultado con sus motivos para el banco y el backoffice.
+
+#### Scenario: Teléfono inválido
+- **WHEN** un comprador con un teléfono que no es de Costa Rica envía una solicitud
+- **THEN** la solicitud se envía al banco pero queda no calificada con el motivo `INVALID_PHONE`
+
+#### Scenario: Duplicada dentro de la ventana
+- **WHEN** el mismo comprador vuelve a enviar una solicitud para el mismo vehículo y banco dentro de la ventana de atribución
+- **THEN** la nueva queda no calificada con el motivo `DUPLICATE`
+
+#### Scenario: Contacto previo documentado
+- **WHEN** el banco documenta con nota y evidencia, dentro del plazo, que ya tenía contacto con la persona por ese vehículo
+- **THEN** la solicitud deja de ser calificada con el motivo `PRIOR_CONTACT` y no causa remuneración
+
+### Requirement: Aceptación y formalización por el banco
+El sistema DEBE (SHALL) permitir al banco aceptar una solicitud calificada o rechazarla como no calificada con motivo, y reportar después si el crédito se formalizó (monto desembolsado y fecha) o se canceló.
+
+#### Scenario: Rechazo sin motivo
+- **WHEN** el banco rechaza una solicitud calificada sin escribir el motivo
+- **THEN** el sistema no registra el rechazo
+
+#### Scenario: El comprador ve la formalización
+- **WHEN** el banco reporta el crédito formalizado
+- **THEN** el comprador ve en «Mis solicitudes de crédito» la fecha y el monto desembolsado, sin ninguna remuneración
+
+### Requirement: Remuneración según el convenio
+El sistema DEBE (SHALL) causar la remuneración del banco según la única modalidad activa de su convenio firmado y vigente, en USD, y solo dentro de la ventana de atribución.
+
+#### Scenario: Por solicitud
+- **WHEN** un banco con convenio por solicitud a USD 25 acepta una solicitud calificada dentro de la ventana
+- **THEN** se causan USD 25 para la liquidación del mes
+
+#### Scenario: Por desembolso con mínimo y máximo
+- **WHEN** un banco con convenio por desembolso al 0,85 % formaliza un crédito de USD 8 000
+- **THEN** se causan USD 100, el mínimo, en lugar de USD 68
+
+#### Scenario: Fuera de la ventana
+- **WHEN** el banco formaliza el crédito 40 días después de la solicitud con una ventana de 30 días
+- **THEN** no se causa remuneración
+
+#### Scenario: Anticipo descontado
+- **WHEN** una solicitud ya causó una tarifa por solicitud y luego se formaliza bajo un convenio por desembolso
+- **THEN** la comisión por desembolso descuenta lo ya causado y nunca queda negativa
+
+### Requirement: Liquidación mensual
+El sistema DEBE (SHALL) liquidar cada mes cerrado por banco, con el detalle por solicitud, y enviarla a OmniaBrain para facturar.
+
+#### Scenario: Día 1 del mes
+- **WHEN** llega el día 1 y un banco tiene remuneración causada el mes anterior
+- **THEN** se genera su liquidación con el código MOT, la fecha, la modalidad y el monto de cada solicitud, y se encola `settlement.ready`
+
+#### Scenario: Conciliación
+- **WHEN** el backoffice marca conciliada una liquidación
+- **THEN** queda con la fecha, la persona y la nota, y ya no se puede volver a conciliar
+
+### Requirement: Seguro incluido en el préstamo
+El sistema NO DEBE (MUST NOT) atribuir una póliza del cotizador de seguros para el mismo comprador y vehículo dentro de la ventana cuando el banco reportó que el préstamo incluye seguro, salvo que haya evidencia de que es otra póliza.
+
+#### Scenario: Póliza sin evidencia
+- **WHEN** se emite una póliza para un comprador cuyo préstamo formalizado incluye seguro del mismo vehículo
+- **THEN** la póliza no se atribuye y queda el motivo `LOAN_INCLUDES_INSURANCE`
+

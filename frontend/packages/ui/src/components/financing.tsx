@@ -1,9 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  LOAN_PRODUCT_KINDS,
   RATE_TYPES,
+  type BankAgreement,
   type CapacityResult,
   type CreditApplicationStatus,
+  type CreditLead,
+  type FinancingSettlement,
+  type LeadStatus,
+  type LoanProductKind,
   type LoanCurrency,
   type LoanProduct,
   type LoanProductRequest,
@@ -28,6 +34,8 @@ const STATUS_TONE: Record<CreditApplicationStatus, Tone | 'neutral'> = {
   PREAPPROVED: 'success',
   DECLINED: 'error',
   WITHDRAWN: 'neutral',
+  FORMALIZED: 'success',
+  CANCELLED: 'neutral',
 };
 
 /** «Le alcanza» (verde), «Le alcanza justo» (ambar) o «Supera su capacidad» (rojo). */
@@ -47,6 +55,7 @@ const LOAN_CURRENCIES: readonly LoanCurrency[] = ['CRC', 'USD'];
 interface ProductDraft {
   name: string;
   currency: LoanCurrency;
+  kind: LoanProductKind;
   annualRate: string;
   rateType: RateType;
   minDownPaymentPct: string;
@@ -70,6 +79,7 @@ function draftFrom(product: LoanProduct | null | undefined, currency: LoanCurren
   return {
     name: product?.name ?? '',
     currency: product?.currency ?? currency,
+    kind: product?.kind ?? 'LOAN',
     annualRate: text(product?.annualRate),
     rateType: product?.rateType ?? 'FIXED',
     minDownPaymentPct: text(product?.minDownPaymentPct ?? 20),
@@ -148,6 +158,7 @@ function toRequest(draft: ProductDraft): { body: LoanProductRequest | null; inva
     body: {
       name: draft.name.trim(),
       currency: draft.currency,
+      kind: draft.kind,
       annualRate: values.annualRate ?? 0,
       rateType: draft.rateType,
       minDownPaymentPct: values.minDownPaymentPct ?? 0,
@@ -183,6 +194,7 @@ export function LoanProductForm({ product, defaultCurrency = 'CRC', saving, erro
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const rateTypeOptions = useEnumOptions(RATE_TYPES, 'credit.rateType');
   const currencyOptions = useEnumOptions(LOAN_CURRENCIES, 'currency');
+  const kindOptions = useEnumOptions(LOAN_PRODUCT_KINDS, 'credit.productKind');
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) =>
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -231,6 +243,14 @@ export function LoanProductForm({ product, defaultCurrency = 'CRC', saving, erro
           required
           value={draft.currency}
           onChange={(event) => set('currency', event.target.value as LoanCurrency)}
+        />
+        <SelectField
+          label={t('credit.product.kind')}
+          hint={t('credit.product.kindHint')}
+          options={kindOptions}
+          required
+          value={draft.kind}
+          onChange={(event) => set('kind', event.target.value as LoanProductKind)}
         />
         {numeric('annualRate', t('credit.product.annualRate'))}
         <SelectField
@@ -350,6 +370,194 @@ export function LoanProductTable({ products, onEdit }: LoanProductTableProps) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// ---------- Solicitud calificada, convenio y liquidaciones (add-estudio-crediticio D9 a D13) ----------
+
+const LEAD_TONE: Record<LeadStatus, Tone | 'neutral'> = {
+  PENDING: 'warning',
+  NOT_QUALIFIED: 'neutral',
+  ACCEPTED: 'success',
+  REJECTED: 'error',
+};
+
+export function LeadStatusBadge({ status }: { status: LeadStatus }) {
+  const { t } = useTranslation();
+  return <Badge tone={LEAD_TONE[status]}>{t('credit.lead.status.' + status)}</Badge>;
+}
+
+/** Codigo MOT, calificacion y motivos de una solicitud, igual para el banco y el backoffice. */
+export function LeadSummary({ lead }: { lead: Pick<CreditLead, 'motCode' | 'qualified' | 'reasons' | 'leadStatus'> }) {
+  const { t } = useTranslation();
+  return (
+    <div className="m-stack">
+      <p>
+        {lead.motCode ? <strong>{t('credit.lead.code', { code: lead.motCode })}</strong> : null}{' '}
+        <LeadStatusBadge status={lead.leadStatus} />
+      </p>
+      {lead.reasons.length > 0 ? (
+        <div>
+          <p className="m-text-muted">{t('credit.lead.reasonsTitle')}</p>
+          <ul>
+            {lead.reasons.map((reason) => (
+              <li key={reason}>{t('credit.lead.reason.' + reason)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Resumen del convenio de remuneracion del banco. */
+export function AgreementSummary({ agreement }: { agreement: BankAgreement }) {
+  const { t } = useTranslation();
+  const format = useFormat('USD');
+  const number = (value: number | null) => format.number(value ?? 0);
+  return (
+    <div className="m-stack">
+      <p>
+        <strong>{t('credit.settlement.mode.' + agreement.mode)}</strong>{' '}
+        <Badge tone={agreement.payableNow ? 'success' : 'warning'}>
+          {agreement.payableNow ? t('credit.agreement.payable') : t('credit.agreement.notPayable')}
+        </Badge>
+      </p>
+      <p>
+        {agreement.mode === 'PER_REQUEST'
+          ? t('credit.agreement.summaryPerRequest', { fee: number(agreement.requestFee) })
+          : t('credit.agreement.summaryPerDisbursement', {
+              pct: number(agreement.disbursementPct),
+              leasing: number(agreement.leasingPct),
+              min: number(agreement.minFee),
+              max: number(agreement.maxFee),
+            })}
+      </p>
+      <p className="m-text-muted">
+        {t('credit.agreement.window', { days: agreement.attributionDays, prior: agreement.priorContactDays })}
+      </p>
+    </div>
+  );
+}
+
+export interface SettlementTableProps {
+  settlements: FinancingSettlement[];
+  selectedId: string | null;
+  onSelect: (settlement: FinancingSettlement) => void;
+  /** Muestra la columna del banco (backoffice). */
+  showBank?: boolean;
+}
+
+export function SettlementStatusBadge({ settlement }: { settlement: Pick<FinancingSettlement, 'status'> }) {
+  const { t } = useTranslation();
+  return (
+    <Badge tone={settlement.status === 'RECONCILED' ? 'success' : 'info'}>
+      {t('credit.settlement.status.' + settlement.status)}
+    </Badge>
+  );
+}
+
+/** Liquidaciones mensuales en USD. */
+export function SettlementTable({ settlements, selectedId, onSelect, showBank = false }: SettlementTableProps) {
+  const { t } = useTranslation();
+  const format = useFormat('USD');
+  if (settlements.length === 0) return <p className="m-empty">{t('credit.settlement.empty')}</p>;
+  return (
+    <div className="m-table-wrap">
+      <table className="m-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('credit.settlement.period')}</th>
+            {showBank ? <th scope="col">{t('credit.settlement.bank')}</th> : null}
+            <th scope="col">{t('credit.settlement.lines')}</th>
+            <th scope="col">{t('credit.settlement.total')}</th>
+            <th scope="col">{t('credit.settlement.statusLabel')}</th>
+            <th scope="col">{t('credit.settlement.sentAt')}</th>
+            <th scope="col">
+              <span className="m-visually-hidden">{t('credit.settlement.detail')}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {settlements.map((settlement) => (
+            <tr key={settlement.id}>
+              <td>{settlement.period}</td>
+              {showBank ? <td>{settlement.bankName}</td> : null}
+              <td>{format.number(settlement.lineCount)}</td>
+              <td>{usd(settlement.totalAmount)}</td>
+              <td>
+                <SettlementStatusBadge settlement={settlement} />
+              </td>
+              <td>{settlement.sentAt ? format.date(settlement.sentAt) : t('credit.settlement.notSent')}</td>
+              <td>
+                <Button variant="secondary" onClick={() => onSelect(settlement)}>
+                  {selectedId === settlement.id ? t('credit.settlement.hide') : t('credit.settlement.detail')}
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function usd(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  return 'USD ' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+}
+
+/** Detalle por solicitud: codigo MOT, fecha, modalidad y monto. */
+export function SettlementLines({ settlement }: { settlement: FinancingSettlement }) {
+  const { t } = useTranslation();
+  const format = useFormat('USD');
+  if (settlement.lines.length === 0) return <p className="m-empty">{t('credit.settlement.empty')}</p>;
+  return (
+    <div className="m-stack">
+      <div className="m-table-wrap">
+        <table className="m-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('credit.settlement.columns.code')}</th>
+              <th scope="col">{t('credit.settlement.columns.date')}</th>
+              <th scope="col">{t('credit.settlement.columns.mode')}</th>
+              <th scope="col">{t('credit.settlement.columns.kind')}</th>
+              <th scope="col">{t('credit.settlement.columns.vehicle')}</th>
+              <th scope="col">{t('credit.settlement.columns.base')}</th>
+              <th scope="col">{t('credit.settlement.columns.gross')}</th>
+              <th scope="col">{t('credit.settlement.columns.advance')}</th>
+              <th scope="col">{t('credit.settlement.columns.amount')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {settlement.lines.map((line) => (
+              <tr key={line.id}>
+                <td>{line.motCode}</td>
+                <td>{format.date(line.accruedAt)}</td>
+                <td>{t('credit.settlement.mode.' + line.mode)}</td>
+                <td>{t('credit.settlement.kind.' + line.kind)}</td>
+                <td>{line.vehicleTitle}</td>
+                <td>
+                  {usd(line.baseUsd)}
+                  {line.baseCurrency === 'CRC' && line.baseAmount !== null ? (
+                    <>
+                      <br />
+                      <span className="m-text-muted">{format.price(line.baseAmount, 'CRC')}</span>
+                    </>
+                  ) : null}
+                </td>
+                <td>{usd(line.grossAmount)}</td>
+                <td>{line.advanceDeducted > 0 ? usd(line.advanceDeducted) : ''}</td>
+                <td>
+                  <strong>{usd(line.amount)}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-text-muted">{t('credit.settlement.exchangeNote')}</p>
     </div>
   );
 }

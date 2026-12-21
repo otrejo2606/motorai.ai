@@ -142,6 +142,37 @@ public class OmniaBrainService implements OmniaBrainPort, OmniaBrainEventsPort, 
 
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
+    public void reportSettlement(SettlementReport settlement) {
+        if (!enabled()) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("settlementReference", settlement.settlementId().toString());
+        data.put("product", settlement.product());
+        data.put("partnerReference", settlement.partnerId() == null ? null : settlement.partnerId().toString());
+        data.put("partnerName", settlement.partnerName());
+        data.put("period", settlement.period());
+        data.put("currency", settlement.currency());
+        data.put("totalAmount", settlement.totalAmount().toPlainString());
+        data.put("lines", settlement.lines().stream().map(line -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("code", line.code());
+            row.put("requestReference", line.requestId().toString());
+            row.put("accruedAt", line.accruedAt().toString());
+            row.put("mode", line.mode());
+            row.put("kind", line.kind());
+            row.put("baseUsd", line.baseUsd() == null ? null : line.baseUsd().toPlainString());
+            row.put("advanceDeducted", line.advanceDeducted() == null ? null : line.advanceDeducted().toPlainString());
+            row.put("amount", line.amount().toPlainString());
+            return row;
+        }).toList());
+        data.put("generatedAt", settlement.generatedAt().toString());
+        outbox.enqueue(OmniaBrainEventTypes.SETTLEMENT_READY, "settlement:" + settlement.settlementId(),
+                settlement.settlementId().toString(), data);
+    }
+
+    @Override
+    @Transactional(Transactional.TxType.MANDATORY)
     public void openTicket(ClaimTicketData ticket) {
         if (!enabled()) {
             return;

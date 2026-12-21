@@ -136,6 +136,20 @@ function ApplicationCard({ application, onWithdraw }: { application: CreditAppli
             <p>{t('credit.applications.offerNote')}</p>
           </Alert>
         ) : null}
+        {application.status === 'FORMALIZED' ? (
+          <Alert tone="success" title={t('credit.applications.formalizedTitle')}>
+            <ul>
+              {application.formalizedOn ? (
+                <li>{t('credit.applications.formalizedOn', { date: format.date(application.formalizedOn) })}</li>
+              ) : null}
+              {application.disbursedAmount !== null ? (
+                <li>{t('credit.applications.disbursedAmount', { amount: price(application.disbursedAmount) })}</li>
+              ) : null}
+              {application.includesInsurance ? <li>{t('credit.applications.includesInsurance')}</li> : null}
+            </ul>
+          </Alert>
+        ) : null}
+        {application.status === 'CANCELLED' ? <p className="m-text-muted">{t('credit.applications.cancelledNote')}</p> : null}
         {application.bankNote ? (
           <div className="m-credit-note">
             <p className="m-credit-note__label">{t('credit.applications.bankNote')}</p>
@@ -147,7 +161,7 @@ function ApplicationCard({ application, onWithdraw }: { application: CreditAppli
   );
 }
 
-/** Mis solicitudes de credito (add-estudio-crediticio): estado, respuesta del banco y retiro. */
+/** Mis solicitudes de credito (add-estudio-crediticio): estado, respuesta del banco, formalizacion y retiro. */
 export function MyCreditApplicationsPage() {
   const { t } = useTranslation();
   const applications = useMyCreditApplications();

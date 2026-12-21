@@ -3,9 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CREDIT_APPLICATION_STATUSES,
+  saveBlob,
+  settlementCsvFilename,
   useBankCreditApplications,
   useMyBank,
+  useMyBankAgreement,
+  useMyBankSettlement,
+  useMyBankSettlements,
   useSaveBankProduct,
+  useSettlementCsv,
+  type FinancingSettlement,
   type CreditApplicationStatus,
   type LoanProduct,
 } from '@motoria/api';
@@ -14,22 +21,26 @@ import {
   Button,
   CapacityBadge,
   Card,
+  AgreementSummary,
   CreditStatusBadge,
   EmptyState,
   ErrorAlert,
+  LeadStatusBadge,
   LoanProductForm,
   LoanProductTable,
   Loading,
   PageTitle,
   Pagination,
   SelectField,
+  SettlementLines,
+  SettlementTable,
   useEnumOptions,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import '../credit/credit.css';
 
-type Tab = 'applications' | 'products';
+type Tab = 'applications' | 'products' | 'settlements';
 
 function pageFrom(params: URLSearchParams): number {
   const value = Number(params.get('page') ?? '0');
@@ -66,12 +77,14 @@ function ApplicationsTab() {
           <table className="m-table">
             <thead>
               <tr>
+                <th scope="col">{t('credit.bank.codeColumn')}</th>
                 <th scope="col">{t('credit.bank.columns.vehicle')}</th>
                 <th scope="col">{t('credit.bank.columns.amount')}</th>
                 <th scope="col">{t('credit.bank.columns.term')}</th>
                 <th scope="col">{t('credit.bank.columns.payment')}</th>
                 <th scope="col">{t('credit.bank.columns.capacity')}</th>
                 <th scope="col">{t('credit.bank.columns.status')}</th>
+                <th scope="col">{t('credit.bank.leadColumn')}</th>
                 <th scope="col">{t('credit.bank.columns.sentAt')}</th>
                 <th scope="col">
                   <span className="m-visually-hidden">{t('credit.bank.open')}</span>
@@ -83,6 +96,7 @@ function ApplicationsTab() {
                 const vehicle = [application.vehicleTitle, application.vehicleYear].filter(Boolean).join(' ');
                 return (
                   <tr key={application.id}>
+                    <td>{application.lead?.motCode ?? ''}</td>
                     <td>{vehicle}</td>
                     <td>{format.price(application.loanAmount, application.currency)}</td>
                     <td>{t('credit.months', { count: application.termMonths })}</td>
@@ -93,6 +107,7 @@ function ApplicationsTab() {
                     <td>
                       <CreditStatusBadge status={application.status} />
                     </td>
+                    <td>{application.lead ? <LeadStatusBadge status={application.lead.leadStatus} /> : null}</td>
                     <td>{format.dateTime(application.sentAt)}</td>
                     <td>
                       <Link
@@ -169,6 +184,58 @@ function ProductsTab({ products }: { products: LoanProduct[] }) {
   );
 }
 
+/** Convenio y liquidaciones mensuales del propio banco (add-estudio-crediticio D12 y D13). */
+function SettlementsTab() {
+  const { t } = useTranslation();
+  const agreement = useMyBankAgreement();
+  const settlements = useMyBankSettlements();
+  const [selected, setSelected] = useState<string | null>(null);
+  const detail = useMyBankSettlement(selected);
+  const csv = useSettlementCsv('bank');
+
+  const download = (settlement: FinancingSettlement) =>
+    csv.mutate(settlement.id, { onSuccess: (blob) => saveBlob(blob, settlementCsvFilename(settlement)) });
+
+  return (
+    <>
+      <Card title={t('credit.agreement.title')}>
+        {agreement.isLoading ? <Loading /> : null}
+        <ErrorAlert error={agreement.error} />
+        {agreement.data ? <AgreementSummary agreement={agreement.data} /> : null}
+        {agreement.data === null ? <p className="m-empty">{t('credit.agreement.none')}</p> : null}
+      </Card>
+      <Card title={t('credit.settlement.title')}>
+        <p className="m-text-muted">{t('credit.settlement.intro')}</p>
+        {settlements.isLoading ? <Loading /> : null}
+        <ErrorAlert error={settlements.error} />
+        {settlements.data ? (
+          <SettlementTable
+            settlements={settlements.data}
+            selectedId={selected}
+            onSelect={(settlement) => setSelected(selected === settlement.id ? null : settlement.id)}
+          />
+        ) : null}
+      </Card>
+      {selected ? (
+        <Card
+          title={detail.data ? t('credit.settlement.period') + ' ' + detail.data.period : t('credit.settlement.title')}
+          actions={
+            detail.data ? (
+              <Button variant="secondary" loading={csv.isPending} onClick={() => detail.data && download(detail.data)}>
+                {t('credit.settlement.csv')}
+              </Button>
+            ) : null
+          }
+        >
+          {detail.isLoading ? <Loading /> : null}
+          <ErrorAlert error={detail.error ?? csv.error} />
+          {detail.data ? <SettlementLines settlement={detail.data} /> : null}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
 /** Portal del banco (rol BANK, add-estudio-crediticio): solicitudes recibidas y condiciones de credito. */
 export function BankPortalPage() {
   const { t } = useTranslation();
@@ -181,6 +248,7 @@ export function BankPortalPage() {
   const tabs: { value: Tab; label: string }[] = [
     { value: 'applications', label: t('credit.bank.tabApplications') },
     { value: 'products', label: t('credit.bank.tabProducts') },
+    { value: 'settlements', label: t('credit.bank.tabSettlements') },
   ];
 
   return (
@@ -202,7 +270,9 @@ export function BankPortalPage() {
           </button>
         ))}
       </div>
-      {tab === 'applications' ? <ApplicationsTab /> : <ProductsTab products={bank.data.products} />}
+      {tab === 'applications' ? <ApplicationsTab /> : null}
+      {tab === 'products' ? <ProductsTab products={bank.data.products} /> : null}
+      {tab === 'settlements' ? <SettlementsTab /> : null}
     </>
   );
 }

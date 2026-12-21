@@ -10,13 +10,22 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * A prequalification request to one bank (add-estudio-crediticio D5). It freezes what the bank sees when it is sent:
  * the vehicle, the simulation and the buyer's budget in the loan currency. Motoria never decides: only the bank moves it
- * to {@link CreditApplicationStatus#PREAPPROVED} or {@link CreditApplicationStatus#DECLINED}.
+ * to {@link CreditApplicationStatus#PREAPPROVED} or {@link CreditApplicationStatus#DECLINED}, and reports the end
+ * ({@link CreditApplicationStatus#FORMALIZED} or {@link CreditApplicationStatus#CANCELLED}).
+ * <p>
+ * Apart from the credit decision, a request is a lead for the bank (D9, D11): it is qualified or not, with the reasons,
+ * when it is sent; the bank accepts a qualified lead or rejects it as not qualified, or documents a prior contact within
+ * the days of its agreement. That is what the remuneration of the agreement depends on (D12).
  */
 @Entity
 @Table(name = "credit_application", schema = "financing")
@@ -128,6 +137,65 @@ public class CreditApplication extends AuditableEntity {
     @Column(name = "withdrawn_at")
     private Instant withdrawnAt;
 
+    @Column(name = "mot_code", length = 9)
+    private String motCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product_kind", nullable = false, length = 10)
+    private ProductKind productKind = ProductKind.LOAN;
+
+    @Column(name = "qualified", nullable = false)
+    private boolean qualified;
+
+    @Column(name = "qualification_reasons", length = 300)
+    private String qualificationReasons;
+
+    @Column(name = "qualified_at")
+    private Instant qualifiedAt;
+
+    @Column(name = "attribution_until")
+    private Instant attributionUntil;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "lead_status", nullable = false, length = 15)
+    private LeadStatus leadStatus = LeadStatus.NOT_QUALIFIED;
+
+    @Column(name = "lead_note", length = 1000)
+    private String leadNote;
+
+    @Column(name = "lead_decided_at")
+    private Instant leadDecidedAt;
+
+    @Column(name = "lead_decided_by")
+    private UUID leadDecidedBy;
+
+    @Column(name = "prior_contact_note", length = 1000)
+    private String priorContactNote;
+
+    @Column(name = "prior_contact_evidence", length = 500)
+    private String priorContactEvidence;
+
+    @Column(name = "prior_contact_at")
+    private Instant priorContactAt;
+
+    @Column(name = "disbursed_amount", precision = 14, scale = 2)
+    private BigDecimal disbursedAmount;
+
+    @Column(name = "formalized_on")
+    private LocalDate formalizedOn;
+
+    @Column(name = "formalized_at")
+    private Instant formalizedAt;
+
+    @Column(name = "includes_insurance", nullable = false)
+    private boolean includesInsurance;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancel_note", length = 1000)
+    private String cancelNote;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -201,6 +269,139 @@ public class CreditApplication extends AuditableEntity {
         }
         status = CreditApplicationStatus.WITHDRAWN;
         withdrawnAt = now;
+    }
+
+    // ---------- lead (D9, D11) ----------
+
+    /**
+     * Records whether the request is a qualified lead, when it is sent.
+     *
+     * @param attributionWindow days of the agreement of the bank (or the default) from the moment it was sent
+     */
+    public void qualify(String code, ProductKind kind, List<QualificationReason> reasons, Duration attributionWindow,
+                        Instant now) {
+        this.motCode = code;
+        this.productKind = kind == null ? ProductKind.LOAN : kind;
+        this.qualified = reasons == null || reasons.isEmpty();
+        this.qualificationReasons = Qualification.join(reasons);
+        this.qualifiedAt = now;
+        Instant sent = getCreatedAt() == null ? now : getCreatedAt();
+        this.attributionUntil = sent.plus(attributionWindow);
+        this.leadStatus = qualified ? LeadStatus.PENDING : LeadStatus.NOT_QUALIFIED;
+    }
+
+    /** The bank accepts the qualified request as a lead. */
+    public void acceptLead(UUID bankUser, Instant now) {
+        if (status == CreditApplicationStatus.WITHDRAWN) {
+            throw new IllegalStateException("The buyer withdrew the request");
+        }
+        if (leadStatus != LeadStatus.PENDING) {
+            throw new IllegalStateException("Only a qualified request pending acceptance can be accepted, not "
+                    + leadStatus);
+        }
+        leadStatus = LeadStatus.ACCEPTED;
+        leadDecidedAt = now;
+        leadDecidedBy = bankUser;
+    }
+
+    /** The bank rejects the request as not qualified; the reason is required. */
+    public void rejectLead(String note, UUID bankUser, Instant now) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("The reason is required");
+        }
+        if (leadStatus != LeadStatus.PENDING) {
+            throw new IllegalStateException("Only a qualified request pending acceptance can be rejected, not "
+                    + leadStatus);
+        }
+        leadStatus = LeadStatus.REJECTED;
+        leadNote = note.strip();
+        leadDecidedAt = now;
+        leadDecidedBy = bankUser;
+    }
+
+    /**
+     * The bank documents that it already had this buyer in contact for this car: with a note and evidence, within the
+     * days of its agreement since the request was sent, and before accepting it. The request stops being qualified.
+     */
+    public void markPriorContact(String note, String evidence, int days, UUID bankUser, Instant now) {
+        if (note == null || note.isBlank() || evidence == null || evidence.isBlank()) {
+            throw new IllegalArgumentException("A prior contact needs a note and evidence");
+        }
+        if (leadStatus != LeadStatus.PENDING) {
+            throw new IllegalStateException("A prior contact is reported before accepting the request, not "
+                    + leadStatus);
+        }
+        if (now.isAfter(priorContactDeadline(days))) {
+            throw new IllegalStateException("The days to report a prior contact are over");
+        }
+        List<QualificationReason> reasons = new ArrayList<>(qualificationReasons());
+        reasons.add(QualificationReason.PRIOR_CONTACT);
+        qualified = false;
+        qualificationReasons = Qualification.join(reasons);
+        leadStatus = LeadStatus.NOT_QUALIFIED;
+        priorContactNote = note.strip();
+        priorContactEvidence = evidence.strip();
+        priorContactAt = now;
+        leadDecidedAt = now;
+        leadDecidedBy = bankUser;
+    }
+
+    public Instant priorContactDeadline(int days) {
+        Instant sent = getCreatedAt() == null ? qualifiedAt : getCreatedAt();
+        return sent == null ? null : sent.plus(Duration.ofDays(days));
+    }
+
+    /**
+     * The bank formalized the loan. A qualified lead still pending is accepted with it (formalizing it is accepting
+     * it); returns true in that case.
+     */
+    public boolean formalize(BigDecimal amount, LocalDate on, boolean insuranceIncluded, UUID bankUser, Instant now) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("The amount disbursed must be positive");
+        }
+        if (on == null) {
+            throw new IllegalArgumentException("The date of the formalization is required");
+        }
+        if (status != CreditApplicationStatus.SENT && status != CreditApplicationStatus.IN_REVIEW
+                && status != CreditApplicationStatus.PREAPPROVED) {
+            throw new IllegalStateException("Only an open request can be formalized, not " + status);
+        }
+        status = CreditApplicationStatus.FORMALIZED;
+        disbursedAmount = amount;
+        formalizedOn = on;
+        formalizedAt = now;
+        includesInsurance = insuranceIncluded;
+        if (decidedAt == null) {
+            decidedAt = now;
+            decidedBy = bankUser;
+        }
+        if (leadStatus == LeadStatus.PENDING) {
+            leadStatus = LeadStatus.ACCEPTED;
+            leadDecidedAt = now;
+            leadDecidedBy = bankUser;
+            return true;
+        }
+        return false;
+    }
+
+    /** The bank reports that the loan will not be formalized. */
+    public void cancel(String note, Instant now) {
+        if (status != CreditApplicationStatus.SENT && status != CreditApplicationStatus.IN_REVIEW
+                && status != CreditApplicationStatus.PREAPPROVED) {
+            throw new IllegalStateException("Only an open request can be cancelled, not " + status);
+        }
+        status = CreditApplicationStatus.CANCELLED;
+        cancelledAt = now;
+        cancelNote = note == null || note.isBlank() ? null : note.strip();
+    }
+
+    /** Whether the moment is inside the attribution window of the request. */
+    public boolean withinWindow(Instant at) {
+        return attributionUntil != null && at != null && !at.isAfter(attributionUntil);
+    }
+
+    public List<QualificationReason> qualificationReasons() {
+        return Qualification.split(qualificationReasons);
     }
 
     private void requireUndecided() {
@@ -327,5 +528,73 @@ public class CreditApplication extends AuditableEntity {
 
     public Instant getSentAt() {
         return getCreatedAt();
+    }
+
+    public String getMotCode() {
+        return motCode;
+    }
+
+    public ProductKind getProductKind() {
+        return productKind;
+    }
+
+    public boolean isQualified() {
+        return qualified;
+    }
+
+    public Instant getQualifiedAt() {
+        return qualifiedAt;
+    }
+
+    public Instant getAttributionUntil() {
+        return attributionUntil;
+    }
+
+    public LeadStatus getLeadStatus() {
+        return leadStatus;
+    }
+
+    public String getLeadNote() {
+        return leadNote;
+    }
+
+    public Instant getLeadDecidedAt() {
+        return leadDecidedAt;
+    }
+
+    public String getPriorContactNote() {
+        return priorContactNote;
+    }
+
+    public String getPriorContactEvidence() {
+        return priorContactEvidence;
+    }
+
+    public Instant getPriorContactAt() {
+        return priorContactAt;
+    }
+
+    public BigDecimal getDisbursedAmount() {
+        return disbursedAmount;
+    }
+
+    public LocalDate getFormalizedOn() {
+        return formalizedOn;
+    }
+
+    public Instant getFormalizedAt() {
+        return formalizedAt;
+    }
+
+    public boolean isIncludesInsurance() {
+        return includesInsurance;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public String getCancelNote() {
+        return cancelNote;
     }
 }

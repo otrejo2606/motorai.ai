@@ -23,6 +23,14 @@ public final class FinancingErrorCodes {
     public static final String CREDIT_APPLICATION_NOT_FOUND = "CREDIT_APPLICATION_NOT_FOUND";
     public static final String CREDIT_APPLICATION_CLOSED = "CREDIT_APPLICATION_CLOSED";
     public static final String CREDIT_DECISION_INVALID = "CREDIT_DECISION_INVALID";
+    public static final String CREDIT_LEAD_INVALID_STATE = "CREDIT_LEAD_INVALID_STATE";
+    public static final String CREDIT_PRIOR_CONTACT_LATE = "CREDIT_PRIOR_CONTACT_LATE";
+    public static final String CREDIT_FORMALIZATION_INVALID = "CREDIT_FORMALIZATION_INVALID";
+    public static final String BANK_AGREEMENT_NOT_FOUND = "BANK_AGREEMENT_NOT_FOUND";
+    public static final String BANK_AGREEMENT_INVALID = "BANK_AGREEMENT_INVALID";
+    public static final String SETTLEMENT_NOT_FOUND = "SETTLEMENT_NOT_FOUND";
+    public static final String SETTLEMENT_ALREADY_RECONCILED = "SETTLEMENT_ALREADY_RECONCILED";
+    public static final String SETTLEMENT_PERIOD_INVALID = "SETTLEMENT_PERIOD_INVALID";
 
     private FinancingErrorCodes() {
     }

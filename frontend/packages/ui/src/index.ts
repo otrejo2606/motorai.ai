@@ -88,8 +88,19 @@ export type {
   NumberStepperProps,
   StatusToggleCardProps,
 } from './components/equipment';
-export { CapacityBadge, CreditStatusBadge, LoanProductForm, LoanProductTable } from './components/financing';
-export type { LoanProductFormProps, LoanProductTableProps } from './components/financing';
+export {
+  AgreementSummary,
+  CapacityBadge,
+  CreditStatusBadge,
+  LeadStatusBadge,
+  LeadSummary,
+  LoanProductForm,
+  LoanProductTable,
+  SettlementLines,
+  SettlementStatusBadge,
+  SettlementTable,
+} from './components/financing';
+export type { LoanProductFormProps, LoanProductTableProps, SettlementTableProps } from './components/financing';
 export {
   DeclaredStatusBadges,
   EquipmentByCategory,

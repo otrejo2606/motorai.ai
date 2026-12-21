@@ -24,6 +24,7 @@ import {
   TextField,
   useFormat,
 } from '@motoria/ui';
+import { BankAgreementSection } from './BankAgreementSection';
 
 /** Alta o edicion de un banco (solo ADMIN). */
 function BankForm({ bank, onDone }: { bank: Bank | null; onDone: () => void }) {
@@ -241,6 +242,7 @@ function BankCard({ bank, canEdit }: { bank: Bank; canEdit: boolean }) {
         ) : null}
       </p>
       <ProductsSection bank={bank} canEdit={canEdit} />
+      <BankAgreementSection bank={bank} canEdit={canEdit} />
       <OperatorsSection bank={bank} canEdit={canEdit} />
     </Card>
   );

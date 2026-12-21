@@ -84,6 +84,10 @@ public class LoanProduct extends AuditableEntity {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 10)
+    private ProductKind kind = ProductKind.LOAN;
+
     @Column(name = "notes", length = 500)
     private String notes;
 
@@ -118,6 +122,7 @@ public class LoanProduct extends AuditableEntity {
         this.minEmploymentMonths = terms.minEmploymentMonths();
         this.active = terms.active();
         this.notes = terms.notes();
+        this.kind = terms.kind() == null ? ProductKind.LOAN : terms.kind();
     }
 
     /** The smallest down payment the product accepts for a price, to the cent. */
@@ -230,5 +235,9 @@ public class LoanProduct extends AuditableEntity {
 
     public String getNotes() {
         return notes;
+    }
+
+    public ProductKind getKind() {
+        return kind;
     }
 }

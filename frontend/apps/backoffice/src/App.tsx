@@ -39,6 +39,7 @@ import { SocialVideosPage } from './pages/SocialVideosPage';
 import { SocialVideoDetailPage } from './pages/SocialVideoDetailPage';
 import { BanksPage } from './pages/BanksPage';
 import { CreditApplicationsPage } from './pages/CreditApplicationsPage';
+import { FinancingSettlementsPage } from './pages/FinancingSettlementsPage';
 import { CoverageRequestsPage } from './pages/coverage/CoverageRequestsPage';
 import { CoverageRequestDetailPage } from './pages/coverage/CoverageRequestDetailPage';
 import { CoverageClaimsPage } from './pages/coverage/CoverageClaimsPage';
@@ -120,6 +121,7 @@ export function App() {
           { to: '/social-videos', label: t('backoffice.nav.socialVideos'), icon: 'video', hint: t('backoffice.navHints.socialVideos') },
           { to: '/financing/banks', label: t('backoffice.nav.banks'), icon: 'bank', hint: t('backoffice.navHints.banks') },
           { to: '/financing/credit-applications', label: t('backoffice.nav.creditApplications'), icon: 'credit', hint: t('backoffice.navHints.creditApplications') },
+          { to: '/financing/settlements', label: t('backoffice.nav.financingSettlements'), icon: 'payment', hint: t('backoffice.navHints.financingSettlements') },
         ],
       },
     );
@@ -222,6 +224,7 @@ export function App() {
         <Route path="/social-videos/:id" element={<Staff><SocialVideoDetailPage /></Staff>} />
         <Route path="/financing/banks" element={<Staff><BanksPage canEdit={isAdmin} /></Staff>} />
         <Route path="/financing/credit-applications" element={<Staff><CreditApplicationsPage /></Staff>} />
+        <Route path="/financing/settlements" element={<Staff><FinancingSettlementsPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/coverage/quotes" element={<Staff><InsuranceQuotesPage /></Staff>} />
         <Route path="/coverage/quotes/:id" element={<Staff><InsuranceQuoteDetailPage /></Staff>} />
         <Route path="/coverage/requests" element={<Staff><CoverageRequestsPage /></Staff>} />

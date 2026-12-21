@@ -1920,7 +1920,15 @@ export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
 export const CAPACITY_RESULTS = ['FITS', 'TIGHT', 'EXCEEDS'] as const;
 export type CapacityResult = (typeof CAPACITY_RESULTS)[number];
 
-export const CREDIT_APPLICATION_STATUSES = ['SENT', 'IN_REVIEW', 'PREAPPROVED', 'DECLINED', 'WITHDRAWN'] as const;
+export const CREDIT_APPLICATION_STATUSES = [
+  'SENT',
+  'IN_REVIEW',
+  'PREAPPROVED',
+  'DECLINED',
+  'WITHDRAWN',
+  'FORMALIZED',
+  'CANCELLED',
+] as const;
 export type CreditApplicationStatus = (typeof CREDIT_APPLICATION_STATUSES)[number];
 
 export const LOAN_ISSUES = [
@@ -1938,6 +1946,10 @@ export const CREDIT_DECISIONS = ['IN_REVIEW', 'PREAPPROVED', 'DECLINED'] as cons
 export type CreditDecision = (typeof CREDIT_DECISIONS)[number];
 
 export type LoanCurrency = 'CRC' | 'USD';
+
+/** Tipo de linea: el leasing se remunera con su propio porcentaje al formalizar (add-estudio-crediticio D10). */
+export const LOAN_PRODUCT_KINDS = ['LOAN', 'LEASING'] as const;
+export type LoanProductKind = (typeof LOAN_PRODUCT_KINDS)[number];
 
 export interface LoanProduct {
   id: Uuid;
@@ -1958,6 +1970,7 @@ export interface LoanProduct {
   minEmploymentMonths: number | null;
   active: boolean;
   notes: string | null;
+  kind: LoanProductKind;
 }
 
 export interface LoanProductRequest {
@@ -1976,6 +1989,7 @@ export interface LoanProductRequest {
   minEmploymentMonths?: number | null;
   active?: boolean;
   notes?: string | null;
+  kind?: LoanProductKind;
 }
 
 export interface BankOperator {
@@ -2140,6 +2154,13 @@ export interface CreditApplication {
   offeredAmount: number | null;
   sentAt: IsoDateTime;
   decidedAt: IsoDateTime | null;
+  /** Con FORMALIZED: monto que el banco desembolso y fecha. */
+  disbursedAmount: number | null;
+  formalizedOn: IsoDate | null;
+  includesInsurance: boolean;
+  cancelledAt: IsoDateTime | null;
+  /** Calificacion y aceptacion: solo la ve el banco (null para el comprador). */
+  lead: CreditLead | null;
 }
 
 export interface CreditBuyerContact {
@@ -2181,6 +2202,164 @@ export interface CreditOversightItem {
   status: CreditApplicationStatus;
   sentAt: IsoDateTime;
   decidedAt: IsoDateTime | null;
+  motCode: string | null;
+  qualified: boolean;
+  reasons: QualificationReason[];
+  leadStatus: LeadStatus;
+  leadNote: string | null;
+  priorContactNote: string | null;
+  priorContactEvidence: string | null;
+  disbursedAmount: number | null;
+  formalizedOn: IsoDate | null;
+  includesInsurance: boolean;
+}
+
+// ---------- Solicitud calificada y remuneracion de los bancos (add-estudio-crediticio D9 a D13) ----------
+
+export const QUALIFICATION_REASONS = [
+  'MISSING_VEHICLE',
+  'MISSING_AMOUNT',
+  'MISSING_DOWN_PAYMENT',
+  'MISSING_TERM',
+  'IDENTITY_NOT_VERIFIED',
+  'NO_BANK_CONSENT',
+  'INVALID_PHONE',
+  'DUPLICATE',
+  'PRIOR_CONTACT',
+] as const;
+export type QualificationReason = (typeof QUALIFICATION_REASONS)[number];
+
+export const LEAD_STATUSES = ['PENDING', 'NOT_QUALIFIED', 'ACCEPTED', 'REJECTED'] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+/** Una sola modalidad activa por convenio. */
+export const REMUNERATION_MODES = ['PER_REQUEST', 'PER_DISBURSEMENT'] as const;
+export type RemunerationMode = (typeof REMUNERATION_MODES)[number];
+
+export const COMMISSION_KINDS = ['REQUEST_FEE', 'DISBURSEMENT_FEE', 'LEASING_FEE'] as const;
+export type CommissionKind = (typeof COMMISSION_KINDS)[number];
+
+export const FINANCING_SETTLEMENT_STATUSES = ['ISSUED', 'RECONCILED'] as const;
+export type FinancingSettlementStatus = (typeof FINANCING_SETTLEMENT_STATUSES)[number];
+
+/** La solicitud como prospecto para el banco: calificada o no, con motivos, y su aceptacion. */
+export interface CreditLead {
+  motCode: string | null;
+  productKind: LoanProductKind;
+  qualified: boolean;
+  reasons: QualificationReason[];
+  leadStatus: LeadStatus;
+  leadNote: string | null;
+  leadDecidedAt: IsoDateTime | null;
+  attributionUntil: IsoDateTime | null;
+  priorContactNote: string | null;
+  priorContactEvidence: string | null;
+  priorContactAt: IsoDateTime | null;
+  priorContactDeadline: IsoDateTime | null;
+}
+
+export interface LeadDecisionRequest {
+  decision: 'ACCEPTED' | 'REJECTED';
+  note?: string;
+}
+
+export interface PriorContactRequest {
+  note: string;
+  evidenceUrl: string;
+}
+
+export interface FormalizationRequest {
+  disbursedAmount: number;
+  formalizedOn: IsoDate;
+  includesInsurance: boolean;
+}
+
+/** Convenio de remuneracion del banco. Montos en USD. */
+export interface BankAgreement {
+  id: Uuid;
+  bankId: Uuid;
+  bankName: string | null;
+  mode: RemunerationMode;
+  requestFee: number;
+  disbursementPct: number;
+  leasingPct: number;
+  minFee: number | null;
+  maxFee: number | null;
+  attributionDays: number;
+  priorContactDays: number;
+  validFrom: IsoDate;
+  validUntil: IsoDate | null;
+  signedAt: IsoDateTime | null;
+  active: boolean;
+  reference: string | null;
+  notes: string | null;
+  payableNow: boolean;
+}
+
+export interface BankAgreementRequest {
+  mode: RemunerationMode;
+  requestFee: number;
+  disbursementPct: number;
+  leasingPct: number;
+  minFee: number | null;
+  maxFee: number | null;
+  attributionDays: number;
+  priorContactDays: number;
+  validFrom: IsoDate;
+  validUntil: IsoDate | null;
+  signedAt: IsoDateTime | null;
+  active: boolean;
+  reference: string | null;
+  notes: string | null;
+}
+
+/** Valores de referencia del Plan maestro (configurables en el servidor). */
+export interface BankAgreementDefaults {
+  requestFeeOpening: number;
+  requestFeeTarget: number;
+  requestFeeFloor: number;
+  disbursementPct: number;
+  leasingPct: number;
+  minFee: number;
+  maxFee: number;
+  attributionDays: number;
+  priorContactDays: number;
+  exchangeRate: number;
+}
+
+export interface CommissionLine {
+  id: Uuid;
+  applicationId: Uuid;
+  motCode: string | null;
+  vehicleTitle: string | null;
+  accruedAt: IsoDateTime;
+  kind: CommissionKind;
+  mode: RemunerationMode;
+  baseAmount: number | null;
+  baseCurrency: LoanCurrency | null;
+  baseUsd: number | null;
+  exchangeRate: number | null;
+  ratePct: number | null;
+  grossAmount: number;
+  advanceDeducted: number;
+  amount: number;
+}
+
+export interface FinancingSettlement {
+  id: Uuid;
+  bankId: Uuid;
+  bankName: string | null;
+  period: string;
+  status: FinancingSettlementStatus;
+  currency: 'USD';
+  totalAmount: number;
+  lineCount: number;
+  generatedAt: IsoDateTime;
+  sentAt: IsoDateTime | null;
+  reconciledAt: IsoDateTime | null;
+  reconciledBy: string | null;
+  reconcileNote: string | null;
+  lines: CommissionLine[];
 }
 
 // ---------- Videos para redes (add-videos-redes) ----------
