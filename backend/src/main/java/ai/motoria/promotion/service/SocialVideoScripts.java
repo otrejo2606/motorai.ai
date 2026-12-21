@@ -58,18 +58,18 @@ final class SocialVideoScripts {
                         name + (province == null ? "" : ", en " + province) + ", por "
                                 + spokenPrice(listing.price(), listing.currency()) + "." + (badge == null ? "" : " " + badge + "."),
                         photo.mediaId(), name, price, meta, badge, null, null, null),
-                new Scene("checks", 6.5, "corner", false, "Compre con tranquilidad", "En Motoria <em>usted puede</em>",
+                new Scene("checks", 6.5, "corner", false, "Compre con evidencia", "Conozca el carro <em>antes de comprarlo</em>",
                         "Así compra sin sorpresas.",
-                        "En Motoria usted puede ver si el vendedor verificó su identidad, revisar la placa, pedir una "
-                                + "inspección y hacer el traspaso con notario.",
+                        "En Motoria conoce el carro antes de comprarlo: Registro Nacional, carrocería con inteligencia "
+                                + "artificial y mecánica en un taller aliado. Con las tres al día, lleva el sello Motoria Trust Verified.",
                         null, null, null, null, null, List.of(
-                        new Item("Ver si el vendedor verificó su identidad", "Cédula y selfie"),
-                        new Item("Revisar la placa", "Datos del Registro Nacional"),
-                        new Item("Pedir una inspección", "Con IA o con un taller aliado"),
-                        new Item("Hacer el traspaso con notario", "Dentro de la plataforma")), null, null),
+                        new Item("Registro Nacional", "Gravámenes y titularidad"),
+                        new Item("Carrocería con IA", "Fotos guiadas, revisadas por una persona"),
+                        new Item("Mecánica en taller aliado", "Informe con fecha"),
+                        new Item("Sello Motoria Trust Verified", "Las tres revisiones vigentes")), null, null),
                 new Scene("cta", 4.5, "low", true, "Motoria", "Encuéntrelo <em>en</em>", "Sígame para ver más carros.",
                         "Encuéntrelo en " + site + ". Sígame para ver el carro de la semana.",
-                        null, null, null, null, null, null, site, "Y compare el financiamiento de varios bancos."));
+                        null, null, null, null, null, null, site, "Cotice el seguro y compare el financiamiento."));
         String brandTag = listing.brand() == null ? "Carro" : listing.brand().replaceAll("[^\\p{L}\\p{N}]", "");
         List<String> tags = List.of("#CarrosCostaRica", "#CarrosUsados", "#CostaRica", "#" + brandTag, "#Motoria");
         String post = name + " · " + price + (province == null ? "" : " · " + province) + ". Véalo en " + site + ".";
@@ -93,7 +93,7 @@ final class SocialVideoScripts {
                 new Scene("cta", 4.5, "low", true, "Motoria", "Todo esto <em>en un solo lugar</em>",
                         "Sígame para más consejos.",
                         "En " + site + " lo revisa todo en un solo lugar. Sígame para más consejos.",
-                        null, null, null, null, null, null, site, "Carros usados verificados en Costa Rica."));
+                        null, null, null, null, null, null, site, "Conozca el carro antes de comprarlo."));
         List<String> tags = List.of("#CarrosCostaRica", "#ConsejosAutos", "#CarrosUsados", "#CostaRica", "#Motoria");
         String post = "3 cosas que debe revisar antes de comprar un carro usado en Costa Rica. " + site;
         return new VideoSpec(tag, post, tags, scenes);
