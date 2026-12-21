@@ -65,7 +65,7 @@ export function App() {
     { to: '/verificar', label: t('nav.verify') },
     // add-mi-garaje: «Verificar otro carro» y «Mi Garaje» son los puntos de entrada del piloto.
     { to: '/mi-garaje', label: t('nav.myGarage') },
-    { to: '/compare', label: t('nav.compare') },
+    // «Comparar» vive en la ficha (+ Comparar) y en el pie de página: el menú superior cabe en una línea a 1366 px.
     { to: '/assistant', label: t('nav.assistant') },
   ];
   const isNotary = roles.includes('NOTARY');
