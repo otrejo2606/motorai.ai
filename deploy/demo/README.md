@@ -10,7 +10,7 @@ Levanta Motoria completo en tu máquina, con datos de ejemplo, en un solo comand
 
 - Docker Desktop (o Docker Engine con el plugin Compose v2), con unos **6 GB de RAM** asignados.
 - Unos 4 GB de disco libre para las imágenes.
-- Los puertos 5173, 5174, 8080, 8180, 9000 y 15672 libres. Todos se publican solo en `127.0.0.1`.
+- Los puertos 5173, 5174, 8080, 8180 y 9000 libres. Todos se publican solo en `127.0.0.1`.
 
 ## Arranque
 
@@ -31,7 +31,6 @@ el backend ya está sano y los anuncios de ejemplo están cargados.
 | Backoffice | http://localhost:5174 | usuarios de abajo |
 | API (backend) | http://localhost:8080 (o `/api` desde los portales) | — |
 | Consola de Keycloak | http://localhost:8180 | `admin` / `admin-demo` |
-| RabbitMQ | http://localhost:15672 | `motoria` / `motoria-demo` |
 | Almacenamiento S3 (SeaweedFS) | http://localhost:9000 | `motoria` / `motoria-demo-s3` |
 
 ### Usuarios de prueba

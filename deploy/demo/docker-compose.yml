@@ -69,8 +69,8 @@ services:
       RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+Q 65536"
       RABBITMQ_DEFAULT_USER: motoria
       RABBITMQ_DEFAULT_PASS: motoria-demo
-    ports:
-      - "127.0.0.1:15672:15672"
+    # Sin puertos publicados: el demo no necesita el panel de RabbitMQ, y en Windows el 15672 puede caer
+    # en un rango reservado por Hyper-V/WSL y no dejar arrancar el contenedor.
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s

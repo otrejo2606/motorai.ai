@@ -15,7 +15,7 @@
 ## Requisitos
 
 - Docker Desktop con unos 6 GB de RAM asignados (Settings → Resources).
-- Libres los puertos 5173, 5174, 8080, 8180, 9000 y 15672.
+- Libres los puertos 5173, 5174, 8080, 8180 y 9000.
 
 ## Opción A (recomendada): con las imágenes listas, sin compilar
 
