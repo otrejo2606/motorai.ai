@@ -128,11 +128,12 @@ describe('MyGaragePage', () => {
     fireEvent.click(screen.getByLabelText(es.garage.consent.label));
     fireEvent.click(accept);
     await waitFor(() => {
-      const call = fetchMock.mock.calls.find(([url, init]) =>
-        String(url).includes('/me/garage/reminder-consent') && (init as RequestInit | undefined)?.method === 'PUT',
+      const calls = fetchMock.mock.calls as unknown as Array<[unknown, RequestInit | undefined]>;
+      const call = calls.find(([url, init]) =>
+        String(url).includes('/me/garage/reminder-consent') && init?.method === 'PUT',
       );
       expect(call).toBeTruthy();
-      expect(JSON.parse(String((call?.[1] as RequestInit).body))).toEqual({ granted: true, textVersion: '2026-12' });
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ granted: true, textVersion: '2026-12' });
     });
   });
 });
