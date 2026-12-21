@@ -3,6 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from 'react-oidc-context';
 import { InMemoryWebStorage, WebStorageStateStore, type User } from 'oidc-client-ts';
+
+/**
+ * Almacén de la sesión: sessionStorage de la pestaña, para que recargar la página (F5) no cierre la sesión.
+ * Se borra al cerrar la pestaña y nunca va a localStorage. Si el navegador no da sessionStorage
+ * (modo privado estricto o pruebas), se usa la memoria como antes.
+ */
+export function createSessionUserStore(): WebStorageStateStore {
+  try {
+    const probe = '__motoria_probe__';
+    window.sessionStorage.setItem(probe, '1');
+    window.sessionStorage.removeItem(probe);
+    return new WebStorageStateStore({ store: window.sessionStorage, prefix: 'motoria.oidc.' });
+  } catch {
+    return new WebStorageStateStore({ store: new InMemoryWebStorage() });
+  }
+}
 import { Alert, Card, Loading } from './components/feedback';
 import { Button } from './components/forms';
 
@@ -36,12 +52,12 @@ function safeReturnTo(state: unknown): string {
 }
 
 /**
- * Proveedor OIDC. El usuario y su token viven solo en memoria (InMemoryWebStorage):
- * nada se escribe en localStorage. Debe ir dentro del BrowserRouter.
+ * Proveedor OIDC. El usuario y su token viven en el sessionStorage de la pestaña (sobreviven a F5 y se
+ * borran al cerrarla); nada se escribe en localStorage. Debe ir dentro del BrowserRouter.
  */
 export function MotoriaAuthProvider({ settings, children }: { settings: OidcSettings; children: ReactNode }) {
   const navigate = useNavigate();
-  const userStore = useMemo(() => new WebStorageStateStore({ store: new InMemoryWebStorage() }), []);
+  const userStore = useMemo(() => createSessionUserStore(), []);
   return (
     <AuthProvider
       authority={settings.authority}
