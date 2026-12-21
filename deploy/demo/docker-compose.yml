@@ -101,13 +101,21 @@ services:
       - sh
       - -c
       - |
-        set -e
         s3() { aws --endpoint-url http://s3:9000 s3 "$$@"; }
-        s3 mb s3://motoria-private 2>/dev/null || true
-        s3 mb s3://motoria-public 2>/dev/null || true
-        s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-public/demo/
-        s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/
-        echo "Buckets y fotos del demo listos"
+        # En máquinas lentas SeaweedFS responde al healthcheck antes de aceptar archivos: reintentar.
+        for intento in $$(seq 1 20); do
+          s3 mb s3://motoria-private 2>/dev/null || true
+          s3 mb s3://motoria-public 2>/dev/null || true
+          if s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-public/demo/ \
+            && s3 cp --quiet --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/; then
+            echo "Buckets y fotos del demo listos"
+            exit 0
+          fi
+          echo "S3 todavía no acepta archivos (intento $$intento de 20); reintento en 10 s"
+          sleep 10
+        done
+        echo "No se pudieron subir las fotos del demo a S3"
+        exit 1
     volumes:
       - ./seed/photos:/seed/photos:ro
 
