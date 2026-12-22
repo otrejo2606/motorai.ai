@@ -14,16 +14,24 @@ export interface ApiProviderProps {
   /** Token de acceso en memoria (react-oidc-context); nunca se lee de localStorage. */
   accessToken: string | undefined;
   uploadLimits?: UploadLimits;
+  /** La sesión guardada ya no vale (401 con token): la app la descarta. */
+  onUnauthorized?: () => void;
   children: ReactNode;
 }
 
-export function ApiProvider({ baseUrl, accessToken, uploadLimits, children }: ApiProviderProps) {
+export function ApiProvider({ baseUrl, accessToken, uploadLimits, onUnauthorized, children }: ApiProviderProps) {
   const tokenRef = useRef<string | undefined>(accessToken);
   tokenRef.current = accessToken;
+  const unauthorizedRef = useRef(onUnauthorized);
+  unauthorizedRef.current = onUnauthorized;
 
   const value = useMemo<ApiContextValue>(
     () => ({
-      client: new ApiClient({ baseUrl, getAccessToken: () => tokenRef.current }),
+      client: new ApiClient({
+        baseUrl,
+        getAccessToken: () => tokenRef.current,
+        onUnauthorized: () => unauthorizedRef.current?.(),
+      }),
       uploadLimits: uploadLimits ?? DEFAULT_UPLOAD_LIMITS,
     }),
     [baseUrl, uploadLimits],

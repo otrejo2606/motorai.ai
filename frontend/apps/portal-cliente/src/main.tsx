@@ -28,8 +28,18 @@ const queryClient = new QueryClient({
 
 function ApiRoot() {
   const auth = useAuth();
+  // Un 401 con token significa que la sesión guardada ya no vale (venció, se revocó o Keycloak cambió sus claves):
+  // se descarta para que la persona siga navegando como visitante y el encabezado ofrezca «Iniciar sesión».
+  const discardSession = () => {
+    if (auth.user) void auth.removeUser();
+  };
   return (
-    <ApiProvider baseUrl={appConfig.apiBaseUrl} accessToken={auth.user?.access_token} uploadLimits={uploadLimits}>
+    <ApiProvider
+      baseUrl={appConfig.apiBaseUrl}
+      accessToken={auth.user?.access_token}
+      uploadLimits={uploadLimits}
+      onUnauthorized={discardSession}
+    >
       <QueryClientProvider client={queryClient}>
         {/* add-ubicacion-cercania: ubicacion del comprador para la busqueda, el inicio, los aliados y el marketplace. */}
         <BuyerLocationProvider signedIn={auth.isAuthenticated}>

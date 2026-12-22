@@ -33,7 +33,15 @@ export interface ApiClientConfig {
   baseUrl: string;
   /** Devuelve el token de acceso vigente, que vive solo en memoria. */
   getAccessToken: () => string | undefined;
+  /**
+   * Se llama cuando el backend rechaza el token enviado (401): la sesión guardada ya no vale (venció, se revocó o
+   * Keycloak cambió sus claves). La app la descarta para que la persona vuelva a navegar como visitante.
+   */
+  onUnauthorized?: () => void;
 }
+
+/** Métodos que se pueden repetir sin token tras un 401: solo lecturas, nunca una escritura. */
+const RETRY_ANONYMOUS = new Set(['GET', 'HEAD']);
 
 interface RequestOptions {
   query?: Record<string, QueryParam>;
@@ -76,10 +84,39 @@ export function buildQuery(query: Record<string, QueryParam> | undefined): strin
 export class ApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken: () => string | undefined;
+  private readonly onUnauthorized: (() => void) | undefined;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/[/]+$/, '');
     this.getAccessToken = config.getAccessToken;
+    this.onUnauthorized = config.onUnauthorized;
+  }
+
+  /**
+   * Hace la petición; si se envió un token y el backend responde 401, avisa que la sesión ya no vale y, si es una
+   * lectura, la repite una vez sin token: el catálogo público no debe fallar por una sesión vieja guardada.
+   */
+  private async send(method: string, url: string, init: { headers: Record<string, string>; body?: string | Blob }): Promise<Response> {
+    const token = this.getAccessToken();
+    const headers = { ...init.headers };
+    if (token) {
+      headers['Authorization'] = 'Bearer ' + token;
+    }
+    const doFetch = (h: Record<string, string>) =>
+      fetch(url, { method, headers: h, body: init.body, credentials: 'omit', cache: 'no-store' });
+    let response: Response;
+    try {
+      response = await doFetch(headers);
+      if (response.status === 401 && token) {
+        this.onUnauthorized?.();
+        if (RETRY_ANONYMOUS.has(method)) {
+          response = await doFetch(init.headers);
+        }
+      }
+    } catch {
+      throw new ApiError(0, 'NETWORK_ERROR');
+    }
+    return response;
   }
 
   get<T>(path: string, query?: Record<string, QueryParam>): Promise<T> {
@@ -115,21 +152,7 @@ export class ApiClient {
   /** Descarga binaria con el token (por ejemplo el PDF del informe de inspeccion, F2). */
   async blob(path: string, query?: Record<string, QueryValue>): Promise<Blob> {
     const headers: Record<string, string> = { Accept: 'application/pdf, application/json' };
-    const token = this.getAccessToken();
-    if (token) {
-      headers['Authorization'] = 'Bearer ' + token;
-    }
-    let response: Response;
-    try {
-      response = await fetch(this.baseUrl + path + buildQuery(query), {
-        method: 'GET',
-        headers,
-        credentials: 'omit',
-        cache: 'no-store',
-      });
-    } catch {
-      throw new ApiError(0, 'NETWORK_ERROR');
-    }
+    const response = await this.send('GET', this.baseUrl + path + buildQuery(query), { headers });
     if (!response.ok) {
       let payload: Partial<ErrorResponse> | undefined;
       try {
@@ -145,10 +168,6 @@ export class ApiClient {
 
   async request<T>(method: string, path: string, options: RequestOptions): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    const token = this.getAccessToken();
-    if (token) {
-      headers['Authorization'] = 'Bearer ' + token;
-    }
     let body: string | Blob | undefined;
     if (options.rawBody) {
       headers['Content-Type'] = options.rawBody.contentType;
@@ -158,18 +177,7 @@ export class ApiClient {
       body = JSON.stringify(options.body);
     }
 
-    let response: Response;
-    try {
-      response = await fetch(this.baseUrl + path + buildQuery(options.query), {
-        method,
-        headers,
-        body,
-        credentials: 'omit',
-        cache: 'no-store',
-      });
-    } catch {
-      throw new ApiError(0, 'NETWORK_ERROR');
-    }
+    const response = await this.send(method, this.baseUrl + path + buildQuery(options.query), { headers, body });
 
     if (!response.ok) {
       let payload: Partial<ErrorResponse> | undefined;
