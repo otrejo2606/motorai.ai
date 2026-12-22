@@ -48,6 +48,8 @@ public class AdminPaymentResource {
     @RolesAllowed("ADMIN")
     @Audited
     public ChargeResponse refund(@PathParam("chargeId") UUID chargeId, @Valid RefundChargeRequest request) {
-        return ChargeResponse.of(chargeService.refund(chargeId, request.reason()));
+        chargeService.refund(chargeId, request.reason());
+        // Read again: the provider is called once the decision commits, so the charge may already be REFUNDED.
+        return ChargeResponse.of(chargeService.get(chargeId));
     }
 }

@@ -71,8 +71,14 @@ class ChargeServiceTest {
     @Mock
     jakarta.enterprise.event.Event<ai.motoria.common.signal.ChargePaidSignal> paidSignal;
 
+    @Mock
+    jakarta.enterprise.event.Event<ai.motoria.payment.service.RefundDue> refundDue;
+
     @InjectMocks
     ChargeService chargeService;
+
+    /** Sends the refunds as it does once the transaction commits (the mocked event calls it at once). */
+    private ai.motoria.payment.service.RefundDispatcher refunds;
 
     private Charge charge;
 
@@ -84,7 +90,13 @@ class ChargeServiceTest {
         when(chargeRepository.lock(charge.getId())).thenReturn(Optional.of(charge));
         when(gateways.find("sandbox")).thenReturn(Optional.of(gateway));
         when(gateway.name()).thenReturn("sandbox");
-        when(gateway.refund(any(), any(), any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
+        when(gateway.refund(any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
+        refunds = new ai.motoria.payment.service.RefundDispatcher(chargeService, gateways);
+        org.mockito.Mockito.doAnswer(call -> {
+            ai.motoria.payment.service.RefundDue due = call.getArgument(0);
+            refunds.send(due.chargeId(), Instant.now());
+            return null;
+        }).when(refundDue).fire(any());
         when(service.purpose()).thenReturn(ChargePurpose.INSPECTION);
         when(services.iterator()).thenAnswer(invocation -> List.of(service).iterator());
         when(service.onPaid(REFERENCE, charge.getId())).thenReturn(true);
@@ -170,13 +182,14 @@ class ChargeServiceTest {
     @Test
     void aRejectedRefundStaysPendingUntilTheRetrySucceeds() {
         charge.expire(Instant.now());
-        when(gateway.refund(any(), any(), any())).thenReturn(new PaymentGateway.RefundResult(false, "later"));
+        when(gateway.refund(any())).thenReturn(new PaymentGateway.RefundResult(false, "later"));
 
         chargeService.process("sandbox", paid("e1", FEE, "CRC"));
         assertEquals(ChargeStatus.REFUND_PENDING, charge.getStatus());
 
-        when(gateway.refund(any(), any(), any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
-        assertTrue(chargeService.retryRefund(charge.getId(), Instant.now()));
+        when(gateway.refund(any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
+        assertFalse(refunds.send(charge.getId(), Instant.now()), "not before its wait ends");
+        assertTrue(refunds.send(charge.getId(), Instant.now().plusSeconds(600)));
         assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
     }
 
@@ -188,7 +201,7 @@ class ChargeServiceTest {
 
         assertEquals(Optional.of(ProviderEventOutcome.RECONCILIATION_REQUIRED), outcome);
         assertEquals(ChargeStatus.PAID, charge.getStatus());
-        verify(gateway, never()).refund(any(), any(), any());
+        verify(gateway, never()).refund(any());
     }
 
     @Test
@@ -226,9 +239,10 @@ class ChargeServiceTest {
         chargeService.refundPaid(charge.getId(), new BigDecimal("10000.00"), "Traspaso cancelado");
         assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
         assertEquals(0, new BigDecimal("5000.00").compareTo(charge.refundable()));
-        verify(gateway).refund(any(), org.mockito.ArgumentMatchers.eq(new BigDecimal("10000.00")), any());
+        verify(gateway).refund(org.mockito.ArgumentMatchers.argThat(request ->
+                request.amount().compareTo(new BigDecimal("10000.00")) == 0 && !request.whole()));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidStateException.class,
                 () -> chargeService.refundPaid(charge.getId(), new BigDecimal("5000.01"), "Más de lo pagado"));
         chargeService.refundPaid(charge.getId(), new BigDecimal("5000.00"), "Honorarios retenidos devueltos");
         assertEquals(0, charge.refundable().signum());

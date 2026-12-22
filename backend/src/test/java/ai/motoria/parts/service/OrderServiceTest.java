@@ -204,6 +204,37 @@ class OrderServiceTest {
         verify(service.chargePort).refundPaid(eq(order.getChargeId()), anyString());
     }
 
+    /** Audit #4: a refund the payment module refuses does not undo the rejection; other failures are not swallowed. */
+    @Test
+    void aRefundTheChargeRefusesDoesNotUndoTheRejection() {
+        PartsOrder order = paidOrder();
+        when(service.operators.userIds(store.getId())).thenReturn(List.of(UUID.randomUUID()));
+        StoreService storeService = mock(StoreService.class);
+        when(storeService.myActiveStore()).thenReturn(store);
+        service.storeService = storeService;
+        when(service.chargePort.refundPaid(eq(order.getChargeId()), anyString())).thenThrow(
+                new InvalidStateException("PAYMENT_CHARGE_INVALID_STATE", "refused"));
+
+        service.storeAction(order.getId(), "reject", "Sin existencia en bodega", null);
+
+        assertEquals(OrderStatus.REJECTED, order.getStatus());
+        assertTrue(order.isRefundRequested());
+    }
+
+    @Test
+    void aFailureThatIsNotARefusalOfTheRefundFailsTheRejection() {
+        PartsOrder order = paidOrder();
+        when(service.operators.userIds(store.getId())).thenReturn(List.of(UUID.randomUUID()));
+        StoreService storeService = mock(StoreService.class);
+        when(storeService.myActiveStore()).thenReturn(store);
+        service.storeService = storeService;
+        when(service.chargePort.refundPaid(eq(order.getChargeId()), anyString())).thenThrow(
+                new jakarta.persistence.PersistenceException("connection lost"));
+
+        assertThrows(jakarta.persistence.PersistenceException.class,
+                () -> service.storeAction(order.getId(), "reject", "Sin existencia en bodega", null));
+    }
+
     @Test
     void aStoreThatCancelsAConfirmedOrderIsChargedTheCommissionOnce() {
         PartsOrder order = paidOrder();

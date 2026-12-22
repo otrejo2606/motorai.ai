@@ -4,7 +4,6 @@ import ai.motoria.common.port.ExternalChargePort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.math.BigDecimal;
 import java.util.Map;
 
 /**
@@ -49,14 +48,20 @@ public class OmniaBrainPaymentGateway implements PaymentGateway {
         throw new InvalidSignatureException("OmniaBrain events are received at /integrations/omniabrain/webhook");
     }
 
+    /**
+     * The request goes to OmniaBrain through the integration (outbox and log of Motoria's database, hence inside a
+     * transaction). When it is not accepted at once the refund waits for OmniaBrain's «refunded» event, so it is never
+     * reported as retries exhausted.
+     */
     @Override
-    public RefundResult refund(String providerRef, BigDecimal amount, String currency) {
-        throw new UnsupportedOperationException("Use refund(chargeId, ...) for OmniaBrain");
+    public RefundResult refund(RefundRequest request) {
+        boolean accepted = omniaBrain.refundCharge(new ExternalChargePort.RefundOrder(request.chargeId(),
+                request.providerRef(), request.amount(), request.currency()));
+        return new RefundResult(accepted, accepted ? "omniabrain" : "pending in OmniaBrain", !accepted);
     }
 
-    public RefundResult refund(java.util.UUID chargeId, String providerRef, BigDecimal amount, String currency) {
-        boolean accepted = omniaBrain.refundCharge(new ExternalChargePort.RefundOrder(chargeId, providerRef, amount,
-                currency));
-        return new RefundResult(accepted, accepted ? "omniabrain" : "pending in OmniaBrain");
+    @Override
+    public boolean refundsInTransaction() {
+        return true;
     }
 }

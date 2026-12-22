@@ -156,11 +156,14 @@ class PaymentResourceTest {
     void theAdminRefundsWithAReason() {
         Charge charge = charge();
         when(chargeService.refund(charge.getId(), "No se prestó")).thenReturn(charge);
+        // The answer is the charge read again after the refund was sent (once the decision commits).
+        when(chargeService.get(charge.getId())).thenReturn(charge);
 
         given().contentType("application/json").body("{\"reason\":\"\"}")
                 .when().post("/admin/payments/charges/" + charge.getId() + "/refund").then().statusCode(400);
         given().contentType("application/json").body("{\"reason\":\"No se prestó\"}")
                 .when().post("/admin/payments/charges/" + charge.getId() + "/refund").then().statusCode(200);
+        verify(chargeService).refund(charge.getId(), "No se prestó");
     }
 
     // ---------- add-pagos-cybersource ----------

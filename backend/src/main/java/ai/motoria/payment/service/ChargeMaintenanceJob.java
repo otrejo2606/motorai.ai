@@ -29,6 +29,9 @@ public class ChargeMaintenanceJob {
     ChargeReconciliation reconciliation;
 
     @Inject
+    RefundDispatcher refunds;
+
+    @Inject
     PaymentGateways gateways;
 
     @ConfigProperty(name = "motoria.payment.maintenance.enabled", defaultValue = "true")
@@ -112,8 +115,8 @@ public class ChargeMaintenanceJob {
             }
         }
         int refunded = 0;
-        for (UUID id : chargeRepository.refundPendingIds(BATCH)) {
-            if (chargeService.retryRefund(id, now)) {
+        for (UUID id : chargeRepository.refundPendingIds(now, chargeService.refundMaxAttempts(), BATCH)) {
+            if (refunds.send(id, now)) {
                 refunded++;
             }
         }

@@ -42,7 +42,8 @@ class ChargeMaintenanceJobTest {
         when(job.gateways.reconcilable()).thenReturn(List.of("cybersource"));
         when(job.chargeRepository.pendingIdsForReconciliation(any(), any(), any(), anyInt())).thenReturn(List.of());
         when(job.chargeRepository.closedIdsForReconciliation(any(), any(), any(), anyInt())).thenReturn(List.of());
-        when(job.chargeRepository.refundPendingIds(anyInt())).thenReturn(List.of());
+        when(job.chargeRepository.refundPendingIds(any(), anyInt(), anyInt())).thenReturn(List.of());
+        job.refunds = mock(RefundDispatcher.class);
         when(job.chargeRepository.expiredPendingIds(any(), anyInt())).thenReturn(List.of(charge));
     }
 

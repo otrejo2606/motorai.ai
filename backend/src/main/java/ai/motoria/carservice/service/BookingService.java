@@ -19,6 +19,7 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.ChargePort;
 import ai.motoria.common.port.ChargeRequest;
@@ -311,7 +312,17 @@ public class BookingService {
         return size;
     }
 
-    /** Asks the payment module to give back what the customer paid for this booking. */
+    /**
+     * Asks the payment module to give back what the customer paid for this booking. The payment module keeps the
+     * refund (REFUND_PENDING, queued behind another refund of the same charge if there is one) and sends it to the
+     * provider after this transaction commits, retrying by itself: a provider that is down never undoes the
+     * cancellation.
+     * <p>
+     * Only a refusal of the payment module is caught (the charge is unknown or has nothing left to give back): it does
+     * not doom this transaction ({@code ChargePort#refundPaid} does not roll back on it), the booking stays cancelled
+     * with its refund flagged and the error asks for a manual review. Anything else (the database failed) is not a
+     * refund problem and fails the whole operation, so nothing is half done.
+     */
     void refund(ServiceBooking booking, String reason) {
         if (!booking.isRefundRequested() || booking.getChargeId() == null) {
             return;
@@ -322,9 +333,9 @@ public class BookingService {
             } else {
                 chargePort.refundPaid(booking.getChargeId(), reason);
             }
-        } catch (RuntimeException exception) {
-            Log.warnv("services.booking.refund_failed booking={0} charge={1}: {2}", booking.getId(),
-                    booking.getChargeId(), exception.getMessage());
+        } catch (MotoriaException exception) {
+            Log.errorv("services.booking.refund_refused booking={0} charge={1} code={2}: manual review required",
+                    booking.getId(), booking.getChargeId(), exception.getCode());
         }
     }
 

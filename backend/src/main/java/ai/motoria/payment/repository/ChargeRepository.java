@@ -59,9 +59,15 @@ public class ChargeRepository implements PanacheRepositoryBase<Charge, UUID> {
         update("reconciledAt = ?1 where id = ?2", now, id);
     }
 
-    public List<UUID> refundPendingIds(int limit) {
-        return find("status", Sort.ascending("updatedAt"), ChargeStatus.REFUND_PENDING)
-                .page(0, limit).stream().map(Charge::getId).toList();
+    /**
+     * Charges whose refund in course is due (its wait after the last attempt ended) and still has attempts left, the
+     * longest waiting first. A refund the provider keeps rejecting moves back with each attempt, so it cannot starve
+     * the others.
+     */
+    public List<UUID> refundPendingIds(Instant now, int maxAttempts, int limit) {
+        return find("status = ?1 and refundAttempts < ?2 and (refundNextAttemptAt is null or refundNextAttemptAt <= ?3)"
+                        + " order by refundNextAttemptAt asc nulls first",
+                ChargeStatus.REFUND_PENDING, maxAttempts, now).page(0, limit).stream().map(Charge::getId).toList();
     }
 
     public Optional<Charge> findOpen(ChargePurpose purpose, UUID referenceId) {

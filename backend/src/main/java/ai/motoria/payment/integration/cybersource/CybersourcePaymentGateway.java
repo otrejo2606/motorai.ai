@@ -230,13 +230,22 @@ public class CybersourcePaymentGateway implements PaymentGateway {
     }
 
     /**
-     * Returns the money of a paid charge: void if the sale is not settled yet, follow-on refund otherwise. Safe to
-     * repeat: it first searches for a void or refund already made for the charge (a call that timed out may have
-     * succeeded), and when the search fails nothing is sent (the job retries later).
+     * Returns money of a paid charge. Each refund of a charge travels with its own client reference code
+     * ({@link RefundRequest#key()}: charge id and refund number), so it is safe to repeat and partial refunds do not
+     * hide each other:
+     * <ol>
+     *   <li>it first searches what was already done (a call that timed out may have succeeded): a credit or a void
+     *       with the code of THIS refund, or a void of the sale, mean the money is back; an earlier credit of another
+     *       refund of the same charge does not. When the search fails nothing is sent (the retry comes later);</li>
+     *   <li>a void cancels the whole sale, so it is only tried when the refund is for everything that was paid;</li>
+     *   <li>otherwise (or when the sale is already settled and cannot be voided) a follow-on refund for the amount.</li>
+     * </ol>
+     * Refunds sent before the per-refund code existed carried the charge id as code: for the first refund of a charge
+     * a credit with that code still counts as done.
      */
     @Override
-    public RefundResult refund(String providerRef, BigDecimal amount, String currency) {
-        Reference reference = Reference.parse(providerRef).orElse(null);
+    public RefundResult refund(RefundRequest request) {
+        Reference reference = Reference.parse(request.providerRef()).orElse(null);
         if (reference == null || reference.transactionId() == null) {
             return new RefundResult(false, "payment transaction unknown");
         }
@@ -244,18 +253,34 @@ public class CybersourcePaymentGateway implements PaymentGateway {
         if (profile == null) {
             return new RefundResult(false, "profile " + reference.profile() + " not configured");
         }
-        String code = reference.chargeId().toString();
-        for (CybersourceRestClient.TransactionSummary summary : rest().searchByCode(profile, code)) {
-            if (summary.succeeded("ics_void") || summary.succeeded("ics_credit")) {
+        String chargeCode = reference.chargeId().toString();
+        String refundCode = chargeCode + "-r" + Math.max(1, request.sequence());
+        for (CybersourceRestClient.TransactionSummary summary : rest().searchByCode(profile, refundCode)) {
+            if (refundCode.equals(summary.code())
+                    && (summary.succeeded("ics_credit") || summary.succeeded("ics_void"))) {
                 return new RefundResult(true, "already returned");
             }
         }
-        CybersourceRestClient.Result voided = rest().voidPayment(profile, reference.transactionId(), code);
-        if (voided.created() && "VOIDED".equalsIgnoreCase(voided.field("status"))) {
-            return new RefundResult(true, "voided");
+        for (CybersourceRestClient.TransactionSummary summary : rest().searchByCode(profile, chargeCode)) {
+            if (!chargeCode.equals(summary.code())) {
+                continue;
+            }
+            if (summary.succeeded("ics_void")) {
+                // The sale itself was cancelled: there is no money left to give back, whatever this refund asked.
+                return new RefundResult(true, "already voided");
+            }
+            if (request.first() && summary.succeeded("ics_credit")) {
+                return new RefundResult(true, "already returned");
+            }
         }
-        CybersourceRestClient.Result refunded = rest().refundPayment(profile, reference.transactionId(), code, amount,
-                currency);
+        if (request.whole()) {
+            CybersourceRestClient.Result voided = rest().voidPayment(profile, reference.transactionId(), refundCode);
+            if (voided.created() && "VOIDED".equalsIgnoreCase(voided.field("status"))) {
+                return new RefundResult(true, "voided");
+            }
+        }
+        CybersourceRestClient.Result refunded = rest().refundPayment(profile, reference.transactionId(), refundCode,
+                request.amount(), request.currency());
         String status = refunded.field("status");
         if (refunded.created() && ("PENDING".equalsIgnoreCase(status) || "TRANSMITTED".equalsIgnoreCase(status))) {
             return new RefundResult(true, "refund " + status.toLowerCase());

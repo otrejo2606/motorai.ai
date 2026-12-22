@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -160,6 +161,40 @@ class BookingServiceTest {
         assertThrows(NotFoundException.class, () -> service.mineOne(booking.getId()));
         assertThrows(NotFoundException.class, () -> service.cancelMine(booking.getId(), null));
         assertThrows(NotFoundException.class, () -> service.rate(booking.getId(), 5, null));
+    }
+
+    /** Audit #4: a refund the payment module refuses does not undo the cancellation. */
+    @Test
+    void aRefundTheChargeRefusesDoesNotUndoTheCancellation() {
+        ServiceBooking booking = booking(fixture.customer);
+        UUID charge = UUID.randomUUID();
+        booking.attachCharge(charge, CarServiceFixture.NOW);
+        booking.markPaid(CarServiceFixture.NOW.minus(Duration.ofHours(1)));
+        when(service.bookings.findById(booking.getId())).thenReturn(booking);
+        when(service.agenda.operatorsOf(any())).thenReturn(List.of());
+        when(service.chargePort.refundPaid(eq(charge), any(String.class))).thenThrow(
+                new ai.motoria.common.exception.InvalidStateException("PAYMENT_CHARGE_INVALID_STATE", "refused"));
+
+        service.cancelMine(booking.getId(), "Cambio de planes");
+
+        assertEquals(BookingStatus.CANCELLED, booking.getStatus());
+        assertTrue(booking.isRefundRequested(), "the refund stays flagged for the manual review");
+    }
+
+    /** A failure that is not a refusal of the refund (the database, a bug) is not swallowed: nothing is half done. */
+    @Test
+    void aFailureThatIsNotARefusalOfTheRefundFailsTheCancellation() {
+        ServiceBooking booking = booking(fixture.customer);
+        UUID charge = UUID.randomUUID();
+        booking.attachCharge(charge, CarServiceFixture.NOW);
+        booking.markPaid(CarServiceFixture.NOW.minus(Duration.ofHours(1)));
+        when(service.bookings.findById(booking.getId())).thenReturn(booking);
+        when(service.agenda.operatorsOf(any())).thenReturn(List.of());
+        when(service.chargePort.refundPaid(eq(charge), any(String.class))).thenThrow(
+                new jakarta.persistence.PersistenceException("connection lost"));
+
+        assertThrows(jakarta.persistence.PersistenceException.class,
+                () -> service.cancelMine(booking.getId(), "Cambio de planes"));
     }
 
     @Test
