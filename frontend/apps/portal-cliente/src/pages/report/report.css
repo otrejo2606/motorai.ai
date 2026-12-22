@@ -693,6 +693,7 @@
   .m-report__actions,
   body:has(.m-report) .m-header,
   body:has(.m-report) .m-footer,
+  body:has(.m-report) .m-site-footer,
   body:has(.m-report) .m-breadcrumbs,
   body:has(.m-report) .m-main > :not(.m-report):not(:has(.m-report)) {
     display: none !important;

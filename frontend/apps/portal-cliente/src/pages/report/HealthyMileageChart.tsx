@@ -61,7 +61,7 @@ export function HealthyMileageChart({
 
   const compact = width < 480;
   const height = compact ? 260 : 320;
-  const margin = { top: 16, right: compact ? 14 : 24, bottom: 44, left: compact ? 46 : 58 };
+  const margin = { top: 16, right: compact ? 14 : 24, bottom: 44, left: compact ? 58 : 58 };
   const path = trajectory(healthy, history, inconsistencies);
   const hasVehicle = healthy.km !== null && healthy.ageYears !== null;
   // El punto del vehículo es la última lectura: la trayectoria anterior no lo repite.
