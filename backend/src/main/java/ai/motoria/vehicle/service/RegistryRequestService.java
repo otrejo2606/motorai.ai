@@ -73,6 +73,7 @@ public class RegistryRequestService {
         if (registryRequestRepository.existsOpen(vehicleId)) {
             throw new InvalidStateException(VehicleErrorCodes.REGISTRY_REQUEST_ALREADY_OPEN, "A request is already open");
         }
+        vehicleService.requireNoReviewOfOthers(vehicle, currentUser.id());
         try {
             vehicle.awaitRegistryRequest();
         } catch (IllegalStateException exception) {

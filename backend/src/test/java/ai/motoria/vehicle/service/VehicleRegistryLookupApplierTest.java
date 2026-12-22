@@ -258,6 +258,29 @@ class VehicleRegistryLookupApplierTest {
         assertThrows(InvalidStateException.class, () -> prepare(false));
     }
 
+    @Test
+    void anotherClaimantShouldGetARetryableErrorWhileTheDocumentOfOthersIsInReview() {
+        vehicle.attachRegistryDocument(UUID.randomUUID(), seller, Instant.now(), Duration.ofDays(30));
+
+        InvalidStateException error = assertThrows(InvalidStateException.class, () -> applier.prepare(vehicle.getId(),
+                UUID.randomUUID(), RegistryLookupPurpose.SELLER_LOOKUP, false, "credid"));
+        assertEquals("VEHICLE_REGISTRY_REVIEW_IN_PROGRESS", error.getCode());
+    }
+
+    @Test
+    void anotherClaimantShouldQueryAgainInsteadOfReusingFreshDataOfOthers() {
+        apply(found(false), SELLER_HASH);
+        UUID claimant = UUID.randomUUID();
+
+        VehicleRegistryLookupApplier.Prepared prepared = applier.prepare(vehicle.getId(), claimant,
+                RegistryLookupPurpose.SELLER_LOOKUP, true, "credid");
+        assertTrue(prepared.callsProvider());
+
+        applier.apply(vehicle.getId(), "credid", "A", RegistryLookupPurpose.SELLER_LOOKUP, claimant, found(false),
+                SELLER_HASH);
+        assertEquals(claimant, vehicle.getRegistryDataBy());
+    }
+
     private VehicleRegistryLookupApplier.Prepared prepare(boolean force) {
         return applier.prepare(vehicle.getId(), seller, RegistryLookupPurpose.SELLER_LOOKUP, force, "credid");
     }

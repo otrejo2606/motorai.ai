@@ -13,6 +13,8 @@ public final class VehicleErrorCodes {
     public static final String VEHICLE_REQUIRED_ATTRIBUTES_MISSING = "VEHICLE_REQUIRED_ATTRIBUTES_MISSING";
     public static final String VEHICLE_ATTRIBUTE_UNKNOWN = "VEHICLE_ATTRIBUTE_UNKNOWN";
     public static final String VEHICLE_SELF_REVIEW_FORBIDDEN = "VEHICLE_SELF_REVIEW_FORBIDDEN";
+    /** Another user's registry document or lookup of the vehicle waits for the analyst; retry when it ends (409). */
+    public static final String VEHICLE_REGISTRY_REVIEW_IN_PROGRESS = "VEHICLE_REGISTRY_REVIEW_IN_PROGRESS";
     public static final String VEHICLE_CONCURRENT_CREATION = "VEHICLE_CONCURRENT_CREATION";
     public static final String VEHICLE_REGISTRY_NOT_CONFIGURED = "VEHICLE_REGISTRY_NOT_CONFIGURED";
     public static final String VEHICLE_REGISTRY_UNAVAILABLE = "VEHICLE_REGISTRY_UNAVAILABLE";

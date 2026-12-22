@@ -23,6 +23,19 @@ export function VehicleReviewStep({ vehicleId, listingId, go }: WizardProps) {
     );
   }
 
+  // Vista minima: quien solo registro la placa no ve datos registrales que aporto otra persona.
+  if (!data.registryDataVisible) {
+    return (
+      <Alert tone="info" title={t('sell.vehicle.limitedTitle')}>
+        <p>{t('sell.vehicle.limitedBody')}</p>
+        <Button variant="secondary" onClick={() => go(listingId ? 'lookup' : 'data')}>
+          {t('common.continue')}
+        </Button>
+      </Alert>
+    );
+  }
+
+  const ownerMatch = data.ownerMatch ?? 'UNKNOWN';
   const encumbrances = data.encumbrances ?? [];
   return (
     <>
@@ -33,12 +46,12 @@ export function VehicleReviewStep({ vehicleId, listingId, go }: WizardProps) {
 
       <Card title={t('sell.vehicle.ownerTitle')}>
         <p>
-          <Badge tone={data.ownerMatch === 'MATCH' ? 'success' : data.ownerMatch === 'MISMATCH' ? 'error' : 'warning'}>
-            {t('ownerMatch.' + data.ownerMatch)}
+          <Badge tone={ownerMatch === 'MATCH' ? 'success' : ownerMatch === 'MISMATCH' ? 'error' : 'warning'}>
+            {t('ownerMatch.' + ownerMatch)}
           </Badge>
         </p>
-        <p>{t('sell.vehicle.owner.' + data.ownerMatch)}</p>
-        {data.ownerMatch === 'UNKNOWN' ? (
+        <p>{t('sell.vehicle.owner.' + ownerMatch)}</p>
+        {ownerMatch === 'UNKNOWN' ? (
           <p>
             <Link to="/identity">{t('sell.identityLink')}</Link>
           </p>

@@ -68,3 +68,9 @@ INSERT INTO highend.extended_inspection (id, listing_id, kind, partner_id, partn
   ('ae000000-0000-4000-8000-000000000504', '929f96de-46e0-5a58-8cca-2fb3e30c132d', 'EXTENDED', NULL, 'Taller Demo (aliado ficticio)', current_date - 30, 205, NULL, NULL, '[]', now(), 'demo-seed', now(), 'demo-seed'),
   ('ae000000-0000-4000-8000-000000000505', 'd674f2e8-d168-5729-8688-31902b9bf04b', 'EXTENDED', NULL, 'Taller Demo (aliado ficticio)', current_date - 12, 208, NULL, NULL, '[]', now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+
+-- V107 (reclamos por placa): quien registró cada vehículo de la demo conserva su reclamo y la autoría de sus datos.
+INSERT INTO vehicle.vehicle_claim (vehicle_id, user_id, created_at)
+SELECT id, requested_by, created_at FROM vehicle.vehicle
+ON CONFLICT DO NOTHING;
+UPDATE vehicle.vehicle SET registry_data_by = requested_by WHERE registry_data_by IS NULL;

@@ -411,3 +411,9 @@ BEGIN
   END IF;
 END
 $ubicacion$;
+
+-- V107 (reclamos por placa): quien registró cada vehículo de la demo conserva su reclamo y la autoría de sus datos.
+INSERT INTO vehicle.vehicle_claim (vehicle_id, user_id, created_at)
+SELECT id, requested_by, created_at FROM vehicle.vehicle
+ON CONFLICT DO NOTHING;
+UPDATE vehicle.vehicle SET registry_data_by = requested_by WHERE registry_data_by IS NULL;

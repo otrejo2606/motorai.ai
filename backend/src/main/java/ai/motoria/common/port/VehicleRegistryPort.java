@@ -14,10 +14,11 @@ public interface VehicleRegistryPort {
     OwnershipMatch checkOwnership(UUID vehicleId, String sellerIdNumberHash);
 
     /**
-     * Whether the user is the one who registered (or last looked up) the plate: only that user can start a listing
-     * on the vehicle, so a vehicle id seen elsewhere does not give access to someone else's vehicle.
+     * Whether the user claimed the plate (registered it themselves, V107): only a claimant can start a listing on the
+     * vehicle, so a vehicle id seen elsewhere does not give access to someone else's vehicle, and registering the plate
+     * first never keeps its real owner or the next owner from publishing it.
      */
-    boolean wasRequestedBy(UUID vehicleId, UUID userId);
+    boolean isClaimedBy(UUID vehicleId, UUID userId);
 
     /**
      * Records a difference between a registry attribute (VIN or COLOR) and the value observed in the photos of an

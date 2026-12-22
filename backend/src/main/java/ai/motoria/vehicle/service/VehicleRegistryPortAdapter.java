@@ -9,6 +9,7 @@ import ai.motoria.vehicle.domain.RegistryDiscrepancy;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.mapper.VehicleMapper;
 import ai.motoria.vehicle.repository.RegistryDiscrepancyRepository;
+import ai.motoria.vehicle.repository.VehicleClaimRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -40,6 +41,9 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
     @Inject
     VehicleRegistryLookupService registryLookupService;
 
+    @Inject
+    VehicleClaimRepository vehicleClaimRepository;
+
     @Override
     @Transactional
     public Optional<VehicleSnapshot> findVehicle(UUID vehicleId) {
@@ -48,9 +52,8 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
 
     @Override
     @Transactional
-    public boolean wasRequestedBy(UUID vehicleId, UUID userId) {
-        return userId != null && vehicleRepository.findByIdOptional(vehicleId)
-                .map(vehicle -> userId.equals(vehicle.getRequestedBy())).orElse(false);
+    public boolean isClaimedBy(UUID vehicleId, UUID userId) {
+        return vehicleClaimRepository.hasClaim(vehicleId, userId);
     }
 
     @Override

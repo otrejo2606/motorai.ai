@@ -76,6 +76,11 @@ public class VehicleRegistryLookupApplier {
     @Transactional
     public Prepared prepare(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose, boolean force, String provider) {
         Vehicle vehicle = find(vehicleId);
+        if (vehicle.getStatus() == VehicleStatus.REGISTRY_IN_REVIEW && requester != null
+                && purpose == RegistryLookupPurpose.SELLER_LOOKUP && !requester.equals(vehicle.getRequestedBy())) {
+            throw new InvalidStateException(VehicleErrorCodes.VEHICLE_REGISTRY_REVIEW_IN_PROGRESS,
+                    "Another registry document of this vehicle is being reviewed; try again later");
+        }
         if (vehicle.getStatus() == VehicleStatus.REGISTRY_IN_REVIEW) {
             throw new InvalidStateException(VehicleErrorCodes.VEHICLE_INVALID_STATE,
                     "The registry data of the vehicle is waiting for the analyst");

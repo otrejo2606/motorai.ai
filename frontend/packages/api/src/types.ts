@@ -779,7 +779,13 @@ export interface Vehicle {
   /** Tarifa de "que Motoria lo obtenga"; null mientras no este configurada. */
   registryRequestFee: Fee | null;
   registryRequestOpen: boolean;
-  ownerMatch: OwnershipMatch;
+  /** null en la vista minima. */
+  ownerMatch: OwnershipMatch | null;
+  /**
+   * false en la vista minima: quien registro la placa pero no aporto los datos registrales vigentes (ni es su dueno
+   * verificado) solo ve id, pais, placa y estado; sin atributos, gravamenes, dueno ni fechas del Registro.
+   */
+  registryDataVisible: boolean;
 }
 
 export interface CreateVehicleRequest {

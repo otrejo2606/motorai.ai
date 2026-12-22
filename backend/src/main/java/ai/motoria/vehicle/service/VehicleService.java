@@ -16,6 +16,7 @@ import ai.motoria.common.security.CurrentUser;
 import ai.motoria.vehicle.domain.OwnershipPolicy;
 import ai.motoria.vehicle.domain.Vehicle;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
+import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.dto.FeeResponse;
 import ai.motoria.vehicle.dto.RegisterVehicleRequest;
 import ai.motoria.vehicle.dto.VehicleResponse;
@@ -23,6 +24,7 @@ import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import ai.motoria.vehicle.mapper.VehicleMapper;
 import ai.motoria.vehicle.repository.RegistryRequestRepository;
+import ai.motoria.vehicle.repository.VehicleClaimRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -80,8 +82,13 @@ public class VehicleService {
     @Inject
     ListingSalePort listingSalePort;
 
+    @Inject
+    VehicleClaimRepository vehicleClaimRepository;
+
     /**
-     * Returns the existing vehicle for the country and plate, or creates it in REGISTRY_PENDING.
+     * Returns the existing vehicle for the country and plate, or creates it in REGISTRY_PENDING, and records the claim
+     * of the caller (P1/R1). The vehicle is shared: registering a plate never takes it from whoever registered it
+     * before, and the answer is the minimal view unless the caller may see its registry data.
      */
     @Audited
     @Transactional
@@ -95,7 +102,8 @@ public class VehicleService {
                         "The plate does not match the format of the country"));
         Vehicle vehicle = vehicleRepository.findByCountryAndPlate(country, plate)
                 .orElseGet(() -> createOrLoad(country, plate));
-        return toResponse(vehicle);
+        vehicleClaimRepository.claim(vehicle.getId(), currentUser.id(), Instant.now());
+        return toCallerResponse(vehicle);
     }
 
     /**
@@ -127,18 +135,29 @@ public class VehicleService {
     }
 
     /**
-     * Read of the caller: only who registered or last asked for the vehicle, a seller with a live listing of it, or the
-     * backoffice. Anyone else gets 404, as if the vehicle did not exist (the plate and the registry data are private).
+     * Read of the caller: only a claimant of the plate, a seller with a live listing of it, or the backoffice. Anyone
+     * else gets 404, as if the vehicle did not exist (the plate and the registry data are private). A claimant who may
+     * not see the registry data gets the minimal view ({@link #canSeeRegistryData(Vehicle)}).
      */
     @Transactional
     public VehicleResponse getForCaller(UUID vehicleId) {
-        return toResponse(findAccessible(vehicleId));
+        return toCallerResponse(findAccessible(vehicleId));
     }
 
     /** Same check as {@link #findAccessible(UUID)}, in its own read transaction. */
     @Transactional
     public void requireAccess(UUID vehicleId) {
         findAccessible(vehicleId);
+    }
+
+    /**
+     * Access check of the registry lookup of a claimant. Returns true when fresh registry data that is not the caller's
+     * must not be reused for them: their own lookup queries the registry again (with the usual quotas).
+     */
+    @Transactional
+    public boolean requireAccessForLookup(UUID vehicleId) {
+        Vehicle vehicle = findAccessible(vehicleId);
+        return !currentUser.isBackoffice() && !ownsRegistryData(vehicle, currentUser.id());
     }
 
     /**
@@ -152,6 +171,7 @@ public class VehicleService {
         return vehicle;
     }
 
+    /** Claimant of the plate, seller with a live listing of the vehicle, or backoffice. */
     boolean canAccess(Vehicle vehicle) {
         if (currentUser.isBackoffice()) {
             return true;
@@ -160,26 +180,76 @@ public class VehicleService {
         if (callerId == null) {
             return false;
         }
-        return callerId.equals(vehicle.getRequestedBy()) || listingSalePort.sellsVehicle(vehicle.getId(), callerId);
+        return vehicleClaimRepository.hasClaim(vehicle.getId(), callerId)
+                || listingSalePort.sellsVehicle(vehicle.getId(), callerId);
+    }
+
+    /**
+     * Full registry data (attributes, encumbrances, ownership, registry dates) only for the backoffice, a seller with a
+     * listing of the vehicle (draft or live), or a claimant whose own document or lookup produced the current data or
+     * whose verified identity matches the registry owner.
+     */
+    boolean canSeeRegistryData(Vehicle vehicle) {
+        if (currentUser.isBackoffice()) {
+            return true;
+        }
+        UUID callerId = currentUser.optionalId().orElse(null);
+        if (callerId == null) {
+            return false;
+        }
+        if (listingSalePort.sellsVehicle(vehicle.getId(), callerId)) {
+            return true;
+        }
+        return vehicleClaimRepository.hasClaim(vehicle.getId(), callerId) && ownsRegistryData(vehicle, callerId);
+    }
+
+    /**
+     * The current registry data is the caller's: produced by their own document or lookup, or naming them as owner
+     * (verified identity). Otherwise their lookup queries the registry again and their document may replace fresh data.
+     */
+    public boolean ownsRegistryData(Vehicle vehicle, UUID callerId) {
+        if (callerId == null) {
+            return false;
+        }
+        return callerId.equals(vehicle.getRegistryDataBy())
+                || verifiedOwnerMatch(vehicle, callerId) == OwnershipMatch.MATCH;
     }
 
     /**
      * The vehicle goes to REGISTRY_IN_REVIEW and the extraction runs in the background (vehicle.registry.requested).
+     * Any claimant may bring their own document, unless another user's document or lookup is waiting for the analyst
+     * (VEHICLE_REGISTRY_REVIEW_IN_PROGRESS, retry when the review ends).
      */
     @Audited
     @Transactional
     public VehicleResponse attachRegistryDocument(UUID vehicleId, UUID mediaId) {
         UUID callerId = currentUser.id();
         Vehicle vehicle = findAccessible(vehicleId);
+        requireNoReviewOfOthers(vehicle, callerId);
         requireRegistryDocument(mediaId, callerId);
-        attach(vehicle, mediaId, callerId);
-        return toResponse(vehicle);
+        boolean replaceFresh = !currentUser.isBackoffice() && !ownsRegistryData(vehicle, callerId);
+        attach(vehicle, mediaId, callerId, replaceFresh);
+        return toCallerResponse(vehicle);
+    }
+
+    /**
+     * @throws InvalidStateException VEHICLE_REGISTRY_REVIEW_IN_PROGRESS when someone else's registry data is in review
+     */
+    public void requireNoReviewOfOthers(Vehicle vehicle, UUID callerId) {
+        if (vehicle.getStatus() == VehicleStatus.REGISTRY_IN_REVIEW && !vehicle.getRequestedBy().equals(callerId)) {
+            throw new InvalidStateException(VehicleErrorCodes.VEHICLE_REGISTRY_REVIEW_IN_PROGRESS,
+                    "Another registry document of this vehicle is being reviewed; try again later");
+        }
     }
 
     public void attach(Vehicle vehicle, UUID mediaId, UUID requester) {
+        attach(vehicle, mediaId, requester, false);
+    }
+
+    void attach(Vehicle vehicle, UUID mediaId, UUID requester, boolean replaceFresh) {
         try {
             vehicle.attachRegistryDocument(mediaId, requester, Instant.now(), settings.documentMaxAge(),
-                    settings.agreementMaxAge());
+                    settings.agreementMaxAge(), replaceFresh);
         } catch (IllegalStateException exception) {
             throw new InvalidStateException(VehicleErrorCodes.VEHICLE_INVALID_STATE,
                     "The vehicle cannot receive a registry document now");
@@ -207,25 +277,43 @@ public class VehicleService {
                 .orElseThrow(() -> new NotFoundException(VehicleErrorCodes.VEHICLE_NOT_FOUND, "Vehicle not found"));
     }
 
+    /** Full view (internal reads and callers who may see the registry data). */
     public VehicleResponse toResponse(Vehicle vehicle) {
-        // add-cobros-motoria: the paid option is offered only when it can be charged.
-        FeeResponse fee = settings.registryRequestFee()
-                .filter(amount -> chargePort.available())
-                .map(amount -> new FeeResponse(amount, settings.registryRequestCurrency()))
-                .orElse(null);
-        return vehicleMapper.toResponse(vehicle, fee, registryRequestRepository.existsOpen(vehicle.getId()),
+        return vehicleMapper.toResponse(vehicle, fee(), registryRequestRepository.existsOpen(vehicle.getId()),
                 ownerMatch(vehicle));
     }
 
+    /** Full view when the caller may see the registry data, minimal view otherwise (P1/R1). */
+    public VehicleResponse toCallerResponse(Vehicle vehicle) {
+        if (canSeeRegistryData(vehicle)) {
+            return toResponse(vehicle);
+        }
+        return vehicleMapper.toMinimalResponse(vehicle, fee(), registryRequestRepository.existsOpen(vehicle.getId()));
+    }
+
+    private FeeResponse fee() {
+        // add-cobros-motoria: the paid option is offered only when it can be charged.
+        return settings.registryRequestFee()
+                .filter(amount -> chargePort.available())
+                .map(amount -> new FeeResponse(amount, settings.registryRequestCurrency()))
+                .orElse(null);
+    }
+
     /**
-     * Whether the caller is the registry owner, only for a seller of the vehicle with a verified identity (a number
-     * typed in the profile proves nothing and would make this an oracle of who owns a plate). UNKNOWN otherwise.
+     * Whether the caller is the registry owner, only for a claimant or seller of the vehicle with a verified identity
+     * (a number typed in the profile proves nothing and would make this an oracle of who owns a plate). UNKNOWN
+     * otherwise. Only shown in the full view.
      */
     OwnershipMatch ownerMatch(Vehicle vehicle) {
         UUID callerId = currentUser.optionalId().orElse(null);
-        if (callerId == null || !listingSalePort.sellsVehicle(vehicle.getId(), callerId)) {
+        if (callerId == null || !(vehicleClaimRepository.hasClaim(vehicle.getId(), callerId)
+                || listingSalePort.sellsVehicle(vehicle.getId(), callerId))) {
             return OwnershipMatch.UNKNOWN;
         }
+        return verifiedOwnerMatch(vehicle, callerId);
+    }
+
+    private OwnershipMatch verifiedOwnerMatch(Vehicle vehicle, UUID callerId) {
         String callerHash = userIdentityPort.findIdentity(callerId)
                 .filter(identity -> identity.identityRank() >= VERIFIED_IDENTITY_RANK)
                 .map(UserIdentitySnapshot::idNumberHash)

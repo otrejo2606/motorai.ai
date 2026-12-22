@@ -1152,6 +1152,8 @@ export const es = {
     VEHICLE_NOT_FOUND: 'No se encontró el vehículo.',
     VEHICLE_PLATE_INVALID: 'La placa no tiene un formato válido.',
     VEHICLE_REGISTRY_NOT_CONFIGURED: 'La consulta al Registro Nacional aún no está configurada.',
+    VEHICLE_REGISTRY_REVIEW_IN_PROGRESS:
+      'Otro informe registral de este vehículo está en revisión. Intente de nuevo cuando termine la revisión.',
     VEHICLE_REGISTRY_QUOTA_EXHAUSTED: 'Se alcanzó el cupo diario de consultas al Registro Nacional.',
     VEHICLE_REGISTRY_UNAVAILABLE: 'El Registro Nacional no responde en este momento.',
     VEHICLE_REQUIRED_ATTRIBUTES_MISSING: 'Faltan campos obligatorios de la ficha por confirmar.',
@@ -2293,6 +2295,9 @@ export const es = {
       blockedTitle: 'El vehículo tiene gravámenes que impiden el traspaso',
       blockedBody: 'Puede publicar, pero el anuncio mostrará este aviso a los compradores.',
       notVerifiedTitle: 'La ficha registral aún no está verificada.',
+      limitedTitle: 'Los datos registrales de esta placa no están disponibles para usted',
+      limitedBody:
+        'Otra persona aportó los datos registrales vigentes. Consulte el Registro Nacional o suba su propio informe registral para ver la ficha.',
       goToStatus: 'Ver el estado del informe',
       confirm: 'Confirmo que es mi vehículo',
     },

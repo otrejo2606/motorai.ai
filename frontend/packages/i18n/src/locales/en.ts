@@ -1151,6 +1151,8 @@ export const en: Messages = {
     VEHICLE_NOT_FOUND: 'The vehicle was not found.',
     VEHICLE_PLATE_INVALID: 'The plate does not have a valid format.',
     VEHICLE_REGISTRY_NOT_CONFIGURED: 'The National Registry lookup is not configured yet.',
+    VEHICLE_REGISTRY_REVIEW_IN_PROGRESS:
+      'Another registry report for this vehicle is under review. Please try again when the review is finished.',
     VEHICLE_REGISTRY_QUOTA_EXHAUSTED: 'The daily quota of National Registry lookups was reached.',
     VEHICLE_REGISTRY_UNAVAILABLE: 'The National Registry is not responding right now.',
     VEHICLE_REQUIRED_ATTRIBUTES_MISSING: 'Some required record fields still need confirmation.',
@@ -2287,6 +2289,9 @@ export const en: Messages = {
       blockedTitle: 'The vehicle has liens that prevent the transfer',
       blockedBody: 'You can publish, but the listing will show this warning to buyers.',
       notVerifiedTitle: 'The registry record is not verified yet.',
+      limitedTitle: 'The registry data for this plate is not available to you',
+      limitedBody:
+        'Someone else provided the current registry data. Run a National Registry lookup or upload your own registry report to see the record.',
       goToStatus: 'See the report status',
       confirm: 'I confirm this is my vehicle',
     },
