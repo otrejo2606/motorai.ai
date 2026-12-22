@@ -279,7 +279,7 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: motoria-demo
-    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/valor-fiscal.sql", "-f", "/seed/servicios.sql", "-f", "/seed/informe-vehiculo.sql"]
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/valor-fiscal.sql", "-f", "/seed/servicios.sql", "-f", "/seed/informe-vehiculo.sql", "-f", "/seed/bluebook.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
       # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
@@ -302,6 +302,8 @@ services:
       # add-informe-vehiculo: Honda Accord DEMO301 (VIN y retiros de EJEMPLO), Hyundai Tucson DEMO302 con inconsistencia
       # de kilometraje y 14 Tucson ficticios como comparables del kilometraje saludable y de la comparación de precios.
       - ./seed/informe-vehiculo.sql:/seed/informe-vehiculo.sql:ro
+      # add-bluebook: anuncios e instantáneas de mercado FICTICIOS para ver la «Guía de precios».
+      - ./seed/bluebook.sql:/seed/bluebook.sql:ro
 
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
   # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:

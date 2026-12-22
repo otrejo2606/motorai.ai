@@ -83,6 +83,29 @@ public class SeoResource {
         return html(seoPageService.model(make, model));
     }
 
+    // add-bluebook: «Guía de precios».
+    @GET
+    @Path("/guia-de-precios")
+    @Produces(HTML)
+    public Response guideHub() {
+        return html(seoPageService.guideHub());
+    }
+
+    @GET
+    @Path("/guia-de-precios/{make}/{model}")
+    @Produces(HTML)
+    public Response guideModel(@PathParam("make") String make, @PathParam("model") String model) {
+        return html(seoPageService.guide(make, model, null));
+    }
+
+    @GET
+    @Path("/guia-de-precios/{make}/{model}/{year}")
+    @Produces(HTML)
+    public Response guideYear(@PathParam("make") String make, @PathParam("model") String model,
+                              @PathParam("year") String year) {
+        return html(seoPageService.guide(make, model, year));
+    }
+
     @GET
     @Path("/sitemap.xml")
     @Produces(MediaType.APPLICATION_XML + ";charset=UTF-8")
