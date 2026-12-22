@@ -127,6 +127,11 @@ nano .env                              # complete los CHANGE_ME restantes y revi
 - `MOTORIA_PAYMENT_PROVIDER=none` hasta contratar una pasarela. `sandbox` está prohibido: el backend no arranca.
 - Los proveedores en `stub` (Credid, IA, clasificador de fotos, visión) devuelven respuestas simuladas.
   `check-env.sh` los avisa. Cámbielos cuando tenga cada contrato.
+- **Patrocinantes** (`MOTORIA_SPONSORS_ENABLED`, por defecto `false`): los espacios de patrocinantes de la búsqueda del portal
+  quedan apagados en producción. El demo los enciende solo con contenido ficticio. Actívelos
+  (`MOTORIA_SPONSORS_ENABLED=true`) **cuando exista el primer patrocinante** con contrato firmado y su contenido real
+  cargado en lugar del de demostración; como la variable queda fija en la imagen del portal, después reconstruya y
+  despliegue el portal (paso 2.5).
 
 - **WhatsApp oficial** (`add-whatsapp-asistente`): con `MOTORIA_WHATSAPP_GATEWAY=stub` el canal funciona solo con el
   simulador del backoffice (página WhatsApp). Para conectarlo a Meta:
