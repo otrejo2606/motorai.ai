@@ -1,3 +1,5 @@
+// Primero: configura zod antes de que otro módulo cree o use esquemas.
+import './zodConfig';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

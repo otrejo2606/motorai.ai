@@ -1,0 +1,77 @@
+#!/bin/sh
+# Lo carga (source) /docker-entrypoint.sh de la imagen nginx ANTES de 20-envsubst-on-templates.sh: calcula la
+# Content-Security-Policy y la Permissions-Policy de la app (MOTORIA_APP) a partir del entorno del contenedor, para
+# que la misma imagen sirva en el demo y en producción con otras URL de Keycloak y de S3.
+#
+# Variables (todas opcionales; los valores por defecto son los del demo local):
+#   MOTORIA_OIDC_AUTHORITY        URL del realm de Keycloak (por defecto, la del build: VITE_OIDC_AUTHORITY)
+#   MOTORIA_CSP_OIDC_ORIGIN       origen de Keycloak (por defecto, el de MOTORIA_OIDC_AUTHORITY)
+#   MOTORIA_CSP_MEDIA_ORIGINS     orígenes de S3: fotos públicas, URL prefirmadas y subidas directas. Por defecto,
+#                                 los de MOTORIA_MEDIA_PUBLIC_BASE_URL y MOTORIA_S3_PRESIGN_ENDPOINT (o
+#                                 MOTORIA_S3_ENDPOINT), o
+#                                 http://localhost:9000 si no hay ninguno
+#   MOTORIA_CSP_PAYMENT_ORIGINS   destinos de formularios de pago (CyberSource Secure Acceptance)
+#   MOTORIA_CSP_MEDIAPIPE_ORIGINS solo portal: CDN de MediaPipe y de su modelo (captura guiada de fotos)
+#   MOTORIA_CSP_EXTRA_CONNECT     orígenes adicionales para connect-src
+#   MOTORIA_NGINX_TRUSTED_PROXIES CIDR de los proxies cuyo X-Forwarded-For se acepta (vacío = ninguno)
+
+motoria_origin() {
+  printf '%s' "$1" | sed -nE 's|^(https?://[^/?#]+).*|\1|p'
+}
+
+motoria_check() {
+  # Solo orígenes y CIDR: nada de comillas, punto y coma ni saltos de línea que cambien la cabecera.
+  case "$2" in
+    *[!A-Za-z0-9:/._*\ -]*)
+      echo "18-motoria-csp: valor no permitido en $1: $2" >&2
+      exit 1
+      ;;
+  esac
+}
+
+: "${MOTORIA_APP:=portal-cliente}"
+: "${MOTORIA_CSP_OIDC_ORIGIN:=$(motoria_origin "${MOTORIA_OIDC_AUTHORITY:-http://localhost:8180/realms/motoria}")}"
+if [ -z "${MOTORIA_CSP_MEDIA_ORIGINS:-}" ]; then
+  MOTORIA_CSP_MEDIA_ORIGINS="$(echo $(motoria_origin "${MOTORIA_MEDIA_PUBLIC_BASE_URL:-}") \
+    $(motoria_origin "${MOTORIA_S3_PRESIGN_ENDPOINT:-${MOTORIA_S3_ENDPOINT:-}}"))"
+  [ -n "$MOTORIA_CSP_MEDIA_ORIGINS" ] || MOTORIA_CSP_MEDIA_ORIGINS=http://localhost:9000
+fi
+: "${MOTORIA_CSP_PAYMENT_ORIGINS=https://testsecureacceptance.cybersource.com https://secureacceptance.cybersource.com}"
+: "${MOTORIA_CSP_MEDIAPIPE_ORIGINS=https://cdn.jsdelivr.net https://storage.googleapis.com}"
+: "${MOTORIA_CSP_EXTRA_CONNECT:=}"
+: "${MOTORIA_NGINX_TRUSTED_PROXIES:=}"
+
+for name in MOTORIA_CSP_OIDC_ORIGIN MOTORIA_CSP_MEDIA_ORIGINS MOTORIA_CSP_PAYMENT_ORIGINS MOTORIA_CSP_MEDIAPIPE_ORIGINS \
+  MOTORIA_CSP_EXTRA_CONNECT MOTORIA_NGINX_TRUSTED_PROXIES; do
+  eval "motoria_value=\${$name}"
+  motoria_check "$name" "$motoria_value"
+done
+
+oidc="$MOTORIA_CSP_OIDC_ORIGIN"
+media="$MOTORIA_CSP_MEDIA_ORIGINS"
+extra="$MOTORIA_CSP_EXTRA_CONNECT"
+common="default-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data: blob: $media; media-src 'self' blob: $media; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+if [ "$MOTORIA_APP" = "backoffice" ]; then
+  MOTORIA_CSP="$common; script-src 'self'; connect-src 'self' $oidc $media $extra; frame-src 'self' blob: $oidc $media; form-action 'self'"
+  MOTORIA_PERMISSIONS_POLICY="camera=(), geolocation=(), microphone=(self), payment=(), usb=()"
+else
+  mp="$MOTORIA_CSP_MEDIAPIPE_ORIGINS"
+  # 'wasm-unsafe-eval': MediaPipe compila su WebAssembly en el navegador (no permite eval de JavaScript).
+  MOTORIA_CSP="$common; script-src 'self' 'wasm-unsafe-eval' $mp; connect-src 'self' $oidc $media $mp $extra; frame-src 'self' $oidc; form-action 'self' $MOTORIA_CSP_PAYMENT_ORIGINS"
+  MOTORIA_PERMISSIONS_POLICY="camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), xr-spatial-tracking=(self)"
+fi
+# Espacios repetidos por variables vacías.
+MOTORIA_CSP="$(printf '%s' "$MOTORIA_CSP" | tr -s ' ' | sed 's/ ;/;/g')"
+
+MOTORIA_NGINX_REALIP=""
+if [ -n "$MOTORIA_NGINX_TRUSTED_PROXIES" ]; then
+  for cidr in $MOTORIA_NGINX_TRUSTED_PROXIES; do
+    MOTORIA_NGINX_REALIP="${MOTORIA_NGINX_REALIP}set_real_ip_from $cidr;
+"
+  done
+  MOTORIA_NGINX_REALIP="${MOTORIA_NGINX_REALIP}real_ip_header X-Forwarded-For;
+real_ip_recursive on;"
+fi
+
+export MOTORIA_CSP MOTORIA_PERMISSIONS_POLICY MOTORIA_NGINX_REALIP
+echo "18-motoria-csp: $MOTORIA_APP Content-Security-Policy: $MOTORIA_CSP"

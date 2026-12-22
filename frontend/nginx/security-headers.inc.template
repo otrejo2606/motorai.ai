@@ -1,0 +1,10 @@
+# Cabeceras de seguridad de la SPA. Se incluye en CADA location que sirve la SPA: en nginx un add_header dentro de
+# una location anula todos los del nivel superior, así que no se pueden declarar una sola vez en el server.
+# Plantilla: el entrypoint de la imagen nginx la pasa por envsubst al arrancar (solo variables MOTORIA_*) y deja
+# /etc/nginx/conf.d/security-headers.inc. Los valores los calcula 18-motoria-csp.envsh desde el entorno.
+add_header Content-Security-Policy "${MOTORIA_CSP}" always;
+add_header X-Frame-Options DENY always;
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy strict-origin-when-cross-origin always;
+add_header Permissions-Policy "${MOTORIA_PERMISSIONS_POLICY}" always;
+add_header Cross-Origin-Opener-Policy same-origin always;
