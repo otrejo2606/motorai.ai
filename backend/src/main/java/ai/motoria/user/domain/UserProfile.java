@@ -108,6 +108,16 @@ public class UserProfile extends AuditableEntity {
         return profile;
     }
 
+    /**
+     * Sets the e-mail of a profile that has none. The caller passes only an address the identity provider verified
+     * (security audit P2).
+     */
+    public void assignEmail(String email) {
+        if (this.email == null) {
+            this.email = email;
+        }
+    }
+
     public void updateContact(String fullName, String phone, String countryCode) {
         this.fullName = fullName;
         this.phone = phone;

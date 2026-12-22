@@ -190,6 +190,9 @@ services:
       QUARKUS_PROFILE: prod,demo
       # Sin colector de trazas en el demo.
       QUARKUS_OTEL_SDK_DISABLED: "true"
+      # El realm de la demo no verifica el correo de quien se registra (no hay SMTP): el perfil guarda el correo
+      # del token aunque no esté verificado. SOLO demo; en producción el valor por defecto (true) exige email_verified.
+      MOTORIA_USER_EMAIL_REQUIRE_VERIFIED: "false"
       MOTORIA_DB_URL: jdbc:postgresql://postgres:5432/motoria
       MOTORIA_DB_USER: motoria
       MOTORIA_DB_PASSWORD: motoria-demo
