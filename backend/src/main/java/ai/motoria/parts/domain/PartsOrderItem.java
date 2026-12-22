@@ -61,6 +61,13 @@ public class PartsOrderItem {
     @Column(name = "position", nullable = false, updatable = false)
     private int position;
 
+    /** add-accesorios-compatibles: kit curated by Motoria this line was bought in, and its discount. */
+    @Column(name = "kit_id", updatable = false)
+    private UUID kitId;
+
+    @Column(name = "discount", nullable = false, precision = 14, scale = 0, updatable = false)
+    private BigDecimal discount = BigDecimal.ZERO;
+
     protected PartsOrderItem() {
     }
 
@@ -70,7 +77,15 @@ public class PartsOrderItem {
      */
     public record Draft(UUID offerId, String category, String title, ProductCondition condition, int quantity,
                         BigDecimal unitPrice, boolean install, BigDecimal installPrice, boolean alignment,
-                        BigDecimal alignmentPrice) {
+                        BigDecimal alignmentPrice, UUID kitId, BigDecimal discount) {
+
+        /** A line without kit. */
+        public Draft(UUID offerId, String category, String title, ProductCondition condition, int quantity,
+                     BigDecimal unitPrice, boolean install, BigDecimal installPrice, boolean alignment,
+                     BigDecimal alignmentPrice) {
+            this(offerId, category, title, condition, quantity, unitPrice, install, installPrice, alignment,
+                    alignmentPrice, null, BigDecimal.ZERO);
+        }
     }
 
     static PartsOrderItem of(Draft draft, int position) {
@@ -93,6 +108,13 @@ public class PartsOrderItem {
         item.lineProducts = item.unitPrice.multiply(units);
         item.lineServices = item.installPrice.multiply(units).add(item.alignmentPrice);
         item.position = position;
+        BigDecimal discount = zero(draft.discount());
+        if (discount.signum() < 0 || discount.compareTo(item.lineProducts) > 0
+                || discount.signum() > 0 && draft.kitId() == null) {
+            throw new IllegalArgumentException("discount");
+        }
+        item.kitId = draft.kitId();
+        item.discount = discount;
         return item;
     }
 
@@ -102,6 +124,14 @@ public class PartsOrderItem {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getKitId() {
+        return kitId;
+    }
+
+    public BigDecimal getDiscount() {
+        return discount == null ? BigDecimal.ZERO : discount;
     }
 
     public UUID getOfferId() {

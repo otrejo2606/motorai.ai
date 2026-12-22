@@ -132,6 +132,17 @@ public class PartOffer extends AuditableEntity {
     @Column(name = "sponsored_until")
     private LocalDate sponsoredUntil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "required_drive", length = 14)
+    private DriveRequirement requiredDrive;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "body_types", nullable = false, columnDefinition = "jsonb")
+    private List<String> bodyTypes = new ArrayList<>();
+
+    @Column(name = "fit_note", length = 120)
+    private String fitNote;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -221,6 +232,34 @@ public class PartOffer extends AuditableEntity {
         this.province = cleanProvince;
         this.canton = cleanCanton;
         this.description = text(data.description(), 1000);
+    }
+
+    /**
+     * Compatibility requirements besides the vehicles of {@code compat} (add-accesorios-compatibles): the traction it
+     * needs, the body types it is made for (empty: any) and a note the buyer sees («Calza con nivelación de 1"»).
+     *
+     * @throws IllegalArgumentException «bodyTypes» or «fitNote»
+     */
+    public void requirements(DriveRequirement drive, java.util.Collection<String> bodies, String note) {
+        java.util.Set<String> clean = new java.util.LinkedHashSet<>();
+        if (bodies != null) {
+            for (String body : bodies) {
+                String value = body == null ? "" : body.strip().toUpperCase(java.util.Locale.ROOT);
+                if (!value.matches("[A-Z_]{2,30}")) {
+                    throw new IllegalArgumentException("bodyTypes");
+                }
+                clean.add(value);
+            }
+        }
+        if (clean.size() > 12) {
+            throw new IllegalArgumentException("bodyTypes");
+        }
+        if (note != null && note.strip().length() > 120) {
+            throw new IllegalArgumentException("fitNote");
+        }
+        this.requiredDrive = drive;
+        this.bodyTypes = new ArrayList<>(clean);
+        this.fitNote = text(note, 120);
     }
 
     /** The store pauses its offer (not a blocked one). */
@@ -458,6 +497,18 @@ public class PartOffer extends AuditableEntity {
 
     public LocalDate getSponsoredUntil() {
         return sponsoredUntil;
+    }
+
+    public DriveRequirement getRequiredDrive() {
+        return requiredDrive;
+    }
+
+    public List<String> getBodyTypes() {
+        return bodyTypes == null ? List.of() : List.copyOf(bodyTypes);
+    }
+
+    public String getFitNote() {
+        return fitNote;
     }
 
     public Instant getUpdatedAt() {

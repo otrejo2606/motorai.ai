@@ -84,6 +84,10 @@ public class PartsOrder extends AuditableEntity {
     @Column(name = "shipping_total", nullable = false, precision = 14, scale = 0, updatable = false)
     private BigDecimal shippingTotal;
 
+    /** add-accesorios-compatibles: discount of the kits curated by Motoria (Motoria gives it from its commission). */
+    @Column(name = "discount_total", nullable = false, precision = 14, scale = 0, updatable = false)
+    private BigDecimal discountTotal = BigDecimal.ZERO;
+
     @Column(name = "total", nullable = false, precision = 14, scale = 0, updatable = false)
     private BigDecimal total;
 
@@ -193,7 +197,10 @@ public class PartsOrder extends AuditableEntity {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         order.shippingTotal = terms.delivery() == DeliveryOption.SHIPPING && terms.shipping() != null
                 ? terms.shipping() : BigDecimal.ZERO;
-        order.total = order.productsTotal.add(order.servicesTotal).add(order.shippingTotal);
+        order.discountTotal = order.items.stream().map(PartsOrderItem::getDiscount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        order.total = order.productsTotal.add(order.servicesTotal).add(order.shippingTotal)
+                .subtract(order.discountTotal);
         if (order.paymentMode == PaymentMode.ONLINE) {
             order.status = OrderStatus.PENDING_PAYMENT;
         } else {
@@ -413,6 +420,10 @@ public class PartsOrder extends AuditableEntity {
 
     public BigDecimal getShippingTotal() {
         return shippingTotal;
+    }
+
+    public BigDecimal getDiscountTotal() {
+        return discountTotal == null ? BigDecimal.ZERO : discountTotal;
     }
 
     public BigDecimal getTotal() {
