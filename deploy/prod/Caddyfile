@@ -7,16 +7,31 @@
 	email {$ACME_EMAIL}
 }
 
+# Cabeceras de seguridad. El nginx de cada SPA pone su propia CSP, X-Frame-Options, Permissions-Policy, etc.
+# (frontend/nginx), el backend las suyas y Keycloak las de sus páginas: aquí solo se ponen si la respuesta no las
+# trae ("?"), para no duplicarlas ni pisarlas (p. ej. el micrófono que el backoffice sí necesita).
 (headers) {
 	encode zstd gzip
+	# Trazas distribuidas: nunca se aceptan del cliente (GHSA-ccrj-gw8r-854m); el backend inicia las suyas.
+	request_header -traceparent
+	request_header -tracestate
+	request_header -baggage
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(self), microphone=(), geolocation=(self), payment=(self)"
+		?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		?X-Frame-Options DENY
+		?X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
+		-X-Powered-By
 	}
 }
+
+# Límite de peticiones: la imagen oficial de Caddy no trae el módulo rate_limit. El backend limita por usuario
+# e IP (Redis); el límite por IP en el borde se configura en el balanceador o firewall delante del servidor
+# (README, sección Seguridad).
 
 # /api va directo al backend (sin pasar por el nginx del frontend), así el backend recibe la IP real del
 # cliente y el esquema https. El nginx de cada SPA sigue atendiendo robots.txt, sitemap.xml y las páginas
@@ -56,7 +71,7 @@ www.{$MOTORIA_DOMAIN} {
 
 admin.{$MOTORIA_DOMAIN} {
 	import headers
-	# Opcional: limite el backoffice a las IP de la oficina o la VPN (BACKOFFICE_ALLOWED_CIDRS en .env).
+	# Backoffice solo desde las IP de la oficina o la VPN (BACKOFFICE_ALLOWED_CIDRS en .env, obligatoria).
 	@outside not remote_ip {$BACKOFFICE_ALLOWED_CIDRS}
 	handle @outside {
 		respond "Acceso restringido" 403
@@ -70,9 +85,10 @@ admin.{$MOTORIA_DOMAIN} {
 
 id.{$MOTORIA_DOMAIN} {
 	import headers
-	# La consola de administración de Keycloak solo desde las IP permitidas (KEYCLOAK_ADMIN_ALLOWED_CIDRS).
+	# Consola de administración de Keycloak y realm "master" solo desde las IP permitidas
+	# (KEYCLOAK_ADMIN_ALLOWED_CIDRS, obligatoria). El realm "motoria" sigue público para iniciar sesión.
 	@admin_outside {
-		path /admin /admin/*
+		path /admin /admin/* /realms/master /realms/master/*
 		not remote_ip {$KEYCLOAK_ADMIN_ALLOWED_CIDRS}
 	}
 	handle @admin_outside {

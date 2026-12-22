@@ -23,7 +23,7 @@ services:
   # ---------------------------------------------------------------- datos
   postgres:
     <<: *defaults
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     environment:
       # Superusuario de la instancia: solo para respaldos y mantenimiento. Las apps usan sus propios usuarios.
       POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
@@ -64,7 +64,7 @@ services:
   # El backend lo usa para el límite de peticiones por minuto y el contador de vistas.
   redis:
     <<: *defaults
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Defina REDIS_PASSWORD}
       REDISCLI_AUTH: ${REDIS_PASSWORD}
@@ -86,9 +86,11 @@ services:
           memory: 384m
 
   # Eventos internos del backend (outbox, notificaciones, registro, inspecciones). Sin consola web en producción.
+  # Versión fija 3.13.7 (última 3.13). Pasar a 4.x exige habilitar antes todos los feature flags sobre el volumen
+  # existente: ver README, sección Seguridad.
   rabbitmq:
     <<: *defaults
-    image: rabbitmq:3.13-alpine
+    image: rabbitmq:3.13.7-alpine
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-motoria}
@@ -113,7 +115,8 @@ services:
   # con las variables de entorno de abajo.
   keycloak:
     <<: *defaults
-    image: keycloak/keycloak:${KEYCLOAK_VERSION:-26.0}
+    # 26.7.2 o posterior: corrige CVE-2026-18963 (restablecimiento de contraseña).
+    image: keycloak/keycloak:${KEYCLOAK_VERSION:-26.7.2}
     command: ["start", "--import-realm"]
     depends_on:
       postgres:
@@ -243,6 +246,8 @@ services:
       MOTORIA_S3_ENDPOINT: ${MOTORIA_S3_ENDPOINT:-}
       MOTORIA_S3_PRESIGN_ENDPOINT: ${MOTORIA_S3_PRESIGN_ENDPOINT:-}
       MOTORIA_S3_PATH_STYLE: ${MOTORIA_S3_PATH_STYLE:-false}
+      # Cifrado en reposo de los objetos (SSE-S3). Vacío solo si el proveedor no lo soporta (README, Seguridad).
+      MOTORIA_S3_SSE: ${MOTORIA_S3_SSE-AES256}
       MOTORIA_MEDIA_PUBLIC_BASE_URL: ${MOTORIA_MEDIA_PUBLIC_BASE_URL:?Defina MOTORIA_MEDIA_PUBLIC_BASE_URL}
       # Cobros. "none" hasta contratar una pasarela: con "none" no se pueden pedir servicios con tarifa.
       # El simulador "sandbox" está prohibido en producción (el backend no arranca).
@@ -331,7 +336,8 @@ services:
       MOTORIA_FINANCING_USD_CRC_RATE: ${MOTORIA_FINANCING_USD_CRC_RATE:-505.00}
     networks: [data, edge]
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/catalog/makes || exit 1"]
+      # Interfaz de administración (puerto 9000, no publicado ni enrutado por Caddy).
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/q/metrics || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 12
@@ -355,6 +361,16 @@ services:
         # Patrocinantes apagados en producción hasta el primer patrocinante real (ver README, sección 2.3).
         VITE_SPONSORS_ENABLED: ${MOTORIA_SPONSORS_ENABLED:-false}
     image: ${MOTORIA_IMAGE_PREFIX:-motoria}/portal:${MOTORIA_VERSION:-latest}
+    environment:
+      # Política de seguridad de contenido (CSP) generada al arrancar nginx (frontend/nginx/18-motoria-csp.envsh).
+      MOTORIA_MEDIA_PUBLIC_BASE_URL: ${MOTORIA_MEDIA_PUBLIC_BASE_URL}
+      MOTORIA_S3_PRESIGN_ENDPOINT: ${MOTORIA_S3_PRESIGN_ENDPOINT:-}
+      MOTORIA_S3_ENDPOINT: ${MOTORIA_S3_ENDPOINT:-}
+      MOTORIA_CSP_MEDIA_ORIGINS: ${MOTORIA_CSP_MEDIA_ORIGINS:-}
+      MOTORIA_CSP_EXTRA_CONNECT: ${MOTORIA_CSP_EXTRA_CONNECT:-}
+      MOTORIA_CSP_PAYMENT_ORIGINS: ${MOTORIA_CSP_PAYMENT_ORIGINS:-}
+      # Caddy está en la red interna: solo de ella se acepta X-Forwarded-For.
+      MOTORIA_NGINX_TRUSTED_PROXIES: ${MOTORIA_NGINX_TRUSTED_PROXIES:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}
     depends_on:
       backend:
         condition: service_started
@@ -380,6 +396,15 @@ services:
         VITE_OIDC_CLIENT_ID: motoria-backoffice
         VITE_ENVIRONMENT_LABEL: ${MOTORIA_ENVIRONMENT_LABEL:-}
     image: ${MOTORIA_IMAGE_PREFIX:-motoria}/backoffice:${MOTORIA_VERSION:-latest}
+    environment:
+      # Política de seguridad de contenido (CSP) generada al arrancar nginx (frontend/nginx/18-motoria-csp.envsh).
+      MOTORIA_MEDIA_PUBLIC_BASE_URL: ${MOTORIA_MEDIA_PUBLIC_BASE_URL}
+      MOTORIA_S3_PRESIGN_ENDPOINT: ${MOTORIA_S3_PRESIGN_ENDPOINT:-}
+      MOTORIA_S3_ENDPOINT: ${MOTORIA_S3_ENDPOINT:-}
+      MOTORIA_CSP_MEDIA_ORIGINS: ${MOTORIA_CSP_MEDIA_ORIGINS:-}
+      MOTORIA_CSP_EXTRA_CONNECT: ${MOTORIA_CSP_EXTRA_CONNECT:-}
+      # Caddy está en la red interna: solo de ella se acepta X-Forwarded-For.
+      MOTORIA_NGINX_TRUSTED_PROXIES: ${MOTORIA_NGINX_TRUSTED_PROXIES:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}
     depends_on:
       backend:
         condition: service_started
@@ -398,7 +423,8 @@ services:
   # Proxy con HTTPS automático (Let's Encrypt). Único servicio con puertos publicados.
   caddy:
     <<: *defaults
-    image: caddy:2.8-alpine
+    # 2.11.5 o posterior (las anteriores tienen vulnerabilidades conocidas, ver README).
+    image: caddy:2.11.5-alpine
     depends_on:
       - portal
       - backoffice
@@ -410,8 +436,9 @@ services:
     environment:
       MOTORIA_DOMAIN: ${MOTORIA_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL:?Defina ACME_EMAIL}
-      BACKOFFICE_ALLOWED_CIDRS: ${BACKOFFICE_ALLOWED_CIDRS:-0.0.0.0/0 ::/0}
-      KEYCLOAK_ADMIN_ALLOWED_CIDRS: ${KEYCLOAK_ADMIN_ALLOWED_CIDRS:-0.0.0.0/0 ::/0}
+      # Obligatorias y sin valor abierto por defecto: IPs/rangos de la oficina o VPN (separados por espacio).
+      BACKOFFICE_ALLOWED_CIDRS: ${BACKOFFICE_ALLOWED_CIDRS:?Defina BACKOFFICE_ALLOWED_CIDRS (IPs de oficina/VPN)}
+      KEYCLOAK_ADMIN_ALLOWED_CIDRS: ${KEYCLOAK_ADMIN_ALLOWED_CIDRS:?Defina KEYCLOAK_ADMIN_ALLOWED_CIDRS (IPs de oficina/VPN)}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -445,7 +472,8 @@ services:
       BACKUP_DATABASES: motoria keycloak
       BACKUP_CRON: ${BACKUP_CRON:-30 2 * * *}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
-      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:-}
+      # Obligatoria: los respaldos siempre se cifran y autentican (README, Seguridad).
+      BACKUP_ENCRYPTION_PASSPHRASE: ${BACKUP_ENCRYPTION_PASSPHRASE:?Defina BACKUP_ENCRYPTION_PASSPHRASE}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-motoria/db}
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}

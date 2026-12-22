@@ -37,6 +37,20 @@ for key in REDIS_PASSWORD RABBITMQ_PASSWORD; do
   fi
 done
 
+for key in BACKOFFICE_ALLOWED_CIDRS KEYCLOAK_ADMIN_ALLOWED_CIDRS; do
+  v="$(value "$key")"
+  if [[ -z "$v" || " $v " == *" 0.0.0.0/0 "* || " $v " == *" ::/0 "* ]]; then
+    echo "ERROR: $key debe listar las IP de la oficina o la VPN (no vacío, sin 0.0.0.0/0 ni ::/0)." >&2
+    status=1
+  fi
+done
+
+v="$(value BACKUP_ENCRYPTION_PASSPHRASE)"
+if [[ ${#v} -lt 20 ]]; then
+  echo "ERROR: BACKUP_ENCRYPTION_PASSPHRASE es obligatoria y debe tener 20 caracteres o más." >&2
+  status=1
+fi
+
 if [[ "$(value MOTORIA_PAYMENT_PROVIDER)" == "sandbox" ]]; then
   echo "ERROR: MOTORIA_PAYMENT_PROVIDER=sandbox no está permitido en producción." >&2
   status=1
