@@ -8,6 +8,7 @@
 #
 # <carpeta> es el nombre dentro de /backups, por ejemplo 2026-12-20_0230.
 set -eu
+. /usr/local/bin/crypto.sh
 
 usage() { sed -n '2,10p' "$0"; exit 2; }
 log() { echo "[restore $(date '+%F %T')] $*"; }
@@ -32,12 +33,24 @@ fi
 
 dump="$dir/$db.dump"
 tmp=""
-if [ ! -f "$dump" ] && [ -f "$dump.enc" ]; then
+if [ -f "$dump.enc" ]; then
   [ -n "${BACKUP_ENCRYPTION_PASSPHRASE:-}" ] || { echo "El respaldo está cifrado: falta BACKUP_ENCRYPTION_PASSPHRASE" >&2; exit 1; }
   tmp="$(mktemp /tmp/restore.XXXXXX)"
   trap 'rm -f "$tmp"' EXIT
-  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$dump.enc" -out "$tmp"
+  if [ -f "$dump.enc.mac" ]; then
+    # Verifica la HMAC antes de descifrar: un respaldo alterado se rechaza aquí.
+    backup_decrypt "$dump.enc" "$tmp" || exit 1
+  elif [ "${BACKUP_ALLOW_LEGACY:-}" = "1" ]; then
+    log "AVISO: respaldo antiguo sin HMAC (BACKUP_ALLOW_LEGACY=1): no se puede comprobar que no fue alterado"
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_ENCRYPTION_PASSPHRASE -in "$dump.enc" -out "$tmp"
+  else
+    echo "Respaldo sin autenticar ($dump.enc.mac no existe). Si es un respaldo anterior a la HMAC y confía en su origen: BACKUP_ALLOW_LEGACY=1" >&2
+    exit 1
+  fi
   dump="$tmp"
+elif [ -f "$dump" ] && [ "${BACKUP_ALLOW_LEGACY:-}" != "1" ]; then
+  echo "Respaldo sin cifrar: solo se restaura con BACKUP_ALLOW_LEGACY=1 (respaldos anteriores al cifrado obligatorio)" >&2
+  exit 1
 fi
 [ -f "$dump" ] || { echo "No hay respaldo de $db en $dir" >&2; exit 1; }
 
