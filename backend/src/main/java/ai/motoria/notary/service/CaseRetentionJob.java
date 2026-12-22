@@ -33,7 +33,7 @@ public class CaseRetentionJob {
     @Inject
     NotarySettings notarySettings;
 
-    @Scheduled(cron = "0 30 3 * * ?", identity = "notary-case-retention")
+    @Scheduled(cron = "0 30 3 * * ?", timeZone = "America/Costa_Rica", identity = "notary-case-retention")
     void run() {
         if (settings.retentionJobEnabled()) {
             purge(notarySettings.today());

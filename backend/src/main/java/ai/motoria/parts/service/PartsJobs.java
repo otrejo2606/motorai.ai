@@ -25,7 +25,8 @@ public class PartsJobs {
     @ConfigProperty(name = "motoria.parts.jobs.enabled", defaultValue = "true")
     boolean enabled;
 
-    @Scheduled(cron = "{motoria.parts.jobs.cron}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(cron = "{motoria.parts.jobs.cron}", timeZone = "America/Costa_Rica",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void orders() {
         if (!enabled) {
             return;
@@ -37,13 +38,32 @@ public class PartsJobs {
         }
     }
 
-    @Scheduled(cron = "{motoria.parts.settlement.cron}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(cron = "{motoria.parts.settlement.cron}", timeZone = "America/Costa_Rica",
+            identity = "parts-settlements", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void settlements() {
+        runSettlements();
+    }
+
+    /**
+     * Recovery of a missed settlement run (the backend was down at the cron time): shortly after startup and a few
+     * times a day the last closed period is generated again. {@link PartsSettlementService#generate} skips the stores
+     * that already have the settlement of the period (unique store and period), so repeating it is harmless.
+     */
+    @Scheduled(every = "{motoria.parts.settlement.catch-up-every:12h}",
+            delayed = "{motoria.parts.settlement.startup-delay:5m}", identity = "parts-settlements-catch-up",
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void settlementsCatchUp() {
+        runSettlements();
+    }
+
+    void runSettlements() {
         if (!enabled) {
             return;
         }
         String period = settlementService.lastClosedPeriod();
         int issued = settlementService.generate(period, Instant.now()).size();
-        Log.infov("parts.job.settlements period={0} issued={1}", period, issued);
+        if (issued > 0) {
+            Log.infov("parts.job.settlements period={0} issued={1}", period, issued);
+        }
     }
 }

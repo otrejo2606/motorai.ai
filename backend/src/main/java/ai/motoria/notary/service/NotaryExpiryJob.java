@@ -35,7 +35,7 @@ public class NotaryExpiryJob {
     @ConfigProperty(name = "motoria.notary.expiry-job.enabled", defaultValue = "true")
     boolean enabled;
 
-    @Scheduled(cron = "{motoria.notary.expiry-job.cron:0 15 6 * * ?}",
+    @Scheduled(cron = "{motoria.notary.expiry-job.cron:0 15 6 * * ?}", timeZone = "America/Costa_Rica",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     @Transactional
     void markLapsedNotaries() {
