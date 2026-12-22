@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CONSENT_TYPES, useConsents, useSaveConsent, type Consent, type ConsentType } from '@motoria/api';
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
@@ -51,6 +52,13 @@ export function ConsentsPage() {
           </Card>
         );
       })}
+      {/* add-ubicacion-cercania: la ubicacion no es un consentimiento (se elige y se borra en «Cerca de»), pero se explica. */}
+      <Card title={t('location.privacy.title')}>
+        <p>{t('location.privacy.points.stored')}</p>
+        <p>
+          <Link to="/ubicacion">{t('location.privacyLink')}</Link>
+        </p>
+      </Card>
       {versions.length > 0 ? (
         <p className="m-field__hint">{t('consents.version', { version: versions.join(', ') })}</p>
       ) : null}

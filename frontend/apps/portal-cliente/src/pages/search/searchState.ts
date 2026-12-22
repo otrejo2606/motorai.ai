@@ -102,9 +102,19 @@ export interface SearchState {
   sellerKind: SellerKind | null;
   stock: VehicleStock | null;
   q: string;
+  /**
+   * add-ubicacion-cercania: codigo del canton o distrito de referencia (parametro near) para «Más cercanos» y «A menos
+   * de N km». La URL lleva el codigo, nunca coordenadas; la API recibe el punto de referencia de ese lugar.
+   */
+  near: string | null;
+  /** «A menos de N km» (10, 25, 50 o 100); solo con near. */
+  radiusKm: number | null;
   sort: ListingSort;
   page: number;
 }
+
+/** Radios del filtro de distancia (SearchOrigin.RADII_KM del backend). */
+export const RADII_KM = [10, 25, 50, 100] as const;
 
 export type ListKey =
   | 'brands'
@@ -202,6 +212,8 @@ export const SEARCH_PARAM_NAMES: ReadonlySet<string> = new Set<string>([
   'sellerKind',
   'stock',
   'q',
+  'near',
+  'radiusKm',
   'sort',
   'page',
 ]);
@@ -256,6 +268,8 @@ export function emptySearch(currency: Currency): SearchState {
     sellerKind: null,
     stock: null,
     q: '',
+    near: null,
+    radiusKm: null,
     sort: 'RELEVANCE',
     page: 0,
   };
@@ -371,6 +385,10 @@ export function parseSearch(params: URLSearchParams, defaultCurrency: Currency):
   state.sellerKind = oneOf(params.get('sellerKind'), SELLER_KINDS);
   state.stock = oneOf(params.get('stock'), VEHICLE_STOCKS);
   state.q = (params.get('q') ?? '').slice(0, SEARCH_LIMITS.text);
+  const near = params.get('near');
+  state.near = near !== null && /^[1-7]\d{2}(\d{2})?$/.test(near) ? near : null;
+  const radius = wholeNumber(params.get('radiusKm'));
+  state.radiusKm = state.near !== null && radius !== null && (RADII_KM as readonly number[]).includes(radius) ? radius : null;
   const sort = params.get('sort');
   state.sort = sort !== null && (LISTING_SORTS as readonly string[]).includes(sort) ? (sort as ListingSort) : 'RELEVANCE';
   state.page = wholeNumber(params.get('page')) ?? 0;
@@ -420,6 +438,10 @@ export function serializeSearch(state: SearchState, defaultCurrency: Currency): 
   if (state.premium) params.set('premium', 'true');
   if (state.sellerKind !== null) params.set('sellerKind', state.sellerKind);
   if (state.stock !== null) params.set('stock', state.stock);
+  if (state.near !== null && (state.sort === 'DISTANCE' || state.radiusKm !== null)) {
+    params.set('near', state.near);
+    if (state.radiusKm !== null) params.set('radiusKm', String(state.radiusKm));
+  }
   if (state.sort !== 'RELEVANCE') params.set('sort', state.sort);
   if (state.page > 0) params.set('page', String(state.page));
   return params;
@@ -442,8 +464,23 @@ function flagOrUndefined(value: boolean): boolean | undefined {
   return value ? true : undefined;
 }
 
-/** Parametros de GET /listings y GET /listings/facets. */
-export function toQuery(state: SearchState, pageSize: number): ListingSearchParams {
+/** Punto de referencia del lugar near (add-ubicacion-cercania). */
+export interface SearchOriginPoint {
+  latitude: number;
+  longitude: number;
+}
+
+/** Redondeo a ~1 km (2 decimales) antes de enviar el punto a la API. */
+function coarse(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Parametros de GET /listings y GET /listings/facets. {@code origin} es el punto de referencia del lugar near: solo se
+ * envia (redondeado a ~1 km) cuando el orden es «Más cercanos» o hay radio.
+ */
+export function toQuery(state: SearchState, pageSize: number, origin?: SearchOriginPoint | null): ListingSearchParams {
+  const nearby = Boolean(origin) && state.near !== null && (state.sort === 'DISTANCE' || state.radiusKm !== null);
   return {
     brand: list(state.brands),
     model: list(state.models),
@@ -485,7 +522,11 @@ export function toQuery(state: SearchState, pageSize: number): ListingSearchPara
     sellerKind: state.sellerKind ?? undefined,
     stock: state.stock ?? undefined,
     q: state.q.trim() === '' ? undefined : state.q.trim(),
-    sort: state.sort,
+    nearLat: nearby && origin ? coarse(origin.latitude) : undefined,
+    nearLng: nearby && origin ? coarse(origin.longitude) : undefined,
+    radiusKm: nearby && state.radiusKm !== null ? state.radiusKm : undefined,
+    // Sin punto no hay distancia: el backend usaria la relevancia; se pide igual para no duplicar la cache.
+    sort: state.sort === 'DISTANCE' && !nearby ? 'RELEVANCE' : state.sort,
     page: state.page,
     size: pageSize,
   };
@@ -526,6 +567,7 @@ export function activeFilterCount(state: SearchState): number {
   if (state.premium) count += 1;
   if (state.sellerKind !== null) count += 1;
   if (state.stock !== null) count += 1;
+  if (state.radiusKm !== null) count += 1;
   return count;
 }
 
@@ -536,5 +578,6 @@ export function clearFilters(state: SearchState): SearchState {
     q: state.q,
     sort: state.sort,
     category: state.category,
+    near: state.near,
   };
 }

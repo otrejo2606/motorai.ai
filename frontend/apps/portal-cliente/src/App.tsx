@@ -52,6 +52,8 @@ import { BankPortalPage } from './pages/bank/BankPortalPage';
 import { BankApplicationPage } from './pages/bank/BankApplicationPage';
 import { CarrosRedirect } from './pages/search/CarrosRedirect';
 import { RouteMetaDefaults } from './seo';
+import { LocationButton } from './components/location/LocationButton';
+import { LocationPrivacyPage } from './pages/LocationPrivacyPage';
 
 export function App() {
   const { t } = useTranslation();
@@ -143,6 +145,8 @@ export function App() {
       footer={<SiteFooter />}
       actions={
         <>
+          {/* add-ubicacion-cercania: «Cerca de: Escazú, San José ▾». */}
+          <LocationButton />
           <NotificationBell />
           <AuthButtons allowSignUp signOutInMenu />
         </>
@@ -153,6 +157,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/ubicacion" element={<LocationPrivacyPage />} />
         {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
         <Route path="/carros/*" element={<CarrosRedirect />} />
         <Route path="/carros" element={<CarrosRedirect />} />

@@ -7,8 +7,22 @@ import {
   type PartnerService,
   type Uuid,
 } from '@motoria/api';
-import { Badge, Button, Card, EmptyState, ErrorAlert, Loading, Pagination, TextField, useFormat } from '@motoria/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  Pagination,
+  TextField,
+  sortByDistance,
+  useBuyerLocation,
+  useFormat,
+} from '@motoria/ui';
 import { appConfig } from '../../config';
+import { DistanceLabel } from '../../components/location/DistanceLabel';
+import '../../components/location/location.css';
 
 /** Fecha de hoy en formato YYYY-MM-DD de la zona del navegador. */
 function today(): string {
@@ -46,13 +60,15 @@ export function PartnerPicker({
     setSelected(null);
   }
   const partners = usePartners(province, service, page);
+  const buyer = useBuyerLocation();
   const partnerId = selected?.id;
   const [date, setDate] = useState(today());
   const availability = usePartnerAvailability(partnerId, date);
   const book = useBookPartnerAppointment();
 
   if (partners.isLoading) return <Loading />;
-  const items = partners.data?.items ?? [];
+  // add-ubicacion-cercania: con ubicacion del comprador, los aliados de la pagina se ordenan por cercania.
+  const items = sortByDistance(partners.data?.items ?? [], buyer.location, (partner) => partner);
 
   return (
     <>
@@ -62,7 +78,8 @@ export function PartnerPicker({
         {items.map((partner) => (
           <Card key={partner.id} title={partner.name}>
             <p>
-              <Badge tone="neutral">{t('partnerKind.' + partner.kind)}</Badge> {t('province.' + partner.province)}
+              <Badge tone="neutral">{t('partnerKind.' + partner.kind)}</Badge> {t('province.' + partner.province)}{' '}
+              <DistanceLabel place={partner} />
             </p>
             <p>{partner.address}</p>
             <ul>

@@ -7,6 +7,10 @@ package ai.motoria.listing.exception;
 public final class ListingErrorCodes {
 
     public static final String LISTING_NOT_FOUND = "LISTING_NOT_FOUND";
+    /** add-ubicacion-cercania: unknown canton or district, or a district of another canton. HTTP 400. */
+    public static final String LISTING_PLACE_UNKNOWN = "LISTING_PLACE_UNKNOWN";
+    /** add-ubicacion-cercania: the canton is not of the listing province. HTTP 400. */
+    public static final String LISTING_PLACE_PROVINCE_MISMATCH = "LISTING_PLACE_PROVINCE_MISMATCH";
     public static final String LISTING_INVALID_STATE = "LISTING_INVALID_STATE";
     public static final String LISTING_ACCESS_DENIED = "LISTING_ACCESS_DENIED";
     public static final String LISTING_VEHICLE_NOT_FOUND = "LISTING_VEHICLE_NOT_FOUND";

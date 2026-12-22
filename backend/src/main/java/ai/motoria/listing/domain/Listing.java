@@ -123,6 +123,10 @@ public class Listing {
     @Column(name = "province", length = 40)
     private Province province;
 
+    /** Canton, optional district and their approximate point (add-ubicacion-cercania); null when not chosen. */
+    @Embedded
+    private ListingPlace place;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "transmission", length = 20)
     private Transmission transmission;
@@ -1070,6 +1074,28 @@ public class Listing {
 
     public Province getProvince() {
         return province;
+    }
+
+    /** add-ubicacion-cercania: the canton or district chosen by the seller, empty when not chosen. */
+    public Optional<ListingPlace> getPlace() {
+        return Optional.ofNullable(place).filter(value -> value.getCantonCode() != null);
+    }
+
+    /**
+     * Sets the canton (and optional district) of the listing. The place must be of the listing province; a null
+     * place clears it. Only the approximate reference point of the place is kept.
+     *
+     * @throws IllegalArgumentException when the place belongs to another province
+     */
+    public void locateIn(ai.motoria.common.port.GeoPlace geoPlace) {
+        if (geoPlace == null) {
+            this.place = null;
+            return;
+        }
+        if (province == null || !province.name().equals(geoPlace.province())) {
+            throw new IllegalArgumentException("The canton is not of the listing province");
+        }
+        this.place = ListingPlace.of(geoPlace);
     }
 
     public Transmission getTransmission() {

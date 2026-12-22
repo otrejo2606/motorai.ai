@@ -1,0 +1,82 @@
+code,province,name,latitude,longitude,source,wikidata,reference
+101,SAN_JOSE,San José,9.93333,-84.08330,Commons: San José Canton,Q8702737,canton
+102,SAN_JOSE,Escazú,9.91667,-84.13333,Commons: Escazú,Q2221760,canton
+103,SAN_JOSE,Desamparados,9.81333,-84.04889,"Commons: Desamparados, Costa Rica",Q1444404,canton
+104,SAN_JOSE,Puriscal,9.73336,-84.40942,Commons: Puriscal,Q196298,canton
+105,SAN_JOSE,Tarrazú,9.58308,-84.06482,Commons: Tarrazú,Q196260,canton
+106,SAN_JOSE,Aserrí,9.74722,-84.14528,Commons: Aserrí,Q1935231,canton
+107,SAN_JOSE,Mora,9.87417,-84.28222,Commons: Mora (Costa Rica),Q1935206,canton
+108,SAN_JOSE,Goicoechea,9.95602,-83.98486,Commons: Goicoechea (Costa Rica),Q2406129,canton
+109,SAN_JOSE,Santa Ana,9.93333,-84.18333,Commons: Santa Ana (cantón),Q1935190,canton
+110,SAN_JOSE,Alajuelita,9.89081,-84.11153,Commons: Alajuelita,Q200703,canton
+111,SAN_JOSE,Vázquez de Coronado,10.07592,-83.94804,Commons: Vázquez de Coronado,Q1935116,canton
+112,SAN_JOSE,Acosta,9.75000,-84.23333,Commons: Acosta (Costa Rica),Q1935173,canton
+113,SAN_JOSE,Tibás,9.95889,-84.08250,"Commons: Tibás, Costa Rica",Q6202391,canton
+114,SAN_JOSE,Moravia,10.01278,-84.02222,Commons: Moravia (canton),Q1935256,canton
+115,SAN_JOSE,Montes de Oca,9.94111,-84.00944,Commons: Montes de Oca,Q2739710,canton
+116,SAN_JOSE,Turrubares,9.74747,-84.49752,Commons: Turrubares,Q196257,canton
+117,SAN_JOSE,Dota,9.58475,-83.87367,Commons: Dota (cantón),Q1935243,canton
+118,SAN_JOSE,Curridabat,9.91806,-84.03333,Commons: Curridabat (cantón),Q1935162,canton
+119,SAN_JOSE,Pérez Zeledón,9.34111,-83.74056,Commons: Pérez Zeledón,Q196254,canton
+120,SAN_JOSE,León Cortés Castro,9.69441,-84.06235,Commons: León Cortés Castro (cantón),Q196346,canton
+201,ALAJUELA,Alajuela,10.01647,-84.21387,Commons: Alajuela,Q7585262,canton-or-head
+202,ALAJUELA,San Ramón,10.08723,-84.46978,"Commons: San Ramón, Costa Rica",Q535835,canton-or-head
+203,ALAJUELA,Grecia,10.06931,-84.31358,"Commons: Grecia, Costa Rica",Q2079294,canton-or-head
+204,ALAJUELA,San Mateo,9.96250,-84.56111,Commons: San Mateo (canton),Q1936056,canton
+205,ALAJUELA,Atenas,9.98083,-84.40639,Commons: Atenas,Q21005351,canton
+206,ALAJUELA,Naranjo,10.10000,-84.38333,"Commons: Naranjo, Alajuela (Costa Rica)",Q2544794,canton
+207,ALAJUELA,Palmares,10.04833,-84.44111,Commons: Palmares (Costa Rica),Q2610139,canton
+208,ALAJUELA,Poás,10.08333,-84.25000,Commons: Poás,Q2610373,canton
+209,ALAJUELA,Orotina,9.91056,-84.52306,Commons: Orotina (canton),Q891356,canton
+210,ALAJUELA,San Carlos,10.61722,-84.51472,"Commons: San Carlos, Costa Rica",Q931244,canton
+211,ALAJUELA,Zarcero,10.21667,-84.40000,Commons: Zarcero,Q12856942,canton
+212,ALAJUELA,Sarchí,10.16280,-84.29560,Commons: Sarchí,Q2610105,canton
+213,ALAJUELA,Upala,10.89780,-85.01310,Commons: Upala (canton),Q2223674,canton
+214,ALAJUELA,Los Chiles,11.04000,-84.72000,Commons: Los Chiles,Q1189266,canton
+215,ALAJUELA,Guatuso,10.66667,-84.81667,Commons: Guatuso,Q1189935,canton
+301,CARTAGO,Cartago,9.86429,-83.92071,Commons: Cartago,Q8345224,canton-or-head
+302,CARTAGO,Paraíso,9.84323,-83.84631,"Commons: Paraíso, Costa Rica",Q1579868,canton-or-head
+303,CARTAGO,La Unión,9.91361,-83.99750,Commons: La Unión (canton),Q2610394,canton
+304,CARTAGO,Jiménez,9.85336,-83.72273,GeoNames: Tucurrique,,geonames
+305,CARTAGO,Turrialba,9.88971,-83.68066,Commons: Turrialba,Q2625953,canton-or-head
+306,CARTAGO,Alvarado,9.91593,-83.80955,Commons: Alvarado (canton),Q2610378,canton
+307,CARTAGO,Oreamuno,9.86917,-83.90333,Commons: Oreamuno (canton),Q936794,canton
+308,CARTAGO,El Guarco,9.83837,-83.98391,GeoNames: Tobosi,,geonames
+401,HEREDIA,Heredia,9.99839,-84.11712,Commons: Heredia,Q32046366,canton-or-head
+402,HEREDIA,Barva,10.07638,-84.11554,Commons: Barva (canton),Q2614093,canton
+403,HEREDIA,Santo Domingo,9.98333,-84.08333,"Commons: Santo Domingo, Heredia",Q2405941,canton
+404,HEREDIA,Santa Bárbara,10.06389,-84.15499,GeoNames: Santo Domingo,,geonames
+405,HEREDIA,San Rafael,10.01817,-84.09465,GeoNames: San Rafael,,geonames
+407,HEREDIA,Belén,9.98160,-84.18592,GeoNames: San Antonio,,geonames
+408,HEREDIA,Flores,9.99842,-84.15814,GeoNames: Llorente,,geonames
+409,HEREDIA,San Pablo,9.99559,-84.09656,GeoNames: San Pablo,,geonames
+410,HEREDIA,Sarapiquí,10.40174,-84.13348,GeoNames: La Virgen,,geonames
+501,GUANACASTE,Liberia,10.62964,-85.43825,"Commons: Liberia, Costa Rica",Q114949903,canton-or-head
+502,GUANACASTE,Nicoya,10.20000,-85.43250,Commons: Nicoya Canton,Q32255414,canton
+503,GUANACASTE,Santa Cruz,10.26667,-85.65000,"Commons: Santa Cruz, Guanacaste (Costa Rica)",Q2291051,canton
+504,GUANACASTE,Bagaces,10.53333,-85.25000,Commons: Bagaces,Q647978,canton
+505,GUANACASTE,Carrillo,10.44595,-85.55363,"Commons: Carrillo, Guanacaste (Costa Rica)",Q2517601,canton
+506,GUANACASTE,Cañas,10.43083,-85.09722,Commons: Cañas (Costa Rica),Q2225426,canton
+507,GUANACASTE,Abangares,10.28082,-84.95912,GeoNames: Juntas,,geonames
+508,GUANACASTE,Tilarán,10.43250,-84.94750,Commons: Tilarán,Q114949907,canton
+509,GUANACASTE,Nandayure,10.00000,-85.25000,Commons: Nandayure (canton),Q2518031,canton
+510,GUANACASTE,La Cruz,11.07377,-85.63272,GeoNames: La Cruz,,geonames
+511,GUANACASTE,Hojancha,10.05810,-85.41809,GeoNames: Hojancha,,geonames
+601,PUNTARENAS,Puntarenas,9.96667,-84.83333,Commons: Puntarenas (canton),Q2610390,canton
+602,PUNTARENAS,Esparza,9.99083,-84.66722,Commons: Esparza (Costa Rica),Q2610122,canton
+603,PUNTARENAS,Buenos Aires,9.17298,-83.33277,GeoNames: Buenos Aires,,geonames
+604,PUNTARENAS,Montes de Oro,10.09250,-84.72978,GeoNames: Miramar,,geonames
+605,PUNTARENAS,Osa,8.96171,-83.52463,GeoNames: Puerto Cortés,,geonames
+606,PUNTARENAS,Quepos,9.41297,-84.04674,Commons: Quepos,Q2610134,canton
+607,PUNTARENAS,Golfito,8.63871,-83.16532,Commons: Golfito,Q2610281,canton
+608,PUNTARENAS,Coto Brus,8.82079,-82.97092,GeoNames: San Vito,,geonames
+609,PUNTARENAS,Parrita,9.52166,-84.32289,GeoNames: Parrita,,geonames
+610,PUNTARENAS,Corredores,8.64002,-82.94600,GeoNames: Corredor,,geonames
+611,PUNTARENAS,Garabito,9.70972,-84.61444,Commons: Garabito,Q970097,canton
+612,PUNTARENAS,Monteverde,10.30514,-84.80956,Commons: Monteverde (Costa Rica),Q3046917,canton-or-head
+701,LIMON,Limón,10.00222,-83.08404,"Commons: Limón, Costa Rica",Q55471073,canton-or-head
+702,LIMON,Pococí,10.21682,-83.78483,GeoNames: Guápiles,,geonames
+703,LIMON,Siquirres,10.09748,-83.50659,GeoNames: Siquirres,,geonames
+704,LIMON,Talamanca,9.62083,-82.84444,Commons: Talamanca Canton,Q2669009,canton
+705,LIMON,Matina,10.08363,-83.28431,GeoNames: Matina,,geonames
+706,LIMON,Guácimo,10.21290,-83.68793,GeoNames: Guácimo,,geonames

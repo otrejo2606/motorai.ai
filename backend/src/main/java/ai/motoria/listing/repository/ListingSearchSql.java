@@ -1,10 +1,12 @@
 package ai.motoria.listing.repository;
 
+import ai.motoria.common.domain.GeoPoint;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSegments;
 import ai.motoria.listing.domain.ListingSort;
+import ai.motoria.listing.domain.SearchOrigin;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleFeature;
 
@@ -98,13 +100,40 @@ public final class ListingSearchSql {
     static final String[] CERTIFICATION_FACET_PARAMETERS =
             {"certificationRankAi", "certificationRankPartner", "certificationRankMotoria"};
 
+    /**
+     * Great-circle distance in km between the approximate point of the listing and the buyer's point (haversine,
+     * add-ubicacion-cercania). Null when the listing has no place. Plain SQL functions: no PostGIS.
+     */
+    static final String DISTANCE_KM = "(2 * " + GeoPoint.EARTH_RADIUS_KM + " * asin(least(1, sqrt("
+            + "power(sin(radians(l.approx_latitude - :originLat) / 2), 2)"
+            + " + cos(radians(:originLat)) * cos(radians(l.approx_latitude))"
+            + " * power(sin(radians(l.approx_longitude - :originLng) / 2), 2)))))";
+
+    /**
+     * «A menos de N km»: the bounding box first (cheap, served by ix_listing_published_place), then the exact distance.
+     */
+    static final String RADIUS_CONDITION = " AND l.approx_latitude BETWEEN :originMinLat AND :originMaxLat"
+            + " AND l.approx_longitude BETWEEN :originMinLng AND :originMaxLng AND " + DISTANCE_KM + " <= :originRadiusKm";
+
     private ListingSearchSql() {
+    }
+
+    private static void originParameters(SearchOrigin origin, Map<String, Object> parameters) {
+        parameters.put("originLat", origin.point().latitude());
+        parameters.put("originLng", origin.point().longitude());
     }
 
     // ---------- Search ----------
 
     public static Statement searchIds(ListingFilter filter, ListingSort sort) {
         Statement where = where(filter, Set.of());
+        if (sort == ListingSort.DISTANCE && filter.origin() != null) {
+            // add-ubicacion-cercania: nearest first; listings without a place last.
+            Map<String, Object> parameters = new HashMap<>(where.parameters());
+            originParameters(filter.origin(), parameters);
+            return new Statement("SELECT l.id" + FROM_PUBLISHED + where.sql() + " ORDER BY " + DISTANCE_KM
+                    + " ASC NULLS LAST, l.id", parameters);
+        }
         return new Statement("SELECT l.id" + FROM_PUBLISHED + where.sql() + " ORDER BY " + orderBy(sort),
                 where.parameters());
     }
@@ -125,6 +154,8 @@ public final class ListingSearchSql {
             case YEAR_DESC -> "l.model_year DESC NULLS LAST, l.id";
             case YEAR_ASC -> "l.model_year ASC NULLS LAST, l.id";
             case MILEAGE_ASC -> "l.mileage ASC, l.id";
+            // Without a buyer point there is no distance: the default order (searchIds handles the point).
+            case DISTANCE -> orderBy(ListingSort.RELEVANCE);
         };
     }
 
@@ -441,6 +472,18 @@ public final class ListingSearchSql {
         if (filter.certification() != null && !excluded.contains(ListingFacetGroup.CERTIFICATION)) {
             sql.append(CERTIFICATION_CONDITION);
             parameters.put("minCertificationRank", filter.certification().rank());
+        }
+        if (filter.origin() != null && filter.origin().hasRadius()) {
+            // add-ubicacion-cercania: always applied, never a facet (like the category).
+            SearchOrigin origin = filter.origin();
+            GeoPoint.BoundingBox box = origin.point().boundingBox(origin.radiusKm());
+            sql.append(RADIUS_CONDITION);
+            originParameters(origin, parameters);
+            parameters.put("originMinLat", box.minLatitude());
+            parameters.put("originMaxLat", box.maxLatitude());
+            parameters.put("originMinLng", box.minLongitude());
+            parameters.put("originMaxLng", box.maxLongitude());
+            parameters.put("originRadiusKm", origin.radiusKm().doubleValue());
         }
         if (!filter.textTokens().isEmpty() && !excluded.contains(ListingFacetGroup.TEXT)) {
             int tokens = Math.min(filter.textTokens().size(), MAX_TEXT_TOKENS);

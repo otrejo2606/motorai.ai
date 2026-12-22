@@ -6,12 +6,14 @@ import {
   ApiError,
   useAvailableSlots,
   useRequestAppointment,
+  useGeoPlaces,
   useSafePoints,
   type ListingDetail,
   type SafePoint,
 } from '@motoria/api';
-import { Alert, Button, ErrorAlert, Loading, useFormat, useSignIn } from '@motoria/ui';
+import { Alert, Button, ErrorAlert, Loading, sortByDistance, useBuyerLocation, useFormat, useSignIn } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { cantonPointByName } from '../../components/location/places';
 import { groupSlotsByDay } from './appointmentUtils';
 import './appointments.css';
 
@@ -72,6 +74,8 @@ function BookingForm({ listing }: { listing: ListingDetail }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const points = useSafePoints();
+  const buyer = useBuyerLocation();
+  const places = useGeoPlaces(buyer.location !== null);
   const [pointId, setPointId] = useState<string | null>(null);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const slots = useAvailableSlots(listing.id, pointId);
@@ -99,7 +103,10 @@ function BookingForm({ listing }: { listing: ListingDetail }) {
     request.mutate({ listingId: listing.id, safePointId: pointId, startsAt: chosen });
   };
 
-  const activePoints: SafePoint[] = points.data ?? [];
+  // add-ubicacion-cercania: con ubicacion del comprador, los puntos seguros mas cercanos primero (por su canton).
+  const activePoints: SafePoint[] = sortByDistance(points.data ?? [], buyer.location, (point) =>
+    cantonPointByName(places.data, point.province, point.canton),
+  );
   const groups = groupSlotsByDay(slots.data?.slots ?? []);
   const slotCount = slots.data?.slots.length ?? 0;
 

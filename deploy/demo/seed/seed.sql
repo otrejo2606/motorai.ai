@@ -357,3 +357,33 @@ BEGIN
 END
 $preguntas$;
 COMMIT;
+
+-- add-ubicacion-cercania: cantón plausible de su provincia para los anuncios del demo (solo datos de ejemplo), con el
+-- punto aproximado del cantón (geo.canton), nunca una dirección. El cantón sale de una lista de cantones urbanos de la
+-- provincia según el id del anuncio, para que «Más cercanos» y «A menos de N km» tengan variedad.
+DO $ubicacion$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'listing' AND table_name = 'listing' AND column_name = 'canton_code') THEN
+    WITH options (province, codes) AS (VALUES
+           ('SAN_JOSE',   ARRAY['101', '102', '103', '108', '109', '113', '115', '118']),
+           ('ALAJUELA',   ARRAY['201', '202', '203', '205', '210']),
+           ('CARTAGO',    ARRAY['301', '302', '303', '307']),
+           ('HEREDIA',    ARRAY['401', '402', '403', '405', '409']),
+           ('GUANACASTE', ARRAY['501', '502', '503', '505']),
+           ('PUNTARENAS', ARRAY['601', '602', '606', '611']),
+           ('LIMON',      ARRAY['701', '702', '703'])),
+         chosen AS (
+           SELECT l.id, o.codes[1 + abs(hashtext(l.id::text)) % array_length(o.codes, 1)] AS code
+             FROM listing.listing l
+             JOIN options o ON o.province = l.province
+            WHERE l.created_by = 'demo-seed' AND l.canton_code IS NULL)
+    UPDATE listing.listing l
+       SET canton_code = c.code, canton_name = c.name, district_code = NULL, district_name = NULL,
+           approx_latitude = c.latitude, approx_longitude = c.longitude
+      FROM chosen ch
+      JOIN geo.canton c ON c.code = ch.code
+     WHERE l.id = ch.id;
+  END IF;
+END
+$ubicacion$;

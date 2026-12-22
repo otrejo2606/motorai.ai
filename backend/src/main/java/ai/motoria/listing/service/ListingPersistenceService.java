@@ -1,6 +1,9 @@
 package ai.motoria.listing.service;
 
 import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.port.GeoPlace;
+import ai.motoria.common.port.GeoPlacePort;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.VehicleRegistryPort;
@@ -30,6 +33,7 @@ import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -55,6 +59,9 @@ class ListingPersistenceService {
 
     @Inject
     ListingCatalogService listingCatalogService;
+
+    @Inject
+    GeoPlacePort geoPlacePort;
 
     @ConfigProperty(name = "motoria.listing.default-currency", defaultValue = "CRC")
     String defaultCurrency;
@@ -99,6 +106,7 @@ class ListingPersistenceService {
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        applyPlace(listing, request.cantonCode(), request.districtCode());
         // Agency or private seller and new or used (add-atajos-agencia-premium): only a dealer may mark it new.
         if (currentUser != null && currentUser.hasRole(Roles.DEALER)) {
             listing.markSoldByDealer();
@@ -149,6 +157,7 @@ class ListingPersistenceService {
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
+        applyPlace(listing, request.cantonCode(), request.districtCode());
         // A new vehicle is checked again with the new mileage (add-atajos-agencia-premium).
         listing.markStock(request.stock() != null ? request.stock() : listing.getStock());
         if (vehicle != null) {
@@ -165,6 +174,34 @@ class ListingPersistenceService {
         listing.applyRecommendedPriceRange(priceRange);
         listingEventProducer.listingUpdated(listing);
         return listingMapper.toResponse(listing, vehicle, true);
+    }
+
+    /**
+     * Canton and optional district of the listing (add-ubicacion-cercania). Without a canton the stored place is kept
+     * while it is of the listing province (the first digit of a canton code is the province), and cleared otherwise.
+     * Only the approximate reference point of the place is stored.
+     */
+    void applyPlace(Listing listing, String cantonCode, String districtCode) {
+        if (cantonCode == null || cantonCode.isBlank()) {
+            boolean sameProvince = listing.getPlace()
+                    .map(place -> listing.getProvince() != null
+                            && place.getCantonCode().charAt(0) == (char) ('1' + listing.getProvince().ordinal()))
+                    .orElse(true);
+            if (!sameProvince) {
+                listing.locateIn(null);
+            }
+            return;
+        }
+        String district = districtCode == null || districtCode.isBlank() ? null : districtCode.trim();
+        GeoPlace place = geoPlacePort.find(cantonCode.trim(), district)
+                .orElseThrow(() -> new InvalidRequestException(ListingErrorCodes.LISTING_PLACE_UNKNOWN,
+                        "Unknown canton or district", List.of(district == null ? cantonCode : cantonCode + "/" + district)));
+        try {
+            listing.locateIn(place);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_PLACE_PROVINCE_MISMATCH,
+                    "The canton is not of the listing province", List.of(place.cantonCode()));
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.common.domain.GeoPoint;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.CargoBodyType;
@@ -10,6 +11,7 @@ import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
 import ai.motoria.listing.domain.Province;
+import ai.motoria.listing.domain.SearchOrigin;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleColor;
@@ -155,7 +157,51 @@ public final class ListingSearchParser {
                 categories(request.category),
                 flag("premium", request.premium),
                 single("sellerKind", request.sellerKind, SellerKind.class),
-                single("stock", request.stock, VehicleStock.class));
+                single("stock", request.stock, VehicleStock.class),
+                origin(request.nearLat, request.nearLng, request.radiusKm));
+    }
+
+    /**
+     * The buyer's point (add-ubicacion-cercania): latitude and longitude come together, are decimal degrees in range
+     * and are rounded to about 1 km; the radius is one of {@link SearchOrigin#RADII_KM} and is ignored without a
+     * point. Anything else gives {@code LISTING_SEARCH_VALUE_INVALID}.
+     */
+    static SearchOrigin origin(String rawLatitude, String rawLongitude, String rawRadius) {
+        boolean hasLatitude = rawLatitude != null && !rawLatitude.isBlank();
+        boolean hasLongitude = rawLongitude != null && !rawLongitude.isBlank();
+        if (!hasLatitude && !hasLongitude) {
+            return null;
+        }
+        if (!hasLatitude || !hasLongitude) {
+            throw invalid(hasLatitude ? "nearLng" : "nearLat", "");
+        }
+        double latitude = coordinate("nearLat", rawLatitude, 90);
+        double longitude = coordinate("nearLng", rawLongitude, 180);
+        Integer radius = null;
+        if (rawRadius != null && !rawRadius.isBlank()) {
+            radius = number("radiusKm", rawRadius);
+            if (!SearchOrigin.RADII_KM.contains(radius)) {
+                throw invalid("radiusKm", rawRadius);
+            }
+        }
+        return new SearchOrigin(new GeoPoint(latitude, longitude), radius);
+    }
+
+    private static double coordinate(String parameter, String value, double limit) {
+        String trimmed = value.trim();
+        if (trimmed.length() > 20) {
+            throw invalid(parameter, trimmed.substring(0, 20));
+        }
+        double coordinate;
+        try {
+            coordinate = Double.parseDouble(trimmed);
+        } catch (NumberFormatException exception) {
+            throw invalid(parameter, trimmed);
+        }
+        if (!Double.isFinite(coordinate) || Math.abs(coordinate) > limit) {
+            throw invalid(parameter, trimmed);
+        }
+        return coordinate;
     }
 
     /** A family includes its members: CAR also finds trucks and vans (add-motos-cuadraciclos). */

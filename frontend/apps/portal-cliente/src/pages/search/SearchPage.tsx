@@ -28,6 +28,7 @@ import {
   Loading,
   PageTitle,
   Pagination,
+  useBuyerLocation,
   useFormat,
   useMediaQuery,
 } from '@motoria/ui';
@@ -53,6 +54,7 @@ import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard } from './op
 import { useHiddenListings, useHiddenListingsSync } from './hiddenListings';
 import { NotInterestedButton, ResultCard, listingName } from './ResultCard';
 import { DetailPanel } from './DetailPanel';
+import { NearbyControls, canSortByDistance, sortPatch, useFollowBuyerLocation, useSearchOrigin } from './nearbySearch';
 import { SearchToast, type ToastMessage } from './SearchToast';
 import { SponsorCard, SponsorRail } from '../../components/sponsors/Sponsors';
 import { sponsorSlots } from '../../components/sponsors/sponsors';
@@ -360,7 +362,11 @@ export function SearchPage() {
     writeUrl(next, 'push');
   };
 
-  const query = useMemo(() => toQuery(urlState, appConfig.pageSize), [urlState]);
+  // add-ubicacion-cercania: «Más cercanos» y «A menos de N km» con el punto de referencia del lugar near.
+  useFollowBuyerLocation(draft, update);
+  const origin = useSearchOrigin(urlState);
+  const buyerCode = useBuyerLocation().code;
+  const query = useMemo(() => toQuery(urlState, appConfig.pageSize, origin), [urlState, origin]);
   const listings = useListings(query);
   const facets = useListingFacets(query);
 
@@ -377,6 +383,9 @@ export function SearchPage() {
   const chips = useActiveChips(draft, facets.data);
   if (split && draft.category !== null) {
     chips.unshift({ key: 'category', label: t('search.section.' + draft.category), remove: { category: null } });
+  }
+  if (draft.radiusKm !== null) {
+    chips.push({ key: 'radius', label: t('location.radiusOption', { km: draft.radiusKm }), remove: { radiusKm: null } });
   }
   const filterCount = activeFilterCount(draft);
   const total = listings.data?.total ?? null;
@@ -487,20 +496,23 @@ export function SearchPage() {
     </h2>
   );
   const sortSelect = (
-    <label className="m-search-sort">
-      <span>{split ? t('searchSplit.sort') : t('search.sortLabel')}</span>
-      <select
-        className="m-input"
-        value={draft.sort}
-        onChange={(event) => setDraft({ ...draft, sort: event.target.value as ListingSort, page: 0 })}
-      >
-        {LISTING_SORTS.map((sort) => (
-          <option key={sort} value={sort}>
-            {t('sort.' + sort)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <NearbyControls state={draft} onChange={update} />
+      <label className="m-search-sort">
+        <span>{split ? t('searchSplit.sort') : t('search.sortLabel')}</span>
+        <select
+          className="m-input"
+          value={draft.sort}
+          onChange={(event) => setDraft({ ...draft, ...sortPatch(event.target.value as ListingSort, draft, buyerCode), page: 0 })}
+        >
+          {LISTING_SORTS.filter((sort) => sort !== 'DISTANCE' || canSortByDistance(draft, buyerCode)).map((sort) => (
+            <option key={sort} value={sort}>
+              {t('sort.' + sort)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
   );
   const chipItems = chips.map((chip) => (
     <li key={chip.key}>

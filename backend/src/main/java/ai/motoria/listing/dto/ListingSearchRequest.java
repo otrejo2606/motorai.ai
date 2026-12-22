@@ -158,6 +158,20 @@ public class ListingSearchRequest {
     @QueryParam("certification")
     public String certification;
 
+    /**
+     * add-ubicacion-cercania: the buyer's point in decimal degrees, both or neither. The portal sends the reference
+     * point of the buyer's canton or district; the API rounds it to about 1 km anyway (2 decimals).
+     */
+    @QueryParam("nearLat")
+    public String nearLat;
+
+    @QueryParam("nearLng")
+    public String nearLng;
+
+    /** «A menos de N km»: 10, 25, 50 or 100; only with nearLat and nearLng. */
+    @QueryParam("radiusKm")
+    public String radiusKm;
+
     @QueryParam("sort")
     @DefaultValue("RELEVANCE")
     public String sort;

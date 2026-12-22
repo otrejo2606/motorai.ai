@@ -28,6 +28,7 @@ import java.util.UUID;
  * precio» label is shown), {@code availabilityConfirmedAt}, {@code pausedAt} and {@code soldVia}.
  * mejoras-ux-revision adds {@code updatedAt}: the backoffice tray sorts by it, so it tells how long a listing waits.
  * add-sello-trust-verified adds {@code trustSeal} (never null; the badge only when its status is ACTIVE).
+ * add-ubicacion-cercania adds {@code place}: canton, district and approximate point; null when not chosen.
  */
 public record ListingSummaryResponse(
         UUID id,
@@ -66,5 +67,24 @@ public record ListingSummaryResponse(
         VehicleStock stock,
         Instant updatedAt,
         ListingTrustSealResponse trustSeal,
-        String publicCode) {
+        String publicCode,
+        ListingPlaceResponse place) {
+
+    /** Without a place (add-ubicacion-cercania): the former shape of the summary. */
+    public ListingSummaryResponse(UUID id, ListingStatus status, String title, BigDecimal price, String currency,
+                                  Integer modelYear, Integer mileage, String brand, String model, Province province,
+                                  TrustLevel trustLevel, String coverPhotoUrl, UUID vehicleId, Fuel fuel,
+                                  Transmission transmission, Drivetrain drivetrain, BodyType bodyType, Boolean taxPaid,
+                                  Boolean inspectionCurrent, Boolean acceptsTradeIn, boolean negotiable,
+                                  VehicleCondition condition, Instant publishedAt, CertificationLevel certificationLevel,
+                                  Instant certifiedUntil, Instant featuredUntil, BigDecimal previousPrice,
+                                  Instant priceDroppedAt, Instant availabilityConfirmedAt, Instant pausedAt,
+                                  SoldVia soldVia, ListingCategory category, SellerKind sellerKind, VehicleStock stock,
+                                  Instant updatedAt, ListingTrustSealResponse trustSeal, String publicCode) {
+        this(id, status, title, price, currency, modelYear, mileage, brand, model, province, trustLevel, coverPhotoUrl,
+                vehicleId, fuel, transmission, drivetrain, bodyType, taxPaid, inspectionCurrent, acceptsTradeIn,
+                negotiable, condition, publishedAt, certificationLevel, certifiedUntil, featuredUntil, previousPrice,
+                priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia, category, sellerKind, stock, updatedAt,
+                trustSeal, publicCode, null);
+    }
 }

@@ -7,6 +7,7 @@ import { appConfig } from '../config';
 import { CompareToggle } from '../pages/pricing/CompareToggle';
 import { FavoriteButton } from './FavoriteButton';
 import { PriceDropBadge } from './PriceDrop';
+import { useListingPlaceText } from './location/DistanceLabel';
 import './listing-card.css';
 
 /** Sello sobre la foto: el nivel de certificacion si lo hay; si no, los datos registrales verificados. */
@@ -73,7 +74,9 @@ export function ListingCard({ listing, onOpen, linkState, extraActions }: Listin
   const format = useFormat(appConfig.currency);
   const name =
     listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
-  const eyebrow = [listing.modelYear ? String(listing.modelYear) : '', listing.province ? t('province.' + listing.province) : '']
+  // add-ubicacion-cercania: cantón del anuncio y, con ubicación del comprador, «a ~12 km».
+  const placeText = useListingPlaceText(listing);
+  const eyebrow = [listing.modelYear ? String(listing.modelYear) : '', placeText ?? '']
     .filter(Boolean)
     .join(' · ');
   const tags = [

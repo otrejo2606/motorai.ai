@@ -66,6 +66,8 @@ export const LISTING_SORTS = [
   'YEAR_DESC',
   'YEAR_ASC',
   'MILEAGE_ASC',
+  /** add-ubicacion-cercania: «Más cercanos»; solo tiene sentido con nearLat/nearLng (sin ellos es RELEVANCE). */
+  'DISTANCE',
 ] as const;
 export type ListingSort = (typeof LISTING_SORTS)[number];
 
@@ -318,7 +320,27 @@ export interface ListingSearchParams extends PageParams {
    * (registro verificado).
    */
   certification?: CertificationLevel;
+  /**
+   * add-ubicacion-cercania: punto de referencia del canton o distrito del comprador, redondeado a ~1 km, para «Más
+   * cercanos» (sort DISTANCE) y «A menos de N km» (radiusKm: 10, 25, 50 o 100).
+   */
+  nearLat?: number;
+  nearLng?: number;
+  radiusKm?: number;
   sort?: ListingSort;
+}
+
+/**
+ * Canton, distrito opcional y punto APROXIMADO del anuncio (add-ubicacion-cercania): el mismo para todos los anuncios
+ * de ese canton o distrito, nunca la ubicacion del vendedor.
+ */
+export interface ListingPlace {
+  cantonCode: string;
+  cantonName: string;
+  districtCode: string | null;
+  districtName: string | null;
+  latitude: number;
+  longitude: number;
 }
 
 /** ListingSummary (D9.1 punto 4; add-busqueda-dinamica agrega los datos de la tarjeta de resultados). */
@@ -367,6 +389,8 @@ export interface ListingSummary {
   trustSeal?: ListingTrustSeal | null;
   /** add-plan-maestro-comercial: codigo corto y estable del anuncio («MOT-2587»). */
   publicCode?: string | null;
+  /** add-ubicacion-cercania: canton y punto aproximado; null si el vendedor no lo eligio. */
+  place?: ListingPlace | null;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */
@@ -595,6 +619,8 @@ export interface ListingDetail {
   sellerWhatsapp?: boolean;
   /** Numero elegido por el vendedor (solo dueno y backoffice). */
   contactWhatsapp?: string | null;
+  /** add-ubicacion-cercania: canton y punto aproximado; null si el vendedor no lo eligio. */
+  place?: ListingPlace | null;
 }
 
 // ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
@@ -708,6 +734,12 @@ export interface ListingUpsertRequest {
   category?: ListingCategory | null;
   /** add-atajos-agencia-premium: NEW solo para agencias (0 km); null = sin cambio. */
   stock?: VehicleStock | null;
+  /**
+   * add-ubicacion-cercania: canton (y distrito opcional) de la provincia del anuncio. Ausente al actualizar conserva el
+   * guardado mientras la provincia no cambie.
+   */
+  cantonCode?: string | null;
+  districtCode?: string | null;
 }
 
 export interface CopySuggestion {

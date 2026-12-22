@@ -36,6 +36,7 @@ import { DEALER_ROLES, appConfig, oidcSettings } from '../../config';
 import { CatalogChoiceCard } from './CatalogChoiceCard';
 import type { LeaveGuard, WizardProps } from './wizard';
 import { takeImportPrefill } from './importPrefill';
+import { PlaceSelects } from '../../components/location/PlaceSelects';
 
 const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
 
@@ -63,6 +64,9 @@ const dataSchema = z.object({
     z.number().int('validation.integer').min(1950, 'validation.outOfRange').max(2100, 'validation.outOfRange'),
   ]),
   fuel: z.union([z.enum(FUELS), z.literal('')]),
+  // add-ubicacion-cercania: canton y distrito de la provincia; vacio = no elegido.
+  cantonCode: z.string(),
+  districtCode: z.string(),
 });
 
 type DataValues = z.infer<typeof dataSchema>;
@@ -91,6 +95,8 @@ function toFormValues(listing: ListingDetail): Partial<DataValues> {
     model: listing.model ?? '',
     modelYear: listing.modelYear ?? Number.NaN,
     fuel: listing.fuel ?? '',
+    cantonCode: listing.place?.cantonCode ?? '',
+    districtCode: listing.place?.districtCode ?? '',
   };
 }
 
@@ -124,7 +130,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
     { value: 'NO', label: t('common.no') },
   ];
 
-  const { register, handleSubmit, formState, setValue, reset } = useForm<DataValues>({
+  const { register, handleSubmit, formState, setValue, reset, watch } = useForm<DataValues>({
     resolver: zodResolver(dataSchema),
     defaultValues: {
       currency: appConfig.currency,
@@ -139,6 +145,8 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
       model: '',
       modelYear: Number.NaN,
       fuel: '',
+      cantonCode: '',
+      districtCode: '',
     },
   });
 
@@ -184,7 +192,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   /** Guarda el anuncio y los datos declarados del vehiculo; devuelve el id del anuncio, o undefined si fallo. */
   const saveValues = async (values: DataValues): Promise<string | undefined> => {
     setSaved(false);
-    const { acceptsTradeIn, condition, brand, model, modelYear, fuel, stock, ...rest } = values;
+    const { acceptsTradeIn, condition, brand, model, modelYear, fuel, stock, cantonCode, districtCode, ...rest } = values;
     try {
       const detail = await save.mutateAsync({
         id: listingId,
@@ -198,6 +206,9 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
           condition: condition === '' ? null : condition,
           // add-atajos-agencia-premium: solo una agencia marca Nuevo; los particulares siempre publican usado.
           stock: isDealer ? stock : undefined,
+          // add-ubicacion-cercania: solo el canton (y distrito); vacio conserva el guardado si la provincia no cambia.
+          cantonCode: cantonCode || null,
+          districtCode: cantonCode && districtCode ? districtCode : null,
         },
       });
       const id = detail?.id ?? listingId;
@@ -334,7 +345,22 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
             options={provinceOptions}
             required
             error={fieldError(formState.errors.province)}
-            {...register('province')}
+            {...register('province', {
+              // add-ubicacion-cercania: otra provincia limpia el canton y el distrito.
+              onChange: () => {
+                setValue('cantonCode', '', { shouldDirty: true });
+                setValue('districtCode', '', { shouldDirty: true });
+              },
+            })}
+          />
+          <PlaceSelects
+            hideProvince
+            cantonHint={t('location.sellHint')}
+            value={{ province: watch('province') ?? '', cantonCode: watch('cantonCode'), districtCode: watch('districtCode') }}
+            onChange={(next) => {
+              setValue('cantonCode', next.cantonCode, { shouldDirty: true });
+              setValue('districtCode', next.districtCode, { shouldDirty: true });
+            }}
           />
           <SelectField
             label={t('sell.data.transmission')}

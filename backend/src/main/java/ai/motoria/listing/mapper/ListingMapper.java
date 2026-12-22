@@ -9,6 +9,7 @@ import ai.motoria.listing.dto.ListingCatalogResponse;
 import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
+import ai.motoria.listing.dto.ListingPlaceResponse;
 import ai.motoria.listing.dto.ListingPublicationResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -112,7 +113,8 @@ public interface ListingMapper {
                 toTrustSeal(listing, privileged),
                 listing.getPublicCode(),
                 listing.getContactWhatsapp() != null,
-                privileged ? listing.getContactWhatsapp() : null);
+                privileged ? listing.getContactWhatsapp() : null,
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
     }
 
     /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */
@@ -262,7 +264,8 @@ public interface ListingMapper {
                 listing.getStock(),
                 listing.getUpdatedAt(),
                 toTrustSeal(listing, false),
-                listing.getPublicCode());
+                listing.getPublicCode(),
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

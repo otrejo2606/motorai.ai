@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
 import { ApiError, ApiProvider } from '@motoria/api';
 import { initI18n } from '@motoria/i18n';
-import { MotoriaAuthProvider } from '@motoria/ui';
+import { BuyerLocationProvider, MotoriaAuthProvider } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
 import { appConfig, oidcSettings, uploadLimits } from './config';
@@ -29,7 +29,10 @@ function ApiRoot() {
   return (
     <ApiProvider baseUrl={appConfig.apiBaseUrl} accessToken={auth.user?.access_token} uploadLimits={uploadLimits}>
       <QueryClientProvider client={queryClient}>
-        <App />
+        {/* add-ubicacion-cercania: ubicacion del comprador para la busqueda, el inicio, los aliados y el marketplace. */}
+        <BuyerLocationProvider signedIn={auth.isAuthenticated}>
+          <App />
+        </BuyerLocationProvider>
       </QueryClientProvider>
     </ApiProvider>
   );

@@ -1,7 +1,9 @@
 // Textos en espanol. Es la forma de referencia: en.ts se tipa con LocaleShape<typeof es>,
 // asi que una clave que falte o sobre en ingles es un error de compilacion.
 
+import { locationEs } from './location.es';
 export const es = {
+  location: locationEs,
   app: {
     portalName: 'Motoria',
     backofficeName: 'Motoria Backoffice',
@@ -1060,6 +1062,10 @@ export const es = {
     LISTING_IDENTITY_LEVEL_REQUIRED: 'Debe verificar su identidad para publicar.',
     LISTING_INVALID_STATE: 'El anuncio no admite esta acción en su estado actual.',
     LISTING_NOT_FOUND: 'No se encontró el anuncio.',
+    LISTING_PLACE_UNKNOWN: 'Ese cantón o distrito no existe. Elija uno de la lista.',
+    LISTING_PLACE_PROVINCE_MISMATCH: 'El cantón no pertenece a la provincia del anuncio.',
+    GEO_PLACE_UNKNOWN: 'Ese cantón o distrito no existe. Elija uno de la lista.',
+    GEO_COORDINATES_INVALID: 'No pudimos leer su ubicación. Elija su cantón a mano.',
     LISTING_PHOTOS_INCOMPLETE: 'Faltan fotos obligatorias del protocolo.',
     LISTING_PHOTO_INVALID: 'La foto no es válida para este anuncio.',
     LISTING_PHOTO_NOT_FOUND: 'No se encontró la foto.',
@@ -1589,6 +1595,7 @@ export const es = {
     YEAR_DESC: 'Año: más reciente',
     YEAR_ASC: 'Año: más antiguo',
     MILEAGE_ASC: 'Kilometraje: menor a mayor',
+    DISTANCE: 'Más cercanos',
   },
   // Estado general declarado por el vendedor (VehicleCondition, add-busqueda-dinamica).
   condition: {

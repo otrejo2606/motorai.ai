@@ -1,8 +1,10 @@
 import type { Messages } from './es';
+import { locationEn } from './location.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
 export const en: Messages = {
+  location: locationEn,
   app: {
     portalName: 'Motoria',
     backofficeName: 'Motoria Backoffice',
@@ -1061,6 +1063,10 @@ export const en: Messages = {
     LISTING_IDENTITY_LEVEL_REQUIRED: 'You must verify your identity to publish.',
     LISTING_INVALID_STATE: 'The listing does not allow this action in its current state.',
     LISTING_NOT_FOUND: 'The listing was not found.',
+    LISTING_PLACE_UNKNOWN: 'That canton or district does not exist. Choose one from the list.',
+    LISTING_PLACE_PROVINCE_MISMATCH: 'The canton does not belong to the listing province.',
+    GEO_PLACE_UNKNOWN: 'That canton or district does not exist. Choose one from the list.',
+    GEO_COORDINATES_INVALID: 'We could not read your location. Choose your canton manually.',
     LISTING_PHOTOS_INCOMPLETE: 'Some required protocol photos are missing.',
     LISTING_PHOTO_INVALID: 'The photo is not valid for this listing.',
     LISTING_PHOTO_NOT_FOUND: 'The photo was not found.',
@@ -1589,6 +1595,7 @@ export const en: Messages = {
     YEAR_DESC: 'Year: newest',
     YEAR_ASC: 'Year: oldest',
     MILEAGE_ASC: 'Mileage: low to high',
+    DISTANCE: 'Nearest first',
   },
   condition: {
     EXCELLENT: 'Excellent',

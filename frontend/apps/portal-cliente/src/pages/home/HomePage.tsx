@@ -8,6 +8,7 @@ import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
 import { HomeBrands } from './HomeBrands';
+import { NearbyRow } from './NearbyRow';
 import { emptySearch, hasSearchParams, toQuery, type SearchState } from '../search/searchState';
 import { searchHref as toSearchHref } from './searchLinks';
 import './home.css';
@@ -495,6 +496,9 @@ export function HomePage() {
           })}
         </ul>
       </section>
+
+      {/* add-ubicacion-cercania: solo con ubicacion del comprador y anuncios cercanos. */}
+      <NearbyRow />
 
       {featured.length > 0 ? (
         <section className="m-home-section" aria-labelledby="home-featured-title">

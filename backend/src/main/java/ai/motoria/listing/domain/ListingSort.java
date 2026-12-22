@@ -11,5 +11,10 @@ public enum ListingSort {
     PRICE_DESC,
     YEAR_DESC,
     YEAR_ASC,
-    MILEAGE_ASC
+    MILEAGE_ASC,
+    /**
+     * «Más cercanos» (add-ubicacion-cercania): by approximate distance to the buyer's point, listings without a place
+     * last. Without a buyer point it behaves as RELEVANCE.
+     */
+    DISTANCE
 }

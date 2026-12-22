@@ -354,7 +354,9 @@ public class ListingService {
                 request.acceptsTradeIn(),
                 request.condition(),
                 request.category(),
-                request.stock());
+                request.stock(),
+                request.cantonCode(),
+                request.districtCode());
     }
 
     private UpdateListingRequest sanitize(UpdateListingRequest request) {
@@ -372,7 +374,9 @@ public class ListingService {
                 request.acceptsTradeIn(),
                 request.condition(),
                 request.category(),
-                request.stock());
+                request.stock(),
+                request.cantonCode(),
+                request.districtCode());
     }
 
     /**

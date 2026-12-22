@@ -8,6 +8,7 @@ import { FavoriteButton } from '../../components/FavoriteButton';
 import { isPlainClick } from '../../components/ListingCard';
 import { FROM_SEARCH_STATE } from './searchReturn';
 import { NEW_LISTING_DAYS, resultTags, type ResultTag } from './resultTags';
+import { useListingPlaceText } from '../../components/location/DistanceLabel';
 
 export function listingName(listing: Pick<ListingSummary, 'title' | 'brand' | 'model' | 'modelYear'>, fallback: string) {
   return listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || fallback;
@@ -58,11 +59,13 @@ export const ResultCard = forwardRef<HTMLLIElement, {
   const format = useFormat(appConfig.currency);
   const tagLabel = useTagLabel();
   const name = listingName(listing, t('listing.untitled'));
+  const placeText = useListingPlaceText(listing);
   const sub = [
     listing.modelYear ? String(listing.modelYear) : null,
     typeof listing.mileage === 'number' ? t('listing.mileageValue', { value: format.number(listing.mileage) }) : null,
     listing.transmission ? t('transmission.' + listing.transmission) : null,
-    listing.province ? t('province.' + listing.province) : null,
+    // add-ubicacion-cercania: cantón del anuncio y, con ubicación del comprador, «a ~12 km».
+    placeText,
   ].filter(Boolean);
   const tags = resultTags(listing);
   const shown = tags.slice(0, 2);

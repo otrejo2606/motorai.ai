@@ -19,6 +19,7 @@ import { NotInterestedButton, listingName } from './ResultCard';
 import { daysSincePublished } from './resultTags';
 import { fairPricePosition } from './fairPriceMeter';
 import { FROM_SEARCH_STATE } from './searchReturn';
+import { useListingPlaceText } from '../../components/location/DistanceLabel';
 
 const GALLERY_THUMBS = 3;
 
@@ -117,6 +118,8 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
   const detail: ListingDetail | undefined = listing.data?.id === id ? listing.data : undefined;
   const base = detail ?? summary;
   const titleId = 'search-panel-title';
+  // add-ubicacion-cercania: cantón del anuncio y, con ubicación del comprador, «a ~12 km».
+  const placeText = useListingPlaceText(base ?? {});
 
   if (!base) {
     return (
@@ -146,7 +149,7 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
     typeof base.mileage === 'number' ? t('listing.mileageValue', { value: format.number(base.mileage) }) : null,
     base.transmission ? t('transmission.' + base.transmission) : null,
     base.fuel ? t('fuel.' + base.fuel) : null,
-    base.province ? t('province.' + base.province) : null,
+    placeText,
     published,
   ].filter(Boolean);
   const fair = fairPrice.data && fairPrice.data.low !== null && fairPrice.data.high !== null ? fairPrice.data : null;
@@ -190,8 +193,8 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
       value: t('specs.drivetrain.' + drivetrain),
     });
   }
-  if (base.province) {
-    facts.push({ key: 'location', icon: <PinIcon />, label: t('searchSplit.panel.location'), value: t('province.' + base.province) });
+  if (placeText) {
+    facts.push({ key: 'location', icon: <PinIcon />, label: t('searchSplit.panel.location'), value: placeText });
   }
 
   const fullHref = '/listings/' + encodeURIComponent(id);

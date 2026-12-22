@@ -112,3 +112,22 @@ export { TrustSealBadge, TrustSealPanel, TrustSealStatusBadge, useTrustSealCodeL
 export { ReviewModuleCard, ReviewModules } from './components/reviewModules';
 export { ObdCodesTable, ObdSeverityBadge, obdSeverityTone, useObdDescription } from './components/obd';
 export { TiveCardView, TiveChecks, TiveOutcomeBadge, TiveRatingBadge, TiveSummary, useTiveCheckText } from './components/tive';
+export {
+  BROWSER_POSITION_TIMEOUT_MS,
+  BUYER_LOCATION_STORAGE_KEY,
+  BuyerLocationProvider,
+  locationCode,
+  locationLabel,
+  readStoredLocation,
+  requestBrowserPosition,
+  toBuyerLocation,
+  useBuyerLocation,
+} from './location/buyerLocation';
+export type {
+  BrowserPositionError,
+  BuyerLocation,
+  BuyerLocationContextValue,
+  BuyerLocationProviderProps,
+} from './location/buyerLocation';
+export { EARTH_RADIUS_KM, haversineKm, roundedDistanceKm, sortByDistance } from './location/geoMath';
+export type { LatLng } from './location/geoMath';
