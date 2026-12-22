@@ -61,6 +61,64 @@ export interface Landing {
   photo: LandingPhoto | null;
 }
 
+const commons = (file: string) => 'https://commons.wikimedia.org/wiki/File:' + file;
+
+/**
+ * Fotos de Wikimedia Commons con licencia libre que permite uso comercial (autor y licencia en
+ * public/categorias/ATTRIBUTION.md); null usa el degradado de la marca.
+ */
+const PHOTOS: Record<LandingSlug | 'gama-alta', LandingPhoto | null> = {
+  motos: {
+    src: '/categorias/motos.jpg',
+    author: 'Steffen Prößdorf',
+    license: 'CC BY-SA 4.0',
+    source: commons('2021-07-24_Motorsport,_IDM,_86._Internationales_Schleizer_Dreieckrennen_1DX_7768_by_Stepro.jpg'),
+    position: '70% 40%',
+  },
+  comerciales: {
+    src: '/categorias/comerciales.jpg',
+    author: 'Pierre André',
+    license: 'CC BY-SA 4.0',
+    source: commons('Bakersfield,_(CA)_Truck_Peterbilt_at_Flying_J_Travel_Plaza_(en2016)_(1).JPG'),
+    position: '100% 40%',
+  },
+  electricos: {
+    src: '/categorias/electricos.jpg',
+    author: 'Calreyn88',
+    license: 'CC BY-SA 4.0',
+    source: commons('2022_Porsche_Taycan_GTS_Sport_Turismo.jpg'),
+    position: '100% 50%',
+  },
+  cuadraciclos: {
+    src: '/categorias/cuadraciclos.jpg',
+    author: 'U4Racer4900',
+    license: 'CC BY-SA 4.0',
+    source: commons('33_Cody_Quattlebaum.jpg'),
+    position: '100% 50%',
+  },
+  'casas-rodantes': {
+    src: '/categorias/casas-rodantes.jpg',
+    author: 'Kahvilokki',
+    license: 'CC0',
+    source: commons('20200526_Adria_Mobil_Matrix.jpg'),
+    position: '70% 60%',
+  },
+  'suv-4x4': {
+    src: '/categorias/suv-4x4.jpg',
+    author: 'UltraTech66',
+    license: 'CC BY-SA 4.0',
+    source: commons('2023_Ford_Bronco_Raptor.jpg'),
+    position: '70% 55%',
+  },
+  'gama-alta': {
+    src: '/categorias/gama-alta.jpg',
+    author: 'Calreyn88',
+    license: 'CC BY-SA 4.0',
+    source: commons('2015_Lamborghini_Huracan_1.jpg'),
+    position: '70% 50%',
+  },
+};
+
 const body = (value: BodyType) => ({ kind: 'body' as const, value });
 
 export const WORK_BODY_TYPES: BodyType[] = ['TRUCK', 'MICROBUS', 'VAN', 'PICKUP'];
@@ -100,7 +158,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'verify', to: '/verificar' },
       { key: 'financing', to: '/financiamiento' },
     ],
-    photo: null,
+    photo: PHOTOS['motos'],
   },
   comerciales: {
     slug: 'comerciales',
@@ -123,7 +181,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'tires', to: '/accesorios/llantas' },
       { key: 'financing', to: '/financiamiento' },
     ],
-    photo: null,
+    photo: PHOTOS['comerciales'],
   },
   electricos: {
     slug: 'electricos',
@@ -150,7 +208,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'tint', to: '/servicios/polarizado-y-ppf' },
       { key: 'verify', to: '/verificar' },
     ],
-    photo: null,
+    photo: PHOTOS['electricos'],
   },
   cuadraciclos: {
     slug: 'cuadraciclos',
@@ -170,7 +228,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'offRoad', to: '/accesorios/off-road' },
       { key: 'financing', to: '/financiamiento' },
     ],
-    photo: null,
+    photo: PHOTOS['cuadraciclos'],
   },
   'casas-rodantes': {
     slug: 'casas-rodantes',
@@ -191,7 +249,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'verify', to: '/verificar' },
       { key: 'financing', to: '/financiamiento' },
     ],
-    photo: null,
+    photo: PHOTOS['casas-rodantes'],
   },
   'suv-4x4': {
     slug: 'suv-4x4',
@@ -229,12 +287,12 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
       { key: 'offRoad', to: '/accesorios/off-road' },
       { key: 'tires', to: '/accesorios/llantas' },
     ],
-    photo: null,
+    photo: PHOTOS['suv-4x4'],
   },
 };
 
 /** Tarjeta de /gama-alta en «Explore otras categorías» (la vitrina ya existía: add-gama-alta-coleccion). */
-export const HIGH_END_PHOTO: LandingPhoto | null = null;
+export const HIGH_END_PHOTO: LandingPhoto | null = PHOTOS['gama-alta'];
 
 export function isLandingSlug(value: string): value is LandingSlug {
   return (LANDING_SLUGS as readonly string[]).includes(value);

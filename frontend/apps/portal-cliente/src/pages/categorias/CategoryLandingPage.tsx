@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useListingFacets, useListings, type Fuel, type ListingFacets } from '@motoria/api';
@@ -149,8 +149,14 @@ function LandingSearch({ landing, facets }: { landing: Landing; facets: ListingF
 }
 
 /** Fondo de la portada: la foto con licencia libre o, sin foto, el degradado de la marca. */
-function photoStyle(photo: LandingPhoto | null) {
-  return photo ? { backgroundImage: `url("${photo.src}")`, backgroundPosition: photo.position } : undefined;
+function photoStyle(photo: LandingPhoto | null): CSSProperties | undefined {
+  if (!photo) return undefined;
+  // --cat-pos: encuadre a lo ancho; --cat-x: en móvil la foto ocupa la franja de arriba con el mismo eje horizontal.
+  return {
+    backgroundImage: `url("${photo.src}")`,
+    '--cat-pos': photo.position,
+    '--cat-x': photo.position.split(' ')[0],
+  } as CSSProperties;
 }
 
 interface OtherCard {
@@ -312,16 +318,19 @@ export function CategoryLandingPage({ slug }: { slug: LandingSlug }) {
               </Link>
             ))}
           </nav>
-          <dl className="m-cat-hero__stats" aria-label={t('landing.statsLabel', { name })}>
-            {stats.map((stat) => (
-              <div key={stat.key}>
-                <dt>{stat.label}</dt>
-                <dd>
-                  <StatValue value={stat.value} />
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {/* Sin anuncios en la categoría no se muestran ceros: la sección de recién publicados invita a publicar. */}
+          {total === 0 ? null : (
+            <dl className="m-cat-hero__stats" aria-label={t('landing.statsLabel', { name })}>
+              {stats.map((stat) => (
+                <div key={stat.key}>
+                  <dt>{stat.label}</dt>
+                  <dd>
+                    <StatValue value={stat.value} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         {landing.photo ? <PhotoCredit photo={landing.photo} /> : null}
       </section>
@@ -373,7 +382,7 @@ export function CategoryLandingPage({ slug }: { slug: LandingSlug }) {
               <Link className="m-btn m-btn--accent m-btn--pill" to="/sell">
                 {t('landing.emptySell')}
               </Link>
-              <Link className="m-btn m-btn--pill" to="/search">
+              <Link className="m-btn m-btn--secondary m-btn--pill" to="/search">
                 {t('landing.emptyBrowse')}
               </Link>
             </div>

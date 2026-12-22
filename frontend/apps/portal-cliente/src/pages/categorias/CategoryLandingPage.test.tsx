@@ -164,6 +164,8 @@ describe('Portadas por categoría', () => {
     expect(hrefs).not.toContain('/motos');
     expect(screen.getByText('Todavía no hay anuncios publicados en esta categoría.')).toBeTruthy();
     expect(document.title).toContain('Motos en venta en Costa Rica');
+    const credit = screen.getAllByRole('link', { name: /Foto: Steffen Prößdorf · Wikimedia Commons · CC BY-SA 4.0/ })[0];
+    expect(credit.getAttribute('href')).toContain('commons.wikimedia.org/wiki/File:');
   });
 
   it('el buscador de la portada lleva a /search con la categoría, el tipo, la cilindrada y el precio', async () => {

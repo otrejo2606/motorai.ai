@@ -16,12 +16,14 @@
   display: flex;
   align-items: flex-end;
   min-height: 560px;
-  padding: 160px 20px 40px;
+  padding: 230px 20px 40px;
   overflow: hidden;
   border-radius: var(--m-radius-xl);
-  background-color: #0b1419;
+  background-color: #081014;
   background-repeat: no-repeat;
-  background-size: cover;
+  /* Móvil: la foto ocupa la franja de arriba y se funde con el fondo oscuro bajo el texto. */
+  background-size: auto 380px;
+  background-position: var(--cat-x, 60%) 0;
   color: #fff;
 }
 
@@ -30,8 +32,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(0deg, rgb(8 16 20 / 96%) 0%, rgb(8 16 20 / 86%) 55%, rgb(8 16 20 / 30%) 85%, rgb(8 16 20 / 10%) 100%);
+  background: linear-gradient(180deg, rgb(8 16 20 / 5%) 0, rgb(8 16 20 / 30%) 150px, rgb(8 16 20 / 92%) 300px, #081014 380px);
 }
 
 /* Sin foto con licencia confirmada: degradado de la marca. */
@@ -163,8 +164,9 @@
 }
 
 .m-cat-hero__stats {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
   gap: 14px 28px;
   margin: 20px 0 0;
 }
@@ -380,6 +382,7 @@
   background-color: #0b1419;
   background-repeat: no-repeat;
   background-size: cover;
+  background-position: var(--cat-pos, center);
 }
 
 .m-cat-other::before {
@@ -514,6 +517,8 @@
   .m-cat-hero {
     min-height: 600px;
     padding: 56px 48px 48px;
+    background-size: cover;
+    background-position: var(--cat-pos, center);
   }
 
   .m-cat-hero::before {

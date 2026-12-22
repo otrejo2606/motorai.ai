@@ -16,6 +16,8 @@ import { usePageMeta } from '../../seo';
 import { BuyTabs } from './BuyTabs';
 import { ClassicIllustration } from './ClassicIllustration';
 import { HighEndCard } from './HighEndCard';
+import { PhotoCredit } from '../categorias/CategoryLandingPage';
+import { HIGH_END_PHOTO } from '../categorias/categoryLandings';
 import './highEnd.css';
 
 const PAGE_SIZE = 12;
@@ -45,7 +47,10 @@ export function HighEndPage() {
   const badges = badgesById(useHighEndBadges(items.map((item) => item.id)).data);
   const total = showcase.data?.total ?? 0;
   const years = terms.data?.collectionMinAgeYears ?? 25;
-  const hero = segment === 'HIGH_END' ? items.find((item) => item.coverPhotoUrl)?.coverPhotoUrl : null;
+  const listingHero = segment === 'HIGH_END' ? items.find((item) => item.coverPhotoUrl)?.coverPhotoUrl : null;
+  // add-portadas-categorias: sin foto de un anuncio, la foto de la portada de gama alta (con su crédito).
+  const stockHero = segment === 'HIGH_END' && !listingHero && showcase.data ? HIGH_END_PHOTO : null;
+  const hero = listingHero ?? stockHero?.src ?? null;
   usePageMeta({ title: t('highEnd.nav'), description: t('highEnd.hero.bodyHIGH_END') });
 
   useEffect(() => {
@@ -97,6 +102,7 @@ export function HighEndPage() {
             </ul>
           </aside>
         </div>
+        {stockHero ? <PhotoCredit photo={stockHero} /> : null}
       </section>
 
       <section className="m-he-list" aria-labelledby="m-he-list-title" role="tabpanel">
