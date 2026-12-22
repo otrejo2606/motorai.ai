@@ -136,6 +136,18 @@ public class PartsForServicesPortAdapter implements PartsForServicesPort {
         orderService.unpaid(purchaseId, chargeId);
     }
 
+    @Override
+    @Transactional
+    public BigDecimal packDiscountAtStake(UUID purchaseId, UUID kitId) {
+        return kitId == null ? BigDecimal.ZERO : orderService.kitDiscountAtStake(purchaseId, List.of(kitId));
+    }
+
+    @Override
+    @Transactional
+    public BigDecimal forfeitPackDiscount(UUID purchaseId, UUID kitId, BigDecimal upTo) {
+        return kitId == null ? BigDecimal.ZERO : orderService.forfeitKitDiscount(purchaseId, List.of(kitId), upTo);
+    }
+
     private Pack pack(PartsKit kit) {
         CategoryDirectory directory = categoryService.directory();
         List<PackProduct> products = new ArrayList<>();

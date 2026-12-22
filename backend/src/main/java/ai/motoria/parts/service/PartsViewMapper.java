@@ -109,7 +109,8 @@ final class PartsViewMapper {
                 o.getStoreNote(), o.getReason(), o.getReturnReason(), o.isRefundRequested(), o.returnable(now),
                 o.getCreatedAt(), o.getPaidAt(), o.getConfirmBy(), o.getConfirmedAt(), o.getDeliveredAt(),
                 o.getReturnUntil(), o.getReturnRequestedAt(), o.getCompletedAt(), o.getClosedAt(), commission,
-                o.getStoreCancelledAt(), o.getDiscountTotal());
+                o.getStoreCancelledAt(), o.getDiscountTotal(), o.getRefundAmount(),
+                o.getRefundAmount() == null ? null : o.getPackDiscountLost());
     }
 
     static PartsViews.OrderItem item(PartsOrderItem i) {

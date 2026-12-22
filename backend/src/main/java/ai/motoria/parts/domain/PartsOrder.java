@@ -89,11 +89,24 @@ public class PartsOrder extends AuditableEntity {
     private BigDecimal shippingTotal;
 
     /** add-accesorios-compatibles: discount of the kits curated by Motoria (Motoria gives it from its commission). */
-    @Column(name = "discount_total", nullable = false, precision = 14, scale = 0, updatable = false)
+    @Column(name = "discount_total", nullable = false, precision = 14, scale = 0)
     private BigDecimal discountTotal = BigDecimal.ZERO;
 
-    @Column(name = "total", nullable = false, precision = 14, scale = 0, updatable = false)
+    /** What the buyer pays for the order: it grows by the kit discount the order forfeits (audit S6). */
+    @Column(name = "total", nullable = false, precision = 14, scale = 0)
     private BigDecimal total;
+
+    /** What was asked back from the charge when a paid order was closed; null when nothing was refunded. */
+    @Column(name = "refund_amount", precision = 14, scale = 0)
+    private BigDecimal refundAmount;
+
+    /** Withheld from the refund: the kit discount the rest of the purchase lost when the buyer gave this order up. */
+    @Column(name = "pack_discount_lost", nullable = false, precision = 14, scale = 0)
+    private BigDecimal packDiscountLost = BigDecimal.ZERO;
+
+    /** Kit discount this order gave up because another part of its purchase was cancelled or returned. */
+    @Column(name = "pack_discount_forfeited", nullable = false, precision = 14, scale = 0)
+    private BigDecimal packDiscountForfeited = BigDecimal.ZERO;
 
     @Column(name = "currency", nullable = false, length = 3, updatable = false)
     private String currency;
@@ -357,6 +370,82 @@ public class PartsOrder extends AuditableEntity {
         reason = why;
         closedAt = now;
         refundRequested = paymentMode == PaymentMode.ONLINE && paidAt != null;
+        refundAmount = refundRequested ? total : null;
+    }
+
+    /**
+     * The buyer gave up this paid order of a purchase (cancelled it or returned it) and the rest of the purchase loses
+     * its kit discount for it (audit S6): that discount is withheld from the refund, at most the whole of it. Call it
+     * right after the order was closed with a refund.
+     *
+     * @return what was withheld
+     */
+    public BigDecimal withholdPackDiscount(BigDecimal lost) {
+        if (!refundRequested || refundAmount == null || lost == null || lost.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal withheld = lost.setScale(0, java.math.RoundingMode.DOWN).min(total);
+        packDiscountLost = withheld;
+        refundAmount = total.subtract(withheld);
+        refundRequested = refundAmount.signum() > 0;
+        return withheld;
+    }
+
+    /** A paid order still alive (not closed) that carries a kit discount. */
+    public boolean holdsKitDiscount() {
+        return isPaidOnline() && getDiscountTotal().signum() > 0 && (status == OrderStatus.PAID
+                || status == OrderStatus.CONFIRMED || status == OrderStatus.DELIVERED
+                || status == OrderStatus.COMPLETED);
+    }
+
+    /** The kits whose discount this order was bought with. */
+    public java.util.Set<UUID> kitIds() {
+        java.util.Set<UUID> ids = new java.util.LinkedHashSet<>();
+        items.forEach(item -> {
+            if (item.getKitId() != null) {
+                ids.add(item.getKitId());
+            }
+        });
+        return ids;
+    }
+
+    /** The discount of these kits the order still carries; zero when it no longer holds any. */
+    public BigDecimal kitDiscountOf(java.util.Collection<UUID> kits) {
+        if (!holdsKitDiscount() || kits == null) {
+            return BigDecimal.ZERO;
+        }
+        return items.stream().filter(item -> item.getKitId() != null && kits.contains(item.getKitId()))
+                .map(PartsOrderItem::getDiscount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * Forfeits (part of) the discount of these kits because the kit is no longer complete: the buyer paid the
+     * difference through the smaller refund of what they gave up, so the order now costs up to its full price. What
+     * the store receives does not change (Motoria stops absorbing that part from its commission).
+     *
+     * @param upTo the most to forfeit, in whole colones
+     * @return what was forfeited
+     */
+    public BigDecimal forfeitKitDiscount(java.util.Collection<UUID> kits, BigDecimal upTo) {
+        if (!holdsKitDiscount() || kits == null || upTo == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal pending = upTo.setScale(0, java.math.RoundingMode.DOWN);
+        BigDecimal forfeited = BigDecimal.ZERO;
+        for (PartsOrderItem item : items) {
+            if (pending.signum() <= 0) {
+                break;
+            }
+            if (item.getKitId() != null && kits.contains(item.getKitId())) {
+                BigDecimal part = item.forfeitDiscount(pending);
+                pending = pending.subtract(part);
+                forfeited = forfeited.add(part);
+            }
+        }
+        discountTotal = getDiscountTotal().subtract(forfeited);
+        total = total.add(forfeited);
+        packDiscountForfeited = getPackDiscountForfeited().add(forfeited);
+        return forfeited;
     }
 
     private static String requireReason(String why) {
@@ -444,6 +533,18 @@ public class PartsOrder extends AuditableEntity {
 
     public BigDecimal getTotal() {
         return total;
+    }
+
+    public BigDecimal getRefundAmount() {
+        return refundAmount;
+    }
+
+    public BigDecimal getPackDiscountLost() {
+        return packDiscountLost == null ? BigDecimal.ZERO : packDiscountLost;
+    }
+
+    public BigDecimal getPackDiscountForfeited() {
+        return packDiscountForfeited == null ? BigDecimal.ZERO : packDiscountForfeited;
     }
 
     public String getCurrency() {

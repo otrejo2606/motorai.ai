@@ -121,6 +121,11 @@ public final class PartsViews {
      * @param chargeStatus status of the payment module's charge (PAID, REFUND_PENDING, REFUNDED…) when online
      * @param checkoutUrl  where the buyer pays while PENDING_PAYMENT
      * @param returnable   the buyer can still ask to return it
+     * @param total        what the buyer pays for the order; it grows when the order forfeits a kit discount because
+     *                     another part of its purchase was cancelled or returned ({@code discountTotal} shrinks)
+     * @param refundAmount what was asked back for a paid order that was closed; null when nothing was refunded
+     * @param packDiscountLost part of the refund withheld because the rest of the purchase lost its kit discount when
+     *                     the buyer cancelled or returned this order (refundAmount = total − packDiscountLost)
      */
     /**
      * add-accesorios-compatibles: a checkout of one or several stores. {@code id} is null for a single order; the
@@ -140,7 +145,7 @@ public final class PartsViews {
                         Instant createdAt, Instant paidAt, Instant confirmBy, Instant confirmedAt,
                         Instant deliveredAt, Instant returnUntil, Instant returnRequestedAt, Instant completedAt,
                         Instant closedAt, BigDecimal commissionAmount, Instant storeCancelledAt,
-                        BigDecimal discountTotal) {
+                        BigDecimal discountTotal, BigDecimal refundAmount, BigDecimal packDiscountLost) {
     }
 
     public record LedgerLine(UUID id, UUID orderId, String orderCode, LedgerKind kind, Instant accruedAt,

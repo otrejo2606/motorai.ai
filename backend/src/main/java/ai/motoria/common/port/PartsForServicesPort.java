@@ -39,6 +39,21 @@ public interface PartsForServicesPort {
     void unpaid(UUID purchaseId, UUID chargeId);
 
     /**
+     * Audit S6: kit discount the paid product orders of the purchase still carry for this pack; zero when there is
+     * none. Locks the orders of the purchase (the caller already locked its bookings: bookings first, then orders).
+     */
+    BigDecimal packDiscountAtStake(UUID purchaseId, UUID kitId);
+
+    /**
+     * Audit S6: the customer cancelled a service of the pack, so its product orders forfeit up to {@code upTo} (whole
+     * colones) of the pack discount: they go back towards their price without discount, and what each store receives
+     * does not change.
+     *
+     * @return what was forfeited
+     */
+    BigDecimal forfeitPackDiscount(UUID purchaseId, UUID kitId, BigDecimal upTo);
+
+    /**
      * @param category slug of the category of the marketplace
      * @param installable whether the category may be installed at an allied workshop
      */

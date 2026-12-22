@@ -46,6 +46,7 @@ final class CarServiceFixture {
         bookings.vehicles = mock(VehicleResolver.class);
         bookings.directory = mock(ServiceDirectory.class);
         bookings.currentUser = mock(CurrentUser.class);
+        bookings.parts = mock(ai.motoria.common.port.PartsForServicesPort.class);
         bookings.clock = () -> NOW;
         when(bookings.currentUser.id()).thenReturn(customer);
         when(bookings.settingsRepository.current()).thenReturn(ServiceSettings.defaults());

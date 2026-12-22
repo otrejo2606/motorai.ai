@@ -144,4 +144,72 @@ public class PartsOrderTest {
         order.cancelByBuyer(null, NOW);
         assertFalse(order.isRefundRequested());
     }
+
+    // ---------- audit S6: the kit discount an order forfeits and what is withheld from a refund ----------
+
+    private static PartsOrder kitOrder(UUID kit, UUID otherKit) {
+        PartsOrderItem.Draft inKit = new PartsOrderItem.Draft(UUID.randomUUID(), "interior", "Alfombras",
+                ProductCondition.NEW, 1, new BigDecimal("45000"), false, BigDecimal.ZERO, false, BigDecimal.ZERO, kit,
+                new BigDecimal("4500"));
+        PartsOrderItem.Draft inOtherKit = new PartsOrderItem.Draft(UUID.randomUUID(), "interior", "Cobertor",
+                ProductCondition.NEW, 1, new BigDecimal("20000"), false, BigDecimal.ZERO, false, BigDecimal.ZERO,
+                otherKit, new BigDecimal("2000"));
+        PartsOrder order = online(DeliveryOption.PICKUP, inKit, inOtherKit, mats());
+        order.joinPurchase(UUID.randomUUID());
+        order.attachCharge(UUID.randomUUID());
+        return order;
+    }
+
+    @Test
+    void anOrderForfeitsOnlyTheDiscountOfTheBrokenKitAndOnlyWhilePaidAndAlive() {
+        UUID kit = UUID.randomUUID();
+        UUID otherKit = UUID.randomUUID();
+        PartsOrder order = kitOrder(kit, otherKit);
+        assertEquals(new BigDecimal("103500"), order.getTotal(), "110 000 − 6 500");
+        assertEquals(java.util.Set.of(kit, otherKit), order.kitIds());
+        assertFalse(order.holdsKitDiscount(), "not paid yet");
+        assertEquals(0, order.forfeitKitDiscount(List.of(kit), new BigDecimal("9999")).signum());
+
+        order.markPaid(NOW, CONFIRM);
+        assertEquals(new BigDecimal("4500"), order.kitDiscountOf(List.of(kit)));
+        assertEquals(new BigDecimal("1000"), order.forfeitKitDiscount(List.of(kit), new BigDecimal("1000.75")),
+                "whole colones, at most what was asked");
+        assertEquals(new BigDecimal("3500"), order.forfeitKitDiscount(List.of(kit), new BigDecimal("50000")),
+                "at most what the kit still discounts");
+        assertEquals(new BigDecimal("2000"), order.getDiscountTotal(), "the other kit keeps its discount");
+        assertEquals(new BigDecimal("108000"), order.getTotal());
+        assertEquals(new BigDecimal("4500"), order.getPackDiscountForfeited());
+        assertEquals(order.getProductsTotal().subtract(order.getDiscountTotal()), order.getTotal());
+        assertEquals(order.getDiscountTotal(), order.getItems().stream().map(PartsOrderItem::getDiscount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add), "the lines add up to the order");
+
+        order.cancelByBuyer(null, NOW);
+        assertFalse(order.holdsKitDiscount(), "a closed order has nothing to lose");
+        assertEquals(0, order.kitDiscountOf(List.of(otherKit)).signum());
+        assertEquals(0, order.forfeitKitDiscount(List.of(otherKit), new BigDecimal("2000")).signum());
+    }
+
+    @Test
+    void theRefundOfAClosedOrderIsItsTotalLessWhatIsWithheldAndNeverNegative() {
+        PartsOrder order = kitOrder(UUID.randomUUID(), UUID.randomUUID());
+        assertEquals(0, order.withholdPackDiscount(new BigDecimal("5000")).signum(), "nothing to refund yet");
+        order.markPaid(NOW, CONFIRM);
+        order.cancelByBuyer(null, NOW);
+        assertEquals(new BigDecimal("103500"), order.getRefundAmount(), "whole by default");
+        assertEquals(new BigDecimal("3500"), order.withholdPackDiscount(new BigDecimal("3500")));
+        assertEquals(new BigDecimal("100000"), order.getRefundAmount());
+        assertTrue(order.isRefundRequested());
+
+        PartsOrder small = kitOrder(UUID.randomUUID(), UUID.randomUUID());
+        small.markPaid(NOW, CONFIRM);
+        small.cancelByBuyer(null, NOW);
+        assertEquals(new BigDecimal("103500"), small.withholdPackDiscount(new BigDecimal("900000")),
+                "at most what was paid for the order");
+        assertEquals(0, small.getRefundAmount().signum());
+        assertFalse(small.isRefundRequested(), "nothing to ask the payment module for");
+
+        PartsOrder unpaid = online(DeliveryOption.PICKUP, mats());
+        unpaid.cancelByBuyer(null, NOW);
+        assertEquals(null, unpaid.getRefundAmount(), "an order never paid refunds nothing");
+    }
 }
