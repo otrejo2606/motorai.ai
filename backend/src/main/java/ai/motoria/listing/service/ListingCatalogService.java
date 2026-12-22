@@ -39,6 +39,9 @@ public class ListingCatalogService {
     @Inject
     VehicleRegistryPort vehicleRegistryPort;
 
+    @Inject
+    ListingVehicleViews listingVehicleViews;
+
     /**
      * Matches the registry text of the listing (brand, model and year already copied from the vehicle; the style and
      * the VIN read from it). Does nothing when the listing has no brand yet (the registry was not consulted).
@@ -102,7 +105,7 @@ public class ListingCatalogService {
                 request.versionCode(), listing.getModelYear());
         CatalogMatch result = withSellerText(listing, selection, request);
         apply(listing, result);
-        VehicleSnapshot vehicle = vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null);
+        VehicleSnapshot vehicle = listingVehicleViews.forOwnerView(listing).orElse(null);
         return listingMapper.toResponse(listing, vehicle, true);
     }
 

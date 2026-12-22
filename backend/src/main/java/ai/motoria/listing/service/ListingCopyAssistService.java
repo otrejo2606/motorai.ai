@@ -34,6 +34,9 @@ public class ListingCopyAssistService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingCopyPort listingCopyPort;
 
     @Audited
@@ -41,7 +44,7 @@ public class ListingCopyAssistService {
         Listing listing = listingAccess.find(listingId);
         listingAccess.assertOwner(listing);
         Map<String, String> registry = new LinkedHashMap<>();
-        vehicleRegistryPort.findVehicle(listing.getVehicleId())
+        listingVehicleViews.forOwnerView(listing)
                 .map(VehicleSnapshot::attributes)
                 .ifPresent(attributes -> {
                     for (VehicleAttributeSnapshot attribute : attributes) {

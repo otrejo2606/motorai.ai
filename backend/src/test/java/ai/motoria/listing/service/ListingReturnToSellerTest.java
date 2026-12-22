@@ -52,6 +52,7 @@ class ListingReturnToSellerTest {
         when(service.currentUser.id()).thenReturn(analyst);
         service.listingMapper = mock(ListingMapper.class);
         service.vehicleRegistryPort = mock(VehicleRegistryPort.class);
+        service.listingVehicleViews = ListingVehicleViews.over(service.vehicleRegistryPort);
         when(service.vehicleRegistryPort.findVehicle(any())).thenReturn(Optional.empty());
         service.listingEventProducer = mock(ListingEventProducer.class);
         service.publicationSettings = mock(ListingPublicationSettings.class);

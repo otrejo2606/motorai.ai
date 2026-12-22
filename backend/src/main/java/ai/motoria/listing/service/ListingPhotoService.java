@@ -36,6 +36,9 @@ public class ListingPhotoService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingMapper listingMapper;
 
     /**
@@ -66,6 +69,6 @@ public class ListingPhotoService {
         if (!listing.removePhoto(slot)) {
             throw new NotFoundException(ListingErrorCodes.LISTING_PHOTO_NOT_FOUND, "No photo in this slot");
         }
-        return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 }

@@ -21,6 +21,13 @@ public interface VehicleRegistryPort {
     boolean isClaimedBy(UUID vehicleId, UUID userId);
 
     /**
+     * Whether the current registry data of the vehicle is the user's: produced by their own registry document or lookup,
+     * or naming them as owner with a verified identity. The owner of a draft listing only sees (and gets prefilled)
+     * registry data that is theirs.
+     */
+    boolean ownsRegistryData(UUID vehicleId, UUID userId);
+
+    /**
      * Records a difference between a registry attribute (VIN or COLOR) and the value observed in the photos of an
      * inspection (F2 design D6). The registry value is kept; repeated calls for the same inspection and key are
      * ignored.

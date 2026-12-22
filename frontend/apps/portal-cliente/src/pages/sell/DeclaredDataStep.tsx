@@ -207,7 +207,9 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   cantonRequiredRef.current = editable && cantonRequired;
   const missingCanton = editable && Boolean(loaded) && !cantonRequired && !watch('cantonCode');
   // Con la ficha registral verificada mandan los datos oficiales; si no, el vendedor los declara.
-  const vehicleVerified = loaded?.vehicle?.status === 'REGISTRY_VERIFIED';
+  // Sin datos registrales propios (registryDataVisible false) el vendedor declara marca, modelo y ano.
+  const vehicleVerified =
+    loaded?.vehicle?.status === 'REGISTRY_VERIFIED' && loaded.vehicle.registryDataVisible !== false;
 
   // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
   // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).

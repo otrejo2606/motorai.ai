@@ -39,6 +39,7 @@ class ListingPhotoAngleApplierTest {
     void setUp() {
         applier.listingAccess = listingAccess;
         applier.vehicleRegistryPort = vehicleRegistryPort;
+        applier.listingVehicleViews = ListingVehicleViews.over(applier.vehicleRegistryPort);
         applier.listingMapper = listingMapper;
         applier.readingChecker = readingChecker;
         listing = Listing.create(UUID.randomUUID(), UUID.randomUUID(), "CR", ListingCategory.CAR,

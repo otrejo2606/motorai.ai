@@ -186,8 +186,8 @@ public class VehicleService {
 
     /**
      * Full registry data (attributes, encumbrances, ownership, registry dates) only for the backoffice, a seller with a
-     * listing of the vehicle (draft or live), or a claimant whose own document or lookup produced the current data or
-     * whose verified identity matches the registry owner.
+     * listing of the vehicle past the draft (sent, published, paused or sold), or a claimant (or draft seller) whose own
+     * document or lookup produced the current data or whose verified identity matches the registry owner.
      */
     boolean canSeeRegistryData(Vehicle vehicle) {
         if (currentUser.isBackoffice()) {
@@ -197,10 +197,13 @@ public class VehicleService {
         if (callerId == null) {
             return false;
         }
-        if (listingSalePort.sellsVehicle(vehicle.getId(), callerId)) {
+        // A draft listing alone does not open the data: only one past the draft (it went through the registry check).
+        if (listingSalePort.sellsVehicleBeyondDraft(vehicle.getId(), callerId)) {
             return true;
         }
-        return vehicleClaimRepository.hasClaim(vehicle.getId(), callerId) && ownsRegistryData(vehicle, callerId);
+        boolean claimantOrSeller = vehicleClaimRepository.hasClaim(vehicle.getId(), callerId)
+                || listingSalePort.sellsVehicle(vehicle.getId(), callerId);
+        return claimantOrSeller && ownsRegistryData(vehicle, callerId);
     }
 
     /**

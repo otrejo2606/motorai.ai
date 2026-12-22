@@ -46,6 +46,10 @@ export function SubmitStep({ listingId, go }: WizardProps) {
       },
     });
 
+  // Sin datos registrales propios el paso anterior es la consulta al registro, no la ficha.
+  const vehicle = listing.data?.vehicle;
+  const ownVerifiedData = vehicle?.status === 'REGISTRY_VERIFIED' && vehicle.registryDataVisible !== false;
+
   return (
     <Card title={t('sell.submit.title')}>
       <p>{t('sell.submit.body')}</p>
@@ -76,7 +80,7 @@ export function SubmitStep({ listingId, go }: WizardProps) {
         </Button>
         <Button
           variant="secondary"
-          onClick={() => go(listing.data?.vehicle?.status === 'REGISTRY_VERIFIED' ? 'vehicle' : 'lookup')}
+          onClick={() => go(ownVerifiedData ? 'vehicle' : 'lookup')}
         >
           {t('common.back')}
         </Button>

@@ -51,6 +51,9 @@ public class ListingAvailabilityService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingEventProducer listingEventProducer;
 
     @Inject
@@ -244,7 +247,6 @@ public class ListingAvailabilityService {
     }
 
     private ListingResponse view(Listing listing) {
-        return listingMapper.toResponse(listing,
-                vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 }

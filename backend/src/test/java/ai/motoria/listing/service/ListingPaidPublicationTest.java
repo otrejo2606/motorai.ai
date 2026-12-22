@@ -304,6 +304,7 @@ class ListingPaidPublicationTest {
         service.listingEventProducer = mock(ListingEventProducer.class);
         service.listingMapper = mock(ListingMapper.class);
         service.vehicleRegistryPort = vehicleRegistryPort;
+        service.listingVehicleViews = ListingVehicleViews.over(vehicleRegistryPort);
         service.publicationSettings = settings;
         service.chargePort = mock(ChargePort.class);
         when(service.listingAccess.find(listing.getId())).thenReturn(listing);

@@ -22,6 +22,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -89,5 +92,40 @@ class ListingVehicleOwnershipTest {
         verify(listingRepository).persistAndFlush(created.capture());
         assertEquals(nextOwner, created.getValue().getSellerId());
         assertEquals(vehicleId, created.getValue().getVehicleId());
+    }
+
+    @Test
+    void theDraftIsPrefilledFromTheRegistryOnlyWhenTheDataIsTheSellers() {
+        UUID vehicleId = UUID.randomUUID();
+        UUID seller = UUID.randomUUID();
+        when(vehicleRegistryPort.findVehicle(vehicleId)).thenReturn(Optional.of(new VehicleSnapshot(
+                vehicleId, "CR", "BCD128", "REGISTRY_VERIFIED", false, null, null, List.of(
+                        new ai.motoria.common.port.VehicleAttributeSnapshot("BRAND", "Toyota", "REGISTRY_AGREEMENT", true),
+                        new ai.motoria.common.port.VehicleAttributeSnapshot("MODEL", "Corolla", "REGISTRY_AGREEMENT", true),
+                        new ai.motoria.common.port.VehicleAttributeSnapshot("YEAR", "2019", "REGISTRY_AGREEMENT", true)))));
+        when(vehicleRegistryPort.isClaimedBy(vehicleId, seller)).thenReturn(true);
+        when(listingRepository.listActiveBySellerAndVehicle(seller, vehicleId)).thenReturn(List.of());
+        CreateListingRequest request = new CreateListingRequest(vehicleId, new BigDecimal("9000000"), "CRC", 50000,
+                Province.SAN_JOSE, Transmission.MANUAL, null, false, "Carro", null, null, null, null, null, null);
+        ArgumentCaptor<Listing> created = ArgumentCaptor.forClass(Listing.class);
+
+        // Someone else's registry data: nothing is copied into the draft and the answer carries no registry data.
+        when(vehicleRegistryPort.ownsRegistryData(vehicleId, seller)).thenReturn(false);
+        service.persistListing(request, seller, null);
+        verify(listingRepository).persistAndFlush(created.capture());
+        assertNull(created.getValue().getBrand());
+        assertEquals(ai.motoria.listing.domain.TrustLevel.NONE, created.getValue().getTrustLevel());
+        ArgumentCaptor<VehicleSnapshot> shown = ArgumentCaptor.forClass(VehicleSnapshot.class);
+        verify(listingMapper).toResponse(any(Listing.class), shown.capture(), org.mockito.ArgumentMatchers.eq(true));
+        assertFalse(shown.getValue().registryDataVisible());
+        assertTrue(shown.getValue().attributes().isEmpty());
+
+        // Their own lookup produced the data: the draft is prefilled.
+        org.mockito.Mockito.clearInvocations(listingRepository);
+        when(vehicleRegistryPort.ownsRegistryData(vehicleId, seller)).thenReturn(true);
+        service.persistListing(request, seller, null);
+        verify(listingRepository).persistAndFlush(created.capture());
+        assertEquals("Toyota", created.getValue().getBrand());
+        assertEquals(2019, created.getValue().getModelYear());
     }
 }

@@ -55,6 +55,9 @@ class ListingPersistenceService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingAccess listingAccess;
 
     @Inject
@@ -91,12 +94,17 @@ class ListingPersistenceService {
                 request.price(),
                 currencyOf(request.currency()),
                 request.mileage());
-        listing.applyVehicleData(
-                vehicle.attribute("BRAND").orElse(null),
-                vehicle.attribute("MODEL").orElse(null),
-                parseYear(vehicle.attribute("YEAR").orElse(null)),
-                Fuel.fromRegistry(vehicle.attribute("FUEL").orElse(null)),
-                vehicle.isRegistryVerified() ? TrustLevel.REGISTRY_VERIFIED : TrustLevel.NONE);
+        // The draft is prefilled from the registry only when that data is the seller's (their own document or lookup,
+        // or verified owner): otherwise they declare it and the registry check of the listing replaces it (R1).
+        boolean ownRegistryData = vehicleRegistryPort.ownsRegistryData(vehicle.id(), sellerId);
+        if (ownRegistryData) {
+            listing.applyVehicleData(
+                    vehicle.attribute("BRAND").orElse(null),
+                    vehicle.attribute("MODEL").orElse(null),
+                    parseYear(vehicle.attribute("YEAR").orElse(null)),
+                    Fuel.fromRegistry(vehicle.attribute("FUEL").orElse(null)),
+                    vehicle.isRegistryVerified() ? TrustLevel.REGISTRY_VERIFIED : TrustLevel.NONE);
+        }
         DeclaredEquipment equipment = resolveEquipment(request.equipment(), listing.getFuel(), listing.getCategory());
         VehicleCondition condition = VehicleCondition.parse(request.condition());
         listing.updateDeclaredData(
@@ -132,9 +140,11 @@ class ListingPersistenceService {
         }
         // Catalog codes from the registry text (add-catalogo-vehiculos): after the insert, so a pending name records an
         // existing listing; never blocks the creation.
-        listingCatalogService.applyRegistry(listing, vehicle);
+        if (ownRegistryData) {
+            listingCatalogService.applyRegistry(listing, vehicle);
+        }
         listingEventProducer.listingCreated(listing);
-        return listingMapper.toResponse(listing, vehicle, true);
+        return listingMapper.toResponse(listing, ownRegistryData ? vehicle : vehicle.withoutRegistryData(), true);
     }
 
     @Transactional
@@ -167,7 +177,7 @@ class ListingPersistenceService {
         if (vehicle != null) {
             // Refreshed on every update, so listings created before V13 get their digit when the seller saves them.
             listing.applyPlateLastDigit(PlateDigit.lastDigit(vehicle.plate()));
-            if (listing.getCatalogModelCode() == null) {
+            if (listing.getCatalogModelCode() == null && listingVehicleViews.sellerOwnsRegistryData(listing)) {
                 // Listings created before V41 or whose names were pending get their codes when the seller saves them.
                 listingCatalogService.applyRegistry(listing, vehicle);
             }
@@ -177,7 +187,7 @@ class ListingPersistenceService {
         }
         listing.applyRecommendedPriceRange(priceRange);
         listingEventProducer.listingUpdated(listing);
-        return listingMapper.toResponse(listing, vehicle, true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 
     /**

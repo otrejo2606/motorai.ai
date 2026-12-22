@@ -39,6 +39,15 @@ public class ListingSalePortAdapter implements ListingSalePort {
         return !listingRepository.listActiveBySellerAndVehicle(userId, vehicleId).isEmpty();
     }
 
+    @Override
+    @Transactional
+    public boolean sellsVehicleBeyondDraft(UUID vehicleId, UUID userId) {
+        if (vehicleId == null || userId == null) {
+            return false;
+        }
+        return listingRepository.countBeyondDraftBySellerAndVehicle(userId, vehicleId) > 0;
+    }
+
     static ListingSaleSnapshot toSnapshot(Listing listing) {
         return new ListingSaleSnapshot(
                 listing.getId(),

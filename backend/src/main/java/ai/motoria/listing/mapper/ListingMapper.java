@@ -218,7 +218,8 @@ public interface ListingMapper {
                 vehicle.transferBlocked(),
                 vehicle.transferBlockReason(),
                 vehicle.registryCheckedAt(),
-                attributes);
+                attributes,
+                vehicle.registryDataVisible());
     }
 
     /** Public card: never the vehicle id (it opens the vehicle record, which is only for its sellers). */

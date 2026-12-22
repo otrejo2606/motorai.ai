@@ -41,6 +41,10 @@ import java.util.UUID;
 @Table(name = "listing", schema = "listing")
 public class Listing {
 
+    /** Past the draft: sent to review, published, paused or sold (it went through the registry check). */
+    public static final List<ListingStatus> BEYOND_DRAFT = List.of(ListingStatus.PENDING_REVIEW,
+            ListingStatus.PUBLISHED, ListingStatus.PAUSED, ListingStatus.SOLD);
+
     @Id
     @Column(name = "id", nullable = false)
     private UUID id;
@@ -702,6 +706,10 @@ public class Listing {
 
     public boolean isEditable() {
         return status == ListingStatus.DRAFT;
+    }
+
+    public boolean isBeyondDraft() {
+        return BEYOND_DRAFT.contains(status);
     }
 
     public boolean isActive() {

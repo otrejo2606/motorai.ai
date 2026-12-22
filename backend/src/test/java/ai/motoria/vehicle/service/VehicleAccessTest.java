@@ -61,6 +61,7 @@ class VehicleAccessTest {
     private final UUID creator = UUID.randomUUID();
     private final UUID stranger = UUID.randomUUID();
     private final UUID seller = UUID.randomUUID();
+    private final UUID draftSeller = UUID.randomUUID();
     private final UUID realOwner = UUID.randomUUID();
     private VehicleService service;
     private Vehicle vehicle;
@@ -104,6 +105,8 @@ class VehicleAccessTest {
         when(vehicleRepository.findByCountryAndPlate("CR", "BCD123")).thenReturn(Optional.of(vehicle));
         when(listingSalePort.sellsVehicle(any(), any())).thenReturn(false);
         when(listingSalePort.sellsVehicle(vehicle.getId(), seller)).thenReturn(true);
+        when(listingSalePort.sellsVehicleBeyondDraft(vehicle.getId(), seller)).thenReturn(true);
+        when(listingSalePort.sellsVehicle(vehicle.getId(), draftSeller)).thenReturn(true);
     }
 
     @Test
@@ -164,6 +167,31 @@ class VehicleAccessTest {
         assertTrue(service.getForCaller(vehicle.getId()).registryDataVisible());
 
         caller(stranger, true);
+        assertTrue(service.getForCaller(vehicle.getId()).registryDataVisible());
+    }
+
+    @Test
+    void aDraftListingAloneShouldNotOpenTheRegistryData() {
+        caller(draftSeller, false);
+        claims.add(vehicle.getId() + "/" + draftSeller);
+
+        VehicleResponse response = service.getForCaller(vehicle.getId());
+
+        assertFalse(response.registryDataVisible());
+        assertTrue(response.attributes().isEmpty());
+        assertTrue(response.encumbrances().isEmpty());
+    }
+
+    @Test
+    void aDraftSellerWhoseOwnLookupProducedTheDataShouldSeeIt() {
+        caller(draftSeller, false);
+        claims.add(vehicle.getId() + "/" + draftSeller);
+        // The demo flow: plate, claim, draft, then their own registry lookup (stub) makes the data theirs.
+        vehicle.applyAgreementLookup(Map.of(VehicleAttributeKey.OWNER_ID_HASH, OWNER_HASH,
+                        VehicleAttributeKey.BRAND, "Toyota"), false, null, draftSeller,
+                ReviewReason.AGREEMENT_REVIEW, Instant.now());
+        vehicle.approve(Instant.now());
+
         assertTrue(service.getForCaller(vehicle.getId()).registryDataVisible());
     }
 

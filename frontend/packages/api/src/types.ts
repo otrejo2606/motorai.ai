@@ -551,6 +551,11 @@ export interface ListingVehicle {
   transferBlockedReason: string | null;
   registryCheckedAt: IsoDateTime | null;
   attributes: VehicleAttributeView[];
+  /**
+   * false para el dueno de un borrador cuyos datos registrales vigentes son de otra persona: sin atributos, gravamenes
+   * ni fecha del Registro; declara marca, modelo y ano hasta que su propia consulta o la verificacion del anuncio.
+   */
+  registryDataVisible?: boolean;
 }
 
 /**

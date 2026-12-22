@@ -48,6 +48,9 @@ public class ListingPhotoAngleApplier {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingRepository listingRepository;
 
     @Inject
@@ -109,7 +112,7 @@ public class ListingPhotoAngleApplier {
                 readingChecker.check(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null));
             }
         }
-        return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 
     /**

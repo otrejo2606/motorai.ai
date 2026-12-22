@@ -78,6 +78,9 @@ public class ListingService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     CurrentUser currentUser;
 
     @Inject
@@ -154,7 +157,10 @@ public class ListingService {
         if (!listing.isEditable()) {
             throw new ListingInvalidStateException("Only DRAFT listings can change their vehicle data");
         }
-        boolean verified = vehicleRegistryPort.findVehicle(listing.getVehicleId())
+        // The official values only count when the seller may see them; otherwise their declaration is kept until the
+        // registry check of the listing replaces it.
+        boolean verified = listingVehicleViews.forOwnerView(listing)
+                .filter(VehicleSnapshot::registryDataVisible)
                 .map(VehicleSnapshot::isRegistryVerified)
                 .orElse(false);
         if (!verified) {
@@ -349,7 +355,7 @@ public class ListingService {
 
     private ListingResponse view(Listing listing, boolean privileged) {
         return withFee(listingMapper.toResponse(listing,
-                vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), privileged));
+                listingVehicleViews.forOwnerView(listing).orElse(null), privileged));
     }
 
     /** add-publicacion-pagada: the seller sees the publication fee before submitting. */

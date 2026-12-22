@@ -63,6 +63,14 @@ class ListingPlaceUpdateTest {
     @Mock
     GeoPlacePort geoPlacePort;
 
+    @org.mockito.Spy
+    ListingVehicleViews listingVehicleViews = new ListingVehicleViews();
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireListingVehicleViews() {
+        listingVehicleViews.vehicleRegistryPort = vehicleRegistryPort;
+    }
+
     @InjectMocks
     ListingPersistenceService service;
 

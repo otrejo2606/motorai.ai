@@ -25,4 +25,12 @@ public interface ListingSalePort {
     default boolean sellsVehicle(UUID vehicleId, UUID userId) {
         return false;
     }
+
+    /**
+     * Whether the user sells this vehicle in a listing past the draft (sent to review, published, paused or sold), that
+     * is, one that went through the registry check. A draft alone does not open the registry data.
+     */
+    default boolean sellsVehicleBeyondDraft(UUID vehicleId, UUID userId) {
+        return false;
+    }
 }

@@ -105,6 +105,11 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
         return list("sellerId = ?1 and vehicleId = ?2 and status in ?3", sellerId, vehicleId, ACTIVE_STATUSES);
     }
 
+    /** Listings of the seller for the vehicle past the draft: sent to review, published, paused or sold. */
+    public long countBeyondDraftBySellerAndVehicle(UUID sellerId, UUID vehicleId) {
+        return count("sellerId = ?1 and vehicleId = ?2 and status in ?3", sellerId, vehicleId, Listing.BEYOND_DRAFT);
+    }
+
     public List<Listing> listActiveByVehicle(UUID vehicleId) {
         return list("vehicleId = ?1 and status in ?2", vehicleId, ACTIVE_STATUSES);
     }

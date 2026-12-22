@@ -58,6 +58,13 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
 
     @Override
     @Transactional
+    public boolean ownsRegistryData(UUID vehicleId, UUID userId) {
+        return userId != null && vehicleRepository.findByIdOptional(vehicleId)
+                .map(vehicle -> vehicleService.ownsRegistryData(vehicle, userId)).orElse(false);
+    }
+
+    @Override
+    @Transactional
     public OwnershipMatch checkOwnership(UUID vehicleId, String sellerIdNumberHash) {
         return vehicleRepository.findByIdOptional(vehicleId)
                 .map(vehicle -> OwnershipPolicy.compare(

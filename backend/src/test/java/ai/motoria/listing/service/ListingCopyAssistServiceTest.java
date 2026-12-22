@@ -30,6 +30,7 @@ class ListingCopyAssistServiceTest {
         ListingCopyAssistService service = new ListingCopyAssistService();
         service.listingAccess = mock(ListingAccess.class);
         service.vehicleRegistryPort = mock(VehicleRegistryPort.class);
+        service.listingVehicleViews = ListingVehicleViews.over(service.vehicleRegistryPort);
         service.listingCopyPort = mock(ListingCopyPort.class);
         when(service.listingAccess.find(listing.getId())).thenReturn(listing);
         when(service.vehicleRegistryPort.findVehicle(any())).thenReturn(Optional.empty());

@@ -43,6 +43,7 @@ class ListingAvailabilityServiceTest {
         when(service.listingAccess.find(listing.getId())).thenReturn(listing);
         service.listingMapper = mock(ListingMapper.class);
         service.vehicleRegistryPort = mock(VehicleRegistryPort.class);
+        service.listingVehicleViews = ListingVehicleViews.over(service.vehicleRegistryPort);
         when(service.vehicleRegistryPort.findVehicle(any())).thenReturn(Optional.empty());
         service.listingEventProducer = mock(ListingEventProducer.class);
         service.favoriteRepository = mock(FavoriteRepository.class);
