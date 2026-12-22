@@ -14,7 +14,7 @@ fi
 
 value() { grep -E "^$1=" "$file" | tail -n1 | cut -d= -f2-; }
 
-for key in MOTORIA_IDENTITY_HASH_KEY MOTORIA_USER_CRYPTO_KEY; do
+for key in MOTORIA_IDENTITY_HASH_KEY MOTORIA_USER_CRYPTO_KEY MOTORIA_NOTARY_OTP_HASH_KEY; do
   v="$(value "$key")"
   if [[ "$(printf '%s' "$v" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]]; then
     echo "ERROR: $key debe ser base64 de 32 bytes (openssl rand -base64 32)." >&2

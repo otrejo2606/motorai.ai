@@ -229,6 +229,8 @@ services:
       # Llaves propias (base64 de 32 bytes). NO se pueden cambiar después sin perder datos cifrados.
       MOTORIA_IDENTITY_HASH_KEY: ${MOTORIA_IDENTITY_HASH_KEY:?Defina MOTORIA_IDENTITY_HASH_KEY}
       MOTORIA_USER_CRYPTO_KEY: ${MOTORIA_USER_CRYPTO_KEY:?Defina MOTORIA_USER_CRYPTO_KEY}
+      # HMAC de los códigos de un solo uso del expediente notarial. Obligatoria: el backend no arranca sin ella.
+      MOTORIA_NOTARY_OTP_HASH_KEY: ${MOTORIA_NOTARY_OTP_HASH_KEY:?Defina MOTORIA_NOTARY_OTP_HASH_KEY}
       MOTORIA_LISTING_AVAILABILITY_SECRET: ${MOTORIA_LISTING_AVAILABILITY_SECRET:?Defina MOTORIA_LISTING_AVAILABILITY_SECRET}
       MOTORIA_VIDEO_WORKER_SECRET: ${MOTORIA_VIDEO_WORKER_SECRET:-}
       # Almacenamiento S3 compatible (externo).
