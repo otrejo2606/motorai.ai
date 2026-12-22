@@ -26,7 +26,7 @@ export {
 export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
 export { Dialog } from './components/dialog';
 export type { DialogProps } from './components/dialog';
-export { AppShell, BrandMark, LanguageSwitcher, PageTitle } from './components/layout';
+export { AppShell, BrandMark, LanguageSwitcher, PageTitle, Wordmark } from './components/layout';
 export {
   BreadcrumbProvider,
   Breadcrumbs,

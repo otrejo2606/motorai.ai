@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BrandMark } from '@motoria/ui';
+import { BrandMark, Wordmark } from '@motoria/ui';
 import { PROVINCE_SLUGS } from '../seo';
 import './site-footer.css';
 
@@ -56,7 +56,7 @@ export function SiteFooter() {
         <div className="m-site-footer__brand">
           <Link to="/" className="m-site-footer__logo">
             <BrandMark size={30} />
-            <span>{t('app.portalName')}</span>
+            <Wordmark name={t('app.portalName')} className="m-on-dark" />
           </Link>
           <p>{t('site.tagline')}</p>
         </div>

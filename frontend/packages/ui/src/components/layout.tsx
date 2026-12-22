@@ -108,6 +108,23 @@ export function BrandMark({ size = 30 }: { size?: number }) {
   );
 }
 
+/**
+ * Logotipo de texto: «motor» + «ia» en jade (el nombre se lee motor + IA). Solo cambia el dibujo: el texto sigue siendo
+ * el nombre tal cual («Motoria», «Motoria Backoffice»), sin cortes para el lector de pantalla. Un nombre que no empieza
+ * por «Motoria» se muestra sin destacar.
+ */
+export function Wordmark({ name, className }: { name: string; className?: string }) {
+  const match = /^(motor)(ia)(.*)$/is.exec(name);
+  if (!match) return <span className={className}>{name}</span>;
+  return (
+    <span className={'m-wordmark' + (className ? ' ' + className : '')}>
+      {match[1]}
+      <span className="m-wordmark__ia">{match[2]}</span>
+      {match[3]}
+    </span>
+  );
+}
+
 function MenuIcon({ open }: { open: boolean }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -336,7 +353,7 @@ export function AppShell({
             <div className="m-header__bar">
               <NavLink to="/" className="m-header__brand" onClick={close}>
                 <BrandMark />
-                <span>{brand}</span>
+                <Wordmark name={brand} />
                 {brandSuffix ? <span className="m-header__brand-suffix">{brandSuffix}</span> : null}
               </NavLink>
               <button

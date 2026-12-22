@@ -525,6 +525,21 @@ img {
   }
 }
 
+/*
+ * Logotipo de texto «motoria» con «ia» destacado en jade (#007f75 sobre blanco 4,9:1 y sobre marfil 4,6:1, AA). En
+ * fondo oscuro (modo oscuro, cabecera de notarios, pie del sitio y menú del backoffice) va el jade claro #3fd3b8
+ * (7,8:1 sobre #132c38 y 9,3:1 sobre #0b1c24).
+ */
+.m-wordmark__ia {
+  color: var(--m-color-jade);
+}
+
+.m-header--dark .m-wordmark__ia,
+.m-admin__brand .m-wordmark__ia,
+.m-on-dark .m-wordmark__ia {
+  color: #3fd3b8;
+}
+
 .m-footer {
   padding: 24px 16px;
   color: var(--m-color-muted);

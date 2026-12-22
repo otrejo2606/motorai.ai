@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
-import { BrandMark, LanguageSwitcher } from './layout';
+import { BrandMark, LanguageSwitcher, Wordmark } from './layout';
 import { BreadcrumbProvider, Breadcrumbs, ScrollToTopOnNavigate, useBreadcrumbOverride } from './navigation';
 import { useMediaQuery } from './equipment';
 
@@ -247,7 +247,7 @@ function AdminShellFrame({ brand, groups, actions, environment, children }: Admi
       <aside ref={sidebarRef} className="m-admin__sidebar" id="m-admin-nav" aria-label={t('common.mainNav')}>
         <NavLink to="/" className="m-admin__brand" title={brand}>
           <BrandMark size={24} />
-          <span className="m-admin__brand-text">{brand}</span>
+          <Wordmark name={brand} className="m-admin__brand-text" />
         </NavLink>
         <nav className="m-admin__nav">
           {groups.map((group) => (
