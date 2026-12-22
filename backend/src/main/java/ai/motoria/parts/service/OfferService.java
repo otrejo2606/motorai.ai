@@ -84,7 +84,7 @@ public class OfferService {
     @Audited
     public PartsViews.Offer create(PartsRequests.SaveOffer request) {
         PartsStore store = storeService.myActiveStore();
-        OfferData data = data(request, categoryService.directory());
+        OfferData data = data(request, categoryService.directory(), store.getId());
         requireFreeSku(store.getId(), data.sku(), null);
         PartOffer offer;
         try {
@@ -101,7 +101,7 @@ public class OfferService {
     public PartsViews.Offer update(UUID id, PartsRequests.SaveOffer request) {
         PartsStore store = storeService.myActiveStore();
         PartOffer offer = own(id, store.getId());
-        OfferData data = data(request, categoryService.directory());
+        OfferData data = data(request, categoryService.directory(), store.getId());
         if (!offer.getCategory().equals(data.category())) {
             throw new InvalidRequestException(PartsErrorCodes.PARTS_OFFER_INVALID, "category", List.of("category"));
         }
@@ -317,7 +317,7 @@ public class OfferService {
                 List.of(exception.getMessage()));
     }
 
-    private OfferData data(PartsRequests.SaveOffer request, CategoryDirectory directory) {
+    private OfferData data(PartsRequests.SaveOffer request, CategoryDirectory directory, UUID storeId) {
         PartBrand brand = brands.findById(request.brandId());
         if (brand == null || !brand.isActive()) {
             throw new InvalidRequestException(PartsErrorCodes.PARTS_BRAND_NOT_FOUND, "Brand not found");
@@ -353,8 +353,8 @@ public class OfferService {
         categoryService.requireKnown(fits);
         return checked(rules, new OfferData(rules.code(), request.condition(), brand.getId(), request.line(),
                 request.sku(), spec, attributes(rules, request.attributes()), request.universal() || rules.tireSizing(),
-                fits, request.photos(), request.warrantyMonths(), request.price(), request.stock(),
-                request.installAtStore(), request.pickup(), request.shipping(), request.installPrice(),
+                fits, photoService.ownedPhotos(storeId, request.photos()), request.warrantyMonths(), request.price(),
+                request.stock(), request.installAtStore(), request.pickup(), request.shipping(), request.installPrice(),
                 rules.tireSizing() ? request.alignmentPrice() : null, request.shippingPrice(), request.province(),
                 request.canton(), request.description()));
     }

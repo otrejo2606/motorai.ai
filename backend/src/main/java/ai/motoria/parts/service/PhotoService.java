@@ -21,10 +21,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Product photos of the stores (add-marketplace-accesorios): only PNG or JPEG, decoded and re-encoded as JPEG (at
@@ -35,6 +37,9 @@ import java.util.UUID;
 public class PhotoService {
 
     static final int MAX_SIDE = 1600;
+    static final String KEY_PREFIX = "parts/products/";
+    /** File name of a published photo: 16 hex characters of its hash. */
+    private static final Pattern PHOTO_FILE = Pattern.compile("[0-9a-f]{16}\\.jpg");
     static final int MIN_SIDE = 200;
     static final int MAX_SOURCE_SIDE = 8000;
 
@@ -56,8 +61,40 @@ public class PhotoService {
                     List.of("PARTS_LOGO_TOO_LARGE"));
         }
         byte[] jpeg = reencode(bytes);
-        String key = "parts/products/" + storeId + "/" + sha16(jpeg) + ".jpg";
+        String key = KEY_PREFIX + storeId + "/" + sha16(jpeg) + ".jpg";
         return mediaPort.publishPublicImage(key, jpeg);
+    }
+
+    /**
+     * The photos an offer of the store may show (audit B4): only the store's own uploads, as the public URL that
+     * {@link #publish} returned or as its key ({@code parts/products/<store>/<hash>.jpg}); any other address (an
+     * external site, another store's folder, another bucket) is refused. Keys are returned as their public URL.
+     */
+    public List<String> ownedPhotos(UUID storeId, List<String> photos) {
+        if (photos == null) {
+            return null;
+        }
+        String keyPrefix = KEY_PREFIX + storeId + "/";
+        String urlPrefix = null;
+        List<String> owned = new ArrayList<>(photos.size());
+        for (String photo : photos) {
+            if (photo == null || photo.isBlank()) {
+                continue;
+            }
+            String value = photo.strip();
+            if (value.startsWith(keyPrefix) && PHOTO_FILE.matcher(value.substring(keyPrefix.length())).matches()) {
+                owned.add(mediaPort.publicFileUrl(value));
+                continue;
+            }
+            if (urlPrefix == null) {
+                urlPrefix = mediaPort.publicFileUrl(keyPrefix);
+            }
+            if (!value.startsWith(urlPrefix) || !PHOTO_FILE.matcher(value.substring(urlPrefix.length())).matches()) {
+                throw new InvalidRequestException(PartsErrorCodes.PARTS_OFFER_INVALID, "photos", List.of("photos"));
+            }
+            owned.add(value);
+        }
+        return owned;
     }
 
     static byte[] reencode(byte[] bytes) {
