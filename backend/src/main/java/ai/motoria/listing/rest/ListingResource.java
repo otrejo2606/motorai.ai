@@ -31,6 +31,7 @@ import ai.motoria.listing.service.ListingCopyAssistService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
 import ai.motoria.listing.service.ListingService;
+import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -48,6 +49,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -143,13 +145,19 @@ public class ListingResource {
      */
     @GET
     @Path("/{listingId}/whatsapp")
-    @PermitAll
-    public Response sellerWhatsapp(@PathParam("listingId") UUID listingId, @Context HttpServerRequest httpRequest) {
+    @Authenticated
+    public Response sellerWhatsapp(@PathParam("listingId") UUID listingId, @Context HttpServerRequest httpRequest,
+                                   @Context HttpHeaders headers) {
+        // Signed-in buyers only, with a daily limit per user: the number must not be harvested anonymously.
         String url = listingContactService.sellerWhatsappUrl(listingId,
                 httpRequest == null ? null : ClientAddress.resolve(httpRequest),
                 httpRequest == null ? null : httpRequest.getHeader("User-Agent"));
-        return Response.status(Response.Status.FOUND).location(URI.create(url))
-                .header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").build();
+        boolean json = headers != null && headers.getAcceptableMediaTypes().stream()
+                .anyMatch(type -> type.isCompatible(MediaType.APPLICATION_JSON_TYPE) && !type.isWildcardType());
+        Response.ResponseBuilder response = json
+                ? Response.ok(java.util.Map.of("url", url), MediaType.APPLICATION_JSON_TYPE)
+                : Response.status(Response.Status.FOUND).location(URI.create(url));
+        return response.header("Cache-Control", "no-store").header("Referrer-Policy", "no-referrer").build();
     }
 
     /** «Pedir verificación» (D3): the portal opens Motoria's WhatsApp and reports the exit click here. */

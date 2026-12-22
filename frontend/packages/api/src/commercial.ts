@@ -18,6 +18,17 @@ export function sellerWhatsappHref(apiBaseUrl: string, listingId: Uuid): string 
   return apiBaseUrl.replace(/[/]+$/, '') + '/listings/' + seg(listingId) + '/whatsapp';
 }
 
+/**
+ * «Escribir al vendedor» con sesion: el backend devuelve el enlace wa.me (con un limite diario por usuario) y la pagina
+ * lo abre. El numero nunca se publica.
+ */
+export function useSellerWhatsapp() {
+  const client = useApiClient();
+  return useMutation({
+    mutationFn: (listingId: Uuid) => client.get<{ url: string }>('/listings/' + seg(listingId) + '/whatsapp'),
+  });
+}
+
 /** Texto de «Pedir verificacion»: el asistente reconoce el codigo y ofrece los niveles con la placa del anuncio. */
 export function verifyMessage(name: string, code: string | null | undefined): string {
   return ['Quiero verificar el', name.trim(), code ?? ''].filter(Boolean).join(' ');

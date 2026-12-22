@@ -575,6 +575,7 @@ class ListingResourceTest {
 
     /** add-plan-maestro-comercial D2: «Escribir al vendedor» redirects through the backend; the number is not public. */
     @Test
+    @io.quarkus.test.security.TestSecurity(user = "buyer-1", roles = "BUYER")
     void sellerWhatsappRedirectsWithoutExposingTheNumber() {
         UUID id = UUID.randomUUID();
         when(listingContactService.sellerWhatsappUrl(org.mockito.ArgumentMatchers.eq(id), any(), any()))
@@ -582,6 +583,18 @@ class ListingResourceTest {
         given().redirects().follow(false).when().get("/listings/" + id + "/whatsapp").then().statusCode(302)
                 .header("Location", "https://wa.me/50688887777?text=Hola")
                 .header("Cache-Control", "no-store");
+        // The portal asks for JSON (with its token) and opens the link itself.
+        given().accept("application/json").when().get("/listings/" + id + "/whatsapp").then().statusCode(200)
+                .body("url", org.hamcrest.Matchers.equalTo("https://wa.me/50688887777?text=Hola"));
+    }
+
+    /** M3: the seller's WhatsApp needs a session (the number must not be harvested anonymously). */
+    @Test
+    void sellerWhatsappNeedsASession() {
+        given().redirects().follow(false).when().get("/listings/" + UUID.randomUUID() + "/whatsapp").then()
+                .statusCode(401);
+        org.mockito.Mockito.verify(listingContactService, org.mockito.Mockito.never())
+                .sellerWhatsappUrl(any(), any(), any());
     }
 
     /** D3: the exit click of «Pedir verificación» is public and answers without content. */

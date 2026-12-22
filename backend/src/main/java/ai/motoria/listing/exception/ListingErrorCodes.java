@@ -81,4 +81,6 @@ public final class ListingErrorCodes {
     // add-plan-maestro-comercial: WhatsApp of the seller for one listing
     public static final String LISTING_INVALID_WHATSAPP = "LISTING_INVALID_WHATSAPP";
     public static final String LISTING_NO_WHATSAPP = "LISTING_NO_WHATSAPP";
+    /** A buyer opened too many sellers' WhatsApp today (motoria.listing.whatsapp.daily-limit-per-user, HTTP 429). */
+    public static final String LISTING_WHATSAPP_LIMIT = "LISTING_WHATSAPP_LIMIT";
 }

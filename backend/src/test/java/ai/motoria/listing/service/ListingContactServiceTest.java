@@ -33,6 +33,8 @@ class ListingContactServiceTest {
 
     private final ListingAccess access = mock(ListingAccess.class);
     private final RedisDataSource redis = mock(RedisDataSource.class);
+    private final ai.motoria.common.security.CurrentUser currentUser = mock(ai.motoria.common.security.CurrentUser.class);
+    private final UUID buyer = UUID.randomUUID();
     private ListingContactService service;
     private Listing listing;
 
@@ -43,6 +45,9 @@ class ListingContactServiceTest {
         service.listingViewRepository = mock(ListingViewRepository.class);
         service.redisDataSource = redis;
         service.defaultCountryCode = "506";
+        service.currentUser = currentUser;
+        service.dailyLimitPerUser = 2;
+        when(currentUser.optionalId()).thenReturn(java.util.Optional.of(buyer));
         listing = Listing.create(UUID.randomUUID(), UUID.randomUUID(), "CR", ListingCategory.CAR, "Toyota RAV4 2019",
                 "d", BigDecimal.TEN, "CRC", 1000);
         Field code = Listing.class.getDeclaredField("publicCode");
@@ -71,6 +76,32 @@ class ListingContactServiceTest {
                 () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
         assertEquals("HIGH_END_VERIFIED_BUYERS_ONLY", closed.getCode());
         assertTrue(service.verifiedBuyerWhatsappUrl(listing.getId(), null, null).startsWith("https://wa.me/50688887777"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aBuyerOpensALimitedNumberOfSellersPerDay() throws Exception {
+        listing.changeContactWhatsapp("50688887777");
+        Field status = Listing.class.getDeclaredField("status");
+        status.setAccessible(true);
+        status.set(listing, ListingStatus.PUBLISHED);
+        ValueCommands<String, String> seen = mock(ValueCommands.class);
+        ValueCommands<String, Long> counters = mock(ValueCommands.class);
+        when(redis.value(String.class)).thenReturn(seen);
+        when(redis.value(Long.class)).thenReturn(counters);
+        when(redis.key()).thenReturn(mock(io.quarkus.redis.datasource.keys.KeyCommands.class));
+        when(seen.setnx(anyString(), anyString())).thenReturn(true);
+        when(counters.incr(anyString())).thenReturn(2L, 3L);
+
+        assertTrue(service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua").startsWith("https://wa.me/"));
+        ai.motoria.common.exception.QuotaExceededException limit = assertThrows(
+                ai.motoria.common.exception.QuotaExceededException.class,
+                () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+        assertEquals("LISTING_WHATSAPP_LIMIT", limit.getCode());
+
+        when(currentUser.optionalId()).thenReturn(java.util.Optional.empty());
+        assertThrows(ai.motoria.common.exception.ForbiddenOperationException.class,
+                () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
     }
 
     @Test

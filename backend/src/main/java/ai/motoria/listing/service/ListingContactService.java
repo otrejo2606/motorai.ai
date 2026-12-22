@@ -4,7 +4,9 @@ import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.common.exception.QuotaExceededException;
 import ai.motoria.common.port.ListingContactGatePort;
+import ai.motoria.common.security.CurrentUser;
 import ai.motoria.listing.domain.ContactChannel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.exception.ListingErrorCodes;
@@ -54,6 +56,13 @@ public class ListingContactService {
     @ConfigProperty(name = "motoria.whatsapp.default-country-code", defaultValue = "506")
     String defaultCountryCode;
 
+    /** Sellers' WhatsApp a signed-in buyer may open per day (the number must not be harvested). */
+    @ConfigProperty(name = "motoria.listing.whatsapp.daily-limit-per-user", defaultValue = "30")
+    int dailyLimitPerUser = 30;
+
+    @Inject
+    CurrentUser currentUser;
+
     /** The seller chooses (or removes, with null or blank) the WhatsApp that buyers of this listing write to. */
     @Transactional
     public Listing updateContactWhatsapp(UUID listingId, String raw) {
@@ -88,9 +97,46 @@ public class ListingContactService {
         if (listing.getStatus() != ListingStatus.PUBLISHED || listing.getContactWhatsapp() == null) {
             throw new NotFoundException(ListingErrorCodes.LISTING_NO_WHATSAPP, "The listing has no WhatsApp contact");
         }
+        requireUnderDailyLimit(listing);
         record(listingId, ContactChannel.SELLER_WHATSAPP, clientAddress, userAgent);
         return waMe(listing.getContactWhatsapp(), String.format(TEXT, listing.displayName(),
                 listing.getPublicCode() == null ? "Motoria" : listing.getPublicCode()));
+    }
+
+    /**
+     * Each signed-in buyer opens at most {@code dailyLimitPerUser} different sellers' WhatsApp per day (repeating the
+     * same listing does not count twice); the seller and the backoffice are not limited.
+     *
+     * @throws QuotaExceededException LISTING_WHATSAPP_LIMIT (429)
+     */
+    void requireUnderDailyLimit(Listing listing) {
+        UUID userId = currentUser.optionalId().orElseThrow(() -> new ForbiddenOperationException("AUTH_REQUIRED",
+                "Sign in to contact the seller"));
+        if (currentUser.isBackoffice() || userId.equals(listing.getSellerId())) {
+            return;
+        }
+        LocalDate day = LocalDate.now(ListingViewCounter.COSTA_RICA);
+        long opened;
+        try {
+            String seen = "listing:wa:seen:" + userId + ":" + day + ":" + listing.getId();
+            if (!redisDataSource.value(String.class).setnx(seen, "1")) {
+                return;
+            }
+            redisDataSource.key().expire(seen, Duration.ofHours(26));
+            String counter = "listing:wa:user:" + userId + ":" + day;
+            opened = redisDataSource.value(Long.class).incr(counter);
+            if (opened == 1L) {
+                redisDataSource.key().expire(counter, Duration.ofHours(26));
+            }
+        } catch (RuntimeException exception) {
+            // Redis down: the per-minute limit of every endpoint and the sign-in still apply.
+            Log.warnf("WhatsApp daily limit not checked for listing %s: %s", listing.getId(), exception.getMessage());
+            return;
+        }
+        if (opened > dailyLimitPerUser) {
+            throw new QuotaExceededException(ListingErrorCodes.LISTING_WHATSAPP_LIMIT,
+                    "You opened too many sellers' WhatsApp today; try again tomorrow");
+        }
     }
 
     /** Counts one exit click; any failure (unknown listing, Redis down) only skips the count. */

@@ -254,7 +254,6 @@ export function ListingDetailPage() {
           name={name}
           code={data.publicCode}
           sellerWhatsapp={Boolean(data.sellerWhatsapp) && !highEnd?.verifiedBuyersOnly}
-          apiBaseUrl={appConfig.apiBaseUrl}
           motoriaWhatsapp={appConfig.whatsappNumber}
           onVerify={() => reportVerifyClick(data.id)}
         />
