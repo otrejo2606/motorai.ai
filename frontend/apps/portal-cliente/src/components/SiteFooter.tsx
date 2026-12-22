@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BrandMark, Wordmark } from '@motoria/ui';
 import { PROVINCE_SLUGS } from '../seo';
-import { DATA_DELETION_PATH } from '../config';
+import { DATA_DELETION_PATH, PRIVACY_PATH, TERMS_PATH } from '../config';
 import './site-footer.css';
 
 /** Pie del portal: marca, enlaces por tema y la nota legal (Ley 8968). */
@@ -78,7 +78,11 @@ export function SiteFooter() {
         </nav>
       </div>
       <p className="m-site-footer__legal">
-        {t('site.legal', { year: new Date().getFullYear() })} <Link to={DATA_DELETION_PATH}>{t('dataDeletion.footer')}</Link>
+        {t('site.legal', { year: new Date().getFullYear() })} <Link to={TERMS_PATH}>{t('legal.links.terms')}</Link>
+        {' · '}
+        <Link to={PRIVACY_PATH}>{t('legal.links.privacy')}</Link>
+        {' · '}
+        <Link to={DATA_DELETION_PATH}>{t('dataDeletion.footer')}</Link>
       </p>
       {/* add-logos-marcas: los logos solo identifican los vehiculos; no hay alianza ni respaldo de las marcas. */}
       <p className="m-site-footer__trademarks">{t('site.trademarks')}</p>

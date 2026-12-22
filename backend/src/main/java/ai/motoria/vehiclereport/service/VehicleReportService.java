@@ -157,6 +157,21 @@ public class VehicleReportService {
         return healthyMileage(listing, null, history, null);
     }
 
+    /**
+     * Why the mileage of a listing is «por verificar», whoever asks (the trust seal has no reader): only confirmed
+     * facts count, so the answer is the same for every audience. Empty when nothing asks to verify it.
+     */
+    public Optional<String> mileageVerifyReason(UUID listingId) {
+        Optional<ListingRecord> found = listingHistoryPort.findListing(listingId);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        ListingRecord listing = found.get();
+        Access access = new Access(CONTEXT_BACKOFFICE, AUDIENCE_STAFF, true, true, true, true, null, null);
+        List<ListingRecord> listings = visibleListings(listing.vehicleId(), listing, access);
+        return Optional.ofNullable(history(listing.vehicleId(), listings, listing, listing, access).verify());
+    }
+
     public VehicleReportViews.Report forVerification(UUID orderId) {
         UUID requester = currentUser.id();
         VerificationReportPort.DeliveredReport delivered = verificationReportPort.findDelivered(orderId, requester)

@@ -355,6 +355,10 @@ export interface PartsOrder {
   storeCancelledAt: string | null;
   /** Descuento de kits de Motoria (lo asume Motoria de su comisión). */
   discountTotal: number;
+  /** Lo que se devuelve por un pedido pagado que se cerró; null si no hubo devolución de dinero. */
+  refundAmount?: number | null;
+  /** Parte que no se devuelve porque el resto de la compra perdió el descuento del kit (refundAmount = total − esto). */
+  packDiscountLost?: number | null;
 }
 
 export interface CartItemRequest {

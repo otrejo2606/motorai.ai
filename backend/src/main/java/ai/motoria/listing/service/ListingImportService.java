@@ -3,6 +3,8 @@ package ai.motoria.listing.service;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.MotoriaException;
+import ai.motoria.common.port.GeoPlace;
+import ai.motoria.common.port.GeoPlacePort;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.listing.domain.Province;
 import ai.motoria.listing.domain.VehicleStock;
@@ -37,7 +39,7 @@ public class ListingImportService {
     public static final int MAX_ROWS = 300;
     public static final int MAX_BYTES = 512 * 1024;
     static final List<String> COLUMNS = List.of("placa", "precio", "moneda", "km", "provincia", "transmision", "titulo",
-            "descripcion", "negociable");
+            "descripcion", "negociable", "canton", "nuevo");
     static final List<String> REQUIRED = List.of("placa", "precio", "km", "provincia", "transmision");
 
     @Inject
@@ -45,6 +47,9 @@ public class ListingImportService {
 
     @Inject
     VehicleRegistryPort vehicleRegistryPort;
+
+    @Inject
+    GeoPlacePort geoPlacePort;
 
     @ConfigProperty(name = "motoria.listing.import.country", defaultValue = "CR")
     String country;
@@ -94,15 +99,21 @@ public class ListingImportService {
         String plate = value(values, header, "placa");
         try {
             CreateListingRequest request = toRequest(values, header);
+            // Cantón: recomendado. Sin columna, vacío o no reconocido, la fila se crea igual y lleva un aviso.
+            List<String> warnings = new ArrayList<>();
+            String cantonCode = canton(value(values, header, "canton"), request.province(), warnings);
             ListingResponse listing = QuarkusTransaction.requiringNew().call(() -> {
                 var vehicleId = vehicleRegistryPort.registerPlate(country, plate);
                 return listingService.createImported(new CreateListingRequest(vehicleId, request.price(), request.currency(),
                         request.mileage(), request.province(), request.transmission(), null, request.negotiable(),
-                        request.title(), request.description(), null, null, null, null, request.stock()));
+                        request.title(), request.description(), null, null, null, null, request.stock(), cantonCode,
+                        null));
             });
-            return new ImportRow(number, plate, "CREATED", listing.id(), null, null);
+            return new ImportRow(number, plate, "CREATED", listing.id(), null, null, null, null, null,
+                    List.copyOf(warnings));
         } catch (RowException exception) {
-            return new ImportRow(number, plate, "FAILED", null, exception.code, exception.getMessage());
+            return new ImportRow(number, plate, "FAILED", null, exception.code, exception.getMessage(),
+                    exception.column, exception.reason, exception.value, List.of());
         } catch (MotoriaException exception) {
             return new ImportRow(number, plate, "FAILED", null, exception.getCode(), exception.getMessage());
         } catch (RuntimeException exception) {
@@ -114,30 +125,38 @@ public class ListingImportService {
 
     private CreateListingRequest toRequest(List<String> values, Map<String, Integer> header) {
         if (value(values, header, "placa") == null) {
-            throw new RowException("placa", "The plate is required");
+            throw new RowException("placa", "REQUIRED", null, "The plate is required");
         }
-        BigDecimal price = number(value(values, header, "precio"), "precio");
-        if (price == null || price.signum() <= 0 || price.compareTo(new BigDecimal("9999999999")) > 0) {
-            throw new RowException("precio", "The price must be a positive number");
+        String rawPrice = value(values, header, "precio");
+        BigDecimal price = number(rawPrice, "precio");
+        if (price == null) {
+            throw new RowException("precio", "REQUIRED", null, "The price is required");
+        }
+        if (price.signum() <= 0 || price.compareTo(new BigDecimal("9999999999")) > 0) {
+            throw new RowException("precio", "OUT_OF_RANGE", rawPrice, "The price must be a positive number");
         }
         String currency = value(values, header, "moneda");
         currency = currency == null ? null : currency.toUpperCase(Locale.ROOT).replace("₡", "CRC").replace("$", "USD");
         if (currency != null && !currency.equals("CRC") && !currency.equals("USD")) {
-            throw new RowException("moneda", "The currency must be CRC or USD");
+            throw new RowException("moneda", "UNKNOWN_VALUE", currency, "The currency must be CRC or USD");
         }
-        BigDecimal km = number(value(values, header, "km"), "km");
-        if (km == null || km.signum() < 0 || km.compareTo(BigDecimal.valueOf(2_000_000)) > 0) {
-            throw new RowException("km", "The mileage must be between 0 and 2000000");
+        String rawKm = value(values, header, "km");
+        BigDecimal km = number(rawKm, "km");
+        if (km == null) {
+            throw new RowException("km", "REQUIRED", null, "The mileage is required");
+        }
+        if (km.signum() < 0 || km.compareTo(BigDecimal.valueOf(2_000_000)) > 0) {
+            throw new RowException("km", "OUT_OF_RANGE", rawKm, "The mileage must be between 0 and 2000000");
         }
         Province province = province(value(values, header, "provincia"));
         Transmission transmission = transmission(value(values, header, "transmision"));
         String title = value(values, header, "titulo");
         if (title != null && title.length() > 120) {
-            throw new RowException("titulo", "The title has more than 120 characters");
+            throw new RowException("titulo", "TOO_LONG", null, "The title has more than 120 characters");
         }
         String description = value(values, header, "descripcion");
         if (description != null && description.length() > 1024) {
-            throw new RowException("descripcion", "The description has more than 1024 characters");
+            throw new RowException("descripcion", "TOO_LONG", null, "The description has more than 1024 characters");
         }
         String negotiable = value(values, header, "negociable");
         boolean isNegotiable = negotiable != null && ListingTextParser.fold(negotiable).matches("si|s|yes|true|1|x");
@@ -187,48 +206,71 @@ public class ListingImportService {
         try {
             return new BigDecimal(clean);
         } catch (NumberFormatException exception) {
-            throw new RowException(column, "Not a number: " + value);
+            throw new RowException(column, "NOT_A_NUMBER", value, "Not a number: " + value);
         }
     }
 
     private static Province province(String value) {
         if (value == null) {
-            throw new RowException("provincia", "The province is required");
+            throw new RowException("provincia", "REQUIRED", null, "The province is required");
         }
-        String code = ListingTextParser.fold(value).trim().replace(' ', '_').toUpperCase(Locale.ROOT);
+        String code = ListingTextParser.fold(value).trim().replaceAll("[\\s_-]+", "_").toUpperCase(Locale.ROOT);
         try {
             return Province.valueOf(code);
         } catch (IllegalArgumentException exception) {
-            throw new RowException("provincia", "Unknown province: " + value);
+            throw new RowException("provincia", "UNKNOWN_VALUE", value, "Unknown province: " + value);
         }
     }
 
     private static Transmission transmission(String value) {
         if (value == null) {
-            throw new RowException("transmision", "The transmission is required");
+            throw new RowException("transmision", "REQUIRED", null, "The transmission is required");
         }
         String folded = ListingTextParser.fold(value).trim();
         return switch (folded) {
-            case "manual", "estandar", "standard", "mecanica" -> Transmission.MANUAL;
+            case "manual", "estandar", "standard", "mecanica", "mecanico" -> Transmission.MANUAL;
             case "automatica", "automatico", "automatic", "auto" -> Transmission.AUTOMATIC;
             case "cvt" -> Transmission.CVT;
-            case "doble embrague", "dual_clutch", "dct" -> Transmission.DUAL_CLUTCH;
+            case "doble embrague", "dual_clutch", "dual clutch", "dct" -> Transmission.DUAL_CLUTCH;
             default -> {
                 try {
                     yield Transmission.valueOf(folded.toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException exception) {
-                    throw new RowException("transmision", "Unknown transmission: " + value);
+                    throw new RowException("transmision", "UNKNOWN_VALUE", value, "Unknown transmission: " + value);
                 }
             }
         };
     }
 
+    /** The canton code of a CSV cell (name or 3-digit code) inside the row province; null plus a warning otherwise. */
+    private String canton(String value, Province province, List<String> warnings) {
+        if (value == null) {
+            warnings.add("CANTON_MISSING");
+            return null;
+        }
+        String text = value.trim();
+        java.util.Optional<GeoPlace> place = text.matches("[1-7][0-9]{2}")
+                ? geoPlacePort.find(text, null)
+                : geoPlacePort.cantonByName(province.name(), text);
+        if (place.isEmpty() || !province.name().equals(place.get().province())) {
+            warnings.add("CANTON_UNKNOWN");
+            return null;
+        }
+        return place.get().cantonCode();
+    }
+
     static final class RowException extends RuntimeException {
         final String code;
+        final String column;
+        final String reason;
+        final String value;
 
-        RowException(String column, String message) {
+        RowException(String column, String reason, String value, String message) {
             super(column + ": " + message);
             this.code = ListingErrorCodes.IMPORT_CSV_INVALID;
+            this.column = column;
+            this.reason = reason;
+            this.value = value;
         }
     }
 }

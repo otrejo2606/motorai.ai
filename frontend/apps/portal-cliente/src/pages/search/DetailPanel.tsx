@@ -56,6 +56,20 @@ export function FairPriceMeter({ fairPrice, price }: { fairPrice: FairPrice; pri
   const { t } = useTranslation();
   const format = useFormat(fairPrice.currency ?? appConfig.currency);
   if (fairPrice.low === null || fairPrice.high === null) return null;
+  // Confianza baja: solo el rango como estimación preliminar, sin barra ni nivel de confianza.
+  if (fairPrice.confidenceLevel === 'LOW' || fairPrice.status === 'LOW_CONFIDENCE') {
+    return (
+      <div className="m-fair-meter" data-testid="fair-price-preliminary">
+        <p className="m-fair-meter__text">
+          {t('ronda2.fair.preliminaryTitle')}:{' '}
+          {t('ronda2.fair.preliminaryRange', {
+            low: format.price(fairPrice.low, fairPrice.currency),
+            high: format.price(fairPrice.high, fairPrice.currency),
+          })}
+        </p>
+      </div>
+    );
+  }
   const position = fairPricePosition(price, fairPrice.low, fairPrice.high);
   return (
     <div className="m-fair-meter">

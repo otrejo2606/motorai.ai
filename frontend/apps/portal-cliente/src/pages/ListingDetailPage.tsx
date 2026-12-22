@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { shareTitle, sortPhotosForGallery, useHighEndListing, useListing, useReportVerifyClick } from '@motoria/api';
+import { sortPhotosForGallery, useHighEndListing, useListing, useReportVerifyClick, verifyRequestHref } from '@motoria/api';
 import {
   Alert,
   AttributeList,
   Badge,
   Card,
-  CertificationBadge,
   DeclaredStatusBadges,
   EquipmentByCategory,
   EquipmentHighlights,
   ErrorAlert,
-  Loading,
   PageTitle,
   PublicationStatusCard,
   TechnicalSheet,
-  TrustBadge,
   useBlockedReason,
   useBreadcrumbs,
   useFormat,
@@ -24,17 +21,12 @@ import {
 import { appConfig } from '../config';
 import { FeaturedBadge } from '../components/ListingCard';
 import { PhotoLightbox } from '../components/PhotoLightbox';
-import { ShareButtons } from '../components/ShareButtons';
-import { ContactButtons } from '../components/ContactButtons';
-import { FavoriteButton } from '../components/FavoriteButton';
 import { ListingSealModules } from '../components/ListingSealModules';
 import { ListingTiveSection } from '../components/ListingTiveSection';
 import { MobileListingActions, ResultsNav } from '../components/ResultsNav';
-import { PriceDropBadge } from '../components/PriceDrop';
-import { ExchangeRateNote } from '../components/ExchangeRateNote';
 import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
-import { CompareToggle, CompareTray } from './pricing/CompareToggle';
+import { CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
 import { BluebookListingLink } from './bluebook/BluebookListingLink';
 import { HealthyMileageChip } from './report/HealthyMileage';
@@ -50,6 +42,8 @@ import { HighEndPanel } from './highend/HighEndPanel';
 import { useDistanceKm } from '../components/location/DistanceLabel';
 import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
 import { listingCrumbs } from './listing/listingCrumbs';
+import { ListingAside } from './listing/ListingAside';
+import { VerifiedBlock, useListingChecks } from './listing/VerifiedBlock';
 
 /** Fotos a la vista en la galería de la ficha: la principal y cuatro miniaturas. */
 const GALLERY_VISIBLE = 5;
@@ -103,7 +97,24 @@ export function ListingDetailPage() {
     seoData && !highEndQuery.isLoading ? listingCrumbs(t, seoName || t('listing.untitled'), Boolean(highEnd?.collection)) : null,
   );
 
-  if (listing.isLoading || highEndQuery.isLoading) return <Loading />;
+  // «Qué está verificado»: una sola función de estado (la misma del comparador), antes de cualquier retorno.
+  const checks = useListingChecks(
+    id ?? '',
+    {
+      trustLevel: seoData?.trustLevel,
+      registryCheckedAt: seoData?.vehicle?.registryCheckedAt ?? null,
+      transferBlocked: Boolean(seoData?.vehicle?.transferBlocked),
+      published: Boolean(seoData?.publishedAt),
+      certificationLevel: seoData?.certification?.level ?? null,
+      certificationValidUntil: seoData?.certification?.validUntil ?? null,
+      stock: seoData?.stock ?? null,
+      mileage: seoData?.mileage,
+      mileageExplained: seoData?.mileageReview?.explanationStatus === 'ACCEPTED',
+    },
+    seoData?.status === 'PUBLISHED',
+  );
+
+  if (listing.isLoading || highEndQuery.isLoading) return <ListingSkeleton />;
   if (listing.error || !listing.data) {
     return (
       <>
@@ -144,13 +155,16 @@ export function ListingDetailPage() {
   ].filter((item): item is string => Boolean(item));
 
   const published = data.status === 'PUBLISHED';
+  const sellerWhatsapp = Boolean(data.sellerWhatsapp) && !highEnd?.verifiedBuyersOnly;
+  const verifyHref = verifyRequestHref(appConfig.whatsappNumber, name, data.publicCode);
+  const verifyExternal = verifyHref.startsWith('https://');
   return (
     <article className={published ? 'm-listing-with-actionbar' : undefined}>
       {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
       <ResultsNav listingId={data.id} />
-      <PageTitle subtitle={<strong className="m-listing-price">{priceText}</strong>}>{name}</PageTitle>
-      {/* add-tipo-cambio-bccr: equivalente en la otra moneda con la tasa diaria y su fluctuación a 30 días. */}
-      <ExchangeRateNote price={data.price} currency={data.currency} />
+      <div className="m-listing-layout">
+      <div className="m-listing-layout__head">
+      <PageTitle>{name}</PageTitle>
       {distanceKm !== null ? (
         <p className="m-listing-distance">
           <span className="m-distance">
@@ -170,11 +184,6 @@ export function ListingDetailPage() {
       {data.featuredUntil ? (
         <p>
           <FeaturedBadge className="m-featured-badge" />
-        </p>
-      ) : null}
-      {data.status === 'PUBLISHED' ? (
-        <p>
-          <PriceDropBadge listing={data} />
         </p>
       ) : null}
       {data.status === 'PUBLISHED' ? <ListingWarrantyBadge listingId={data.id} /> : null}
@@ -255,6 +264,10 @@ export function ListingDetailPage() {
           ) : null}
         </ul>
       ) : null}
+      </div>
+      {/* Panel de precio y contacto: fijo a la derecha en escritorio; debajo de las fotos en el celular. */}
+      <ListingAside listing={data} name={name} priceText={priceText} sellerWhatsapp={sellerWhatsapp} />
+      <div className="m-listing-layout__body">
       {data.status !== 'PUBLISHED' ? (
         <Alert tone="info" title={t('listing.notPublished', { status: t('listingStatus.' + data.status) })} />
       ) : null}
@@ -265,25 +278,7 @@ export function ListingDetailPage() {
           {t('listing.notarialTransferNote')}
         </p>
       ) : null}
-      {data.status === 'PUBLISHED' ? (
-        <p>
-          <CompareToggle listingId={data.id} name={name} /> <FavoriteButton listingId={data.id} name={name} />
-        </p>
-      ) : null}
-      {data.status === 'PUBLISHED' ? (
-        <ContactButtons
-          listingId={data.id}
-          name={name}
-          code={data.publicCode}
-          sellerWhatsapp={Boolean(data.sellerWhatsapp) && !highEnd?.verifiedBuyersOnly}
-          motoriaWhatsapp={appConfig.whatsappNumber}
-          onVerify={() => reportVerifyClick(data.id)}
-        />
-      ) : null}
       {highEnd?.highEnd ? <HighEndPanel listing={data} highEnd={highEnd} /> : null}
-      {data.status === 'PUBLISHED' ? (
-        <ShareButtons listingId={data.id} title={shareTitle(name, priceText, data.publicCode)} />
-      ) : null}
       {data.status === 'PUBLISHED' ? (
         <div id="agendar">
           <BookingPanel listing={data} />
@@ -306,45 +301,46 @@ export function ListingDetailPage() {
       {data.status === 'PUBLISHED' ? <ListingServices listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <CoveragePanel origin="LISTING" listingId={data.id} category={data.category} /> : null}
 
-      <Card title={t('listing.trustTitle')}>
-        <p>
-          <TrustBadge level={data.trustLevel} />
-        </p>
-        {data.trustLevel === 'REGISTRY_VERIFIED' && vehicle?.registryCheckedAt ? (
-          <p>{t('listing.registryCheckedAt', { date: format.date(vehicle.registryCheckedAt) })}</p>
-        ) : null}
-        <p>{t('listing.trust.' + data.trustLevel)}</p>
-        <h3>{t('listing.certificationTitle')}</h3>
-        {data.certification ? (
-          <>
-            <p>
-              <CertificationBadge level={data.certification.level} />{' '}
-              {t('listing.certifiedUntil', { date: format.date(data.certification.validUntil) })}
-            </p>
-            <p>{t('listing.certificationExplain.' + data.certification.level)}</p>
-            {data.certification.inspectionId ? (
-              <p>
-                <Link to={'/inspections/' + encodeURIComponent(data.certification.inspectionId) + '/report'}>
-                  {t('listing.viewReport')}
-                </Link>
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <p>{t('listing.noCertification')}</p>
-        )}
-        {data.trustSeal ? (
-          <>
-            <h3>{t('trustSeal.title')}</h3>
-            <ListingSealModules seal={data.trustSeal} inspectionId={data.certification?.inspectionId ?? null} />
-          </>
+      {/* Un solo bloque de confianza (A4): sustituye el nivel de confianza, la certificación y los avisos sueltos. */}
+      <VerifiedBlock checks={checks}>
+        {data.certification?.inspectionId ? (
+          <p>
+            <Link to={'/inspections/' + encodeURIComponent(data.certification.inspectionId) + '/report'}>
+              {t('ronda2.checks.viewReport')}
+            </Link>
+          </p>
         ) : null}
         {vehicle?.transferBlocked ? (
           <Alert tone="warning" title={t('listing.transferBlocked')}>
             <p>{blockedReason(vehicle.transferBlockedReason)}</p>
           </Alert>
         ) : null}
-      </Card>
+        {data.trustSeal && (data.trustSeal.status === 'ACTIVE' || data.trustSeal.status === 'SUSPENDED') ? (
+          <>
+            <p>
+              <strong>{t(data.trustSeal.status === 'ACTIVE' ? 'ronda2.checks.sealActive' : 'ronda2.checks.sealSuspended')}</strong>
+            </p>
+            <details className="m-verified__seal">
+              <summary>{t('ronda2.checks.sealDetails')}</summary>
+              <ListingSealModules seal={data.trustSeal} inspectionId={data.certification?.inspectionId ?? null} />
+            </details>
+          </>
+        ) : null}
+        {published ? (
+          <div className="m-verified__ask">
+            <p>{t('ronda2.checks.askVerifyHint')}</p>
+            <a
+              className="m-btn m-btn--secondary"
+              href={verifyHref}
+              target={verifyExternal ? '_blank' : undefined}
+              rel={verifyExternal ? 'noopener noreferrer' : undefined}
+              onClick={() => reportVerifyClick(data.id)}
+            >
+              {t('ronda2.checks.askVerify')}
+            </a>
+          </div>
+        ) : null}
+      </VerifiedBlock>
 
       <ListingTiveSection listingId={data.id} />
 
@@ -357,12 +353,15 @@ export function ListingDetailPage() {
 
 
       <div className="m-grid">
-        <Card title={t('listing.verifiedTitle')}>
-          <p>
-            <Badge tone="success">{t('attributeSource.REGISTRY_DOCUMENT')}</Badge>
-          </p>
-          <AttributeList attributes={verified} hideOwner />
-        </Card>
+        {/* «Tomado del registro» solo cuando de verdad hay datos que vienen del Registro. */}
+        {verified.length > 0 ? (
+          <Card title={t('listing.verifiedTitle')}>
+            <p>
+              <Badge tone="success">{t('attributeSource.REGISTRY_DOCUMENT')}</Badge>
+            </p>
+            <AttributeList attributes={verified} hideOwner />
+          </Card>
+        ) : null}
 
         <Card title={t('listing.declaredTitle')}>
           <p>
@@ -460,8 +459,31 @@ export function ListingDetailPage() {
 
       {published ? <ListingQuestions listingId={data.id} published={published} /> : null}
       {data.status === 'PUBLISHED' ? <ComparablesPanel listingId={data.id} /> : null}
+      </div>
+      </div>
       <CompareTray />
-      {published ? <MobileListingActions listingId={data.id} sellerWhatsapp={Boolean(data.sellerWhatsapp)} /> : null}
+      {published ? <MobileListingActions listingId={data.id} sellerWhatsapp={sellerWhatsapp} priceText={priceText} /> : null}
     </article>
+  );
+}
+
+/** Esqueleto de la ficha: reserva el alto del título, las fotos y el panel para que el contenido no salte al cargar. */
+function ListingSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div className="m-listing-layout" role="status" aria-live="polite" aria-busy="true">
+      <span className="m-visually-hidden">{t('common.loading')}</span>
+      <div className="m-listing-layout__head" aria-hidden="true">
+        <div className="m-listing-skeleton__title" />
+        <div className="m-listing-skeleton__gallery" />
+      </div>
+      <div className="m-listing-aside" aria-hidden="true">
+        <div className="m-listing-skeleton__panel" />
+      </div>
+      <div className="m-listing-layout__body" aria-hidden="true">
+        <div className="m-listing-skeleton__block" />
+        <div className="m-listing-skeleton__block" />
+      </div>
+    </div>
   );
 }

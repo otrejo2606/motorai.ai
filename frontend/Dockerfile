@@ -1,5 +1,7 @@
 # Portal del cliente o backoffice de Motoria: Vite construye, nginx sirve la SPA y reenvía /api al backend.
 # Uso: docker build --build-arg APP=portal-cliente -t motoria-portal frontend/
+# Vite 7 y Vitest 5 piden Node >= 20.19 (o >= 22.12). La etiqueta 20-alpine apunta hoy a una 20.x que lo cumple; si se
+# fija una versión exacta, que no sea anterior. En desarrollo se usa Node 22.
 FROM node:20-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json tsconfig.base.json ./

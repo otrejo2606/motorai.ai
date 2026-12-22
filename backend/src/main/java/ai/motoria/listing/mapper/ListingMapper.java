@@ -9,6 +9,7 @@ import ai.motoria.listing.dto.ListingCatalogResponse;
 import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
+import ai.motoria.listing.dto.ListingMileageReviewResponse;
 import ai.motoria.listing.dto.ListingPlaceResponse;
 import ai.motoria.listing.dto.ListingPublicationResponse;
 import ai.motoria.listing.dto.ListingResponse;
@@ -114,7 +115,8 @@ public interface ListingMapper {
                 listing.getPublicCode(),
                 listing.getContactWhatsapp() != null,
                 privileged ? listing.getContactWhatsapp() : null,
-                listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null),
+                ListingMileageReviewResponse.of(listing, privileged));
     }
 
     /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */

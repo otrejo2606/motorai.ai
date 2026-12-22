@@ -43,7 +43,11 @@ public final class PricingViews {
     }
 
     /**
-     * Fair price of a listing. {@code low}, {@code center}, {@code high}, {@code position} and {@code deviation} are null
+     * PUBLIC view: it says how many reference prices weighed in ({@code referenceCount}) but never the name of the
+     * source they were imported from ({@code ai.reference_price.source_name}); that name is only for the backoffice
+     * (reference prices admin and the recorded inference).
+     *
+     * <p>Fair price of a listing. {@code low}, {@code center}, {@code high}, {@code position} and {@code deviation} are null
      * when {@code status} is INSUFFICIENT_DATA or NO_DATA; {@code confidence} and {@code confidenceLevel} are always
      * present.
      */
@@ -67,8 +71,7 @@ public final class PricingViews {
             int minComparables,
             List<Factor> factors,
             String modelVersion,
-            Instant computedAt,
-            List<String> referenceSources) {
+            Instant computedAt) {
     }
 
     /**

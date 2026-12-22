@@ -31,6 +31,7 @@ import java.util.UUID;
  * {@code publicCode} (add-plan-maestro-comercial) is the short code «MOT-2587»; {@code sellerWhatsapp} says whether the
  * seller receives buyers by WhatsApp (the number itself, {@code contactWhatsapp}, only goes to the owner and backoffice).
  * {@code place} (add-ubicacion-cercania): canton, district and approximate point; null when not chosen.
+ * {@code mileageReview}: the seller's explanation of a mileage difference; the public only gets an ACCEPTED status.
  */
 public record ListingResponse(
         UUID id,
@@ -80,7 +81,32 @@ public record ListingResponse(
         String publicCode,
         boolean sellerWhatsapp,
         String contactWhatsapp,
-        ListingPlaceResponse place) {
+        ListingPlaceResponse place,
+        ListingMileageReviewResponse mileageReview) {
+
+    /** Without the mileage review (kilometraje por verificar): the former shape of the detail. */
+    public ListingResponse(UUID id, ListingStatus status, String title, String description, ListingCategory category,
+                           UUID sellerId, UUID vehicleId, BigDecimal price, String currency,
+                           BigDecimal recommendedPriceMin, BigDecimal recommendedPriceMax, Integer modelYear,
+                           Integer mileage, String brand, String model, Fuel fuel, Province province,
+                           Transmission transmission, TrustLevel trustLevel, boolean negotiable,
+                           String maintenanceHistory, ListingEquipmentResponse equipment,
+                           ListingVehicleResponse vehicle, List<ListingPhotoResponse> photos, Instant publishedAt,
+                           Instant createdAt, Instant updatedAt, Boolean acceptsTradeIn, VehicleCondition condition,
+                           Integer plateLastDigit, boolean includesNotarialTransfer, TransferCostPayer transferCostPayer,
+                           ListingCertificationResponse certification, ListingCatalogResponse catalog,
+                           Instant featuredUntil, BigDecimal previousPrice, Instant priceDroppedAt,
+                           Instant availabilityConfirmedAt, Instant pausedAt, SoldVia soldVia,
+                           ListingPublicationResponse publication, SellerKind sellerKind, VehicleStock stock,
+                           ListingTrustSealResponse trustSeal, String publicCode, boolean sellerWhatsapp,
+                           String contactWhatsapp, ListingPlaceResponse place) {
+        this(id, status, title, description, category, sellerId, vehicleId, price, currency, recommendedPriceMin,
+                recommendedPriceMax, modelYear, mileage, brand, model, fuel, province, transmission, trustLevel,
+                negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
+                acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
+                catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
+                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp, place, null);
+    }
 
     /** Without a place (add-ubicacion-cercania): the former shape of the detail. */
     public ListingResponse(UUID id, ListingStatus status, String title, String description, ListingCategory category,
@@ -103,7 +129,8 @@ public record ListingResponse(
                 negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
                 acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
                 catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
-                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp, null);
+                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp,
+                (ListingPlaceResponse) null);
     }
 
     /** The same listing with another publication block (fee from configuration, checkout of the submit). */
@@ -113,6 +140,7 @@ public record ListingResponse(
                 trustLevel, negotiable, maintenanceHistory, equipment, vehicle, photos, publishedAt, createdAt, updatedAt,
                 acceptsTradeIn, condition, plateLastDigit, includesNotarialTransfer, transferCostPayer, certification,
                 catalog, featuredUntil, previousPrice, priceDroppedAt, availabilityConfirmedAt, pausedAt, soldVia,
-                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp, place);
+                publication, sellerKind, stock, trustSeal, publicCode, sellerWhatsapp, contactWhatsapp, place,
+                mileageReview);
     }
 }

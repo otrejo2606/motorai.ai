@@ -1,3 +1,4 @@
+import { vehicleLabel } from '../bank/decisionForm';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -56,7 +57,8 @@ function ApplicationCard({ application, onWithdraw }: { application: CreditAppli
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const price = (value: number | null) => format.price(value, application.currency);
-  const vehicle = [application.vehicleTitle, application.vehicleYear].filter(Boolean).join(' ');
+  // El título ya suele traer el año («Mitsubishi Outlander 2016»): no se repite.
+  const vehicle = vehicleLabel(application.vehicleTitle, application.vehicleYear);
   const hasOffer =
     application.offeredAmount !== null || application.offeredRate !== null || application.offeredTermMonths !== null;
   return (

@@ -188,7 +188,8 @@ function fromReview(review: TrustSealReview | null | undefined, key: ReviewModul
 /** Modulo de cada codigo del sello: REGISTRY_* y el VIN van al Registro; MECHANICAL_* al taller; el resto a carroceria. */
 export function sealCodeModule(code: string): ReviewModuleKey {
   if (code.startsWith('REGISTRY_') || code === 'LISTING_VIN_MISMATCH' || code === 'ALERT_VIN_MISMATCH') return 'registry';
-  if (code.startsWith('MECHANICAL_') || code.startsWith('OBD_')) return 'mechanical';
+  // MILEAGE_*: kilometraje por verificar (tarjeta de revisión técnica o historial).
+  if (code.startsWith('MECHANICAL_') || code.startsWith('OBD_') || code.startsWith('MILEAGE_')) return 'mechanical';
   return 'body';
 }
 
@@ -209,6 +210,7 @@ const SUSPENSION_MODULE: Record<string, ReviewModuleKey> = {
   MECHANICAL_RISK: 'mechanical',
   NEW_DAMAGE: 'body',
   CRITICAL_ALERT: 'body',
+  MILEAGE_INCONSISTENCY: 'mechanical',
 };
 
 /** Motivos de suspension de este modulo: se muestran aunque el publico no vea los codigos. */

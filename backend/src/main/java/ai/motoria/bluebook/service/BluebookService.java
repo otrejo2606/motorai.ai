@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -82,12 +81,12 @@ public class BluebookService {
                 minSample);
         boolean enough = figures.pricedCount() >= minSample;
 
-        List<BluebookViews.ReferenceSource> references = year == null ? List.of()
-                : references(keys, brand, modelName, year, today);
+        BluebookViews.ReferenceSummary reference = year == null ? null
+                : reference(keys, brand, modelName, year, today);
         String status = enough ? BluebookViews.STATUS_OK
-                : references.isEmpty() ? BluebookViews.STATUS_INSUFFICIENT : BluebookViews.STATUS_REFERENCE_ONLY;
+                : reference == null ? BluebookViews.STATUS_INSUFFICIENT : BluebookViews.STATUS_REFERENCE_ONLY;
         String source = enough ? BluebookViews.SOURCE_LISTINGS
-                : references.isEmpty() ? null : BluebookViews.SOURCE_REFERENCES;
+                : reference == null ? null : BluebookViews.SOURCE_REFERENCES;
 
         BluebookViews.Figures publicFigures = null;
         BluebookViews.Mileage mileage = null;
@@ -109,7 +108,7 @@ public class BluebookService {
         }
         return new BluebookViews.Guide(status, keys.makeKey(), keys.modelKey(), brand, modelName, year, category,
                 GroupFigures.CRC, today, group.size(), minSample, level, source, publicFigures, mileage, trend, sales,
-                references, years(sameCategory, minSample),
+                reference, years(sameCategory, minSample),
                 points(sameCategory, year, brand, modelName, enough, minSample));
     }
 
@@ -178,32 +177,26 @@ public class BluebookService {
 
     // ---------- Pieces of the guide ----------
 
-    private List<BluebookViews.ReferenceSource> references(BluebookKeys keys, String brand, String modelName, int year,
-                                                           LocalDate today) {
+    /**
+     * One aggregate of every reference price in force. The declared source of each price is deliberately left out:
+     * the public guide never names where a reference price was imported from.
+     */
+    private BluebookViews.ReferenceSummary reference(BluebookKeys keys, String brand, String modelName, int year,
+                                                     LocalDate today) {
         List<ReferencePricePort.Reference> found = referencePrices.inForce(settings.country(), keys.modelKey(),
                 brand != null ? brand : BluebookKeys.words(keys.makeKey()),
                 modelName != null ? modelName : BluebookKeys.words(keys.modelPart()), year, today);
-        Map<String, List<ReferencePricePort.Reference>> bySource = new TreeMap<>();
-        for (ReferencePricePort.Reference reference : found) {
-            if (reference.sourceName() != null && !reference.sourceName().isBlank()) {
-                bySource.computeIfAbsent(reference.sourceName().trim(), ignored -> new ArrayList<>()).add(reference);
-            }
+        List<BigDecimal> prices = BluebookMath.sorted(found.stream()
+                .map(reference -> GroupFigures.colones(reference.price(), reference.currency(),
+                        currencyConversionPort::toColones))
+                .filter(Objects::nonNull).toList());
+        if (prices.isEmpty()) {
+            return null;
         }
-        List<BluebookViews.ReferenceSource> sources = new ArrayList<>();
-        bySource.forEach((name, list) -> {
-            List<BigDecimal> prices = BluebookMath.sorted(list.stream()
-                    .map(reference -> GroupFigures.colones(reference.price(), reference.currency(),
-                            currencyConversionPort::toColones))
-                    .filter(Objects::nonNull).toList());
-            if (prices.isEmpty()) {
-                return;
-            }
-            LocalDate date = list.stream().map(ReferencePricePort.Reference::sourceDate).filter(Objects::nonNull)
-                    .max(Comparator.naturalOrder()).orElse(null);
-            sources.add(new BluebookViews.ReferenceSource(name, date, prices.size(),
-                    round(BluebookMath.average(prices)), round(prices.get(0)), round(prices.get(prices.size() - 1))));
-        });
-        return sources;
+        LocalDate date = found.stream().map(ReferencePricePort.Reference::sourceDate).filter(Objects::nonNull)
+                .max(Comparator.naturalOrder()).orElse(null);
+        return new BluebookViews.ReferenceSummary(date, prices.size(), round(BluebookMath.average(prices)),
+                round(prices.get(0)), round(prices.get(prices.size() - 1)));
     }
 
     /** History with enough sample, thinned to at most {@link #MAX_SERIES} points, and today's figure at the end. */

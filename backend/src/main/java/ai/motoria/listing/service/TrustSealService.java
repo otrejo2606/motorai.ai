@@ -2,6 +2,7 @@ package ai.motoria.listing.service;
 
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
+import ai.motoria.common.port.MileageConsistencyPort;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.port.NotificationPort.NotificationType;
 import ai.motoria.common.port.TrustSealEvidencePort;
@@ -17,6 +18,7 @@ import ai.motoria.listing.domain.TrustSeal;
 import ai.motoria.listing.domain.TrustSealEvidence;
 import ai.motoria.listing.domain.TrustSealPolicy;
 import ai.motoria.listing.domain.TrustSealSuspensionReason;
+import ai.motoria.listing.dto.MileageReviewRequest;
 import ai.motoria.listing.dto.SuspendedTrustSealResponse;
 import ai.motoria.listing.exception.ListingInvalidStateException;
 import ai.motoria.listing.exception.ListingNotFoundException;
@@ -63,6 +65,10 @@ public class TrustSealService {
 
     @Inject
     TrustSealSettings settings;
+
+    /** Mileage «por verificar» of the vehicle report; null in unit tests that do not need it. */
+    @Inject
+    MileageConsistencyPort mileagePort;
 
     @Transactional
     public TrustSeal refresh(UUID listingId) {
@@ -118,6 +124,30 @@ public class TrustSealService {
         return seal;
     }
 
+    /**
+     * Backoffice: decides about a mileage «por verificar». Accepting the explanation or closing it with a note stops
+     * the inconsistency from denying the seal; rejecting the explanation keeps it open.
+     */
+    @Transactional
+    public Listing reviewMileage(UUID listingId, MileageReviewRequest.Decision decision, String note) {
+        Listing listing = listingRepository.findByIdOptional(listingId, LockModeType.PESSIMISTIC_WRITE)
+                .orElseThrow(() -> new ListingNotFoundException(listingId));
+        Instant now = Instant.now();
+        String by = AuditSubject.current();
+        try {
+            switch (decision) {
+                case ACCEPT_EXPLANATION -> listing.acceptMileageExplanation(note, by, now);
+                case REJECT_EXPLANATION -> listing.rejectMileageExplanation(note, by, now);
+                case CLOSE -> listing.closeMileageReview(note, by, now);
+            }
+        } catch (IllegalStateException | IllegalArgumentException exception) {
+            throw new ListingInvalidStateException(exception.getMessage());
+        }
+        Log.infov("listing.mileage.reviewed listing={0} decision={1}", listingId, decision);
+        refresh(listing, now);
+        return listing;
+    }
+
     /** Backoffice: the listings with an open suspension, oldest first (the professional review queue). */
     @Transactional
     public PageResponse<SuspendedTrustSealResponse> suspended(int page, int size) {
@@ -157,6 +187,12 @@ public class TrustSealService {
         signals.newDamages().forEach(key -> critical.add(TrustSealSuspensionReason.NEW_DAMAGE_PREFIX + key));
         if (listing.trustSealDamageReportPending(signals.latestInspectionAt())) {
             critical.add(TrustSealSuspensionReason.NEW_DAMAGE_REPORTED);
+        }
+        // An open mileage inconsistency (against the confirmed review card or the history) denies the seal until the
+        // analyst closes it; the listing itself stays published.
+        if (mileagePort != null && !listing.mileageReviewClosed()) {
+            mileagePort.openInconsistency(listing.getId())
+                    .ifPresent(reason -> critical.add(TrustSealSuspensionReason.MILEAGE_PREFIX + reason));
         }
         return new TrustSealEvidence(registryAt, inspections.aiInspectedAt(), inspections.mechanicalReviewedAt(),
                 critical, inspections.observations());
@@ -235,6 +271,8 @@ public class TrustSealService {
                 case REGISTRY_IMPEDIMENT -> "el Registro muestra un impedimento";
                 case NEW_DAMAGE -> "se reportó un daño nuevo después de la última revisión";
                 case CRITICAL_ALERT -> "la inspección tiene una alerta crítica";
+                case MILEAGE_INCONSISTENCY -> "el kilometraje declarado no coincide con la tarjeta de revisión técnica"
+                        + " o con el historial del vehículo; es un dato por verificar y puede explicarlo desde Mis anuncios";
             });
         }
         return parts.isEmpty() ? "hay una alerta crítica" : String.join("; ", parts);

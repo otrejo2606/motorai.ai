@@ -62,9 +62,13 @@ export interface BluebookSales {
   asOf: IsoDate;
 }
 
-export interface BluebookReferenceSource {
-  sourceName: string;
-  sourceDate: IsoDate | null;
+/**
+ * Referencias de mercado vigentes para el modelo y año, en UN agregado. Público: nunca trae el nombre de la fuente de
+ * la que se importaron (eso solo se ve en el backoffice). No son anuncios publicados en Motoria.
+ */
+export interface BluebookReferenceSummary {
+  /** Fecha más reciente de las referencias usadas; null si ninguna la declara. */
+  asOf: IsoDate | null;
   prices: number;
   average: number;
   low: number;
@@ -99,7 +103,7 @@ export interface BluebookGuide {
   mileage: BluebookMileage | null;
   trend: BluebookTrend | null;
   sales: BluebookSales | null;
-  references: BluebookReferenceSource[];
+  reference: BluebookReferenceSummary | null;
   years: BluebookYearCount[];
   /** Puntos anónimos para las gráficas de dispersión (misma forma que la «Comparación de precios» del informe). */
   points: MarketPoints;

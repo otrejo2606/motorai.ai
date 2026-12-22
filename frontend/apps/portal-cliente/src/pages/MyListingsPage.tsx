@@ -36,6 +36,10 @@ import { PriceDialog, SoldDialog } from './market/ListingDialogs';
 import { TiveUploadPanel } from '../components/TiveUploadPanel';
 import './market/market.css';
 import { resumePath } from './sell/wizard';
+import { MileageNotice } from './listing/MileageNotice';
+
+/** Estados en los que el vendedor todavía puede corregir o explicar el kilometraje. */
+const MILEAGE_NOTICE_STATUSES: readonly string[] = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'PAUSED'];
 
 const STATUS_TONE: Record<ListingStatus, Tone | 'neutral'> = {
   DRAFT: 'neutral',
@@ -222,6 +226,13 @@ export function MyListingsPage() {
           {' '}
           <Badge tone="warning">{t('myListings.featuredUntil', { date: format.date(listing.featuredUntil) })}</Badge>
         </>
+      ) : null}
+      {MILEAGE_NOTICE_STATUSES.includes(listing.status) ? (
+        <MileageNotice
+          compact
+          listingId={listing.id}
+          fixHref={resumePath('data', { vehicleId: listing.vehicleId ?? undefined, listingId: listing.id })}
+        />
       ) : null}
       {listing.status === 'PAUSED' ? (
         <span className="m-field__hint m-mylist__note">

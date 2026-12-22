@@ -282,7 +282,12 @@ export function ServicesPage() {
         {location ? <span className="m-svc-near">{t('carServices.list.near', { place: location.districtName ?? location.cantonName })}</span> : null}
       </nav>
       {listing.error ? <ErrorAlert error={listing.error} /> : null}
-      {listing.isLoading ? <Loading /> : null}
+      {/* Reserva de altura mientras llegan los servicios: lo que va debajo no salta (CLS). */}
+      {listing.isLoading ? (
+        <div className="m-route-fallback">
+          <Loading />
+        </div>
+      ) : null}
       {data ? (
         <div className="m-svc-cols">
           <div>

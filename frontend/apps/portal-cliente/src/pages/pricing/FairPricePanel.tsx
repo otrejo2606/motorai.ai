@@ -27,6 +27,16 @@ export function useFactorText() {
   };
 }
 
+/** Hay rango para mostrar (con la confianza que sea). */
+export function hasFairRange(fairPrice: Pick<FairPrice, 'low' | 'high'>): boolean {
+  return fairPrice.low !== null && fairPrice.high !== null;
+}
+
+/** Confianza baja: el rango se presenta solo como «estimación preliminar». */
+export function isPreliminary(fairPrice: Pick<FairPrice, 'confidenceLevel' | 'status'>): boolean {
+  return fairPrice.confidenceLevel === 'LOW' || fairPrice.status === 'LOW_CONFIDENCE';
+}
+
 /** Resumen del precio justo: rango, posicion, confianza siempre visible y, si se pide, los factores. */
 export function FairPriceSummary({
   fairPrice,
@@ -42,6 +52,23 @@ export function FairPriceSummary({
   const format = useFormat(fairPrice.currency ?? appConfig.currency);
   const factorText = useFactorText();
   const hasRange = fairPrice.low !== null && fairPrice.high !== null;
+  // Sin rango no hay nada que mostrar; con confianza baja, solo el rango como «estimación preliminar» (sin «Confianza
+  // 0 %» ni «0 comparables», que no le dicen nada al comprador).
+  if (!hasRange) return null;
+  if (isPreliminary(fairPrice)) {
+    return (
+      <div className="m-fair-price m-fair-price--preliminary" data-testid="fair-price-preliminary">
+        <p className="m-fair-price__range">
+          <span className="m-fair-price__tag">{t('ronda2.fair.preliminaryTitle')}</span>{' '}
+          {t('ronda2.fair.preliminaryRange', {
+            low: format.price(fairPrice.low, fairPrice.currency),
+            high: format.price(fairPrice.high, fairPrice.currency),
+          })}
+        </p>
+        <p className="m-text-muted">{t('ronda2.fair.preliminaryNote')}</p>
+      </div>
+    );
+  }
   const confidence = t('pricing.fairPrice.confidence', {
     level: t('pricing.confidenceLevel.' + fairPrice.confidenceLevel),
     value: format.percent(fairPrice.confidence),
@@ -88,15 +115,20 @@ export function FairPriceSummary({
               })}
             </p>
           ) : null}
-          <p>
-            {t('pricing.fairPrice.basis', {
-              own: fairPrice.ownComparables,
-              sold: fairPrice.soldComparables,
-              refs: fairPrice.referenceCount,
-            })}
+          {/* Las referencias de mercado nunca se cuentan como anuncios de Motoria ni se nombra su fuente. */}
+          <p data-testid="fair-price-basis">
+            {fairPrice.ownComparables + fairPrice.soldComparables === 0 && fairPrice.referenceCount > 0
+              ? t('pricing.fairPrice.basisReferenceOnly')
+              : fairPrice.referenceCount > 0
+                ? t('pricing.fairPrice.basis', {
+                    own: fairPrice.ownComparables,
+                    sold: fairPrice.soldComparables,
+                    refs: fairPrice.referenceCount,
+                  })
+                : t('pricing.fairPrice.basisOwnOnly', { own: fairPrice.ownComparables, sold: fairPrice.soldComparables })}
           </p>
-          {fairPrice.referenceSources && fairPrice.referenceSources.length > 0 ? (
-            <p>{t('pricing.fairPrice.sources', { sources: fairPrice.referenceSources.join(', ') })}</p>
+          {fairPrice.referenceCount > 0 ? (
+            <p data-testid="fair-price-method">{t('pricing.fairPrice.method')}</p>
           ) : fairPrice.ownComparables > 0 ? (
             <p>{t('pricing.fairPrice.sourcesOnlyOwn')}</p>
           ) : null}
@@ -125,20 +157,20 @@ export function FairPriceSummary({
   );
 }
 
-/** Bloque del detalle del anuncio (solo anuncios publicados). */
+/** Bloque del detalle del anuncio (solo anuncios publicados). Sin datos de precio justo, queda solo la comparación. */
 export function FairPricePanel({ listingId, price }: { listingId: string; price?: number | null }) {
   const { t } = useTranslation();
   const fairPrice = useFairPrice(listingId);
+  const showFair = fairPrice.data ? hasFairRange(fairPrice.data) : false;
   return (
-    <Card title={t('pricing.fairPrice.title')}>
+    <Card title={showFair || fairPrice.isLoading ? t('pricing.fairPrice.title') : t('ronda2.fair.compareTitle')}>
       <div aria-live="polite" aria-busy={fairPrice.isLoading}>
         {fairPrice.isLoading ? <Loading /> : null}
-        {fairPrice.error ? <p>{t('pricing.fairPrice.unavailable')}</p> : null}
-        {fairPrice.data ? <FairPriceSummary fairPrice={fairPrice.data} showFactors price={price} /> : null}
+        {fairPrice.data && showFair ? <FairPriceSummary fairPrice={fairPrice.data} showFactors price={price} /> : null}
       </div>
       {/* add-informe-vehiculo: «Comparación de precios», este vehículo frente a los demás publicados del mismo modelo. */}
-      <div className="m-fair-price__compare">
-        <h3 className="m-fair-price__factors-title">{t('vehicleReport.price.title')}</h3>
+      <div className={showFair ? 'm-fair-price__compare' : undefined}>
+        {showFair ? <h3 className="m-fair-price__factors-title">{t('vehicleReport.price.title')}</h3> : null}
         <MarketScatterPanel listingId={listingId} />
       </div>
     </Card>

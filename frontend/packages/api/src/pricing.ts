@@ -99,8 +99,7 @@ export interface FairPrice {
   factors: PriceFactor[];
   modelVersion: string;
   computedAt: string;
-  /** Fuentes declaradas de los precios de referencia usados (crautos, lista de Motoria...). */
-  referenceSources?: string[];
+  // La API pública no trae el nombre de la fuente de las referencias de mercado: solo cuántas pesaron.
 }
 
 export interface PricingListingCard {

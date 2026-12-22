@@ -81,7 +81,7 @@ html.login-pf,
 }
 
 .login-pf-page::after {
-  content: 'Compre su carro verificado, asegurado y con garantía.';
+  content: 'Conozca el carro antes de comprarlo.';
   order: 1;
   max-width: 520px;
   color: #fff;
@@ -415,4 +415,16 @@ html:not([lang^='es']) #kc-social-providers .kc-social-provider-name::before {
   width: 22px;
   height: 22px;
   background-image: url('../img/facebook-f.svg');
+}
+
+/* Registro: nota con los enlaces a Términos y Privacidad. */
+.motoria-legal-note {
+  margin: 4px 0 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.motoria-legal-note a {
+  font-weight: 700;
+  text-decoration: underline;
 }

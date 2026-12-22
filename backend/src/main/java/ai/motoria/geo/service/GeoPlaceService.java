@@ -63,6 +63,23 @@ public class GeoPlaceService implements GeoPlacePort {
     }
 
     @Override
+    public Optional<GeoPlace> cantonByName(String province, String name) {
+        if (province == null || name == null || name.isBlank()) {
+            return Optional.empty();
+        }
+        String wanted = fold(name);
+        List<GeoPlace> matches = catalog().cantons().stream()
+                .filter(canton -> province.equals(canton.province()) && fold(canton.cantonName()).equals(wanted))
+                .toList();
+        return matches.size() == 1 ? Optional.of(matches.get(0)) : Optional.empty();
+    }
+
+    private static String fold(String value) {
+        return java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+    }
+
+    @Override
     public Optional<GeoPlace> find(String code) {
         return catalog().find(code);
     }

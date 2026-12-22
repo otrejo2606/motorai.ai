@@ -63,8 +63,19 @@ export function ResultsNav({ listingId }: { listingId: string }) {
   );
 }
 
-/** Botones fijos al pie de la ficha en el celular: Contactar y Financiar. */
-export function MobileListingActions({ listingId, sellerWhatsapp }: { listingId: string; sellerWhatsapp: boolean }) {
+/**
+ * Barra fija al pie de la ficha en el celular: el precio y UNA acción, «Contactar» (WhatsApp del vendedor o, si atiende
+ * por cita, el bloque de citas). El financiamiento queda en el panel de precio, justo debajo de las fotos.
+ */
+export function MobileListingActions({
+  listingId,
+  sellerWhatsapp,
+  priceText,
+}: {
+  listingId: string;
+  sellerWhatsapp: boolean;
+  priceText: string;
+}) {
   const { t } = useTranslation();
   const { open, whatsapp } = useOpenSellerWhatsapp(listingId);
   return (
@@ -74,6 +85,10 @@ export function MobileListingActions({ listingId, sellerWhatsapp }: { listingId:
           <ErrorAlert error={whatsapp.error} />
         </div>
       ) : null}
+      <p className="m-listing-actionbar__price">
+        <span>{t('ronda2.aside.mobilePrice')}</span>
+        <strong>{priceText}</strong>
+      </p>
       {sellerWhatsapp ? (
         <button type="button" className="m-listing-actionbar__btn" onClick={open} disabled={whatsapp.isPending}>
           {t('resultsNav.contact')}
@@ -83,9 +98,6 @@ export function MobileListingActions({ listingId, sellerWhatsapp }: { listingId:
           {t('resultsNav.contact')}
         </a>
       )}
-      <Link className="m-listing-actionbar__btn m-listing-actionbar__btn--accent" to={'/listings/' + encodeURIComponent(listingId) + '/financing'}>
-        {t('resultsNav.finance')}
-      </Link>
     </div>
   );
 }

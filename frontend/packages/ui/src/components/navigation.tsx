@@ -14,8 +14,7 @@ import { Link, useLocation } from 'react-router-dom';
 /**
  * Cambio de sección: arriba y foco al contenido.
  *
- * Cada vez que cambia la RUTA (pathname), también con Atrás y Adelante del navegador (decisión del usuario: «siempre»),
- * la ventana vuelve al inicio sin animación y el foco pasa al contenido principal (`#main`, con tabIndex=-1) para que
+ * Cada vez que cambia la RUTA (pathname) la ventana vuelve al inicio sin animación y el foco pasa al contenido principal (`#main`, con tabIndex=-1) para que
  * el lector de pantalla empiece por la página nueva. El foco va con preventScroll y el contenido principal no dibuja
  * contorno (no es un control), así el usuario de ratón no ve ningún recuadro.
  *
@@ -24,8 +23,9 @@ import { Link, useLocation } from 'react-router-dom';
  *   pestañas ?seccion=, ?view=): no se mueve nada.
  * - Enlace con #ancla a otra ruta: se va al ancla (cuando aparece; las páginas cargan datos) en vez de arriba.
  * - La primera carga de la página la maneja el navegador (no se roba el foco al entrar).
- * - Las páginas pueden reposicionar después por su cuenta (la búsqueda recupera su posición cuando se vuelve con
- *   «← N resultados» o «Volver a la búsqueda», que lo piden de forma explícita).
+ * - Las páginas pueden reposicionar después por su cuenta: la búsqueda recupera la posición donde iba el usuario
+ *   cuando se vuelve con Atrás/Adelante del navegador, con «← N resultados» o con «Volver a la búsqueda». Toda
+ *   navegación nueva (PUSH) sigue subiendo arriba y enfocando el contenido.
  */
 export function ScrollToTopOnNavigate({ mainId = 'main' }: { mainId?: string }) {
   const { pathname, hash } = useLocation();

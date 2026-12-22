@@ -1,5 +1,6 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.common.port.MileageConsistencyPort;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.port.NotificationPort.NotificationType;
 import ai.motoria.common.port.TrustSealEvidencePort;
@@ -133,5 +134,91 @@ class TrustSealServiceTest {
         assertEquals(List.of(), TrustSealService.registryCritical(null));
         assertEquals(List.of("REGISTRY_BLOCKED"), TrustSealService.registryCritical(new VehicleSnapshot(UUID.randomUUID(),
                 "CR", "ABC123", VehicleSnapshot.STATUS_VERIFIED, true, null, NOW, List.of())));
+    }
+
+    // ---------- Kilometraje por verificar ----------
+
+    private void allReviewsCurrent() {
+        vehicle(NOW.minus(Duration.ofDays(1)), false, null);
+        certified(NOW.plus(Duration.ofDays(300)));
+        when(inspections.forListing(listing.getId())).thenReturn(new InspectionSealEvidence(
+                NOW.minus(Duration.ofDays(2)), NOW.minus(Duration.ofDays(2)), List.of(), List.of()));
+    }
+
+    @Test
+    void anOpenMileageInconsistencyDeniesTheSealAndTellsTheSellerOnce() {
+        allReviewsCurrent();
+        MileageConsistencyPort mileage = mock(MileageConsistencyPort.class);
+        when(mileage.openInconsistency(listing.getId())).thenReturn(Optional.of("REVIEW_DECLARED_BELOW"));
+        service.mileagePort = mileage;
+
+        TrustSeal seal = service.refresh(listing, NOW);
+
+        assertEquals(TrustSealStatus.SUSPENDED, seal.status());
+        assertEquals(List.of("MILEAGE_REVIEW_DECLARED_BELOW"), seal.criticalReasons());
+        assertEquals(List.of(TrustSealSuspensionReason.MILEAGE_INCONSISTENCY), seal.suspensionReasons());
+        verify(notifications).notify(eq(listing.getSellerId()), eq(NotificationType.TRUST_SEAL_EXPIRED), anyString(),
+                org.mockito.ArgumentMatchers.contains("kilometraje declarado"), eq("/my-listings"));
+
+        service.refresh(listing, NOW.plusSeconds(60));
+        verify(notifications, org.mockito.Mockito.times(1)).notify(any(), any(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void theAnalystClosesTheInconsistencyAndTheSealComesBack() {
+        allReviewsCurrent();
+        MileageConsistencyPort mileage = mock(MileageConsistencyPort.class);
+        when(mileage.openInconsistency(listing.getId())).thenReturn(Optional.of("HISTORY_INCONSISTENCY"));
+        service.mileagePort = mileage;
+        assertEquals(TrustSealStatus.SUSPENDED, service.refresh(listing, NOW).status());
+
+        listing.explainMileage("Se cambió el tablero en 2025; adjunto la factura del taller.", NOW);
+        assertEquals(TrustSealStatus.SUSPENDED, service.refresh(listing, NOW).status(), "explaining does not close it");
+        listing.acceptMileageExplanation(null, "analista", NOW);
+
+        TrustSeal seal = service.refresh(listing, NOW);
+
+        assertEquals(TrustSealStatus.ACTIVE, seal.status());
+        assertTrue(listing.mileageExplanationAccepted());
+    }
+
+    @Test
+    void changingTheDeclaredMileageReopensAClosedInconsistency() {
+        allReviewsCurrent();
+        MileageConsistencyPort mileage = mock(MileageConsistencyPort.class);
+        when(mileage.openInconsistency(listing.getId())).thenReturn(Optional.of("REVIEW_DECLARED_BELOW"));
+        service.mileagePort = mileage;
+        listing.closeMileageReview("Odómetro visto en la cita: coincide con lo declarado.", "analista", NOW);
+        assertEquals(TrustSealStatus.ACTIVE, service.refresh(listing, NOW).status());
+
+        listing.updateDeclaredData("Title", "Description", BigDecimal.valueOf(10_000_000), "CRC", 40_000, null, null,
+                null, false);
+
+        assertEquals(TrustSealStatus.SUSPENDED, service.refresh(listing, NOW).status());
+    }
+
+    @Test
+    void aRejectedExplanationKeepsTheInconsistencyOpenAndIsNeverPublic() {
+        listing.explainMileage("El odómetro se reinició solo en la batería.", NOW);
+        listing.rejectMileageExplanation("No hay respaldo.", "analista", NOW);
+
+        assertEquals(false, listing.mileageReviewClosed());
+        assertEquals(false, listing.mileageExplanationAccepted());
+        assertEquals(null, ai.motoria.listing.dto.ListingMileageReviewResponse.of(listing, false));
+        assertEquals("El odómetro se reinició solo en la batería.",
+                ai.motoria.listing.dto.ListingMileageReviewResponse.of(listing, true).explanation());
+    }
+
+    @Test
+    void thePublicOnlyLearnsThatAnExplanationWasAccepted() {
+        listing.explainMileage("Se cambió el tablero en 2025; adjunto la factura del taller.", NOW);
+        assertEquals(null, ai.motoria.listing.dto.ListingMileageReviewResponse.of(listing, false));
+        listing.acceptMileageExplanation("Factura revisada.", "analista", NOW);
+
+        var view = ai.motoria.listing.dto.ListingMileageReviewResponse.of(listing, false);
+
+        assertEquals(ai.motoria.listing.domain.MileageExplanationStatus.ACCEPTED, view.explanationStatus());
+        assertEquals(null, view.explanation());
+        assertEquals(null, view.note());
     }
 }

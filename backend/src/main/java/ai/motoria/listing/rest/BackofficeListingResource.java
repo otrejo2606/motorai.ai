@@ -3,7 +3,9 @@ package ai.motoria.listing.rest;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
+import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.dto.MileageReviewRequest;
 import ai.motoria.listing.dto.ListingTrustSealResponse;
 import ai.motoria.listing.dto.SuspendedTrustSealResponse;
 import ai.motoria.listing.dto.TrustSealNoteRequest;
@@ -77,5 +79,19 @@ public class BackofficeListingResource {
     public ListingTrustSealResponse liftTrustSeal(@PathParam("listingId") UUID listingId,
                                                   @Valid @NotNull TrustSealNoteRequest request) {
         return ListingTrustSealResponse.of(trustSealService.lift(listingId, request.note()), true);
+    }
+
+    /**
+     * Kilometraje por verificar: the analyst accepts or rejects the seller's explanation, or closes the inconsistency
+     * with a note. While it is open the listing does not get the trust seal.
+     */
+    @Audited
+    @POST
+    @Path("/{listingId}/mileage-review")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ListingResponse reviewMileage(@PathParam("listingId") UUID listingId,
+                                         @Valid @NotNull MileageReviewRequest request) {
+        trustSealService.reviewMileage(listingId, request.decision(), request.note());
+        return listingService.getById(listingId);
     }
 }

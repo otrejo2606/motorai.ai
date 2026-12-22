@@ -43,8 +43,7 @@ public final class PricingViewMapper {
                 result.minComparables(),
                 factors,
                 FairPriceModel.VERSION,
-                result.computedAt(),
-                estimate.referenceSources());
+                result.computedAt());
     }
 
     public static PricingViews.ListingCard card(MarketListing listing) {

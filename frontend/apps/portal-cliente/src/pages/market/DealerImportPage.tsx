@@ -73,6 +73,7 @@ export function DealerImportPage() {
         <ul>
           <li>{t('market.dealerImport.hintCurrency')}</li>
           <li>{t('market.dealerImport.hintProvince')}</li>
+          <li>{t('market.dealerImport.hintCanton')}</li>
           <li>{t('market.dealerImport.hintTransmission')}</li>
           <li>{t('market.dealerImport.hintNegotiable')}</li>
         </ul>
@@ -130,8 +131,31 @@ export function DealerImportPage() {
                       {row.status === 'CREATED' && row.listingId ? (
                         <span>{t('market.dealerImport.draftCreated')}</span>
                       ) : null}
+                      {row.status === 'CREATED' && row.warnings && row.warnings.length > 0 ? (
+                        <ul className="m-import-warnings" data-testid="import-row-warnings">
+                          {row.warnings.map((warning) => (
+                            <li key={warning}>
+                              {t('market.dealerImport.warning.' + warning, { defaultValue: t('market.dealerImport.warning.OTHER') })}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {row.status === 'FAILED' ? (
-                        <span>{(row.errorCode ? detailLabel(row.errorCode) : null) ?? row.message ?? t('market.dealerImport.failed')}</span>
+                        <span data-testid="import-row-error">
+                          {row.field && row.reason
+                            ? t('market.dealerImport.rowError', {
+                                row: row.row,
+                                field: row.field,
+                                reason: t('market.dealerImport.reason.' + row.reason, {
+                                  value: row.value ?? '',
+                                  context: row.value ? 'value' : undefined,
+                                  defaultValue: t('market.dealerImport.failed'),
+                                }),
+                              }) +
+                              ' ' +
+                              t('market.dealerImport.fieldHelp.' + row.field, { defaultValue: '' })
+                            : ((row.errorCode ? detailLabel(row.errorCode) : null) ?? row.message ?? t('market.dealerImport.failed'))}
+                        </span>
                       ) : null}
                     </td>
                   </tr>

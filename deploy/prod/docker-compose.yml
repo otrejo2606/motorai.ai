@@ -154,6 +154,8 @@ services:
       MOTORIA_FACEBOOK_ENABLED: ${MOTORIA_FACEBOOK_ENABLED:-false}
       MOTORIA_FACEBOOK_CLIENT_ID: ${MOTORIA_FACEBOOK_CLIENT_ID:-}
       MOTORIA_FACEBOOK_CLIENT_SECRET: ${MOTORIA_FACEBOOK_CLIENT_SECRET:-}
+      # El tema de registro enlaza los Términos y la Política de privacidad del portal.
+      MOTORIA_PORTAL_URL: https://${MOTORIA_DOMAIN}
     volumes:
       - ./keycloak/motoria-realm.json:/opt/keycloak/data/import/motoria-realm.json:ro
       # Mismo tema de inicio de sesión que el demo (una sola copia en el repositorio).

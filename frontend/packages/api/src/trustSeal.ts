@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
 import { useApiClient } from './context';
-import type { ListingTrustSeal, Page, SuspendedTrustSeal, TrustSealReview, TrustSealStatus, TrustSealSuspensionReason, Uuid } from './types';
+import type { ListingDetail, ListingTrustSeal, MileageReviewDecision, Page, SuspendedTrustSeal, TrustSealReview, TrustSealStatus, TrustSealSuspensionReason, Uuid } from './types';
 
 // Sello «Motoria Trust Verified» (add-sello-trust-verified). El backend lo calcula al momento de la consulta; el
 // portal vuelve a revisar la fecha para que una pagina abierta mucho tiempo no siga mostrando un sello vencido.
@@ -157,6 +157,33 @@ export function useRefreshTrustSeal() {
   return useMutation({
     mutationFn: (listingId: Uuid) =>
       client.post<ListingTrustSeal>('/backoffice/listings/' + seg(listingId) + '/trust-seal/refresh'),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+      void queryClient.invalidateQueries({ queryKey: ['trust-seals'] });
+    },
+  });
+}
+
+/** El vendedor explica la diferencia de kilometraje de su anuncio (solo la lee el analista). */
+export function useExplainMileage() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, explanation }: { listingId: Uuid; explanation: string }) =>
+      client.put<ListingDetail>('/listings/' + seg(listingId) + '/mileage-explanation', { explanation }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['listing'] });
+    },
+  });
+}
+
+/** Backoffice: acepta o rechaza la explicación del vendedor, o cierra la inconsistencia con una nota. */
+export function useReviewMileage() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, decision, note }: { listingId: Uuid; decision: MileageReviewDecision; note: string | null }) =>
+      client.post<ListingDetail>('/backoffice/listings/' + seg(listingId) + '/mileage-review', { decision, note }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['listing'] });
       void queryClient.invalidateQueries({ queryKey: ['trust-seals'] });

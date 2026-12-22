@@ -15,7 +15,16 @@ import {
   useRoles,
   type NavItem,
 } from '@motoria/ui';
-import { BANK_ROLES, DATA_DELETION_PATH, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
+import {
+  BANK_ROLES,
+  DATA_DELETION_PATH,
+  DEALER_ROLES,
+  PARTNER_ROLES,
+  PRIVACY_PATH,
+  SELLER_ROLES,
+  TERMS_PATH,
+  oidcSettings,
+} from './config';
 import { HomePage } from './pages/home/HomePage';
 import { SiteFooter } from './components/SiteFooter';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -96,6 +105,8 @@ const MyServicesPage = lazyNamed(() => import('./pages/servicios/MyServicesPage'
 const PartnerServicesPage = lazyNamed(() => import('./pages/servicios/PartnerServicesPage'), 'PartnerServicesPage');
 const LocationPrivacyPage = lazyNamed(() => import('./pages/LocationPrivacyPage'), 'LocationPrivacyPage');
 const DataDeletionPage = lazyNamed(() => import('./pages/DataDeletionPage'), 'DataDeletionPage');
+const PrivacyPage = lazyNamed(() => import('./pages/LegalPages'), 'PrivacyPage');
+const TermsPage = lazyNamed(() => import('./pages/LegalPages'), 'TermsPage');
 
 /** /llantas (enlaces anteriores) lleva a la categoría Llantas con los mismos parámetros. */
 function LlantasRedirect() {
@@ -272,6 +283,8 @@ export function App() {
         />
         <Route path="/ubicacion" element={<LocationPrivacyPage />} />
         <Route path={DATA_DELETION_PATH} element={<DataDeletionPage />} />
+        <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
+        <Route path={TERMS_PATH} element={<TermsPage />} />
         {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
         <Route path="/carros/*" element={<CarrosRedirect />} />
         <Route path="/carros" element={<CarrosRedirect />} />

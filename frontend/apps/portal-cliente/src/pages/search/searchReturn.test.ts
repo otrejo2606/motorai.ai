@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchUrl, parseSearchReturn, searchBackHref, wantsScrollRestore } from './searchReturn';
+import { isSearchUrl, parseSearchReturn, searchBackHref, shouldRestoreSearchScroll, wantsScrollRestore } from './searchReturn';
 
 describe('vuelta a la busqueda desde el detalle', () => {
   it('solo acepta rutas de la busqueda propia', () => {
@@ -31,5 +31,15 @@ describe('vuelta a la busqueda desde el detalle', () => {
     expect(wantsScrollRestore({ restoreSearchScroll: true })).toBe(true);
     expect(wantsScrollRestore(null)).toBe(false);
     expect(wantsScrollRestore({ restoreSearchScroll: 'yes' })).toBe(false);
+  });
+
+  it('Atrás y Adelante del navegador restauran la posición; una navegación nueva y la primera carga empiezan arriba', () => {
+    expect(shouldRestoreSearchScroll(null, 'POP', 'k3x9a1')).toBe(true);
+    expect(shouldRestoreSearchScroll(null, 'PUSH', 'k3x9a1')).toBe(false);
+    expect(shouldRestoreSearchScroll(null, 'REPLACE', 'k3x9a1')).toBe(false);
+    // Primera carga de la página (o recarga): react-router la marca con la clave «default».
+    expect(shouldRestoreSearchScroll(null, 'POP', 'default')).toBe(false);
+    // Los enlaces que lo piden siguen restaurando aunque sean una navegación nueva.
+    expect(shouldRestoreSearchScroll({ restoreSearchScroll: true }, 'PUSH', 'k3x9a1')).toBe(true);
   });
 });

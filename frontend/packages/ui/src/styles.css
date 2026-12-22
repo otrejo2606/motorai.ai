@@ -426,6 +426,8 @@ img {
   flex: 1;
   width: 100%;
   max-width: var(--m-max-width);
+  /* Reserva de altura: mientras una pantalla carga sus datos el pie queda bajo el pliegue y no salta (CLS). */
+  min-height: calc(100vh - 64px);
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
@@ -565,8 +567,10 @@ img {
   color: var(--m-color-muted);
 }
 
-/* Cabecera de escritorio en una sola línea desde 1180 px (antes, menú plegable): marca, menú corto y acciones. */
-@media (min-width: 1180px) {
+/* Cabecera de escritorio en una sola línea desde 1280 px (antes, menú plegable): con siete entradas, selector de
+   idioma, «Cerca de» y los dos botones de la cuenta, entre 1180 y 1279 px no cabía y «Crear cuenta» quedaba
+   recortado. Desde 1280 px va compacta (ver el bloque siguiente). */
+@media (min-width: 1280px) {
   .m-header__inner {
     display: flex;
     align-items: center;
@@ -666,6 +670,43 @@ img {
     overflow-y: auto;
     box-shadow: var(--m-shadow-lg);
     z-index: 50;
+  }
+}
+
+/* Cabecera compacta en escritorio: menos aire entre entradas y botones para que nada se recorte. Vale también en
+   pantallas más anchas porque el contenido de la cabecera no pasa del ancho máximo de la página: con sesión de
+   aliado («Mi panel», avisos y cuenta) a 1440 px el menú se salía de su caja. */
+@media (min-width: 1280px) {
+  .m-header__inner {
+    gap: 10px;
+    padding: 10px 16px;
+  }
+
+  .m-header__brand {
+    gap: 8px;
+    font-size: 1.25rem;
+  }
+
+  .m-nav {
+    gap: 8px;
+  }
+
+  .m-nav__list {
+    gap: 0;
+  }
+
+  .m-nav__list .m-nav__link {
+    padding: 6px 7px;
+    font-size: 0.9375rem;
+  }
+
+  .m-nav__actions {
+    gap: 4px;
+  }
+
+  .m-nav__actions .m-btn {
+    padding: 6px 10px;
+    font-size: 0.9375rem;
   }
 }
 

@@ -106,6 +106,25 @@ El sistema DEBE (SHALL) ubicar el kilometraje frente al rango esperado para la e
 - **WHEN** el vehículo es del año en curso, o falta el año o el kilometraje
 - **THEN** no se clasifica como bajo ni sospechoso en el primer caso, y no hay conclusión en los otros
 
+### Requirement: El precio de referencia se presenta como estimación de Motoria
+En las vistas públicas del informe y de la ficha (sección de precio y costo, precio justo y comparación de precios) el
+sistema DEBE (SHALL) presentar la cifra como una estimación propia de Motoria, con su fecha y la nota de método
+«Calculado por Motoria con anuncios publicados en Motoria y referencias de mercado de anuncios públicos de terceros»,
+y decir que no es un avalúo y que parte de precios pedidos, no de precios de venta. NO DEBE (MUST NOT) mostrar ni
+entregar en la API pública el nombre de la fuente de los precios de referencia importados
+(`ai.reference_price.source_name`), ni afirmar que esas referencias son anuncios de Motoria, ni contarlas como
+«N anuncios publicados en Motoria». Esta regla prevalece, para esos precios, sobre la de indicar la fuente de cada
+sección: la fuente pública de la sección de precio es «Motoria». El nombre exacto de la fuente sigue visible en el
+backoffice.
+
+#### Scenario: Precio justo con referencias de mercado
+- **WHEN** en el precio justo de un anuncio pesan referencias de mercado
+- **THEN** la respuesta pública dice cuántas pesaron pero no trae el nombre de su fuente, y la ficha muestra la nota de método
+
+#### Scenario: Cifra solo de referencias
+- **WHEN** no hay anuncios comparables de Motoria y la cifra sale solo de referencias
+- **THEN** el texto dice «basada en referencias de mercado» sin número de anuncios de Motoria
+
 ### Requirement: Comparación de precios con puntos anónimos
 El sistema DEBE (SHALL) ofrecer `GET /pricing/listings/{id}/market-points` con solo precio en colones, año y kilometraje de los anuncios publicados de la misma marca y modelo. NO DEBE (MUST NOT) incluir identificadores de anuncio, placa ni vendedor.
 

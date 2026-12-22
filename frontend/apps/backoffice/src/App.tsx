@@ -24,6 +24,7 @@ const IdentityVerificationsPage = lazyNamed(() => import('./pages/IdentityVerifi
 const PersonRegistryPage = lazyNamed(() => import('./pages/PersonRegistryPage'), 'PersonRegistryPage');
 const ListingsQueuePage = lazyNamed(() => import('./pages/ListingsQueuePage'), 'ListingsQueuePage');
 const ListingReviewPage = lazyNamed(() => import('./pages/ListingReviewPage'), 'ListingReviewPage');
+const ListingVehicleReportPage = lazyNamed(() => import('./pages/ListingVehicleReportPage'), 'ListingVehicleReportPage');
 const PhotoProtocolPage = lazyNamed(() => import('./pages/PhotoProtocolPage'), 'PhotoProtocolPage');
 const PhotoReviewsPage = lazyNamed(() => import('./pages/PhotoReviewsPage'), 'PhotoReviewsPage');
 const SuspendedTrustSealsPage = lazyNamed(() => import('./pages/SuspendedTrustSealsPage'), 'SuspendedTrustSealsPage');
@@ -237,6 +238,7 @@ export function App() {
         <Route path="/person-registry" element={<Staff><PersonRegistryPage /></Staff>} />
         <Route path="/listings" element={<Staff><ListingsQueuePage /></Staff>} />
         <Route path="/listings/:listingId" element={<Staff><ListingReviewPage /></Staff>} />
+        <Route path="/listings/:listingId/report" element={<Staff><ListingVehicleReportPage /></Staff>} />
         <Route path="/photo-reviews" element={<Staff><PhotoReviewsPage /></Staff>} />
         <Route path="/trust-seals" element={<Staff><SuspendedTrustSealsPage /></Staff>} />
         <Route path="/listing-questions" element={<Staff><ListingQuestionsReviewPage /></Staff>} />

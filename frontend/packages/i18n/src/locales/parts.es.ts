@@ -302,6 +302,8 @@ export const partsEs = {
     confirmBy: 'La tienda confirma a más tardar el {{date}}',
     returnUntil: 'Puede pedir la devolución hasta el {{date}}',
     refund: 'Le devolvemos el pago a su tarjeta.',
+    refundAmount: 'Monto del reembolso: {{amount}}',
+    packDiscountLost: 'No se devuelven {{amount}}: al cancelar este pedido, el resto de su compra perdió el descuento del kit.',
     refundInStore: 'No hubo cobro en línea.',
     pay: 'Pagar',
     cancel: 'Cancelar pedido',

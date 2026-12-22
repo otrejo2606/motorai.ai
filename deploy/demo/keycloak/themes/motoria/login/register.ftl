@@ -78,6 +78,18 @@
 
             <@registerCommons.termsAcceptance/>
 
+            <#-- Enlaces visibles a los Términos y a la Política de privacidad del portal (se abren en otra pestaña
+                 para no perder lo escrito). La URL del portal viene de theme.properties (MOTORIA_PORTAL_URL). -->
+            <#assign motoriaPortalUrl = (properties.motoriaPortalUrl!'')?remove_ending('/')>
+            <#if motoriaPortalUrl?has_content>
+                <p id="motoria-legal-note" class="motoria-legal-note">
+                    ${msg("motoriaLegalIntro")}
+                    <a href="${motoriaPortalUrl}/terminos" target="_blank" rel="noopener noreferrer">${msg("motoriaLegalTerms")}</a>
+                    ${msg("motoriaLegalAnd")}
+                    <a href="${motoriaPortalUrl}/privacidad" target="_blank" rel="noopener noreferrer">${msg("motoriaLegalPrivacy")}</a>${msg("motoriaLegalEnd")}
+                </p>
+            </#if>
+
             <#if recaptchaRequired?? && (recaptchaVisible!false)>
                 <div class="form-group">
                     <div class="${properties.kcInputWrapperClass!}">

@@ -344,7 +344,7 @@ export const vehicleReportEs = {
       staffTitle: 'Kilometraje: declarado frente a la revisión técnica',
       staffNone: 'Sin tarjeta de revisión técnica con odómetro: no hay comparación.',
       staffAdvice:
-        'Esta alerta no suspende el sello ni bloquea la publicación por sí sola: decida usted si devuelve el anuncio al vendedor para que corrija o explique el kilometraje.',
+        'Esta alerta no bloquea la publicación. Con la tarjeta confirmada o una baja en el historial, el anuncio no recibe el sello de confianza hasta que usted cierre la inconsistencia; decida si devuelve el anuncio al vendedor para que corrija o explique el kilometraje.',
       staffHistory: 'El historial en Motoria tiene un kilometraje anterior más alto para este vehículo. Revise el Informe Motoria.',
     },
     chart: {
@@ -388,9 +388,9 @@ export const vehicleReportEs = {
     },
     explainTitle: '¿Qué significa esta barra?',
     explain_one:
-      'Motoria comparó este anuncio con {{count}} anuncio y precio de referencia de vehículos parecidos (misma marca y modelo, años cercanos) y ajustó por año, kilometraje y equipamiento. El tramo central es el rango en el que suelen publicarse.',
+      'Motoria comparó este anuncio con {{count}} anuncio o referencia de mercado de vehículos parecidos (misma marca y modelo, años cercanos) y ajustó por año, kilometraje y equipamiento. El tramo central es el rango en el que suelen publicarse.',
     explain_other:
-      'Motoria comparó este anuncio con {{count}} anuncios y precios de referencia de vehículos parecidos (misma marca y modelo, años cercanos) y ajustó por año, kilometraje y equipamiento. El tramo central es el rango en el que suelen publicarse.',
+      'Motoria comparó este anuncio con {{count}} anuncios y referencias de mercado de vehículos parecidos (misma marca y modelo, años cercanos) y ajustó por año, kilometraje y equipamiento. El tramo central es el rango en el que suelen publicarse.',
     explainReference:
       'Es una referencia para orientarse, no un avalúo: no toma en cuenta el estado real del vehículo ni lo que usted pueda negociar.',
     explainConfidence: 'Confianza de la estimación: {{level}}.',
@@ -432,8 +432,8 @@ export const vehicleReportEs = {
   cost: {
     fairTitle: 'Precio justo',
     fairRange: 'Rango estimado: {{low}} a {{high}}',
-    fairComparables_one: 'Calculado con {{count}} anuncio o precio de referencia comparable.',
-    fairComparables_other: 'Calculado con {{count}} anuncios y precios de referencia comparables.',
+    fairComparables_one: 'Calculado por Motoria con {{count}} anuncio o referencia de mercado comparable.',
+    fairComparables_other: 'Calculado por Motoria con {{count}} anuncios y referencias de mercado comparables.',
     fairStatus: {
       INSUFFICIENT_DATA: 'Todavía no hay suficientes vehículos comparables para estimar un rango de precio.',
       NO_DATA: 'Todavía no hay vehículos comparables para estimar un rango de precio.',

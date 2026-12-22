@@ -629,7 +629,27 @@ export interface ListingDetail {
   contactWhatsapp?: string | null;
   /** add-ubicacion-cercania: canton y punto aproximado; null si el vendedor no lo eligio. */
   place?: ListingPlace | null;
+  /**
+   * Kilometraje por verificar: explicación del vendedor y decisión del analista. Al público solo le llega
+   * `explanationStatus: 'ACCEPTED'` («El vendedor explicó la diferencia»): nunca el texto ni la nota.
+   */
+  mileageReview?: ListingMileageReview | null;
 }
+
+/** PENDING: enviada por el vendedor, sin revisar; ACCEPTED / REJECTED: decisión del analista. */
+export type MileageExplanationStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+export interface ListingMileageReview {
+  explanation: string | null;
+  explanationStatus: MileageExplanationStatus | null;
+  explanationAt: IsoDateTime | null;
+  /** El analista cerró la inconsistencia para el kilometraje declarado hoy. */
+  closedAt: IsoDateTime | null;
+  note: string | null;
+}
+
+/** Decisión del analista sobre un kilometraje por verificar. */
+export type MileageReviewDecision = 'ACCEPT_EXPLANATION' | 'REJECT_EXPLANATION' | 'CLOSE';
 
 // ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
 
@@ -644,6 +664,8 @@ export const TRUST_SEAL_SUSPENSION_REASONS = [
   'REGISTRY_IMPEDIMENT',
   'NEW_DAMAGE',
   'CRITICAL_ALERT',
+  // Kilometraje declarado que no coincide con la tarjeta confirmada o el historial, sin cerrar por el analista.
+  'MILEAGE_INCONSISTENCY',
 ] as const;
 export type TrustSealSuspensionReason = (typeof TRUST_SEAL_SUSPENSION_REASONS)[number];
 
@@ -1913,6 +1935,14 @@ export interface ImportReportRow {
   listingId: Uuid | null;
   errorCode: string | null;
   message: string | null;
+  /** Columna del CSV que hay que corregir (placa, precio, km, provincia, transmision…); null si no aplica. */
+  field?: string | null;
+  /** Motivo estable: REQUIRED, NOT_A_NUMBER, OUT_OF_RANGE, UNKNOWN_VALUE o TOO_LONG. */
+  reason?: string | null;
+  /** Lo que traía la celda, cuando ayuda a encontrar el error. */
+  value?: string | null;
+  /** Avisos que no impiden crear el borrador: CANTON_MISSING, CANTON_UNKNOWN. */
+  warnings?: string[];
 }
 
 export interface ImportReport {

@@ -26,7 +26,14 @@ export function AccessoriesHomePage() {
     navigate('/accesorios/buscar' + (q ? '?q=' + encodeURIComponent(q) : ''));
   };
 
-  if (home.isLoading) return <Loading />;
+  // Reserva de altura mientras carga la tienda: el pie y las secciones no saltan (CLS).
+  if (home.isLoading) {
+    return (
+      <div className="m-route-fallback">
+        <Loading />
+      </div>
+    );
+  }
   if (home.error || !home.data) return <ErrorAlert error={home.error} />;
   const categories = home.data.categories.filter((category) => category.parentCode === null);
   const cars = context.data?.cars ?? [];

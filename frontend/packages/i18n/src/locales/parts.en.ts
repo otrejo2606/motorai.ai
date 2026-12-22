@@ -304,6 +304,8 @@ export const partsEn: LocaleShape<typeof partsEs> = {
     confirmBy: 'The store confirms by {{date}} at the latest.',
     returnUntil: 'You can request a return until {{date}}.',
     refund: 'We refund the payment to your card.',
+    refundAmount: 'Refund amount: {{amount}}',
+    packDiscountLost: '{{amount}} is not refunded: by cancelling this order, the rest of your purchase lost the kit discount.',
     refundInStore: 'No online charge was made.',
     pay: 'Pay',
     cancel: 'Cancel order',

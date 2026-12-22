@@ -344,7 +344,7 @@ export const vehicleReportEn: typeof vehicleReportEs = {
       staffTitle: 'Mileage: declared versus technical inspection',
       staffNone: 'No technical inspection card with an odometer: nothing to compare.',
       staffAdvice:
-        'This alert does not suspend the seal or block publication by itself: you decide whether to return the listing to the seller to correct or explain the mileage.',
+        'This alert does not block publication. With a confirmed card or a drop in the history, the listing does not get the trust seal until you close the inconsistency; decide whether to return the listing to the seller to correct or explain the mileage.',
       staffHistory: 'The history on Motoria has a higher earlier mileage for this vehicle. Check the Motoria Report.',
     },
     chart: {
@@ -388,9 +388,9 @@ export const vehicleReportEn: typeof vehicleReportEs = {
     },
     explainTitle: 'What does this bar mean?',
     explain_one:
-      'Motoria compared this listing with {{count}} listing or reference price of similar vehicles (same make and model, close years) and adjusted for year, mileage and equipment. The middle segment is the range they are usually listed in.',
+      'Motoria compared this listing with {{count}} listing or market reference of similar vehicles (same make and model, close years) and adjusted for year, mileage and equipment. The middle segment is the range they are usually listed in.',
     explain_other:
-      'Motoria compared this listing with {{count}} listings and reference prices of similar vehicles (same make and model, close years) and adjusted for year, mileage and equipment. The middle segment is the range they are usually listed in.',
+      'Motoria compared this listing with {{count}} listings and market references of similar vehicles (same make and model, close years) and adjusted for year, mileage and equipment. The middle segment is the range they are usually listed in.',
     explainReference:
       'It is a reference for guidance, not an appraisal: it does not consider the actual condition of the vehicle or what you may negotiate.',
     explainConfidence: 'Confidence of the estimate: {{level}}.',
@@ -432,8 +432,8 @@ export const vehicleReportEn: typeof vehicleReportEs = {
   cost: {
     fairTitle: 'Fair price',
     fairRange: 'Estimated range: {{low}} to {{high}}',
-    fairComparables_one: 'Calculated with {{count}} comparable listing or reference price.',
-    fairComparables_other: 'Calculated with {{count}} comparable listings and reference prices.',
+    fairComparables_one: 'Calculated by Motoria with {{count}} comparable listing or market reference.',
+    fairComparables_other: 'Calculated by Motoria with {{count}} comparable listings and market references.',
     fairStatus: {
       INSUFFICIENT_DATA: 'There are not enough comparable vehicles yet to estimate a price range.',
       NO_DATA: 'There are no comparable vehicles yet to estimate a price range.',

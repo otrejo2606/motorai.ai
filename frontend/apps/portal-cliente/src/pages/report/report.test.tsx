@@ -428,7 +428,7 @@ describe('comparación de precios', () => {
     expect(screen.getByText(/^₡11.900.000$/)).toBeTruthy();
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain('dentro del rango');
     expect(screen.getByText('¿Qué significa esta barra?')).toBeTruthy();
-    expect(screen.getByText(/comparó este anuncio con 12 anuncios y precios de referencia/)).toBeTruthy();
+    expect(screen.getByText(/comparó este anuncio con 12 anuncios y referencias de mercado/)).toBeTruthy();
     expect(screen.getByText(/no un avalúo/)).toBeTruthy();
   });
 

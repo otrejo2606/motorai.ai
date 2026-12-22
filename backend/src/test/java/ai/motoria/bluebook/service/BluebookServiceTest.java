@@ -155,11 +155,11 @@ class BluebookServiceTest {
         assertNull(guide.brand());
         assertNull(guide.category());
         assertTrue(guide.years().isEmpty());
-        assertTrue(guide.references().isEmpty());
+        assertNull(guide.reference());
     }
 
     @Test
-    void withoutEnoughListingsTheReferencePricesAreGivenWithTheirSourceAndDate() {
+    void withoutEnoughListingsTheReferencePricesAreOneAggregateWithoutTheNameOfTheirSource() {
         published(BluebookFixtures.tucsons(2019, 2));
         when(references.inForce(eq("CR"), eq("HYUNDAI.TUCSON"), eq("Hyundai"), eq("Tucson"), eq(2019), any()))
                 .thenReturn(List.of(
@@ -176,12 +176,11 @@ class BluebookServiceTest {
         assertEquals("REFERENCE_PRICES", guide.source());
         assertNull(guide.figures());
         assertTrue(guide.points().points().isEmpty());
-        assertEquals(List.of(
-                new BluebookViews.ReferenceSource("Aliado A", LocalDate.of(2026, 9, 15), 1,
-                        new BigDecimal("10900000"), new BigDecimal("10900000"), new BigDecimal("10900000")),
-                new BluebookViews.ReferenceSource("Guía interna 2026", LocalDate.of(2026, 11, 1), 2,
-                        new BigDecimal("11700000"), new BigDecimal("11400000"), new BigDecimal("12000000"))),
-                guide.references());
+// Un solo agregado, con la fecha más reciente y sin el nombre de ninguna fuente.
+        assertEquals(new BluebookViews.ReferenceSummary(LocalDate.of(2026, 11, 1), 3, new BigDecimal("11433000"),
+                new BigDecimal("10900000"), new BigDecimal("12000000")), guide.reference());
+        assertTrue(java.util.Arrays.stream(BluebookViews.ReferenceSummary.class.getRecordComponents())
+                .noneMatch(component -> component.getName().toLowerCase().contains("source")));
     }
 
     @Test

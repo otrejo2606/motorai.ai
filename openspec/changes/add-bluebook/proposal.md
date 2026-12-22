@@ -21,7 +21,10 @@ modelo y año, y falta acumular historia: hoy el sistema solo conoce el mercado 
 ## Estrategia de datos
 1. **Se acumula desde hoy** con los anuncios publicados y vendidos en Motoria. No se reconstruye historia anterior.
 2. **Fuentes externas solo por convenio o licencia**, o por la importación de precios de referencia del backoffice,
-   que exige fuente y fecha y se muestra aparte de las cifras de anuncios.
+   que exige fuente y fecha y se muestra aparte de las cifras de anuncios. El nombre de la fuente queda en el
+   backoffice: al público se le muestra como «Precio de referencia Motoria», con la nota de método (anuncios
+   publicados en Motoria y referencias de mercado de anuncios públicos de terceros), sin contarlas como anuncios
+   de Motoria.
 3. **No se extraen datos de otros portales sin permiso** (ni scraping ni copias manuales): es un riesgo legal y de
    calidad, y la guía dice de dónde sale cada cifra.
 4. La guía es **una referencia, no un avalúo**; el valor fiscal es interno y no interviene ni se muestra.
