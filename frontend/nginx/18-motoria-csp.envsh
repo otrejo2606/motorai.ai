@@ -11,7 +11,10 @@
 #                                 MOTORIA_S3_ENDPOINT), o
 #                                 http://localhost:9000 si no hay ninguno
 #   MOTORIA_CSP_PAYMENT_ORIGINS   destinos de formularios de pago (CyberSource Secure Acceptance)
-#   MOTORIA_CSP_MEDIAPIPE_ORIGINS solo portal: CDN de MediaPipe y de su modelo (captura guiada de fotos)
+#   MOTORIA_CSP_MEDIAPIPE_ORIGINS solo portal, connect-src: ruta exacta del modelo de MediaPipe si el build usa uno
+#                                 externo (VITE_MEDIAPIPE_MODEL_URL), p. ej.
+#                                 https://storage.googleapis.com/mediapipe-models/. Vacío por defecto: MediaPipe (js y
+#                                 wasm) y el modelo se sirven desde el propio origen (/assets/mediapipe/...)
 #   MOTORIA_CSP_EXTRA_CONNECT     orígenes adicionales para connect-src
 #   MOTORIA_NGINX_TRUSTED_PROXIES CIDR de los proxies cuyo X-Forwarded-For se acepta (vacío = ninguno)
 
@@ -20,9 +23,10 @@ motoria_origin() {
 }
 
 motoria_check() {
-  # Solo orígenes y CIDR: nada de comillas, punto y coma ni saltos de línea que cambien la cabecera.
+  # Solo orígenes, rutas (https://host/ruta/) y CIDR: nada de comillas, punto y coma, comas ni saltos de línea que
+  # cambien la cabecera. '@' para rutas de paquetes con versión (p. ej. /npm/paquete@1.2.3/).
   case "$2" in
-    *[!A-Za-z0-9:/._*\ -]*)
+    *[!A-Za-z0-9:/._*@\ -]*)
       echo "18-motoria-csp: valor no permitido en $1: $2" >&2
       exit 1
       ;;
@@ -37,7 +41,7 @@ if [ -z "${MOTORIA_CSP_MEDIA_ORIGINS:-}" ]; then
   [ -n "$MOTORIA_CSP_MEDIA_ORIGINS" ] || MOTORIA_CSP_MEDIA_ORIGINS=http://localhost:9000
 fi
 : "${MOTORIA_CSP_PAYMENT_ORIGINS=https://testsecureacceptance.cybersource.com https://secureacceptance.cybersource.com}"
-: "${MOTORIA_CSP_MEDIAPIPE_ORIGINS=https://cdn.jsdelivr.net https://storage.googleapis.com}"
+: "${MOTORIA_CSP_MEDIAPIPE_ORIGINS:=}"
 : "${MOTORIA_CSP_EXTRA_CONNECT:=}"
 : "${MOTORIA_NGINX_TRUSTED_PROXIES:=}"
 
@@ -56,8 +60,9 @@ if [ "$MOTORIA_APP" = "backoffice" ]; then
   MOTORIA_PERMISSIONS_POLICY="camera=(), geolocation=(), microphone=(self), payment=(), usb=()"
 else
   mp="$MOTORIA_CSP_MEDIAPIPE_ORIGINS"
-  # 'wasm-unsafe-eval': MediaPipe compila su WebAssembly en el navegador (no permite eval de JavaScript).
-  MOTORIA_CSP="$common; script-src 'self' 'wasm-unsafe-eval' $mp; connect-src 'self' $oidc $media $mp $extra; frame-src 'self' $oidc; form-action 'self' $MOTORIA_CSP_PAYMENT_ORIGINS"
+  # 'wasm-unsafe-eval': MediaPipe compila su WebAssembly en el navegador (no permite eval de JavaScript). Su js y su
+  # wasm salen del propio origen ('self'); solo el modelo puede venir de fuera, y entonces solo por connect-src.
+  MOTORIA_CSP="$common; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' $oidc $media $mp $extra; frame-src 'self' $oidc; form-action 'self' $MOTORIA_CSP_PAYMENT_ORIGINS"
   MOTORIA_PERMISSIONS_POLICY="camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), xr-spatial-tracking=(self)"
 fi
 # Espacios repetidos por variables vacías.

@@ -50,13 +50,15 @@ export const PARTNER_ROLES = ['PARTNER'];
 export const BANK_ROLES = ['BANK'];
 
 /**
- * Captura guiada de fotos (add-captura-guiada-fotos, design D8 y D9). MediaPipe se carga desde un CDN con version fija;
- * VITE_MEDIAPIPE_BASE_URL vacia apaga la deteccion en el dispositivo (queda la silueta con captura manual). La CSP del
- * portal debe permitir estas URL (script-src, connect-src y wasm-unsafe-eval); ver design D10.
+ * Captura guiada de fotos (add-captura-guiada-fotos, design D8 y D9). MediaPipe Tasks Vision (paquete npm
+ * @mediapipe/tasks-vision, version fija) y el modelo se sirven desde el propio origen (/assets/mediapipe/...; los copia
+ * el build, ver vite.config.ts), asi la CSP del portal no admite CDN de terceros (solo 'self' y 'wasm-unsafe-eval').
+ * VITE_MEDIAPIPE_BASE_URL vacia apaga la deteccion en el dispositivo (queda la silueta con captura manual). Si
+ * VITE_MEDIAPIPE_MODEL_URL apunta a otro origen, la CSP debe admitir esa ruta exacta en connect-src
+ * (MOTORIA_CSP_MEDIAPIPE_ORIGINS, por ejemplo https://storage.googleapis.com/mediapipe-models/).
  */
-const DEFAULT_MEDIAPIPE_BASE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const DEFAULT_MEDIAPIPE_MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+const DEFAULT_MEDIAPIPE_BASE_URL = '/assets/mediapipe/tasks-vision-0.10.14';
+const DEFAULT_MEDIAPIPE_MODEL_URL = '/assets/mediapipe/models/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
 
 export const captureConfig = {
   mediaPipe: {

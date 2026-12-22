@@ -369,6 +369,8 @@ services:
       MOTORIA_CSP_MEDIA_ORIGINS: ${MOTORIA_CSP_MEDIA_ORIGINS:-}
       MOTORIA_CSP_EXTRA_CONNECT: ${MOTORIA_CSP_EXTRA_CONNECT:-}
       MOTORIA_CSP_PAYMENT_ORIGINS: ${MOTORIA_CSP_PAYMENT_ORIGINS:-}
+      # Vacía: MediaPipe y su modelo salen del propio origen. Solo si el build usa un modelo externo, su ruta exacta.
+      MOTORIA_CSP_MEDIAPIPE_ORIGINS: ${MOTORIA_CSP_MEDIAPIPE_ORIGINS:-}
       # Caddy está en la red interna: solo de ella se acepta X-Forwarded-For.
       MOTORIA_NGINX_TRUSTED_PROXIES: ${MOTORIA_NGINX_TRUSTED_PROXIES:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}
     depends_on:

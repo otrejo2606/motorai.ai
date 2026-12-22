@@ -391,10 +391,14 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
     `MOTORIA_S3_PRESIGN_ENDPOINT` (o `MOTORIA_S3_ENDPOINT`).
   - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o las URLs de Secure Acceptance de
     CyberSource (pruebas y producción).
-  - MediaPipe (portal, fotos guiadas): `cdn.jsdelivr.net` y `storage.googleapis.com` (`MOTORIA_CSP_MEDIAPIPE_ORIGINS`)
-    y `'wasm-unsafe-eval'` para su WebAssembly.
+  - MediaPipe (portal, fotos guiadas): su JavaScript, su WebAssembly y el modelo se sirven **desde el propio origen**
+    (`/assets/mediapipe/...`), así que `script-src` es solo `'self' 'wasm-unsafe-eval'` (este último para compilar su
+    WebAssembly) y no hay CDN de terceros. Si el build apunta `VITE_MEDIAPIPE_MODEL_URL` a un modelo externo, ponga en
+    `MOTORIA_CSP_MEDIAPIPE_ORIGINS` la **ruta exacta** (p. ej. `https://storage.googleapis.com/mediapipe-models/`),
+    que solo se agrega a `connect-src`. Vacía por defecto.
   - `MOTORIA_CSP_EXTRA_CONNECT`: orígenes extra para `connect-src` (por ejemplo un colector de errores).
-  Los valores se validan (solo letras, dígitos y `: / . _ * -`): si alguno trae otra cosa, nginx no arranca.
+  Los valores se validan (solo letras, dígitos y `: / . _ * @ -`): si alguno trae otra cosa (comillas, `;`, `,`),
+  nginx no arranca.
 - `Permissions-Policy`: portal `camera=(self), geolocation=(self)`, sin micrófono ni pagos; backoffice solo
   `microphone=(self)` (grabación de voz de los videos).
 - Caddy agrega HSTS y quita `Server`/`X-Powered-By`; CSP, `X-Frame-Options`, etc. las pone **solo si la respuesta no
@@ -451,8 +455,12 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 - Versiones fijas (sin `^`) con las correcciones de seguridad: `react-router-dom` 7.18.8, `i18next` 26.7.2,
   `zod` 4.6.7 (`@hookform/resolvers` 5.9.2, `react-hook-form` 7.94.0). zod corre en modo `jitless` (sin `eval`,
   compatible con la CSP).
-- MediaPipe (fotos guiadas) se carga desde el CDN en tiempo de ejecución y no está en `node_modules`; su JavaScript y
-  su WebAssembly los pide la propia librería por URL, así que SRI no es aplicable: la CSP limita esos orígenes.
+- MediaPipe (fotos guiadas): paquete npm `@mediapipe/tasks-vision` con versión fija (0.10.14, en el
+  `package-lock.json` con su hash de integridad). El build del portal copia `vision_bundle.mjs` y `wasm/` a
+  `/assets/mediapipe/tasks-vision-0.10.14/` (plugin en `apps/portal-cliente/vite.config.ts`). El modelo
+  `efficientdet_lite0` (float16, v1, Apache-2.0) está en `apps/portal-cliente/public/assets/mediapipe/models/` y el
+  build comprueba su SHA-256. Para actualizar MediaPipe: cambie la versión en `package.json` y la ruta por defecto en
+  `src/config.ts` (el build falla si no coinciden).
 
 ### 6.6 Límites de peticiones y de tamaño
 
