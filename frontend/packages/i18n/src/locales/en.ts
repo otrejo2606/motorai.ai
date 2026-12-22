@@ -3571,6 +3571,7 @@ export const en: Messages = {
     roleSeller: 'You are the seller in this transfer.',
     price: 'Listing price',
     notaryTitle: 'Allied notary',
+    notaryFrozen: 'The notary is suspended or has lapsed credentials: the file is frozen. Reassign it to another notary.',
     notaryPending: 'Motoria will assign an allied notary with a current license and policy.',
     notaryOffice: 'Office',
     notaryPhone: 'Phone',

@@ -36,10 +36,14 @@ public class NotaryTransferService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    CaseAccess access;
+
     @Transactional
     public PageResponse<TransferResponse> assigned(int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
+        access.requireNotaryInGoodStanding(currentUser.id());
         PanacheQuery<TransferRequest> query = transferRepository.pageByNotary(currentUser.id(), safePage, safeSize);
         return new PageResponse<>(views.forNotary(query.list()), safePage, safeSize, query.count());
     }
@@ -60,8 +64,10 @@ public class NotaryTransferService {
 
     private TransferRequest findAssigned(UUID transferId) {
         UUID notaryUserId = currentUser.id();
-        return transferRepository.findByIdOptional(transferId)
+        TransferRequest assigned = transferRepository.findByIdOptional(transferId)
                 .filter(transfer -> transfer.isAssignedTo(notaryUserId))
                 .orElseThrow(() -> new NotFoundException(TransferErrorCodes.TRANSFER_NOT_FOUND, "Transfer not found"));
+        access.requireNotaryInGoodStanding(notaryUserId);
+        return assigned;
     }
 }

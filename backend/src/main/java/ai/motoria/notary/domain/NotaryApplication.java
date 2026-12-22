@@ -609,6 +609,14 @@ public class NotaryApplication extends AuditableEntity {
     }
 
     /**
+     * May work the files assigned to them: approved (ACTIVE, not suspended) and with every credential in force. A
+     * notary who is not keeps their files frozen until an ADMIN reinstates them or the backoffice reassigns them.
+     */
+    public boolean inGoodStanding(LocalDate date) {
+        return status == NotaryStatus.ACTIVE && lapsedCredentials(Objects.requireNonNull(date)).isEmpty();
+    }
+
+    /**
      * Keeps the lapse marker in line with the dates (daily job and every change).
      *
      * @return true when an ACTIVE notary has just lapsed (the caller publishes notary.credentials.lapsed once)

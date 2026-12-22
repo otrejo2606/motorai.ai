@@ -3577,6 +3577,7 @@ export const es = {
     roleSeller: 'Usted participa como vendedor.',
     price: 'Precio del anuncio',
     notaryTitle: 'Notario aliado',
+    notaryFrozen: 'Notario suspendido o con credenciales vencidas: el expediente está congelado. Reasígnelo a otro notario.',
     notaryPending: 'Motoria asignará un notario aliado con habilitación y póliza vigentes.',
     notaryOffice: 'Oficina',
     notaryPhone: 'Teléfono',

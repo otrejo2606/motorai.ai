@@ -343,7 +343,10 @@ public class NotaryCaseService {
     }
 
     /** GAUDI Móvil (BCCR): not available until the agreement and the rules allow it. */
+    @Transactional
     public void requestDigitalSignature(UUID transferId) {
+        // Access first: anyone but the assigned notary gets the same 404 as a missing file.
+        access.forNotary(transferId);
         throw new BusinessRuleException(TransferErrorCodes.CASE_DIGITAL_SIGNATURE_DISABLED,
                 "Available when the agreement and the rules allow it");
     }

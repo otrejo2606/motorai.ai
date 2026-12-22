@@ -450,6 +450,7 @@ export const notaryCaseErrorsEn: LocaleShape<typeof notaryCaseErrorsEs> = {
   CASE_PAYMENT_UNAVAILABLE: 'Online payment is not available right now.',
   CASE_NOT_PAYER: 'Under the agreement, these expenses are not yours to pay.',
   CASE_DIGITAL_SIGNATURE_DISABLED: 'Digital signature will be available when the agreement and the regulations allow it.',
+  NOTARY_NOT_IN_GOOD_STANDING: 'Your notary registration is suspended or has lapsed credentials. Your files stay frozen until the administrator reinstates it.',
   CASE_CHANGE_REQUEST_NOT_FOUND: 'We could not find that change request.',
   CASE_DRAFT_OUTDATED: 'The draft changed while you were reviewing it. Read the current version before accepting.',
   CASE_FEES_CHARGE_OPEN: 'A payment of the expenses is in progress or done: the price and expenses can no longer change.',

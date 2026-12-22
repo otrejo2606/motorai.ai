@@ -1,6 +1,7 @@
 package ai.motoria.notary.service;
 
 import ai.motoria.common.domain.TransferCostPayer;
+import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
@@ -10,6 +11,7 @@ import ai.motoria.common.security.CurrentUser;
 import ai.motoria.notary.domain.DeedDraft;
 import ai.motoria.notary.domain.DraftAcceptance;
 import ai.motoria.notary.domain.DraftOtp;
+import ai.motoria.notary.domain.NotaryApplication;
 import ai.motoria.notary.domain.OtpChannel;
 import ai.motoria.notary.domain.TransferParty;
 import ai.motoria.notary.domain.TransferRequest;
@@ -21,12 +23,14 @@ import ai.motoria.notary.repository.DeedDraftRepository;
 import ai.motoria.notary.repository.DraftAcceptanceRepository;
 import ai.motoria.notary.repository.DraftChangeRequestRepository;
 import ai.motoria.notary.repository.DraftOtpRepository;
+import ai.motoria.notary.repository.NotaryApplicationRepository;
 import ai.motoria.notary.repository.TransferRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +69,8 @@ class NotaryCaseServicesTest {
     private final DraftOtpRepository otpRepository = mock(DraftOtpRepository.class);
     private final DraftAcceptanceRepository acceptanceRepository = mock(DraftAcceptanceRepository.class);
     private final DeedDraftRepository draftRepository = mock(DeedDraftRepository.class);
+    private final NotaryApplicationRepository applications = mock(NotaryApplicationRepository.class);
+    private final NotaryApplication notaryApplication = mock(NotaryApplication.class);
     private final List<DraftAcceptance> acceptances = new ArrayList<>();
     private TransferRequest transfer;
     private CaseAccess access;
@@ -84,6 +90,11 @@ class NotaryCaseServicesTest {
         access = new CaseAccess();
         access.transferRepository = transferRepository;
         access.currentUser = currentUser;
+        access.applications = applications;
+        access.settings = mock(NotarySettings.class);
+        when(access.settings.today()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(notaryApplication.inGoodStanding(any())).thenReturn(true);
+        when(applications.findByUser(notaryId)).thenReturn(Optional.of(notaryApplication));
         codes = new OtpCodes(Optional.of("c2VjcmV0LWtleS1mb3ItdGVzdHMtMDEyMzQ1Njc4OWFiY2RlZg=="));
 
         when(acceptanceRepository.listValid(transfer.getId())).thenAnswer(invocation ->
@@ -398,5 +409,35 @@ class NotaryCaseServicesTest {
 
         assertThrows(NotFoundException.class, () -> access.forNotary(transfer.getId()));
         verify(transferRepository, org.mockito.Mockito.atLeastOnce()).findByIdOptional(eq(transfer.getId()));
+    }
+
+    /** A suspended notary, or one with a lapsed credential, no longer works the files still assigned to them. */
+    @Test
+    void aSuspendedNotaryNoLongerWorksTheFile() {
+        callerIs(notaryId);
+        when(notaryApplication.inGoodStanding(any())).thenReturn(false);
+
+        ForbiddenOperationException refused = assertThrows(ForbiddenOperationException.class,
+                () -> access.forNotary(transfer.getId()));
+        assertEquals(TransferErrorCodes.NOTARY_NOT_IN_GOOD_STANDING, refused.getCode());
+
+        NotaryCaseService service = new NotaryCaseService();
+        service.access = access;
+        assertThrows(ForbiddenOperationException.class, () -> service.requestDigitalSignature(transfer.getId()));
+    }
+
+    @Test
+    void theDigitalSignatureChecksTheFileBeforeAnythingElse() {
+        callerIs(strangerId);
+        NotaryCaseService service = new NotaryCaseService();
+        service.access = access;
+        assertThrows(NotFoundException.class, () -> service.requestDigitalSignature(transfer.getId()));
+    }
+
+    @Test
+    void theNotaryInGoodStandingIsActiveWithCredentialsInForce() {
+        NotaryApplication fresh = NotaryApplication.start(UUID.randomUUID(), "CR");
+        assertFalse(fresh.inGoodStanding(LocalDate.of(2026, 12, 1)));
+        assertTrue(TransferViews.notaryOf(fresh, LocalDate.of(2026, 12, 1)).frozen());
     }
 }

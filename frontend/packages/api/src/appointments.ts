@@ -163,6 +163,8 @@ export interface TransferNotary {
   officeProvince: Province | null;
   professionalPhone: string | null;
   professionalEmail: string | null;
+  /** Notario suspendido o con credenciales vencidas: el expediente queda congelado hasta reasignarlo. */
+  frozen?: boolean;
 }
 
 export interface TransferConsent {

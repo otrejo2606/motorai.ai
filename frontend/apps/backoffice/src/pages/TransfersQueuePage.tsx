@@ -152,7 +152,12 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
           </>
         ) : null}
         <dt>{t('transfers.notaryTitle')}</dt>
-        <dd>{transfer.notary ? transfer.notary.fullName ?? transfer.notary.applicationId : t('transfers.notaryPending')}</dd>
+        <dd>
+          {transfer.notary ? transfer.notary.fullName ?? transfer.notary.applicationId : t('transfers.notaryPending')}
+          {transfer.notary?.frozen ? (
+            <Badge tone="error">{t('transfers.notaryFrozen')}</Badge>
+          ) : null}
+        </dd>
         {transfer.scheduledAt ? (
           <>
             <dt>{t('transfers.notary.scheduledAt')}</dt>

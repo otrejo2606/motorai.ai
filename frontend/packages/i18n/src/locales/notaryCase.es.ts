@@ -449,6 +449,7 @@ export const notaryCaseErrorsEs = {
   CASE_PAYMENT_UNAVAILABLE: 'El pago en línea no está disponible en este momento.',
   CASE_NOT_PAYER: 'Según el acuerdo, a usted no le corresponde pagar estos gastos.',
   CASE_DIGITAL_SIGNATURE_DISABLED: 'La firma digital estará disponible cuando el convenio y la normativa lo permitan.',
+  NOTARY_NOT_IN_GOOD_STANDING: 'Su inscripción como notario está suspendida o tiene credenciales vencidas. Sus expedientes quedan congelados hasta que el administrador la reactive.',
   CASE_CHANGE_REQUEST_NOT_FOUND: 'No se encontró ese pedido de cambio.',
   CASE_DRAFT_OUTDATED: 'El borrador cambió mientras usted lo revisaba. Lea la versión vigente antes de aceptar.',
   CASE_FEES_CHARGE_OPEN: 'Hay un pago de gastos en curso o realizado: el precio y los gastos ya no se pueden cambiar.',

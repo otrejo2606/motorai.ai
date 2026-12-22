@@ -42,6 +42,8 @@ public final class TransferErrorCodes {
     public static final String CASE_PAYMENT_UNAVAILABLE = "CASE_PAYMENT_UNAVAILABLE";
     public static final String CASE_NOT_PAYER = "CASE_NOT_PAYER";
     public static final String CASE_DIGITAL_SIGNATURE_DISABLED = "CASE_DIGITAL_SIGNATURE_DISABLED";
+    /** The notary is suspended or has a lapsed credential: their files stay frozen until reinstated or reassigned. */
+    public static final String NOTARY_NOT_IN_GOOD_STANDING = "NOTARY_NOT_IN_GOOD_STANDING";
     public static final String CASE_CHANGE_REQUEST_NOT_FOUND = "CASE_CHANGE_REQUEST_NOT_FOUND";
     /** The version or the fingerprint of the draft the party saw is no longer the one under review. */
     public static final String CASE_DRAFT_OUTDATED = "CASE_DRAFT_OUTDATED";

@@ -433,7 +433,12 @@ public class CaseViews {
 
     private Optional<TransferNotaryResponse> notary(TransferRequest transfer) {
         return transfer.getNotaryApplicationId() == null ? Optional.empty()
-                : applicationRepository.findByIdOptional(transfer.getNotaryApplicationId()).map(TransferViews::notaryOf);
+                : applicationRepository.findByIdOptional(transfer.getNotaryApplicationId())
+                        .map(application -> TransferViews.notaryOf(application, settings.today()))
+                        .map(found -> found.frozen() && !TransferStatus.OPEN.contains(transfer.getStatus())
+                                ? new TransferNotaryResponse(found.applicationId(), found.fullName(), found.officeName(),
+                                        found.officeProvince(), found.professionalPhone(), found.professionalEmail())
+                                : found);
     }
 
     private String name(UUID userId) {
