@@ -416,6 +416,60 @@ encendidos (los marcadores `${MOTORIA_GOOGLE_ENABLED:false}`, `${MOTORIA_GOOGLE_
 Quitar la conexión: el usuario la quita en `https://id.DOMINIO/realms/motoria/account` → *Seguridad de la cuenta* →
 *Cuentas vinculadas*; un administrador, en *Users* → usuario → *Identity provider links*.
 
+### 4.2 Antes de encender Google o Facebook: secuestro previo de cuenta (auditoría P1, pendiente)
+
+**Estado: no corregido en el JSON del realm.** Los proveedores vienen apagados, así que hoy no es explotable; debe
+resolverse en *staging* **antes** de poner `MOTORIA_GOOGLE_ENABLED=true` o `MOTORIA_FACEBOOK_ENABLED=true`. No se
+cambió el flujo en `keycloak/motoria-realm.json` porque no se pudo probar con un proveedor real y un flujo de
+autenticación mal importado deja a los usuarios sin poder entrar.
+
+**El riesgo.** El registro es abierto y el flujo `first broker login` es el estándar de Keycloak:
+
+1. El atacante crea una cuenta local con el correo de la víctima y **su** contraseña. No confirma el correo (no puede),
+   así que no logra entrar, pero la cuenta queda creada con esa contraseña.
+2. Tiempo después la víctima pulsa «Continuar con Google» con ese mismo correo. Keycloak responde «Ya existe una
+   cuenta con ese correo» y le ofrece probar que es suya **con un enlace enviado a su correo**. La víctima, que sí
+   recibe el correo, lo confirma: su identidad de Google queda vinculada a la cuenta que creó el atacante, y el correo
+   de esa cuenta pasa a verificado.
+3. La contraseña del atacante sigue siendo válida en esa cuenta: entra con ella y ve lo que la víctima haga en Motoria.
+
+**Cambio recomendado** (dos medidas, se complementan):
+
+- **A. Vincular solo re-autenticando, no por enlace al correo.** En la consola, realm **motoria** → *Authentication*
+  → duplique el flujo `first broker login` (p. ej. `motoria-first-broker-login`) y, en la copia, dentro del subflujo
+  de verificación de la cuenta existente, ponga en **Disabled** el paso de verificación por correo (en la consola de
+  Keycloak 26 aparece como «Verify existing account by Email»; confirme el nombre en su versión) y deje el de
+  re-autenticación con usuario y contraseña. Asigne la copia como *First login flow* de Google y de Facebook. Efecto:
+  quien entra por Google con un correo que ya tiene cuenta local debe escribir la contraseña de esa cuenta; la
+  víctima del paso 2 no la conoce, no vincula, y el atacante no gana nada. Costo: un usuario legítimo que olvidó su
+  contraseña debe usar «¿Olvidó su contraseña?» antes de vincular.
+- **B. Borrar las cuentas que nunca confirmaron el correo.** Una cuenta local sin `emailVerified` después de 24–48 h
+  es basura o un intento de este ataque. Bórrelas con una tarea periódica (Admin API de Keycloak: usuarios con
+  `emailVerified=false` creados hace más de 48 h y sin identidades vinculadas). Hoy **no existe** esa tarea en el
+  despliegue. Con B sola el ataque sigue siendo posible durante esas 48 h; con A sola, la cuenta del atacante bloquea
+  el ingreso por Google de la víctima hasta que soporte la borre. Por eso van las dos.
+
+**Prueba en staging** (con un proveedor real encendido; repítala para Google y para Facebook):
+
+1. Registre una cuenta local con el correo `X` (una cuenta de Google de prueba) y contraseña `P`; **no** confirme el
+   correo.
+2. En una ventana privada, «Continuar con Google» con `X`. Esperado con la medida A: Keycloak pide la contraseña de
+   la cuenta existente y **no** ofrece el enlace por correo. Sin conocer `P` no se puede continuar.
+3. Compruebe en *Users* → usuario `X` → *Identity provider links* que **no** hay vínculo con Google.
+4. Borre la cuenta del paso 1 (o espere a la tarea de la medida B) y repita el paso 2: ahora crea una cuenta nueva,
+   con roles `BUYER`/`SELLER`, sin contraseña local.
+5. Caso legítimo: cuenta local con correo **confirmado** y contraseña conocida → «Continuar con Google» → pide la
+   contraseña (y el OTP si el rol lo exige) → queda vinculada.
+6. Regresión: ingreso normal con contraseña, registro normal, y que un `BACKOFFICE` que entra por Google recibe el OTP
+   (flujo posterior `motoria-red-social-otp-por-rol`).
+
+Solo después de pasar los seis pasos, exporte el flujo nuevo y súmelo a `keycloak/motoria-realm.json` (y al realm de
+la demo, que usa el mismo flujo estándar con los proveedores apagados).
+
+Mientras tanto el backend ya no confía en un correo sin verificar (auditoría P2): el perfil solo guarda el correo si
+el token trae `email_verified=true`, y la búsqueda de usuarios por correo (invitar a una tienda, a un banco, garantía
+incluida) no encuentra cuentas sin verificar.
+
 ## 5. Respaldos
 
 ### 5.1 Qué se respalda
@@ -658,6 +712,18 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 ### 6.12 Backend
 
 - CORS solo para `https://DOMINIO` y `https://admin.DOMINIO`, sin credenciales (los tokens van en `Authorization`).
+- **Rutas con `;` (parámetros de matriz):** se rechazan con 400 en Caddy, en el nginx de cada SPA y en el backend
+  (`MatrixParameterFilter`). Sin eso, `/api/backoffice;x/...` llegaba al backoffice saltándose la lista de IP de
+  `BACKOFFICE_ALLOWED_CIDRS` (el rol y el OTP seguían exigiéndose). Si agrega otro proxy delante, repita la regla.
+- **`/api/internal/*`** (worker de video) no se publica: Caddy y nginx responden 404; el worker usa la red interna.
+- **Fotos de cotización de servicios sin metadatos:** desde esta versión se guardan recodificadas (sin EXIF ni GPS).
+  Las que ya estaban subidas se limpian una vez, con un usuario `ADMIN` desde una IP permitida, repitiendo hasta que
+  `remaining` sea 0: `curl -X POST -H "Authorization: Bearer $TOKEN" "https://admin.DOMINIO/api/backoffice/media/service-photos/sanitize?limit=100"`.
+  Es idempotente. Si `remaining` no baja de un número, son fotos que no se pudieron leer (`failed`): revise el log
+  del backend (`could not be re-encoded`).
+- **Correo del perfil:** solo se guarda el del token si viene verificado (`email_verified=true`). No hay índice único
+  sobre el correo de `usr.user_profile` (ver el informe de auditoría, P2): la búsqueda por correo ignora las
+  direcciones repetidas.
 - `quarkus-smallrye-jwt` quedó solo para pruebas; la validación de tokens es la de OIDC.
 
 ### 6.13 Lista de verificación

@@ -29,9 +29,13 @@ public class UserLookupQueryService implements UserLookupPort {
         if (email == null || email.isBlank()) {
             return Optional.empty();
         }
-        return userProfileRepository.find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT))
-                .firstResultOptional()
-                .map(UserProfile::getId);
+        // user_profile.email has no unique index: two profiles with the same address (an account recreated in the
+        // identity provider, data older than the verified-e-mail rule) are ambiguous and identify nobody.
+        List<UserProfile> matches = userProfileRepository
+                .find("lower(email) = ?1", email.trim().toLowerCase(Locale.ROOT))
+                .page(0, 2)
+                .list();
+        return matches.size() == 1 ? Optional.of(matches.get(0).getId()) : Optional.empty();
     }
 
     @Override

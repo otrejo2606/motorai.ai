@@ -160,6 +160,80 @@ Estados: **Cerrado**, o **Aceptado** cuando el riesgo se aceptó y quedó docume
 5. Probar en el sandbox de la pasarela un segundo reembolso parcial del mismo cobro (honorarios retenidos).
 6. Retención del registro de auditoría: guarda direcciones IP, que son datos personales. Definir el plazo (§6.7).
 
+## 6. Segunda auditoría (d88d592)
+
+Revisión independiente, de solo lectura, sobre el commit `d88d592` (después de las portadas por categoría y los
+servicios para el carro). **Sin hallazgos críticos ni altos**: 2 medios confirmados, 7 bajos y 2 probables. Lo
+corregido en la primera auditoría sigue corregido (CSP, cabeceras, `/q/*` 404, CORS, `alg=none`, roles, acceso cruzado
+entre usuarios y entre aliados).
+
+### 6.1 Hallazgos y estado
+
+| # | Sev. | Hallazgo | Corrección | Estado |
+|---|---|---|---|---|
+| S1 | Media | La lista de IP del backoffice (Caddy, `BACKOFFICE_ALLOWED_CIDRS`) se evadía con parámetros de matriz: `/api/backoffice;x/...` llegaba al mismo endpoint (el backend descarta `;x`) y la regla del proxy no coincidía. Solo caía la capa de IP; rol y OTP seguían exigiéndose. Lo mismo valía para `/api/q;x/...` y para la restricción por IP de la consola de Keycloak (`/admin;x`, `/realms/master;x`: el Keycloak de la demo responde 200 a `/realms/master;x/.well-known/openid-configuration`). | Tres capas: Caddy responde 400 a cualquier ruta con `;` o `%3B` antes de las demás reglas, en los tres dominios; el nginx de las SPA, 400; el backend, 400 antes de enrutar y autenticar (`MatrixParameterFilter`). La cadena de consulta no se toca. | Cerrado |
+| S2 | Media | Las fotos de una solicitud de cotización (`SERVICE_PHOTO`) llegaban a los talleres tal como las subió el cliente, con EXIF: GPS de su casa, dispositivo y fecha. | Al confirmar se guarda solo la copia JPEG recodificada, sin metadatos; el original no se conserva. Las ya subidas se limpian con `POST /backoffice/media/service-photos/sanitize` (ADMIN, idempotente, por lotes). | Cerrado en código. **Pendiente operativo:** ejecutar la limpieza una vez en cada entorno (README de despliegue §6.12). |
+| S3 | Baja | El valor fiscal del vehículo es visible para las dos partes en el expediente notarial. | Decisión de producto, no técnica. | **Pendiente** (decisión del dueño) |
+| S4 | Baja | La ficha pública de un anuncio traía el id interno del vehículo (`vehicle.id`), aunque `vehicleId` ya se ocultaba. | `vehicle.id` solo para el dueño y el backoffice. El portal no lo usa en la vista pública. | Cerrado |
+| S5 | Baja | El tamaño de vehículo que elige el cliente puede bajar el precio de un servicio. | Se corrige en otra rama (servicios para el carro). | **Pendiente** (otra rama) |
+| S6 | Baja | Cancelar parte de un paquete conserva el descuento del resto. | Ídem. | **Pendiente** (otra rama) |
+| S7 | Baja | El aliado puede marcar «terminado» antes de la hora de la cita. | Ídem. | **Pendiente** (otra rama) |
+| S8 | Baja | `/api/internal/*` (API del worker de video, con su propio token) era alcanzable desde internet. | Caddy y nginx responden 404; el worker habla con el backend por la red interna. | Cerrado |
+| S9 | Baja | Dependencias de construcción y pruebas del frontend con avisos (vite, esbuild, vitest, tinypool, parse5; no llegan al navegador). La demo usa Keycloak 26.0 y producción 26.7.2. | — | **Pendiente.** npm: fuera del alcance de esta ronda. Demo: la imagen 26.7.2 no está en el Docker local y cambiar la etiqueta impediría arrancar la demo sin descarga; se actualiza cuando se pueda descargar (ya anotado en README §6.3). |
+| P1 | Media (probable) | Secuestro previo de cuenta al vincular Google o Facebook: el flujo estándar `first broker login` permite a la víctima vincular su identidad, por enlace al correo, a una cuenta local que un atacante creó antes con ese correo y su propia contraseña. | No se cambió el JSON del realm: no se puede probar sin un proveedor real y un flujo mal importado impide entrar. Queda el riesgo, el cambio recomendado (vincular solo re-autenticando, y borrar cuentas sin confirmar a las 48 h) y la prueba de seis pasos en el README de despliegue §4.2. | **Pendiente.** No explotable hoy: los proveedores están apagados. Bloquea encenderlos. |
+| P2 | Baja (probable) | El perfil guardaba el correo del token sin mirar `email_verified`, y varias funciones buscan usuarios por ese correo (miembros de tienda y de banco, garantía incluida). | El perfil guarda el correo solo si viene verificado, y lo completa en la primera petición posterior a la verificación. La búsqueda por correo no devuelve a nadie si dos perfiles comparten la dirección. | Cerrado, con dos notas (§6.2) |
+
+### 6.2 Notas
+
+- **P2, alcance real.** En producción el realm tiene `verifyEmail=true`: Keycloak no termina el ingreso de una cuenta
+  nueva hasta que confirma el correo, así que los tokens ya llegaban verificados. La corrección es defensa en
+  profundidad (cuentas creadas por un administrador, cambios futuros del realm). En la demo el realm no verifica
+  correos (no hay SMTP): los diez usuarios sembrados tienen `email_verified=true` (comprobado con un token real de la
+  demo) y siguen igual; para quien se registre en la demo, `deploy/demo/docker-compose.yml` pone
+  `MOTORIA_USER_EMAIL_REQUIRE_VERIFIED=false`. Esa variable **no** debe usarse en producción.
+- **P2, índice único sobre `lower(email)`: no se creó.** Tres razones. (1) No se pueden ver los datos de producción:
+  si hubiera dos perfiles con el mismo correo, la migración fallaría y el backend no arrancaría. La demo no tiene
+  repetidos (11 perfiles, 11 correos distintos), pero eso no dice nada de producción. (2) El perfil sobrevive a la
+  cuenta de Keycloak: si alguien borra su cuenta y otra persona (o la misma) se registra después con ese correo, el
+  índice impediría crear el perfil nuevo y esa persona no podría usar Motoria. (3) Los correos guardados antes de
+  esta corrección no se sabe si estaban verificados. Para crearlo hace falta primero: contar repetidos en producción
+  (`select lower(email), count(*) from usr.user_profile where email is not null group by 1 having count(*) > 1`),
+  decidir qué perfil conserva el correo, y que la creación del perfil resuelva el choque (quitar el correo al perfil
+  antiguo). Mientras tanto, la búsqueda trata un correo repetido como «nadie».
+- **S2, otros tipos de archivo.** `LISTING_PHOTO` e `INSPECTION_PHOTO` ya publicaban solo la copia sin metadatos.
+  `IDENTITY_DOCUMENT` y `REGISTRY_DOCUMENT` solo los leen su dueño y el backoffice. `NOTARY_DOCUMENT` (PDF, JPEG o
+  PNG) lo lee además el notario asignado al expediente, nunca la otra parte: si alguien sube la **foto** de un
+  documento tomada con el teléfono, el notario recibe sus metadatos. No se recodifica porque es un documento del
+  expediente (se conserva el archivo exacto y su huella) y quien lo lee es un profesional sujeto a secreto; queda
+  como decisión abierta. Las preguntas de un anuncio no llevan fotos.
+- **S2, tamaño y huella.** En una foto de cotización, `size_bytes`, `sha256` y `content_type` describen ahora la copia
+  guardada (siempre JPEG), no el archivo subido. `capture_metadata` conserva si el original traía EXIF o GPS.
+- **S4, frontend.** Ninguna pantalla lee `listing.vehicle.id`. El tipo `ListingVehicle.id` de
+  `frontend/packages/api` sigue declarado como no nulo; conviene pasarlo a `Uuid | null` (no se tocó el frontend).
+- **S1, Keycloak.** La regla de Caddy también rechaza `;` en `id.DOMINIO`. Ninguna ruta estándar de Keycloak usa
+  parámetros de matriz; si un cliente antiguo los usara, vería 400.
+
+### 6.3 Pruebas de esta ronda
+
+- Backend: suite completa (`mvn -o -q test`), 2096 pruebas, 0 fallos, 0 errores, 6 omitidas (informes de surefire). Pruebas nuevas: `MatrixParameterFilterTest`, `MediaUploadServiceTest` (foto con GPS que se guarda sin EXIF), `ServicePhotoSanitizerTest`, `MediaMaintenanceResourceTest`, `ListingVehicleViewsTest` y `VerifiedEmailTest`.
+- Regla de Caddy probada con el `Caddyfile` real de producción en un contenedor temporal de `caddy:2-alpine` (misma
+  imagen que fija producción) y servicios simulados: antes del cambio `/api/backoffice;x/services/bookings`,
+  `/api/admin;x/users`, `/api/q;x/metrics`, `/realms/master;x/x` y `/admin;x/master/console/` respondían 200 desde una
+  IP no permitida; después, 400. `/api/backoffice/...` sigue en 403 desde fuera, `/api/listings?q=a;b` en 200,
+  `/api/internal/...` en 404 y las páginas del portal en 200.
+- nginx: `nginx -t` correcto y las mismas peticiones probadas en un contenedor temporal de la imagen del portal.
+
+### 6.4 Pendiente tras esta ronda
+
+1. **P1** antes de encender Google o Facebook (README de despliegue §4.2).
+2. **S2:** ejecutar la limpieza de fotos ya subidas en cada entorno.
+3. **S3:** decidir si las partes del expediente notarial deben ver el valor fiscal.
+4. **S5, S6 y S7:** en la rama de servicios para el carro.
+5. **S9:** dependencias de construcción del frontend y Keycloak de la demo.
+6. **P2:** índice único del correo, después de revisar los datos de producción.
+7. No cubierto por la segunda auditoría: revisión a fondo de los módulos anteriores (bancos, notarios, cobertura,
+   inspección, WhatsApp) y aislamiento banco-banco y notario-notario (la demo solo tiene un usuario de cada uno).
+
 ## Anexo A: inventario de endpoints
 
 El inventario con el rol efectivo de los 606 endpoints, tal como estaba al inicio de la auditoría, está en `inventario-endpoints-2026-12.txt`, junto a este informe. Las decisiones de negocio tomadas durante la corrección están en los mensajes de commit de la rama, con el prefijo «Seguridad» o la referencia al hallazgo.

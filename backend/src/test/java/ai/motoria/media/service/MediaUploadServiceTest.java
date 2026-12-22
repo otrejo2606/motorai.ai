@@ -61,7 +61,7 @@ class MediaUploadServiceTest {
     void setUp() {
         MediaPolicy policy = new MediaPolicy();
         policy.maxRegistryDocument = 1024;
-        policy.maxIdentityDocument = 1024;
+        policy.maxIdentityDocument = 64 * 1024;
         policy.maxListingPhoto = 5 * 1024 * 1024;
         policy.minPhotoWidth = 1024;
         policy.minPhotoHeight = 768;
@@ -221,6 +221,68 @@ class MediaUploadServiceTest {
         assertNotNull(media.getPublicKey());
         assertEquals(1280, media.getWidth());
         assertNotNull(media.getPerceptualHash());
+    }
+
+    @Test
+    void servicePhotoIsStoredReEncodedWithoutExifOrGps() throws IOException {
+        // Security audit S2: the partners of a quote request read this object; the GPS of the customer never reaches them.
+        byte[] upload = TestImages.jpegWithGps(1280, 960);
+        assertTrue(ExifReader.read(upload).gps(), "the fixture carries GPS");
+        MediaObject media = pending(MediaKind.SERVICE_PHOTO, "image/jpeg", upload.length);
+        String uploadKey = media.getStorageKey();
+        when(objectStorage.objectSize(uploadKey)).thenReturn(Optional.of((long) upload.length));
+        when(objectStorage.read(eq(uploadKey), anyLong())).thenReturn(upload);
+
+        service.confirm(media.getId());
+
+        ArgumentCaptor<byte[]> stored = ArgumentCaptor.forClass(byte[].class);
+        verify(objectStorage).putPrivate(eq("confirmed/" + uploadKey), stored.capture(), eq("image/jpeg"));
+        assertFalse(ExifReader.read(stored.getValue()).present(), "no EXIF in what is served");
+        assertFalse(TestImages.containsExifMarker(stored.getValue()));
+        assertNotNull(ImageIO.read(new java.io.ByteArrayInputStream(stored.getValue())), "still a readable photo");
+        // The uploaded original is not kept anywhere: one private write, no public copy, upload key deleted.
+        verify(objectStorage, never()).putPrivate(anyString(), eq(upload), anyString());
+        verify(objectStorage, never()).putPublic(anyString(), any(), anyString());
+        verify(objectStorage).delete(uploadKey);
+        assertEquals("confirmed/" + uploadKey, media.getStorageKey());
+        assertEquals(MediaVisibility.PRIVATE, media.getVisibility());
+        assertEquals((long) stored.getValue().length, media.getSizeBytes());
+        assertEquals(MediaUploadService.sha256(stored.getValue()), media.getSha256());
+        assertTrue(media.getCaptureMetadata().contains("\"sanitized\":true"));
+        assertTrue(media.getCaptureMetadata().contains("\"gps\":true"), "the fact that the upload had GPS is kept");
+    }
+
+    @Test
+    void pngServicePhotoIsStoredAsJpegToo() throws IOException {
+        byte[] png = png(640, 480);
+        MediaObject media = pending(MediaKind.SERVICE_PHOTO, "image/png", png.length);
+        String uploadKey = media.getStorageKey();
+        when(objectStorage.objectSize(uploadKey)).thenReturn(Optional.of((long) png.length));
+        when(objectStorage.read(eq(uploadKey), anyLong())).thenReturn(png);
+
+        service.confirm(media.getId());
+
+        ArgumentCaptor<byte[]> stored = ArgumentCaptor.forClass(byte[].class);
+        verify(objectStorage).putPrivate(eq("confirmed/" + uploadKey), stored.capture(), eq("image/jpeg"));
+        assertEquals(0xFF, stored.getValue()[0] & 0xFF);
+        assertEquals(0xD8, stored.getValue()[1] & 0xFF);
+        assertEquals("image/jpeg", media.getContentType());
+    }
+
+    @Test
+    void identityDocumentKeepsTheExactUploadedBytes() throws IOException {
+        // Only the uploader and the backoffice read it, and the original is the evidence: it is not re-encoded.
+        byte[] upload = TestImages.jpegWithGps(64, 48);
+        MediaObject media = pending(MediaKind.IDENTITY_DOCUMENT, "image/jpeg", upload.length);
+        String uploadKey = media.getStorageKey();
+        when(objectStorage.objectSize(uploadKey)).thenReturn(Optional.of((long) upload.length));
+        when(objectStorage.read(eq(uploadKey), anyLong())).thenReturn(upload);
+
+        service.confirm(media.getId());
+
+        verify(objectStorage).putPrivate("confirmed/" + uploadKey, upload, "image/jpeg");
+        assertEquals(MediaUploadService.sha256(upload), media.getSha256());
+        assertFalse(media.getCaptureMetadata().contains("sanitized"));
     }
 
     private MediaObject pending(MediaKind kind, String contentType, long declaredSize) {

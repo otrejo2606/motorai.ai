@@ -60,6 +60,23 @@ public class CurrentUser {
         return hasRole(Roles.BACKOFFICE) || hasRole(Roles.ADMIN);
     }
 
+    /**
+     * The e-mail of the token only when the identity provider confirmed it ({@code email_verified}). An address the
+     * user typed at registration and never confirmed may belong to someone else: it must not be stored or used to
+     * find the user (security audit P2). {@link #email()} stays for labels (who did something), never for identity.
+     */
+    public Optional<String> verifiedEmail() {
+        if (jwt == null) {
+            return Optional.empty();
+        }
+        Object verified = jwt.getClaim("email_verified");
+        // The claim is a Boolean or a JSON value depending on how the token was parsed; both print as "true".
+        if (verified == null || !"true".equalsIgnoreCase(verified.toString())) {
+            return Optional.empty();
+        }
+        return email().map(String::strip).filter(value -> !value.isEmpty());
+    }
+
     public Optional<String> email() {
         if (jwt == null) {
             return Optional.empty();
