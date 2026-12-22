@@ -87,6 +87,25 @@ public class ReconciliationService {
         return result;
     }
 
+    /**
+     * Drafts of the partners that have events in the period and no reconciliation yet (recovery of a missed monthly
+     * run). Existing reconciliations, drafts included, are left as they are.
+     *
+     * @return how many drafts were created
+     */
+    @Transactional
+    public int generateMissingDrafts(String period) {
+        YearMonth.parse(period);
+        int created = 0;
+        for (UUID id : events.partnersWithEvents(period)) {
+            if (reconciliations.find(id, period).isEmpty()) {
+                generateDrafts(period, id);
+                created++;
+            }
+        }
+        return created;
+    }
+
     @Transactional
     public List<CoverageViews.ReconciliationView> list(String period) {
         return reconciliations.forPeriod(period).stream().map(value -> view(value, false)).toList();

@@ -67,8 +67,14 @@ class ChargeServiceProviderEventsTest {
     @Mock
     jakarta.enterprise.event.Event<ai.motoria.common.signal.ChargePaidSignal> paidSignal;
 
+    @Mock
+    jakarta.enterprise.event.Event<ai.motoria.payment.service.RefundDue> refundDue;
+
     @InjectMocks
     ChargeService chargeService;
+
+    /** Sends the refunds as it does once the transaction commits (the mocked event calls it at once). */
+    private ai.motoria.payment.service.RefundDispatcher refunds;
 
     private Charge charge;
 
@@ -80,7 +86,13 @@ class ChargeServiceProviderEventsTest {
         when(chargeRepository.lock(charge.getId())).thenReturn(Optional.of(charge));
         when(gateways.find("cybersource")).thenReturn(Optional.of(gateway));
         when(gateway.name()).thenReturn("cybersource");
-        when(gateway.refund(any(), any(), any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
+        when(gateway.refund(any())).thenReturn(new PaymentGateway.RefundResult(true, "ok"));
+        refunds = new ai.motoria.payment.service.RefundDispatcher(chargeService, gateways);
+        org.mockito.Mockito.doAnswer(call -> {
+            ai.motoria.payment.service.RefundDue due = call.getArgument(0);
+            refunds.send(due.chargeId(), Instant.now());
+            return null;
+        }).when(refundDue).fire(any());
         when(service.purpose()).thenReturn(ChargePurpose.INSPECTION);
         when(services.iterator()).thenAnswer(invocation -> List.of(service).iterator());
         when(service.onPaid(REFERENCE, charge.getId())).thenReturn(true);
@@ -110,7 +122,9 @@ class ChargeServiceProviderEventsTest {
         chargeService.process("cybersource", new GatewayEvent("txn:9", EventType.PAID, charge.getId(),
                 "crc:" + charge.getId() + ":9", FEE, "CRC"));
         assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
-        verify(gateway).refund(eq("crc:" + charge.getId() + ":9"), eq(FEE), eq("CRC"));
+        verify(gateway).refund(org.mockito.ArgumentMatchers.argThat(request ->
+                request.providerRef().equals("crc:" + charge.getId() + ":9") && request.amount().compareTo(FEE) == 0
+                        && request.currency().equals("CRC") && request.whole()));
     }
 
     @Test

@@ -56,6 +56,10 @@ public class ServiceBooking extends AuditableEntity {
     @Column(name = "vehicle_size", nullable = false, length = 10)
     private VehicleSize vehicleSize;
 
+    /** The size (and so the price) is the one the customer chose by hand; the partner confirms it (audit S5). */
+    @Column(name = "size_declared", nullable = false)
+    private boolean sizeDeclaredByCustomer;
+
     @Column(name = "garage_car_id")
     private UUID garageCarId;
 
@@ -146,6 +150,14 @@ public class ServiceBooking extends AuditableEntity {
 
     @Column(name = "refund_requested", nullable = false)
     private boolean refundRequested;
+
+    /** What was asked back from the charge when a paid booking was cancelled; null when nothing was refunded. */
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
+
+    /** Withheld from the refund: the pack discount the rest of the purchase lost with this cancellation (audit S6). */
+    @Column(name = "pack_discount_lost", nullable = false, precision = 12, scale = 2)
+    private BigDecimal packDiscountLost = BigDecimal.ZERO.setScale(2);
 
     @Column(name = "rating")
     private Integer rating;
@@ -258,11 +270,27 @@ public class ServiceBooking extends AuditableEntity {
      * starts, with a refund of what was paid.
      */
     public void cancelByCustomer(String reason, Instant now, java.time.Duration minNotice) {
+        cancelByCustomer(reason, now, minNotice, BigDecimal.ZERO);
+    }
+
+    /**
+     * @param packDiscountLost pack discount the rest of the purchase loses with this cancellation: it is withheld from
+     *                         the refund, at most the whole of it (the refund is never negative). Ignored for a
+     *                         booking that was not paid.
+     */
+    public void cancelByCustomer(String reason, Instant now, java.time.Duration minNotice,
+                                 BigDecimal packDiscountLost) {
         if (status == BookingStatus.CONFIRMED) {
             if (now.plus(minNotice).isAfter(startsAt)) {
                 throw new IllegalArgumentException("tooLate");
             }
-            this.refundRequested = chargeId != null && total.signum() > 0;
+            BigDecimal lost = packDiscountLost == null || packDiscountLost.signum() < 0 ? BigDecimal.ZERO
+                    : packDiscountLost.min(total);
+            if (chargeId != null && total.signum() > 0) {
+                this.packDiscountLost = lost.setScale(2, java.math.RoundingMode.HALF_UP);
+                this.refundAmount = total.subtract(this.packDiscountLost);
+                this.refundRequested = this.refundAmount.signum() > 0;
+            }
         } else {
             ensure(status == BookingStatus.PENDING_PAYMENT, "cancel");
         }
@@ -272,8 +300,50 @@ public class ServiceBooking extends AuditableEntity {
         this.holdUntil = null;
     }
 
+    /**
+     * Forfeits (part of) the pack discount of this paid booking because the pack is no longer complete: the customer
+     * paid the difference through the smaller refund of the booking they cancelled, so this one now costs up to its
+     * full price and Motoria no longer absorbs that part from its commission. The partner's payout does not change.
+     *
+     * @param upTo the most to forfeit
+     * @return what was forfeited (zero when the booking has no pack discount)
+     */
+    public BigDecimal forfeitPackDiscount(BigDecimal upTo) {
+        if (!holdsPackDiscount() || upTo == null || upTo.signum() <= 0) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        BigDecimal part = discount.min(upTo).setScale(2, java.math.RoundingMode.HALF_UP);
+        this.discount = discount.subtract(part);
+        this.total = total.add(part);
+        this.commission = commission.add(part);
+        if (discount.signum() == 0) {
+            this.discountReason = null;
+        }
+        return part;
+    }
+
+    /** A paid booking (confirmed, done or missed) that still carries the discount of its pack. */
+    public boolean holdsPackDiscount() {
+        return kitId != null && "PACK".equals(discountReason) && discount.signum() > 0
+                && (status == BookingStatus.CONFIRMED || status == BookingStatus.COMPLETED
+                || status == BookingStatus.NO_SHOW);
+    }
+
+    public void markSizeDeclaredByCustomer() {
+        this.sizeDeclaredByCustomer = true;
+    }
+
+    /**
+     * The partner finished the service. Not before the appointment starts: a booking still to come cannot be closed
+     * (it would stop being cancellable and refundable, and could be rated without the service).
+     *
+     * @throws IllegalArgumentException "notStarted" before {@code startsAt}
+     */
     public void complete(Instant now) {
         ensure(status == BookingStatus.CONFIRMED, "complete");
+        if (now.isBefore(startsAt)) {
+            throw new IllegalArgumentException("notStarted");
+        }
         this.status = BookingStatus.COMPLETED;
         this.completedAt = now;
     }
@@ -471,6 +541,18 @@ public class ServiceBooking extends AuditableEntity {
 
     public boolean isRefundRequested() {
         return refundRequested;
+    }
+
+    public BigDecimal getRefundAmount() {
+        return refundAmount;
+    }
+
+    public BigDecimal getPackDiscountLost() {
+        return packDiscountLost == null ? BigDecimal.ZERO.setScale(2) : packDiscountLost;
+    }
+
+    public boolean isSizeDeclaredByCustomer() {
+        return sizeDeclaredByCustomer;
     }
 
     public Integer getRating() {

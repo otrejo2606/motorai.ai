@@ -94,6 +94,42 @@ public class Charge extends AuditableEntity {
     @Column(name = "refunded_total", precision = 12, scale = 2)
     private BigDecimal refundedTotal;
 
+    /**
+     * Number of the refund in course or of the last one (1 for the first refund of the charge). With the charge id it
+     * identifies one refund before the provider, so a retry is told apart from a new partial refund (V113).
+     */
+    @Column(name = "refund_seq", nullable = false)
+    private int refundSeq;
+
+    /** Times the refund in course was sent to the provider without being accepted (V113). */
+    @Column(name = "refund_attempts", nullable = false)
+    private int refundAttempts;
+
+    /** When the refund in course may be sent again; null means now (V113). */
+    @Column(name = "refund_next_attempt_at")
+    private Instant refundNextAttemptAt;
+
+    /** Refunds asked while another one was in course: they start when it is accepted (V113). */
+    @Column(name = "refund_queued", precision = 12, scale = 2)
+    private BigDecimal refundQueued;
+
+    @Column(name = "refund_queued_reason", length = 300)
+    private String refundQueuedReason;
+
+    /**
+     * What the provider reported as received when it is not the amount of the charge (a partial approval, V113): that
+     * is what goes back, never the amount of the charge. Null when the payment matched.
+     */
+    @Column(name = "received_amount", precision = 12, scale = 2)
+    private BigDecimal receivedAmount;
+
+    @Column(name = "received_currency", length = 3)
+    private String receivedCurrency;
+
+    /** Last time the provider was asked about this charge and answered that there is no payment (V113). */
+    @Column(name = "reconciled_at")
+    private Instant reconciledAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -160,6 +196,31 @@ public class Charge extends AuditableEntity {
     }
 
     /**
+     * The provider reported a payment that is not the amount (or currency) of the charge. It is never taken as the
+     * payment of the charge; it is recorded so that exactly what was received goes back.
+     */
+    public void recordReceived(BigDecimal reportedAmount, String reportedCurrency) {
+        if (reportedAmount == null || reportedAmount.signum() <= 0
+                || reportedAmount.precision() - reportedAmount.scale() > 10) {
+            return;
+        }
+        this.receivedAmount = reportedAmount.setScale(2, java.math.RoundingMode.HALF_UP);
+        if (reportedCurrency != null && reportedCurrency.matches("[A-Za-z]{3}")) {
+            this.receivedCurrency = reportedCurrency.toUpperCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** What the payer really paid: the amount of the charge unless the provider reported another one. */
+    public BigDecimal paidAmount() {
+        return receivedAmount == null ? amount : receivedAmount;
+    }
+
+    /** Currency of the refunds: the one of the money received. */
+    public String refundCurrency() {
+        return receivedCurrency == null ? currency : receivedCurrency;
+    }
+
+    /**
      * Money received that Motoria must give back: from PAID (service not delivered, ADMIN decision) or from a closed
      * charge that was paid late. Gives back everything not refunded yet.
      */
@@ -169,11 +230,17 @@ public class Charge extends AuditableEntity {
 
     /**
      * Gives back part of the money ({@code part}, null for everything not refunded yet). A charge refunded in part may be
-     * refunded again up to its amount (for example the notary fees a cancelled transfer kept for a decision).
+     * refunded again up to what was paid (for example the notary fees a cancelled transfer kept for a decision). While
+     * a refund is in course (REFUND_PENDING) another one is queued and starts when the first is accepted, so the
+     * module that asks for it never has to wait or retry.
      */
     public void requireRefund(String reason, BigDecimal part, Instant now) {
+        if (status == ChargeStatus.REFUND_PENDING) {
+            queueRefund(reason, part);
+            return;
+        }
         boolean again = status == ChargeStatus.REFUNDED && refundedTotal != null
-                && refundedTotal.compareTo(amount) < 0;
+                && refundedTotal.compareTo(paidAmount()) < 0;
         ensure(status == ChargeStatus.PAID || status == ChargeStatus.EXPIRED || status == ChargeStatus.FAILED
                 || status == ChargeStatus.PENDING || again, "require a refund");
         BigDecimal remaining = refundable();
@@ -184,9 +251,31 @@ public class Charge extends AuditableEntity {
         if (paidAt == null) {
             paidAt = now;
         }
+        startRefund(value, truncate(reason), now);
+    }
+
+    private void queueRefund(String reason, BigDecimal part) {
+        BigDecimal queued = refundQueued == null ? BigDecimal.ZERO : refundQueued;
+        BigDecimal remaining = refundable().subtract(currentRefund()).subtract(queued);
+        if (part == null && remaining.signum() <= 0) {
+            // Everything not refunded yet is already on its way back.
+            return;
+        }
+        BigDecimal value = part == null ? remaining : part;
+        if (value.signum() <= 0 || value.compareTo(remaining) > 0) {
+            throw new IllegalArgumentException("The refund must be positive and at most " + remaining.max(BigDecimal.ZERO));
+        }
+        refundQueued = queued.add(value);
+        refundQueuedReason = truncate(reason);
+    }
+
+    private void startRefund(BigDecimal value, String reason, Instant now) {
         status = ChargeStatus.REFUND_PENDING;
         refundAmount = value;
-        refundReason = truncate(reason);
+        refundReason = reason;
+        refundSeq = refundSeq + 1;
+        refundAttempts = 0;
+        refundNextAttemptAt = now;
     }
 
     public void markRefunded(Instant now) {
@@ -195,6 +284,16 @@ public class Charge extends AuditableEntity {
         refundedTotal = (refundedTotal == null ? BigDecimal.ZERO : refundedTotal).add(currentRefund());
         refundedAt = now;
         closedAt = now;
+        refundAttempts = 0;
+        refundNextAttemptAt = null;
+        BigDecimal next = refundQueued == null ? BigDecimal.ZERO : refundQueued.min(refundable());
+        String nextReason = refundQueuedReason == null ? refundReason : refundQueuedReason;
+        refundQueued = null;
+        refundQueuedReason = null;
+        if (next.signum() > 0) {
+            // A refund asked while this one was in course: it goes to the provider as a refund of its own.
+            startRefund(next, nextReason, now);
+        }
     }
 
     /** What a new refund may still give back. */
@@ -202,12 +301,50 @@ public class Charge extends AuditableEntity {
         if (status == ChargeStatus.REFUNDED && refundedTotal == null) {
             return BigDecimal.ZERO;
         }
-        return amount.subtract(refundedTotal == null ? BigDecimal.ZERO : refundedTotal);
+        return paidAmount().subtract(refundedTotal == null ? BigDecimal.ZERO : refundedTotal);
     }
 
-    /** Amount of the refund in course (the whole amount for charges before V104). */
+    /** Amount of the refund in course (everything that was paid for charges before V104). */
     public BigDecimal currentRefund() {
-        return refundAmount == null ? amount : refundAmount;
+        return refundAmount == null ? paidAmount() : refundAmount;
+    }
+
+    /** Number of the refund in course, 1 for the first one (also for refunds that started before V113). */
+    public int refundSequence() {
+        return Math.max(1, refundSeq);
+    }
+
+    /** Whether the refund in course may be sent to the provider now. */
+    public boolean refundDue(Instant now) {
+        return status == ChargeStatus.REFUND_PENDING && (refundNextAttemptAt == null || !refundNextAttemptAt.isAfter(now));
+    }
+
+    /**
+     * The refund in course is about to be sent: counts the attempt and sets when it may be sent again if this one is
+     * not accepted.
+     *
+     * @return the number of this attempt
+     */
+    public int beginRefundAttempt(Instant now, java.time.Duration retryAfter) {
+        ensure(status == ChargeStatus.REFUND_PENDING, "attempt the refund of");
+        refundAttempts = refundAttempts + 1;
+        refundNextAttemptAt = now.plus(retryAfter);
+        return refundAttempts;
+    }
+
+    /**
+     * The provider took the request and will confirm the refund by its own means: it keeps being asked from time to
+     * time and never counts as exhausted.
+     */
+    public void keepRefundWaiting(int maxAttempts) {
+        refundAttempts = Math.max(0, Math.min(refundAttempts, maxAttempts - 1));
+    }
+
+    /** An ADMIN asks to send the refund in course again now (for example after its automatic retries ran out). */
+    public void retryRefundNow(Instant now) {
+        ensure(status == ChargeStatus.REFUND_PENDING, "retry the refund of");
+        refundAttempts = 0;
+        refundNextAttemptAt = now;
     }
 
     /**
@@ -320,6 +457,30 @@ public class Charge extends AuditableEntity {
 
     public BigDecimal getRefundedTotal() {
         return refundedTotal;
+    }
+
+    public int getRefundAttempts() {
+        return refundAttempts;
+    }
+
+    public Instant getRefundNextAttemptAt() {
+        return refundNextAttemptAt;
+    }
+
+    public BigDecimal getRefundQueued() {
+        return refundQueued;
+    }
+
+    public BigDecimal getReceivedAmount() {
+        return receivedAmount;
+    }
+
+    public String getReceivedCurrency() {
+        return receivedCurrency;
+    }
+
+    public Instant getReconciledAt() {
+        return reconciledAt;
     }
 
     public Instant getRefundedAt() {

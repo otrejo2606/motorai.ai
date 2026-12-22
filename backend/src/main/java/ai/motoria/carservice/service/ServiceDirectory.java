@@ -13,12 +13,14 @@ import jakarta.inject.Inject;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -52,7 +54,9 @@ public class ServiceDirectory {
         Map<UUID, PartnerAgendaPort.PartnerCard> partners = partners(services.stream().map(CarService::getPartnerId)
                 .distinct().toList());
         Map<UUID, ServiceBookingRepository.Rating> ratings = bookings.ratings(partners.keySet());
-        Map<UUID, Instant> next = new HashMap<>();
+        // The next slot depends on the partner and on how long the service takes (a bay free until it ends, ending by
+        // the closing time): the same calculation as the availability, once per partner and duration.
+        Map<String, Optional<Instant>> next = new HashMap<>();
         List<ServiceViews.ServiceCard> cards = new ArrayList<>();
         for (CarService service : services) {
             PartnerAgendaPort.PartnerCard partner = partners.get(service.getPartnerId());
@@ -61,8 +65,9 @@ public class ServiceDirectory {
             }
             Instant slot = null;
             if (context.nextSlots() && partner.active()) {
-                slot = next.computeIfAbsent(partner.id(), id -> agenda.nextFree(id)
-                        .map(PartnerAgendaPort.AgendaSlot::startsAt).orElse(null));
+                slot = next.computeIfAbsent(partner.id() + ":" + service.getDurationMinutes(),
+                        key -> agenda.nextFree(partner.id(), Duration.ofMinutes(service.getDurationMinutes()))
+                                .map(PartnerAgendaPort.AgendaSlot::startsAt)).orElse(null);
             }
             cards.add(card(service, partner, ratings.get(partner.id()), context, slot));
         }

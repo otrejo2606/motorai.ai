@@ -5,11 +5,16 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Implemented by {@code carservice} (add-servicios-carro): start times of the service bookings that hold a slot of a
- * partner (paid, or waiting for payment within their hold), so the partner's availability counts them together with
- * its inspection sessions.
+ * Implemented by {@code carservice} (add-servicios-carro): the service bookings that hold a bay of a partner (paid, or
+ * waiting for payment within their hold), so the partner's availability counts them together with its inspection
+ * sessions. A booking holds the bay from its start to its end (start plus the duration of the service), not only the
+ * slot where it starts.
  */
 public interface ServiceBookingLoadPort {
 
-    List<Instant> activeStarts(UUID partnerId, Instant from, Instant to);
+    /** Active bookings of the partner that overlap {@code [from, to)}. */
+    List<Interval> activeIntervals(UUID partnerId, Instant from, Instant to);
+
+    record Interval(Instant startsAt, Instant endsAt) {
+    }
 }

@@ -49,6 +49,7 @@ class CybersourcePaymentGatewayTest {
     private final Map<String, String> authorization = new ConcurrentHashMap<>();
     private final Map<String, String> responses = new ConcurrentHashMap<>();
     private final Map<String, Integer> statuses = new ConcurrentHashMap<>();
+    private final Map<String, String> searches = new ConcurrentHashMap<>();
     private final Map<String, Map<String, String>> requestHeaders = new ConcurrentHashMap<>();
 
     @BeforeEach
@@ -62,7 +63,16 @@ class CybersourcePaymentGatewayTest {
             exchange.getRequestHeaders().forEach((name, values) -> headers.put(name.toLowerCase(), values.get(0)));
             requestHeaders.put(path, headers);
             authorization.put(path, headers.getOrDefault("authorization", ""));
-            byte[] response = responses.getOrDefault(path, "{}").getBytes(StandardCharsets.UTF_8);
+            String answer = responses.getOrDefault(path, "{}");
+            if (path.equals("/tss/v2/searches")) {
+                // A search may be answered by the code it asks for (the charge, or one of its refunds).
+                for (Map.Entry<String, String> byCode : searches.entrySet()) {
+                    if (body.contains("clientReferenceInformation.code:" + byCode.getKey() + " AND")) {
+                        answer = byCode.getValue();
+                    }
+                }
+            }
+            byte[] response = answer.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(statuses.getOrDefault(path, 201), response.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(response);
@@ -271,12 +281,28 @@ class CybersourcePaymentGatewayTest {
 
     // ---------- refunds ----------
 
+    private static final String REF = "crc:" + CHARGE + ":" + TXN;
+    private static final BigDecimal PAID = new BigDecimal("15000");
+
+    /** The first refund of the charge, for everything that was paid. */
+    private static PaymentGateway.RefundRequest whole(String providerRef) {
+        return new PaymentGateway.RefundRequest(CHARGE_ID, providerRef, PAID, "CRC", PAID, BigDecimal.ZERO, 1);
+    }
+
+    private static PaymentGateway.RefundRequest partial(String amount, String alreadyRefunded, int sequence) {
+        return new PaymentGateway.RefundRequest(CHARGE_ID, REF, new BigDecimal(amount), "CRC", PAID,
+                new BigDecimal(alreadyRefunded), sequence);
+    }
+
+    private long posts(String suffix) {
+        return calls.stream().filter(call -> call.startsWith("POST /pts/v2/payments/" + TXN + suffix + " ")).count();
+    }
+
     @Test
     void refundVoidsAnUnsettledSale() {
         responses.put("/tss/v2/searches", search(app("ics_bill", "SOK")));
         responses.put("/pts/v2/payments/" + TXN + "/voids", "{\"id\":\"1\",\"status\":\"VOIDED\"}");
-        PaymentGateway.RefundResult result = gateway("jwt").refund("crc:" + CHARGE + ":" + TXN,
-                new BigDecimal("15000"), "CRC");
+        PaymentGateway.RefundResult result = gateway("jwt").refund(whole(REF));
         assertTrue(result.accepted());
         assertFalse(calls.stream().anyMatch(call -> call.contains("/refunds")));
     }
@@ -287,18 +313,20 @@ class CybersourcePaymentGatewayTest {
         statuses.put("/pts/v2/payments/" + TXN + "/voids", 400);
         responses.put("/pts/v2/payments/" + TXN + "/voids", "{\"status\":\"INVALID_REQUEST\"}");
         responses.put("/pts/v2/payments/" + TXN + "/refunds", "{\"id\":\"2\",\"status\":\"PENDING\"}");
-        assertTrue(gateway("jwt").refund("crc:" + CHARGE + ":" + TXN, new BigDecimal("15000"), "CRC").accepted());
+        assertTrue(gateway("jwt").refund(whole(REF)).accepted());
         String refund = calls.stream().filter(call -> call.contains("/refunds")).findFirst().orElseThrow();
         assertTrue(refund.contains("\"totalAmount\":\"15000.00\""), refund);
         assertTrue(refund.contains("\"currency\":\"CRC\""), refund);
-        assertTrue(refund.contains("\"code\":\"" + CHARGE + "\""), refund);
+        // Each refund of the charge carries its own code: charge id and refund number.
+        assertTrue(refund.contains("\"code\":\"" + CHARGE + "-r1\""), refund);
     }
 
     @Test
     void refundIsNotSentTwice() {
+        // A credit made before the per-refund code existed (it carries the charge id) still counts for the first refund.
         responses.put("/tss/v2/searches", search(app("ics_bill", "SOK"), app("ics_credit", "SOK")));
-        assertTrue(gateway("jwt").refund("crc:" + CHARGE + ":" + TXN, new BigDecimal("15000"), "CRC").accepted());
-        assertEquals(1, calls.size());
+        assertTrue(gateway("jwt").refund(whole(REF)).accepted());
+        assertEquals(0, posts("/voids") + posts("/refunds"));
     }
 
     @Test
@@ -306,17 +334,105 @@ class CybersourcePaymentGatewayTest {
         responses.put("/tss/v2/searches", search(app("ics_bill", "SOK")));
         statuses.put("/pts/v2/payments/" + TXN + "/voids", 400);
         statuses.put("/pts/v2/payments/" + TXN + "/refunds", 400);
-        assertFalse(gateway("jwt").refund("crc:" + CHARGE + ":" + TXN, new BigDecimal("15000"), "CRC").accepted());
-        assertFalse(gateway("jwt").refund("crc:" + CHARGE, new BigDecimal("15000"), "CRC").accepted());
-        assertFalse(gateway("jwt").refund("other:" + CHARGE + ":" + TXN, new BigDecimal("15000"), "CRC").accepted());
+        assertFalse(gateway("jwt").refund(whole(REF)).accepted());
+        assertFalse(gateway("jwt").refund(whole("crc:" + CHARGE)).accepted());
+        assertFalse(gateway("jwt").refund(whole("other:" + CHARGE + ":" + TXN)).accepted());
     }
 
     @Test
     void whenTheSearchFailsNoMoneyIsSent() {
         statuses.put("/tss/v2/searches", 500);
-        assertThrows(IllegalStateException.class, () -> gateway("jwt").refund("crc:" + CHARGE + ":" + TXN,
-                new BigDecimal("15000"), "CRC"));
+        assertThrows(IllegalStateException.class, () -> gateway("jwt").refund(whole(REF)));
         assertEquals(1, calls.size());
+    }
+
+    // ---------- partial refunds (audit #1) ----------
+
+    @Test
+    void aSecondPartialRefundIsSentEvenThoughAnEarlierOneWasCredited() {
+        // The charge already has the credit of its first partial refund (10000 of 15000).
+        searches.put(CHARGE, searchOf(summary(TXN, CHARGE, app("ics_bill", "SOK")),
+                summary("8000000000000000000001", CHARGE + "-r1", app("ics_credit", "SOK"))));
+        searches.put(CHARGE + "-r2", searchOf());
+        responses.put("/pts/v2/payments/" + TXN + "/refunds", "{\"id\":\"3\",\"status\":\"PENDING\"}");
+
+        PaymentGateway.RefundResult result = gateway("jwt").refund(partial("5000", "10000", 2));
+
+        assertTrue(result.accepted());
+        assertEquals("refund pending", result.detail(), "the money was really asked back, not assumed returned");
+        String refund = calls.stream().filter(call -> call.contains("/refunds")).findFirst().orElseThrow();
+        assertTrue(refund.contains("\"totalAmount\":\"5000.00\""), refund);
+        assertTrue(refund.contains("\"code\":\"" + CHARGE + "-r2\""), refund);
+    }
+
+    @Test
+    void anEarlierCreditWithTheOldChargeCodeDoesNotHideALaterPartialRefund() {
+        // Refunds made before the per-refund code carried the charge id: it only vouches for the first refund.
+        responses.put("/tss/v2/searches", search(app("ics_bill", "SOK"), app("ics_credit", "SOK")));
+        responses.put("/pts/v2/payments/" + TXN + "/refunds", "{\"id\":\"3\",\"status\":\"PENDING\"}");
+
+        assertTrue(gateway("jwt").refund(partial("5000", "10000", 2)).accepted());
+
+        assertEquals(1, posts("/refunds"));
+    }
+
+    @Test
+    void theRetryOfAPartialRefundThatAlreadyWentThroughIsNotSentAgain() {
+        searches.put(CHARGE + "-r2", searchOf(summary("8000000000000000000002", CHARGE + "-r2",
+                app("ics_credit", "SOK"))));
+        searches.put(CHARGE, searchOf(summary(TXN, CHARGE, app("ics_bill", "SOK"))));
+
+        PaymentGateway.RefundResult result = gateway("jwt").refund(partial("5000", "10000", 2));
+
+        assertTrue(result.accepted());
+        assertEquals("already returned", result.detail());
+        assertEquals(0, posts("/voids") + posts("/refunds"));
+    }
+
+    @Test
+    void aPartialRefundNeverVoidsTheSale() {
+        // Same day, sale not settled yet: a void would cancel the whole sale, so only the follow-on refund is sent.
+        responses.put("/tss/v2/searches", search(app("ics_bill", "SOK")));
+        responses.put("/pts/v2/payments/" + TXN + "/voids", "{\"id\":\"1\",\"status\":\"VOIDED\"}");
+        responses.put("/pts/v2/payments/" + TXN + "/refunds", "{\"id\":\"2\",\"status\":\"PENDING\"}");
+
+        assertTrue(gateway("jwt").refund(partial("5000", "0", 1)).accepted());
+
+        assertEquals(0, posts("/voids"));
+        assertEquals(1, posts("/refunds"));
+        String refund = calls.stream().filter(call -> call.contains("/refunds")).findFirst().orElseThrow();
+        assertTrue(refund.contains("\"totalAmount\":\"5000.00\""), refund);
+    }
+
+    @Test
+    void theRestOfAChargeRefundedInPartIsNotVoidedEither() {
+        responses.put("/tss/v2/searches", search(app("ics_bill", "SOK")));
+        responses.put("/pts/v2/payments/" + TXN + "/voids", "{\"id\":\"1\",\"status\":\"VOIDED\"}");
+        responses.put("/pts/v2/payments/" + TXN + "/refunds", "{\"id\":\"2\",\"status\":\"PENDING\"}");
+
+        assertTrue(gateway("jwt").refund(partial("5000", "10000", 2)).accepted());
+
+        assertEquals(0, posts("/voids"));
+    }
+
+    @Test
+    void aSaleAlreadyVoidedNeedsNoRefund() {
+        responses.put("/tss/v2/searches", search(app("ics_bill", "SOK"), app("ics_void", "SOK")));
+
+        PaymentGateway.RefundResult result = gateway("jwt").refund(whole(REF));
+
+        assertTrue(result.accepted());
+        assertEquals(0, posts("/voids") + posts("/refunds"));
+    }
+
+    private static String summary(String id, String code, String... applications) {
+        return "{\"id\":\"" + id + "\",\"clientReferenceInformation\":{\"code\":\"" + code + "\"},"
+                + "\"applicationInformation\":{\"applications\":[" + String.join(",", applications) + "]},"
+                + "\"orderInformation\":{\"amountDetails\":{\"totalAmount\":\"15000.00\",\"currency\":\"CRC\"}}}";
+    }
+
+    private static String searchOf(String... summaries) {
+        return "{\"_embedded\":{\"transactionSummaries\":[" + String.join(",", summaries) + "]}}";
     }
 
     @Test

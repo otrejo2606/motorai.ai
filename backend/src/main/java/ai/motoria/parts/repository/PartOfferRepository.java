@@ -8,6 +8,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Page;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 import java.util.Collection;
 import java.util.List;
@@ -49,6 +50,15 @@ public class PartOfferRepository implements PanacheRepositoryBase<PartOffer, UUI
                         + "and o.storeId in (select s.id from PartsStore s where s.status = :active) group by o.category",
                 Object[].class).setParameter("status", OfferStatus.ACTIVE).setParameter("active", StoreStatus.ACTIVE)
                 .getResultList();
+    }
+
+    /**
+     * Reads the product again with a row lock ({@code SELECT ... FOR UPDATE}) before its stock changes: two orders (or
+     * an order and a cancellation) of the same product wait for each other and each one decides on the current stock,
+     * instead of one of them failing at commit with a version conflict.
+     */
+    public void lockForStock(PartOffer offer) {
+        getEntityManager().refresh(offer, LockModeType.PESSIMISTIC_WRITE);
     }
 
     public List<PartOffer> ofStore(UUID storeId) {

@@ -27,14 +27,17 @@ public class ServiceBookingRepository implements PanacheRepositoryBase<ServiceBo
     public record Rating(BigDecimal average, long count) {
     }
 
-    /** Start times of the bookings that hold a slot of the partner in [from, to). */
-    public List<Instant> activeStarts(UUID partnerId, Instant from, Instant to, Instant now) {
-        return find("partnerId = :partner and startsAt >= :from and startsAt < :to and (status = :confirmed"
+    /**
+     * Bookings that hold a bay of the partner at some moment of [from, to): those that overlap the range, also when
+     * they started before it (a service longer than one slot, or a job of several days).
+     */
+    public List<ServiceBooking> activeOverlapping(UUID partnerId, Instant from, Instant to, Instant now) {
+        return find("partnerId = :partner and startsAt < :to and endsAt > :from and (status = :confirmed"
                         + " or (status = :pending and holdUntil > :now))",
                 Parameters.with("partner", partnerId).and("from", from).and("to", to)
                         .and("confirmed", BookingStatus.CONFIRMED).and("pending", BookingStatus.PENDING_PAYMENT)
                         .and("now", now))
-                .list().stream().map(ServiceBooking::getStartsAt).toList();
+                .list();
     }
 
     /** The booking with this id, or the bookings of the purchase with this id, locked. */

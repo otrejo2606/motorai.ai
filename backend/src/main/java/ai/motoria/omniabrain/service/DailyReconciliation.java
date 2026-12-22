@@ -31,7 +31,7 @@ public class DailyReconciliation {
     @Inject
     OmniaBrainSettings settings;
 
-    @Scheduled(cron = "{motoria.omniabrain.reconciliation.cron:0 15 6 * * ?}",
+    @Scheduled(cron = "{motoria.omniabrain.reconciliation.cron:0 15 6 * * ?}", timeZone = "America/Costa_Rica",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void daily() {
         if (settings.jobsEnabled()) {

@@ -51,7 +51,7 @@ final class CarServiceFixture {
         when(bookings.settingsRepository.current()).thenReturn(ServiceSettings.defaults());
         when(bookings.chargePort.available()).thenReturn(true);
         when(bookings.directory.partners(anyCollection())).thenReturn(Map.of());
-        when(bookings.agenda.reserve(any(), any())).thenAnswer(call -> {
+        when(bookings.agenda.reserve(any(), any(), any())).thenAnswer(call -> {
             Instant start = call.getArgument(1);
             return new PartnerAgendaPort.AgendaSlot(start, start.plus(Duration.ofHours(1)), 1);
         });
@@ -65,7 +65,7 @@ final class CarServiceFixture {
     void vehicle(VehicleSize size) {
         when(bookings.vehicles.resolve(any())).thenReturn(new VehicleResolver.Resolved(
                 new ServiceViews.Vehicle("MANUAL", null, null, null, size == null ? null : size.name(), null, null,
-                        null, null), size, null, null, "Montero Sport 2014"));
+                        null, null, false), size, null, null, "Montero Sport 2014", size != null));
     }
 
     static BigDecimal crc(long amount) {

@@ -20,9 +20,11 @@ public final class ServiceViews {
      *
      * @param source GARAGE (Mi Garaje), LISTING (the listing being viewed), MANUAL (size chosen) or NONE
      * @param size   VehicleSize code, or null when unknown (the customer chooses)
+     * @param sizeVerified the size was derived by the server from the car of Mi Garaje or the listing: it sets the
+     *                     price and a size sent by the client is ignored
      */
     public record Vehicle(String source, UUID garageCarId, UUID listingId, String title, String size, String bodyType,
-                          String photoUrl, String color, String drivetrain) {
+                          String photoUrl, String color, String drivetrain, boolean sizeVerified) {
     }
 
     public record Partner(UUID id, String name, String kind, String province, String address, BigDecimal distanceKm,
@@ -95,6 +97,11 @@ public final class ServiceViews {
      * @param commission    Motoria's commission net of the discount (partner and backoffice only)
      * @param partnerPayout what the partner receives (partner and backoffice only)
      * @param customer      contact of the customer for a confirmed booking (partner and backoffice only)
+     * @param sizeDeclaredByCustomer the size (and so the price) is the one the customer chose by hand: the partner
+     *                      confirms it when the car arrives
+     * @param refundAmount  what was given back for a cancelled paid booking; null when nothing was refunded
+     * @param packDiscountLost part of {@code refundAmount} withheld because the rest of the pack lost its discount
+     *                      when this booking was cancelled (refundAmount = total − packDiscountLost)
      */
     public record Booking(UUID id, String code, String status, String category, UUID serviceId, String serviceTitle,
                           Partner partner, String vehicleTitle, String size, Instant startsAt, Instant endsAt,
@@ -102,7 +109,8 @@ public final class ServiceViews {
                           BigDecimal surcharge, BigDecimal discount, String discountReason, BigDecimal total,
                           String currency, UUID purchaseId, UUID kitId, UUID quoteId, String chargeStatus,
                           String checkoutUrl, boolean cancellable, Integer rating, String ratingComment,
-                          Instant createdAt, BigDecimal commission, BigDecimal partnerPayout, Contact customer) {
+                          Instant createdAt, BigDecimal commission, BigDecimal partnerPayout, Contact customer,
+                          boolean sizeDeclaredByCustomer, BigDecimal refundAmount, BigDecimal packDiscountLost) {
     }
 
     public record Purchase(UUID purchaseId, List<Booking> bookings, BigDecimal servicesTotal,

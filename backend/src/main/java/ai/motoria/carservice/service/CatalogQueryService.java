@@ -120,7 +120,8 @@ public class CatalogQueryService {
         if (service == null || !service.isActive()) {
             throw notFound();
         }
-        return new ServiceViews.Availability(id, date, agenda.freeSlots(service.getPartnerId(), date).stream()
+        return new ServiceViews.Availability(id, date, agenda.freeSlots(service.getPartnerId(), date,
+                        java.time.Duration.ofMinutes(service.getDurationMinutes())).stream()
                 .map(slot -> new ServiceViews.Slot(slot.startsAt(), slot.endsAt(), slot.remaining())).toList());
     }
 

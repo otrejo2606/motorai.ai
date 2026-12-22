@@ -4,6 +4,7 @@ import ai.motoria.common.domain.ChargePurpose;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.DependencyUnavailableException;
 import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.ChargePort;
@@ -16,7 +17,6 @@ import ai.motoria.payment.domain.ProviderEvent;
 import ai.motoria.payment.domain.ProviderEventOutcome;
 import ai.motoria.payment.exception.PaymentErrorCodes;
 import ai.motoria.common.signal.ChargePaidSignal;
-import ai.motoria.payment.integration.OmniaBrainPaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway.GatewayEvent;
 import ai.motoria.payment.repository.ChargeRepository;
@@ -28,8 +28,10 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -42,7 +44,8 @@ import java.util.UUID;
  *   <li>the service starts only when a signed provider event reports exactly that amount and currency;</li>
  *   <li>each provider event is processed once (unique provider and event id);</li>
  *   <li>money that cannot buy a service (late payment, wrong amount, reference no longer valid) is refunded, never
- *       kept, and the refund is retried until the provider accepts it.</li>
+ *       kept: exactly what was received goes back, and the refund is retried (with a growing wait and a limit of
+ *       attempts, see {@link RefundDispatcher}) until the provider accepts it.</li>
  * </ul>
  */
 @ApplicationScoped
@@ -67,6 +70,21 @@ public class ChargeService implements ChargePort {
 
     @Inject
     Event<ChargePaidSignal> paidSignal;
+
+    /** Observed after the commit by {@link RefundDispatcher}, which calls the provider outside the transaction. */
+    @Inject
+    Event<RefundDue> refundDue;
+
+    /** Attempts of one refund before it stops being retried automatically and an error asks for manual action. */
+    @ConfigProperty(name = "motoria.payment.refund.max-attempts", defaultValue = "12")
+    int refundMaxAttempts = 12;
+
+    /** Wait before the second attempt; it doubles for each attempt after that, up to {@link #refundBackoffMax}. */
+    @ConfigProperty(name = "motoria.payment.refund.backoff", defaultValue = "PT5M")
+    Duration refundBackoff = Duration.ofMinutes(5);
+
+    @ConfigProperty(name = "motoria.payment.refund.backoff-max", defaultValue = "PT6H")
+    Duration refundBackoffMax = Duration.ofHours(6);
 
     @Override
     public boolean available() {
@@ -176,8 +194,11 @@ public class ChargeService implements ChargePort {
                     if (charge.getStatus() == ChargeStatus.PENDING) {
                         service(charge.getPurpose()).onUnpaid(charge.getReferenceId(), charge.getId());
                     }
+                    // What goes back is what the provider says it received (a partial approval, for instance), not
+                    // the amount of the charge: asking for more is rejected forever and asking for less keeps money.
+                    charge.recordReceived(event.amount(), event.currency());
                     charge.requireRefund("Reported amount does not match the charge", now);
-                    attemptRefund(charge, now);
+                    refundDue.fire(new RefundDue(charge.getId()));
                     return ProviderEventOutcome.AMOUNT_MISMATCH_REFUND;
                 }
                 default -> {
@@ -194,7 +215,7 @@ public class ChargeService implements ChargePort {
                 boolean delivered = service(charge.getPurpose()).onPaid(charge.getReferenceId(), charge.getId());
                 if (!delivered) {
                     charge.requireRefund("The service can no longer be delivered", now);
-                    attemptRefund(charge, now);
+                    refundDue.fire(new RefundDue(charge.getId()));
                     return ProviderEventOutcome.SERVICE_UNAVAILABLE_REFUND;
                 }
                 paidSignal.fire(new ChargePaidSignal(charge.getId(), charge.getPurpose(), charge.getReferenceId(),
@@ -204,7 +225,7 @@ public class ChargeService implements ChargePort {
             }
             case EXPIRED, FAILED -> {
                 charge.requireRefund("Paid after the charge was closed", now);
-                attemptRefund(charge, now);
+                refundDue.fire(new RefundDue(charge.getId()));
                 return ProviderEventOutcome.LATE_PAYMENT_REFUND;
             }
             default -> {
@@ -229,35 +250,77 @@ public class ChargeService implements ChargePort {
         return true;
     }
 
-    /** Retries the refund of one REFUND_PENDING charge. */
+    /**
+     * Expires a PENDING charge past its deadline that the provider could not be asked about, but only once it has been
+     * overdue for {@code grace}: until then the next run asks again instead of expiring a charge that may be paid.
+     * After the grace the reference is released anyway; a payment found later is refunded as a late payment.
+     */
     @Transactional
-    public boolean retryRefund(UUID chargeId, Instant now) {
+    public boolean expireUnverified(UUID chargeId, Instant now, java.time.Duration grace) {
         Charge charge = chargeRepository.lock(chargeId).orElse(null);
-        if (charge == null || charge.getStatus() != ChargeStatus.REFUND_PENDING) {
+        if (charge == null || !charge.isExpired(now) || !charge.getExpiresAt().plus(grace).isBefore(now)) {
             return false;
         }
-        return attemptRefund(charge, now);
+        charge.expire(now);
+        service(charge.getPurpose()).onUnpaid(charge.getReferenceId(), charge.getId());
+        Log.warnv("payment.charge.expired_unverified charge={0}: the provider could not be asked", charge.getId());
+        return true;
     }
 
-    @Override
+    /** The provider was asked and reported no payment for the charge. */
     @Transactional
+    public void markReconciled(UUID chargeId, Instant now) {
+        chargeRepository.markReconciled(chargeId, now);
+    }
+
+    /**
+     * Gives back everything not refunded yet of a paid charge. The provider is called after the caller's transaction
+     * commits ({@link RefundDispatcher}); until it accepts, the charge stays REFUND_PENDING and the job retries.
+     * <p>
+     * {@code dontRollbackOn}: the refusals of this method (unknown charge, nothing left to refund) are thrown before
+     * anything changes, so they must not doom the transaction of a caller that catches them — a cancellation is not
+     * undone because its refund could not be asked for.
+     */
+    @Override
+    @Transactional(dontRollbackOn = MotoriaException.class)
     public ChargeSnapshot refundPaid(UUID chargeId, String reason) {
-        return snapshot(refund(chargeId, reason));
+        return snapshot(requestRefund(chargeId, null, reason));
     }
 
+    /** Gives back part of a paid charge; see {@link #refundPaid(UUID, String)}. */
     @Override
-    @Transactional
+    @Transactional(dontRollbackOn = MotoriaException.class)
     public ChargeSnapshot refundPaid(UUID chargeId, BigDecimal amount, String reason) {
+        return snapshot(requestRefund(chargeId, amount, reason));
+    }
+
+    /**
+     * @param amount null for everything not refunded yet
+     */
+    private Charge requestRefund(UUID chargeId, BigDecimal amount, String reason) {
         Charge charge = chargeRepository.lock(chargeId)
                 .orElseThrow(() -> new NotFoundException(PaymentErrorCodes.PAYMENT_CHARGE_NOT_FOUND, "Charge not found"));
         boolean partlyRefunded = charge.getStatus() == ChargeStatus.REFUNDED && charge.refundable().signum() > 0;
-        if (charge.getStatus() != ChargeStatus.PAID && !partlyRefunded) {
+        // While another refund of the charge is in course the new one is queued behind it (one charge can pay several
+        // orders or bookings, each cancelled on its own).
+        boolean inCourse = charge.getStatus() == ChargeStatus.REFUND_PENDING;
+        boolean whole = amount == null;
+        if (charge.getStatus() != ChargeStatus.PAID && !inCourse && !(partlyRefunded && !whole)) {
             throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE, "Only a paid charge can be refunded");
         }
         Instant now = Instant.now();
-        charge.requireRefund(reason, amount, now);
-        attemptRefund(charge, now);
-        return snapshot(charge);
+        try {
+            charge.requireRefund(reason, amount, now);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE,
+                    "The amount cannot be refunded");
+        }
+        if (inCourse) {
+            Log.infov("payment.refund.queued charge={0} queued={1}", charge.getId(), charge.getRefundQueued());
+        } else {
+            refundDue.fire(new RefundDue(charge.getId()));
+        }
+        return charge;
     }
 
     /**
@@ -279,42 +342,118 @@ public class ChargeService implements ChargePort {
 
     /**
      * ADMIN decision to give back a paid charge (for example a service Motoria could not complete). The service module
-     * is not called: whatever was delivered stays delivered.
+     * is not called: whatever was delivered stays delivered. On a charge whose refund is already in course it asks to
+     * send it again now, which is the way out for a refund whose automatic retries ran out.
      */
     @Transactional
     public Charge refund(UUID chargeId, String reason) {
         Charge charge = chargeRepository.lock(chargeId)
                 .orElseThrow(() -> new NotFoundException(PaymentErrorCodes.PAYMENT_CHARGE_NOT_FOUND, "Charge not found"));
-        if (charge.getStatus() != ChargeStatus.PAID) {
+        Instant now = Instant.now();
+        if (charge.getStatus() == ChargeStatus.REFUND_PENDING) {
+            charge.retryRefundNow(now);
+            Log.infov("payment.refund.retry_requested charge={0}", charge.getId());
+        } else if (charge.getStatus() == ChargeStatus.PAID) {
+            charge.requireRefund(reason, now);
+        } else {
             throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE, "Only a paid charge can be refunded");
         }
-        Instant now = Instant.now();
-        charge.requireRefund(reason, now);
-        attemptRefund(charge, now);
+        refundDue.fire(new RefundDue(charge.getId()));
         return charge;
     }
 
-    private boolean attemptRefund(Charge charge, Instant now) {
-        Optional<PaymentGateway> gateway = gateways.find(charge.getProvider());
-        if (gateway.isEmpty() || charge.getProviderRef() == null) {
-            Log.errorv("payment.refund.blocked charge={0} provider={1}", charge.getId(), charge.getProvider());
+    // ---------- sending refunds (RefundDispatcher) ----------
+
+    /** One attempt to send the refund in course of a charge. */
+    public record RefundAttempt(String provider, PaymentGateway.RefundRequest request, int number, boolean last) {
+    }
+
+    /**
+     * Claims the next attempt of the refund in course, in its own short transaction: counts it and sets when the
+     * following one may run, before the provider is called. Empty when there is nothing to send now (no refund in
+     * course, not due yet, or its attempts ran out).
+     */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public Optional<RefundAttempt> claimRefund(UUID chargeId, Instant now) {
+        Charge charge = chargeRepository.lock(chargeId).orElse(null);
+        if (charge == null || !charge.refundDue(now) || charge.getRefundAttempts() >= refundMaxAttempts) {
+            return Optional.empty();
+        }
+        int number = charge.beginRefundAttempt(now, refundBackoff(charge.getRefundAttempts() + 1));
+        BigDecimal refunded = charge.getRefundedTotal() == null ? BigDecimal.ZERO : charge.getRefundedTotal();
+        return Optional.of(new RefundAttempt(charge.getProvider(), new PaymentGateway.RefundRequest(charge.getId(),
+                charge.getProviderRef(), charge.currentRefund(), charge.refundCurrency(), charge.paidAmount(), refunded,
+                charge.refundSequence()), number, number >= refundMaxAttempts));
+    }
+
+    public int refundMaxAttempts() {
+        return refundMaxAttempts;
+    }
+
+    /** Wait after attempt {@code number}: the base, doubled for each attempt after the first, up to the maximum. */
+    Duration refundBackoff(int number) {
+        Duration wait = refundBackoff;
+        for (int step = 1; step < number && wait.compareTo(refundBackoffMax) < 0; step++) {
+            wait = wait.multipliedBy(2);
+        }
+        return wait.compareTo(refundBackoffMax) > 0 ? refundBackoffMax : wait;
+    }
+
+    /**
+     * Records that the provider accepted refund number {@code sequence} of the charge. Nothing changes if the charge
+     * moved on meanwhile (another instance recorded it).
+     */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public boolean completeRefund(UUID chargeId, int sequence, Instant now) {
+        Charge charge = chargeRepository.lock(chargeId).orElse(null);
+        if (charge == null || charge.getStatus() != ChargeStatus.REFUND_PENDING || charge.refundSequence() != sequence) {
             return false;
         }
-        try {
-            PaymentGateway.RefundResult result = gateway.get() instanceof OmniaBrainPaymentGateway omnia
-                    ? omnia.refund(charge.getId(), charge.getProviderRef(), charge.currentRefund(), charge.getCurrency())
-                    : gateway.get().refund(charge.getProviderRef(), charge.currentRefund(), charge.getCurrency());
-            if (result.accepted()) {
-                charge.markRefunded(now);
-                Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), charge.currentRefund(),
-                        charge.getCurrency());
-                return true;
-            }
-            Log.warnv("payment.refund.rejected charge={0} detail={1}", charge.getId(), result.detail());
-        } catch (RuntimeException exception) {
-            Log.warnv("payment.refund.error charge={0} error={1}", charge.getId(), exception.getClass().getSimpleName());
+        BigDecimal amount = charge.currentRefund();
+        charge.markRefunded(now);
+        Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), amount, charge.refundCurrency());
+        return true;
+    }
+
+    /** The provider confirms this refund later by its own means: it is asked again, never counted as exhausted. */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void keepRefundWaiting(UUID chargeId, int sequence) {
+        chargeRepository.lock(chargeId)
+                .filter(charge -> charge.getStatus() == ChargeStatus.REFUND_PENDING && charge.refundSequence() == sequence)
+                .ifPresent(charge -> charge.keepRefundWaiting(refundMaxAttempts));
+    }
+
+    /**
+     * For a provider whose refund is work on Motoria's own database (OmniaBrain: outbox and log): the call and its
+     * result in one transaction.
+     */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public PaymentGateway.RefundResult refundInTransaction(RefundAttempt attempt, PaymentGateway gateway, Instant now) {
+        PaymentGateway.RefundRequest request = attempt.request();
+        Charge charge = chargeRepository.lock(request.chargeId()).orElse(null);
+        if (charge == null || charge.getStatus() != ChargeStatus.REFUND_PENDING
+                || charge.refundSequence() != request.sequence()) {
+            return null;
         }
-        return false;
+        PaymentGateway.RefundResult result;
+        try {
+            result = gateway.refund(request);
+        } catch (RuntimeException exception) {
+            Log.warnv("payment.refund.error charge={0} attempt={1} error={2}", charge.getId(), attempt.number(),
+                    exception.getClass().getSimpleName());
+            return null;
+        }
+        if (result != null && result.accepted()) {
+            charge.markRefunded(now);
+            Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), request.amount(),
+                    request.currency());
+        } else if (result != null && result.waiting()) {
+            charge.keepRefundWaiting(refundMaxAttempts);
+        } else {
+            Log.warnv("payment.refund.rejected charge={0} attempt={1} detail={2}", charge.getId(), attempt.number(),
+                    result == null ? "-" : result.detail());
+        }
+        return result;
     }
 
     PaidServicePort service(ChargePurpose purpose) {

@@ -80,7 +80,7 @@ public class SandboxPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public RefundResult refund(String providerRef, BigDecimal amount, String currency) {
+    public RefundResult refund(RefundRequest request) {
         return new RefundResult(true, "sandbox");
     }
 

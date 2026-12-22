@@ -71,12 +71,30 @@ public class CoverageJobs {
     }
 
     /** First day of each month: draft reconciliation of the previous month (Costa Rica calendar). */
-    @Scheduled(cron = "{motoria.coverage.jobs.reconciliation-cron:0 30 6 1 * ?}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(cron = "{motoria.coverage.jobs.reconciliation-cron:0 30 6 1 * ?}", timeZone = "America/Costa_Rica",
+            identity = "coverage-reconciliation", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void reconciliation() {
         if (enabled) {
             String period = YearMonth.now(ai.motoria.coverage.domain.Agreement.ZONE).minusMonths(1).toString();
             reconciliationService.generateDrafts(period, null);
+        }
+    }
+
+    /**
+     * Recovery of a missed monthly run (the backend was down at the cron time): shortly after startup and a few times a
+     * day, the partners with events of the previous month and no reconciliation yet get their draft. Existing
+     * reconciliations are not touched.
+     */
+    @Scheduled(every = "{motoria.coverage.jobs.reconciliation-catch-up-every:12h}",
+            delayed = "{motoria.coverage.jobs.reconciliation-startup-delay:5m}",
+            identity = "coverage-reconciliation-catch-up", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void reconciliationCatchUp() {
+        if (enabled) {
+            String period = YearMonth.now(ai.motoria.coverage.domain.Agreement.ZONE).minusMonths(1).toString();
+            int created = reconciliationService.generateMissingDrafts(period);
+            if (created > 0) {
+                Log.infov("coverage.job.reconciliation.catch_up period={0} created={1}", period, created);
+            }
         }
     }
 }

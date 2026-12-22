@@ -33,8 +33,20 @@ public interface PaymentGateway {
         return false;
     }
 
-    /** Asks the provider to return the money of a paid checkout. Must be safe to call again after a timeout. */
-    RefundResult refund(String providerRef, BigDecimal amount, String currency);
+    /**
+     * Asks the provider to return money of a paid checkout: all of it or a part. Must be safe to call again after a
+     * timeout: {@link RefundRequest#key()} identifies one refund of the charge, so a repeated call must not return the
+     * money twice and a later, different partial refund must not be taken for a repetition.
+     */
+    RefundResult refund(RefundRequest request);
+
+    /**
+     * Whether {@link #refund} is work on Motoria's own database (an outbox message, for example) and must run inside a
+     * transaction. False for providers called over the network: their call runs outside any transaction.
+     */
+    default boolean refundsInTransaction() {
+        return false;
+    }
 
     /** Checks the provider configuration at startup (only for the active provider); throws if it cannot work. */
     default void checkConfiguration() {
@@ -97,7 +109,44 @@ public interface PaymentGateway {
                         String currency) {
     }
 
-    record RefundResult(boolean accepted, String detail) {
+    /**
+     * @param waiting the provider took the request and confirms the refund later by its own means (a notification):
+     *                it is not a failure and is never reported as retries exhausted
+     */
+    record RefundResult(boolean accepted, String detail, boolean waiting) {
+
+        public RefundResult(boolean accepted, String detail) {
+            this(accepted, detail, false);
+        }
+    }
+
+    /**
+     * One refund of a charge.
+     *
+     * @param providerRef     the provider's reference of the payment
+     * @param amount          what this refund gives back
+     * @param currency        currency of the money received
+     * @param paidAmount      what the payer paid in total
+     * @param alreadyRefunded what earlier refunds of the charge gave back
+     * @param sequence        1 for the first refund of the charge, 2 for the second...; a retry keeps its number
+     */
+    record RefundRequest(UUID chargeId, String providerRef, BigDecimal amount, String currency, BigDecimal paidAmount,
+                         BigDecimal alreadyRefunded, int sequence) {
+
+        /** Identifies this refund before the provider: the same for every retry, different for each refund. */
+        public String key() {
+            return chargeId + "-r" + Math.max(1, sequence);
+        }
+
+        /** First refund of the charge: nothing was given back before. */
+        public boolean first() {
+            return sequence <= 1 && (alreadyRefunded == null || alreadyRefunded.signum() == 0);
+        }
+
+        /** The refund gives back everything that was paid: the provider may cancel the sale instead of crediting it. */
+        public boolean whole() {
+            return first() && paidAmount != null && amount != null && amount.compareTo(paidAmount) == 0;
+        }
     }
 
     /** @param language language of the payer's portal ("es" or "en") */

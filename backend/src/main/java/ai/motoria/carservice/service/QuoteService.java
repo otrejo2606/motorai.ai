@@ -272,7 +272,7 @@ public class QuoteService {
             throw new NotFoundException(CarServiceErrorCodes.SERVICES_NOT_FOUND, "Service not found");
         }
         VehicleResolver.Resolved vehicle = new VehicleResolver.Resolved(null, request.getVehicleSize(),
-                request.getGarageCarId(), null, request.getVehicleTitle());
+                request.getGarageCarId(), null, request.getVehicleTitle(), false);
         ServiceBooking booking = bookingService.hold(customer, service, vehicle, request.getVehicleSize(),
                 accept.startsAt(), false, null, null, null,
                 new ServiceBooking.Origin(null, null, quote.getId(), false), quote.getPrice(),
@@ -390,21 +390,45 @@ public class QuoteService {
      * Pending quotes past the deadline expire; a request nobody answered closes; an answered one stays open for the
      * customer to choose until {@link #CHOOSE_WINDOW} after its deadline.
      */
-    @Transactional
     public int expire() {
         Instant now = clock.get();
         int count = 0;
-        for (QuoteRequest request : requests.openPastDeadline(now)) {
-            List<PartnerQuote> rows = quotes.ofRequest(request.getId());
-            rows.forEach(PartnerQuote::expire);
-            boolean answered = rows.stream().anyMatch(quote -> quote.getStatus() == PartnerQuoteStatus.ANSWERED);
-            if (!answered || request.getRespondBy().plus(CHOOSE_WINDOW).isBefore(now)) {
-                request.close();
-                rows.forEach(PartnerQuote::notChosen);
-                count++;
+        // One transaction per request: a request that fails (a conflict with the customer choosing at the same
+        // moment, bad data) is left for the next run without undoing the rest of the batch.
+        for (UUID id : pastDeadlineIds(now)) {
+            try {
+                if (expireOne(id, now)) {
+                    count++;
+                }
+            } catch (RuntimeException exception) {
+                Log.warnv("services.job.quote_expiry_failed request={0} error={1}", id,
+                        exception.getClass().getSimpleName());
             }
         }
         return count;
+    }
+
+    @Transactional
+    List<UUID> pastDeadlineIds(Instant now) {
+        return requests.openPastDeadline(now).stream().map(QuoteRequest::getId).toList();
+    }
+
+    /** @return true when the request was closed */
+    @Transactional
+    boolean expireOne(UUID requestId, Instant now) {
+        QuoteRequest request = requests.findById(requestId);
+        if (request == null || request.getStatus() != QuoteRequestStatus.OPEN || !request.getRespondBy().isBefore(now)) {
+            return false;
+        }
+        List<PartnerQuote> rows = quotes.ofRequest(request.getId());
+        rows.forEach(PartnerQuote::expire);
+        boolean answered = rows.stream().anyMatch(quote -> quote.getStatus() == PartnerQuoteStatus.ANSWERED);
+        if (!answered || request.getRespondBy().plus(CHOOSE_WINDOW).isBefore(now)) {
+            request.close();
+            rows.forEach(PartnerQuote::notChosen);
+            return true;
+        }
+        return false;
     }
 
     /** The booking of an accepted quote expired without payment: the customer may choose again. */

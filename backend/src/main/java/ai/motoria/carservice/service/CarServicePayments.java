@@ -9,6 +9,7 @@ import ai.motoria.common.port.PartsForServicesPort;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
@@ -74,7 +75,9 @@ public class CarServicePayments implements PaidServicePort {
                             + ". Queda en Mis servicios y en su Mi Garaje.");
             bookingService.notifyPartner(booking, "Nueva reserva pagada " + booking.getCode(),
                     booking.getServiceTitle() + " el " + BookingService.when(booking.getStartsAt()) + " · "
-                            + booking.getVehicleTitle() + ".");
+                            + booking.getVehicleTitle() + "." + (booking.isSizeDeclaredByCustomer()
+                            ? " El tamaño del vehículo (" + booking.getVehicleSize().name() + ") lo declaró el"
+                            + " cliente: confírmelo al recibir el carro." : ""));
             Log.infov("services.booking.paid booking={0}", booking.getId());
         }
         return true;
@@ -91,17 +94,39 @@ public class CarServicePayments implements PaidServicePort {
     }
 
     /** Bookings whose payment hold ended without payment free their slot (the charge may still be refunded). */
-    @Transactional
     public int releaseExpiredHolds() {
         Instant now = clock.get();
         int count = 0;
-        for (ServiceBooking booking : bookings.pendingHeldBefore(now)) {
-            if (booking.expire(now)) {
-                quoteService.bookingUnpaid(booking);
-                count++;
+        // One transaction per booking: one that fails (paid or cancelled at the same moment) is left for the next run
+        // without undoing the rest of the batch.
+        for (UUID id : expiredHoldIds(now)) {
+            try {
+                if (releaseExpiredHold(id, now)) {
+                    count++;
+                }
+            } catch (RuntimeException exception) {
+                Log.warnv("services.job.hold_release_failed booking={0} error={1}", id,
+                        exception.getClass().getSimpleName());
             }
         }
         return count;
+    }
+
+    @Transactional
+    List<UUID> expiredHoldIds(Instant now) {
+        return bookings.pendingHeldBefore(now).stream().map(ServiceBooking::getId).toList();
+    }
+
+    /** @return true when the booking was waiting for its payment and was released now */
+    @Transactional
+    boolean releaseExpiredHold(UUID bookingId, Instant now) {
+        ServiceBooking booking = bookings.findById(bookingId, LockModeType.PESSIMISTIC_WRITE);
+        if (booking == null || booking.getHoldUntil() == null || !booking.getHoldUntil().isBefore(now)
+                || !booking.expire(now)) {
+            return false;
+        }
+        quoteService.bookingUnpaid(booking);
+        return true;
     }
 
     private void release(List<ServiceBooking> group, UUID chargeId, Instant now) {

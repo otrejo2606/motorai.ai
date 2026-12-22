@@ -29,10 +29,20 @@ public class HostedCheckoutService {
     @Inject
     PaymentGateways gateways;
 
+    @Inject
+    PaymentSettings settings;
+
     public CheckoutFormResponse form(UUID chargeId, String language) {
         Charge charge = queries.own(chargeId);
-        if (charge.getStatus() != ChargeStatus.PENDING || charge.isExpired(Instant.now())) {
+        Instant now = Instant.now();
+        if (charge.getStatus() != ChargeStatus.PENDING || charge.isExpired(now)) {
             throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE, "The charge is not pending");
+        }
+        // A form issued in the last minutes would be paid on the provider's page after the charge expired (the service
+        // was already released) and the money would have to go back. The payer starts a new request instead.
+        if (charge.getExpiresAt().isBefore(now.plus(settings.checkoutFormMinRemaining()))) {
+            throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE,
+                    "The charge is about to expire");
         }
         PaymentGateway gateway = gateways.find(charge.getProvider()).filter(PaymentGateway::usesHostedForm)
                 .orElseThrow(() -> new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE,

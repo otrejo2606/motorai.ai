@@ -17,6 +17,7 @@ public final class CarServiceErrorCodes {
     public static final String SERVICES_PAYMENT_UNAVAILABLE = "SERVICES_PAYMENT_UNAVAILABLE";
     public static final String SERVICES_BOOKING_NOT_FOUND = "SERVICES_BOOKING_NOT_FOUND";
     public static final String SERVICES_BOOKING_STATE = "SERVICES_BOOKING_STATE";
+    public static final String SERVICES_BOOKING_NOT_STARTED = "SERVICES_BOOKING_NOT_STARTED";
     public static final String SERVICES_CANCEL_TOO_LATE = "SERVICES_CANCEL_TOO_LATE";
     public static final String SERVICES_PACK_NOT_FOUND = "SERVICES_PACK_NOT_FOUND";
     public static final String SERVICES_PACK_INCOMPLETE = "SERVICES_PACK_INCOMPLETE";

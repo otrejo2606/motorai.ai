@@ -6,6 +6,7 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.ChargePort;
 import ai.motoria.common.port.ChargeRequest;
@@ -342,6 +343,9 @@ public class OrderService {
         UUID carId = request.garageCarId() == null ? null : garage.carsOf(buyer).stream()
                 .filter(car -> car.id().equals(request.garageCarId())).map(GarageVehiclesPort.GarageVehicle::id)
                 .findFirst().orElse(null);
+        // Stock is taken under a row lock, always in the same order (by id) so two carts with the same products cannot
+        // block each other.
+        byId.values().stream().sorted(java.util.Comparator.comparing(PartOffer::getId)).forEach(offers::lockForStock);
         for (PartsRequests.CartItem item : request.items()) {
             if (!byId.get(item.offerId()).takeStock(item.quantity())) {
                 throw new InvalidStateException(PartsErrorCodes.PARTS_OUT_OF_STOCK, "Not enough stock");
@@ -745,15 +749,27 @@ public class OrderService {
     // ---------- internals ----------
 
     private void release(PartsOrder order) {
-        for (PartsOrderItem item : order.getItems()) {
+        List<PartsOrderItem> items = new ArrayList<>(order.getItems());
+        items.sort(java.util.Comparator.comparing(PartsOrderItem::getOfferId));
+        for (PartsOrderItem item : items) {
             PartOffer offer = offers.findById(item.getOfferId());
             if (offer != null) {
+                offers.lockForStock(offer);
                 offer.releaseStock(item.getQuantity());
             }
         }
     }
 
-    /** Asks the payment module to give the money back; it retries with the provider until it is accepted. */
+    /**
+     * Asks the payment module to give the money back. The payment module keeps the refund (REFUND_PENDING, queued
+     * behind another refund of the same charge if there is one) and sends it to the provider after this transaction
+     * commits, retrying by itself: a provider that is down never undoes the cancellation.
+     * <p>
+     * Only a refusal of the payment module is caught (the charge is unknown or has nothing left to give back): it does
+     * not doom this transaction ({@code ChargePort#refundPaid} does not roll back on it), the order keeps
+     * refundRequested and the error asks for a manual review. Anything else (the database failed) fails the whole
+     * operation, so nothing is half done.
+     */
     private void refund(PartsOrder order, String reason) {
         if (!order.isRefundRequested() || order.getChargeId() == null) {
             return;
@@ -765,10 +781,9 @@ public class OrderService {
             } else {
                 chargePort.refundPaid(order.getChargeId(), reason);
             }
-        } catch (RuntimeException exception) {
-            // The order keeps refundRequested; the backoffice sees the charge status and can retry from payments.
-            Log.warnv("parts.order.refund_failed order={0} charge={1}: {2}", order.getId(), order.getChargeId(),
-                    exception.getMessage());
+        } catch (MotoriaException exception) {
+            Log.errorv("parts.order.refund_refused order={0} charge={1} code={2}: manual review required",
+                    order.getId(), order.getChargeId(), exception.getCode());
         }
     }
 
