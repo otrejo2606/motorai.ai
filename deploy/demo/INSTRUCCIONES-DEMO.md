@@ -121,6 +121,9 @@ Usuarios (contraseña `Demo2026!` para todos):
 | `admin@motoria.demo` | Todo, incluidos bancos y condiciones de crédito |
 | `agencia@motoria.demo` | Cuenta de agencia: puede marcar sus anuncios como **Nuevo** o **Usado** (para publicar debe verificar su identidad, como cualquier vendedor) |
 | `taller@motoria.demo` | Taller aliado ficticio (rol PARTNER): inspección en taller del Honda Civic 2013 lista para importar el reporte del escáner |
+| `llantera@motoria.demo` | Tienda ficticia de llantas y accesorios (rol STORE): catálogo, ofertas y pedidos en el **Panel de la tienda** |
+| `accesorios@motoria.demo` | Segunda tienda ficticia de accesorios (rol STORE) |
+| `notario@motoria.demo` | Notaría ficticia: expedientes de traspaso, plantillas, borrador, aceptación y firma con OTP |
 
 ## Su propio administrador (opcional)
 
@@ -278,9 +281,36 @@ El generador ya usa la marca nueva (paleta, logo, Manrope e Inter, avatares Mora
 
 El portal y el backoffice usan ahora nginx sin privilegios (escucha en el puerto 8080 dentro del contenedor; en su
 equipo siguen en http://localhost:5173 y http://localhost:5174). Al actualizar, **vuelva a compilar** esas dos
-imágenes; con las anteriores el puerto no coincide y el navegador no abriría las páginas:
+imágenes si las compila usted; con las anteriores el puerto no coincide y el navegador no abriría las páginas. Las de
+`motoria-demo-imagenes.tar.gz` de esta entrega ya vienen actualizadas: basta con `docker load` y `docker compose down -v`
+seguido de `up -d --no-build`.
 
 ```bash
 docker compose build portal backoffice
 docker compose up -d --no-build portal backoffice
 ```
+
+## Novedad: gama alta, accesorios, notarios y ubicación
+
+1. **Gama alta y colección:** en el portal, **Comprar ▾ → Gama alta y colección**. El BMW de la demo tiene «precio a
+   consultar»: el precio no aparece en la ficha, ni en el precio justo, ni en los filtros por precio. Con
+   `comprador@motoria.demo` puede **Reservar con depósito** o **Hablar con asesor**; solo una reserva pagada aparta el carro.
+2. **Accesorios y repuestos:** **Comprar ▾ → Accesorios y repuestos** muestra las tiendas ficticias. Con
+   `llantera@motoria.demo` → **Panel de la tienda** administra ofertas y pedidos. Las liquidaciones a tiendas están en el
+   backoffice (**Accesorios**). Registrar el pago de una liquidación es solo para `admin@motoria.demo`.
+3. **Notarios:** con `notario@motoria.demo` → **Expedientes** y **Plantillas**. El expediente sigue borrador → aceptación
+   de comprador y vendedor (ligada a la versión del borrador) → firma con código OTP. La firma GAUDI está como puerto
+   desactivado hasta tener el convenio con el BCCR.
+4. **Ubicación:** al publicar, el cantón es obligatorio. En la ficha se ve «Escazú, San José» y, si el comprador
+   permite su ubicación, «a ~N km de usted». La importación por CSV de agencias no lo exige por ahora.
+
+## Novedad: seguridad (auditoría OWASP, diciembre 2026)
+
+El informe completo está en `docs/seguridad/INFORME-AUDITORIA-OWASP-2026-12.md`. En la demo se nota así:
+
+- Solo quien consultó una placa (o el dueño verificado, o el vendedor de un anuncio ya enviado) ve los datos del
+  Registro. Otro usuario que escriba la misma placa ve una vista mínima.
+- WhatsApp del vendedor: requiere sesión y tiene un tope de 30 vendedores distintos por día.
+- Hay cuotas diarias por usuario en las funciones con IA y en la consulta al Registro. Si se agotan durante una prueba,
+  `docker compose down -v` las reinicia.
+- El backoffice tiene un **Registro de auditoría** (solo ADMIN) con las acciones sensibles.
