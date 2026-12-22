@@ -20,6 +20,7 @@ import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import ai.motoria.vehicle.integration.VehicleRegistryRecord;
+import ai.motoria.vehicle.repository.RegistryExtraRepository;
 import ai.motoria.vehicle.repository.RegistryLookupRepository;
 import ai.motoria.vehicle.repository.VehicleFiscalValueRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
@@ -62,6 +63,9 @@ public class VehicleRegistryLookupApplier {
 
     @Inject
     VehicleFiscalValueRepository fiscalValueRepository;
+
+    @Inject
+    RegistryExtraRepository registryExtraRepository;
 
     /**
      * @param plate  normalized plate to send to the registry; null when no call is needed
@@ -157,6 +161,12 @@ public class VehicleRegistryLookupApplier {
             // the answer is not applied, because it describes the vehicle of the plate, not the seller's case.
             fiscalValueRepository.upsert(vehicleId, record.fiscalValue(), FiscalValueSource.CREDID,
                     LocalDate.now(settings.quotaZone()), record.providerReference());
+        }
+        if (!record.extras().isEmpty()) {
+            // Optional data of the «Informe Motoria» (add-informe-vehiculo): like the fiscal value, it describes the
+            // vehicle of the plate, so it is kept whatever happens with the rest of the answer.
+            record.extras().forEach((key, value) -> registryExtraRepository.upsert(vehicleId, key, value,
+                    RegistryExtraRepository.SOURCE_CREDID, now));
         }
         if (!vehicle.canApplyAgreementLookup()) {
             Log.infov("Registry agreement data not applied to vehicle {0}: it is now {1}", vehicleId, vehicle.getStatus());

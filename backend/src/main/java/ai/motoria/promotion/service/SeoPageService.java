@@ -241,6 +241,7 @@ public class SeoPageService {
         body.append("<h1>").append(escape(name)).append(" usados en venta en Costa Rica</h1>");
         body.append("<p>").append(row.get().listings()).append(' ').append(escape(name)).append(" publicados")
                 .append(escape(priceRange(cars))).append(". ").append(escape(VALUE)).append("</p>");
+        body.append(marketFigures(cars));
         listingCards(body, name + " en venta", cars);
         body.append("<p><a href=\"").append(escape(makeUrl(makeKey))).append("\">Todos los ")
                 .append(escape(row.get().brand())).append(" usados</a></p>");
@@ -448,6 +449,42 @@ public class SeoPageService {
                             entry.getValue()));
                 });
         return ordered;
+    }
+
+    /**
+     * add-informe-vehiculo: average price, price range and average mileage of the listings of the page, each with the
+     * number of listings it used. Only Motoria's own published listings; prices only of the listings in colones (no
+     * conversion here). Empty when fewer than two listings have the datum.
+     */
+    static String marketFigures(List<SeoListing> cars) {
+        List<BigDecimal> prices = cars.stream()
+                .filter(car -> "CRC".equals(car.currency()) && car.price() != null && car.price().signum() > 0)
+                .map(SeoListing::price).toList();
+        List<Integer> mileages = cars.stream().map(SeoListing::mileage)
+                .filter(mileage -> mileage != null && mileage >= 0).toList();
+        StringBuilder figures = new StringBuilder();
+        if (prices.size() >= 2) {
+            BigDecimal sum = prices.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal average = sum.divide(BigDecimal.valueOf(prices.size()), 0, java.math.RoundingMode.HALF_UP);
+            BigDecimal min = prices.stream().min(BigDecimal::compareTo).orElseThrow();
+            BigDecimal max = prices.stream().max(BigDecimal::compareTo).orElseThrow();
+            figures.append("<li>Precio promedio: <strong>").append(escape(SocialLabels.price(average, "CRC")))
+                    .append("</strong></li><li>Rango de precios: <strong>")
+                    .append(escape(SocialLabels.price(min, "CRC"))).append(" a ")
+                    .append(escape(SocialLabels.price(max, "CRC"))).append("</strong> (")
+                    .append(prices.size()).append(" anuncios en colones)</li>");
+        }
+        if (mileages.size() >= 2) {
+            long average = Math.round(mileages.stream().mapToInt(Integer::intValue).average().orElse(0));
+            figures.append("<li>Kilometraje promedio: <strong>")
+                    .append(escape(SocialLabels.kilometres((int) average))).append("</strong> (")
+                    .append(mileages.size()).append(" anuncios)</li>");
+        }
+        if (figures.isEmpty()) {
+            return "";
+        }
+        return "<h2>Cifras de los anuncios publicados en Motoria</h2><ul>" + figures
+                + "</ul><p>Calculado solo con anuncios publicados en Motoria. Es una referencia, no un avalúo.</p>";
     }
 
     private String priceRange(List<SeoListing> cars) {

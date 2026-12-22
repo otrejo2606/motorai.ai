@@ -215,4 +215,26 @@ class SeoPageServiceTest {
         assertTrue(text.length() <= SeoPageService.DESCRIPTION_MAX + 1);
         assertTrue(text.endsWith("…"));
     }
+
+    /** add-informe-vehiculo: three figures of the model page, each with the number of listings it used. */
+    @Test
+    void theModelPageFiguresUseOnlyItsOwnListingsAndSayHowMany() {
+        SeoListing first = hilux(UUID.randomUUID(), "a");
+        SeoListing second = new SeoListing(UUID.randomUUID(), "Toyota Hilux 2020", "b", "Toyota", "Hilux", "TOYOTA",
+                "TOYOTA.HILUX", 2020, 45000, new BigDecimal("21500000.00"), "CRC", "HEREDIA", "MANUAL", "DIESEL",
+                null, Instant.parse("2026-12-01T10:00:00Z"), List.of());
+        SeoListing dollars = new SeoListing(UUID.randomUUID(), "Toyota Hilux 2021", "c", "Toyota", "Hilux", "TOYOTA",
+                "TOYOTA.HILUX", 2021, 20000, new BigDecimal("42000.00"), "USD", "HEREDIA", "MANUAL", "DIESEL", null,
+                Instant.parse("2026-12-01T10:00:00Z"), List.of());
+
+        String html = SeoPageService.marketFigures(List.of(first, second, dollars));
+
+        assertTrue(html.contains("Precio promedio: <strong>₡20 000 000</strong>"), html);
+        assertTrue(html.contains("₡18 500 000 a ₡21 500 000</strong> (2 anuncios en colones)"), html);
+        assertTrue(html.contains("Kilometraje promedio: <strong>50 000 km</strong> (3 anuncios)"), html);
+        assertTrue(html.contains("no un avalúo"), html);
+        // One listing is not an average.
+        assertEquals("", SeoPageService.marketFigures(List.of(first)));
+        assertEquals("", SeoPageService.marketFigures(List.of()));
+    }
 }

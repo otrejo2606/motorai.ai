@@ -6,6 +6,7 @@ import ai.motoria.ai.dto.PricingViews;
 import ai.motoria.ai.service.ComparablesService;
 import ai.motoria.ai.service.ComparisonService;
 import ai.motoria.ai.service.FairPriceService;
+import ai.motoria.ai.service.MarketPointsService;
 import ai.motoria.ai.service.PricingViewMapper;
 import ai.motoria.ai.service.RecommendationService;
 import io.quarkus.security.Authenticated;
@@ -46,6 +47,20 @@ public class PricingResource {
 
     @Inject
     RecommendationService recommendationService;
+
+    @Inject
+    MarketPointsService marketPointsService;
+
+    /**
+     * «Comparación de precios» (add-informe-vehiculo): anonymous points (price in colones, year, km) of the published
+     * listings of the same make and model, for the scatter charts. Public like the fair price.
+     */
+    @GET
+    @Path("/listings/{listingId}/market-points")
+    @PermitAll
+    public PricingViews.MarketPoints marketPoints(@PathParam("listingId") UUID listingId) {
+        return marketPointsService.points(listingId);
+    }
 
     @GET
     @Path("/listings/{listingId}/fair-price")

@@ -1,5 +1,6 @@
 package ai.motoria.vehicle.integration;
 
+import ai.motoria.vehicle.domain.RegistryExtraKey;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -31,7 +32,10 @@ import java.util.Set;
  * value is read leniently (text or number, PoseeGarantias as boolean or text). Only the values Motoria shows or needs
  * are kept: no power, no cylinders. The fiscal value (Hacienda) is kept only when its field is configured
  * (motoria.vehicle.registry.credid.fiscal-value-field, add-valor-fiscal-estadisticas); it is internal and never shown
- * to the public. The plate, the owner identity number and the fiscal value are never logged.
+ * to the public. The optional data of the «Informe Motoria» (number of transfers, registration date, collision
+ * annotation, annotations: add-informe-vehiculo) is read the same way, each from its own configurable field
+ * (motoria.vehicle.registry.credid.*-field), all EMPTY by default because Motoria has not confirmed that Credid
+ * delivers them. The plate, the owner identity number and the fiscal value are never logged.
  */
 @ApplicationScoped
 @Typed(CredidVehicleRegistryAdapter.class)
@@ -46,6 +50,7 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
     private final Optional<String> token;
     private final Duration timeout;
     private final String fiscalValueField;
+    private final Map<RegistryExtraKey, String> extraFields;
     private final HttpClient httpClient;
 
     @Inject
@@ -54,15 +59,38 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
             @ConfigProperty(name = "motoria.vehicle.registry.credid.url") Optional<String> url,
             @ConfigProperty(name = "motoria.user.person-registry.credid.token") Optional<String> token,
             @ConfigProperty(name = "motoria.vehicle.registry.credid.timeout", defaultValue = "PT15S") Duration timeout,
-            @ConfigProperty(name = "motoria.vehicle.registry.credid.fiscal-value-field") Optional<String> fiscalValueField) {
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.fiscal-value-field") Optional<String> fiscalValueField,
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.transfer-count-field") Optional<String> transferCountField,
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.registration-date-field") Optional<String> registrationDateField,
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.collision-annotation-field") Optional<String> collisionAnnotationField,
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.annotations-field") Optional<String> annotationsField) {
         this.objectMapper = objectMapper;
         this.url = url;
         this.token = token;
         this.timeout = timeout;
         this.fiscalValueField = fiscalValueField.map(String::trim).filter(value -> !value.isEmpty()).orElse(null);
+        Map<RegistryExtraKey, String> fields = new EnumMap<>(RegistryExtraKey.class);
+        putField(fields, RegistryExtraKey.TRANSFER_COUNT, transferCountField);
+        putField(fields, RegistryExtraKey.REGISTRATION_DATE, registrationDateField);
+        putField(fields, RegistryExtraKey.COLLISION_ANNOTATION, collisionAnnotationField);
+        putField(fields, RegistryExtraKey.ANNOTATIONS, annotationsField);
+        this.extraFields = fields;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
+    }
+
+    /** Without the optional fields of the report (none configured). */
+    public CredidVehicleRegistryAdapter(ObjectMapper objectMapper, Optional<String> url, Optional<String> token,
+                                        Duration timeout, Optional<String> fiscalValueField) {
+        this(objectMapper, url, token, timeout, fiscalValueField, Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty());
+    }
+
+    private static void putField(Map<RegistryExtraKey, String> fields, RegistryExtraKey key, Optional<String> path) {
+        if (path != null) {
+            path.map(String::trim).filter(value -> !value.isEmpty()).ifPresent(value -> fields.put(key, value));
+        }
     }
 
     @Override
@@ -177,7 +205,7 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
         BigDecimal fiscalValue = FiscalValueReader.read(data, fiscalValueField);
 
         return new VehicleRegistryRecord(true, attributes, pledged, pledgeAmount, ownerName, ownerIdNumber, reference,
-                fiscalValue);
+                fiscalValue, RegistryExtrasReader.read(data, extraFields));
     }
 
     /**

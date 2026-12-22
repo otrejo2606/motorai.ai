@@ -304,6 +304,24 @@ class VehicleRegistryLookupApplierTest {
         verify(fiscalValueRepository, never()).upsert(any(), any(), any(), any(), any());
     }
 
+    /** add-informe-vehiculo: optional data of the report, only when the adapter read some. */
+    @Test
+    void extrasOfTheAnswerAreStoredForTheVehicleReport() {
+        ai.motoria.vehicle.repository.RegistryExtraRepository extras =
+                mock(ai.motoria.vehicle.repository.RegistryExtraRepository.class);
+        applier.registryExtraRepository = extras;
+        apply(found(false), SELLER_HASH);
+        verify(extras, never()).upsert(any(), any(), any(), any(), any());
+
+        VehicleRegistryRecord base = found(false);
+        VehicleRegistryRecord withExtras = new VehicleRegistryRecord(true, base.attributes(), false, null,
+                base.ownerName(), base.ownerIdNumber(), "REF-1", null,
+                Map.of(ai.motoria.vehicle.domain.RegistryExtraKey.TRANSFER_COUNT, "3"));
+        apply(withExtras, SELLER_HASH);
+        verify(extras).upsert(eq(vehicle.getId()), eq(ai.motoria.vehicle.domain.RegistryExtraKey.TRANSFER_COUNT),
+                eq("3"), eq("CREDID"), any());
+    }
+
     private VehicleRegistryLookupApplier.Prepared prepare(boolean force) {
         return applier.prepare(vehicle.getId(), seller, RegistryLookupPurpose.SELLER_LOOKUP, force, "credid");
     }
