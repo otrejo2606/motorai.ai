@@ -1,5 +1,6 @@
 package ai.motoria.common.port;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,4 +27,16 @@ public interface ChargePort {
      * REFUND_PENDING and the payment module retries until the provider accepts; the service module is not called.
      */
     ChargeSnapshot refundPaid(UUID chargeId, String reason);
+
+    /**
+     * Gives back part of a PAID charge (or more of a charge refunded in part), at most what was not refunded yet. Same
+     * retries as {@link #refundPaid(UUID, String)}.
+     */
+    ChargeSnapshot refundPaid(UUID chargeId, BigDecimal amount, String reason);
+
+    /**
+     * The service module closed the reference of a PENDING charge: the charge stops taking payments (EXPIRED) without
+     * calling the module back; a payment that still arrives is refunded as a late payment. No-op for other states.
+     */
+    void closePending(UUID chargeId);
 }

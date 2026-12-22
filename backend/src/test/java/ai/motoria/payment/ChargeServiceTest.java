@@ -218,4 +218,33 @@ class ChargeServiceTest {
         assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
         assertEquals("Servicio no prestado", charge.getRefundReason());
     }
+
+    @Test
+    void aPaidChargeCanBeRefundedInPartsButNeverBeyondItsAmount() {
+        chargeService.process("sandbox", paid("e1", FEE, "CRC"));
+
+        chargeService.refundPaid(charge.getId(), new BigDecimal("10000.00"), "Traspaso cancelado");
+        assertEquals(ChargeStatus.REFUNDED, charge.getStatus());
+        assertEquals(0, new BigDecimal("5000.00").compareTo(charge.refundable()));
+        verify(gateway).refund(any(), org.mockito.ArgumentMatchers.eq(new BigDecimal("10000.00")), any());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> chargeService.refundPaid(charge.getId(), new BigDecimal("5000.01"), "Más de lo pagado"));
+        chargeService.refundPaid(charge.getId(), new BigDecimal("5000.00"), "Honorarios retenidos devueltos");
+        assertEquals(0, charge.refundable().signum());
+        assertThrows(InvalidStateException.class,
+                () -> chargeService.refundPaid(charge.getId(), new BigDecimal("1.00"), "Nada más"));
+    }
+
+    @Test
+    void closingAPendingChargeExpiresItWithoutCallingTheServiceBack() {
+        chargeService.closePending(charge.getId());
+
+        assertEquals(ChargeStatus.EXPIRED, charge.getStatus());
+        verify(service, never()).onUnpaid(any(), any());
+
+        chargeService.process("sandbox", paid("late", FEE, "CRC"));
+        assertEquals(ChargeStatus.REFUNDED, charge.getStatus(), "a payment after the close is refunded");
+        verify(service, never()).onPaid(any(), any());
+    }
 }

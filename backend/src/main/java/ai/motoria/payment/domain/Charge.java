@@ -86,6 +86,14 @@ public class Charge extends AuditableEntity {
     @Column(name = "credit_note_url", length = 1000)
     private String creditNoteUrl;
 
+    /** Amount of the refund in course or of the last one; null (charges before V104) is the whole amount. */
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
+
+    /** Sum of the refunds accepted so far; null (charges before V104) with REFUNDED means the whole amount. */
+    @Column(name = "refunded_total", precision = 12, scale = 2)
+    private BigDecimal refundedTotal;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -153,23 +161,53 @@ public class Charge extends AuditableEntity {
 
     /**
      * Money received that Motoria must give back: from PAID (service not delivered, ADMIN decision) or from a closed
-     * charge that was paid late.
+     * charge that was paid late. Gives back everything not refunded yet.
      */
     public void requireRefund(String reason, Instant now) {
+        requireRefund(reason, null, now);
+    }
+
+    /**
+     * Gives back part of the money ({@code part}, null for everything not refunded yet). A charge refunded in part may be
+     * refunded again up to its amount (for example the notary fees a cancelled transfer kept for a decision).
+     */
+    public void requireRefund(String reason, BigDecimal part, Instant now) {
+        boolean again = status == ChargeStatus.REFUNDED && refundedTotal != null
+                && refundedTotal.compareTo(amount) < 0;
         ensure(status == ChargeStatus.PAID || status == ChargeStatus.EXPIRED || status == ChargeStatus.FAILED
-                || status == ChargeStatus.PENDING, "require a refund");
+                || status == ChargeStatus.PENDING || again, "require a refund");
+        BigDecimal remaining = refundable();
+        BigDecimal value = part == null ? remaining : part;
+        if (value.signum() <= 0 || value.compareTo(remaining) > 0) {
+            throw new IllegalArgumentException("The refund must be positive and at most " + remaining);
+        }
         if (paidAt == null) {
             paidAt = now;
         }
         status = ChargeStatus.REFUND_PENDING;
+        refundAmount = value;
         refundReason = truncate(reason);
     }
 
     public void markRefunded(Instant now) {
         ensure(status == ChargeStatus.REFUND_PENDING, "mark refunded");
         status = ChargeStatus.REFUNDED;
+        refundedTotal = (refundedTotal == null ? BigDecimal.ZERO : refundedTotal).add(currentRefund());
         refundedAt = now;
         closedAt = now;
+    }
+
+    /** What a new refund may still give back. */
+    public BigDecimal refundable() {
+        if (status == ChargeStatus.REFUNDED && refundedTotal == null) {
+            return BigDecimal.ZERO;
+        }
+        return amount.subtract(refundedTotal == null ? BigDecimal.ZERO : refundedTotal);
+    }
+
+    /** Amount of the refund in course (the whole amount for charges before V104). */
+    public BigDecimal currentRefund() {
+        return refundAmount == null ? amount : refundAmount;
     }
 
     /**
@@ -274,6 +312,14 @@ public class Charge extends AuditableEntity {
 
     public String getRefundReason() {
         return refundReason;
+    }
+
+    public BigDecimal getRefundAmount() {
+        return refundAmount;
+    }
+
+    public BigDecimal getRefundedTotal() {
+        return refundedTotal;
     }
 
     public Instant getRefundedAt() {

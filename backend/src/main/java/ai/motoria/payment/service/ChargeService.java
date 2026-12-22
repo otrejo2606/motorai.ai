@@ -29,6 +29,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -244,6 +245,38 @@ public class ChargeService implements ChargePort {
         return snapshot(refund(chargeId, reason));
     }
 
+    @Override
+    @Transactional
+    public ChargeSnapshot refundPaid(UUID chargeId, BigDecimal amount, String reason) {
+        Charge charge = chargeRepository.lock(chargeId)
+                .orElseThrow(() -> new NotFoundException(PaymentErrorCodes.PAYMENT_CHARGE_NOT_FOUND, "Charge not found"));
+        boolean partlyRefunded = charge.getStatus() == ChargeStatus.REFUNDED && charge.refundable().signum() > 0;
+        if (charge.getStatus() != ChargeStatus.PAID && !partlyRefunded) {
+            throw new InvalidStateException(PaymentErrorCodes.PAYMENT_CHARGE_INVALID_STATE, "Only a paid charge can be refunded");
+        }
+        Instant now = Instant.now();
+        charge.requireRefund(reason, amount, now);
+        attemptRefund(charge, now);
+        return snapshot(charge);
+    }
+
+    /**
+     * Closes a PENDING charge whose reference no longer takes it (the service module closed its side). The service is
+     * not called back; a payment that still arrives is a late payment and is refunded.
+     */
+    @Override
+    @Transactional
+    public void closePending(UUID chargeId) {
+        if (chargeId == null) {
+            return;
+        }
+        chargeRepository.lock(chargeId).filter(charge -> charge.getStatus() == ChargeStatus.PENDING)
+                .ifPresent(charge -> {
+                    charge.expire(Instant.now());
+                    Log.infov("payment.charge.closed_by_service charge={0}", charge.getId());
+                });
+    }
+
     /**
      * ADMIN decision to give back a paid charge (for example a service Motoria could not complete). The service module
      * is not called: whatever was delivered stays delivered.
@@ -269,11 +302,11 @@ public class ChargeService implements ChargePort {
         }
         try {
             PaymentGateway.RefundResult result = gateway.get() instanceof OmniaBrainPaymentGateway omnia
-                    ? omnia.refund(charge.getId(), charge.getProviderRef(), charge.getAmount(), charge.getCurrency())
-                    : gateway.get().refund(charge.getProviderRef(), charge.getAmount(), charge.getCurrency());
+                    ? omnia.refund(charge.getId(), charge.getProviderRef(), charge.currentRefund(), charge.getCurrency())
+                    : gateway.get().refund(charge.getProviderRef(), charge.currentRefund(), charge.getCurrency());
             if (result.accepted()) {
                 charge.markRefunded(now);
-                Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), charge.getAmount(),
+                Log.infov("payment.charge.refunded charge={0} amount={1} {2}", charge.getId(), charge.currentRefund(),
                         charge.getCurrency());
                 return true;
             }
