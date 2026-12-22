@@ -764,6 +764,7 @@ export const partsEn: LocaleShape<typeof partsEs> = {
       garage: 'Your garage cars',
       signIn: 'Sign in to use the cars in your garage, or enter your car’s details.',
       manual: 'Or enter your car’s details',
+      manualToggle: 'Another car? Enter make, model and year',
       make: 'Make',
       model: 'Model',
       year: 'Year',

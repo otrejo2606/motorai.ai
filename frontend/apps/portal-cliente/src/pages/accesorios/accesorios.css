@@ -1556,3 +1556,14 @@
     flex-basis: 140px;
   }
 }
+
+/* Con un carro elegido, el formulario manual queda plegado para que el carro y el kit se vean primero. */
+.m-fit-pick__more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--m-color-primary, #007f75);
+  padding: 4px 0;
+}
+.m-fit-pick__more[open] > summary {
+  margin-bottom: 12px;
+}

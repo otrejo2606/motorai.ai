@@ -256,7 +256,14 @@ export function ForVehiclePage() {
             <Link to="/mi-garaje">{t('parts.addCarToGarage')}</Link>
           </p>
         )}
-        <ManualPicker onPick={pick} />
+        {vehicle ? (
+          <details className="m-fit-pick__more">
+            <summary>{t('parts.fit.pick.manualToggle')}</summary>
+            <ManualPicker onPick={pick} />
+          </details>
+        ) : (
+          <ManualPicker onPick={pick} />
+        )}
       </section>
 
       {!vehicle ? <p className="m-parts__sub">{t('parts.fit.pick.prompt')}</p> : null}

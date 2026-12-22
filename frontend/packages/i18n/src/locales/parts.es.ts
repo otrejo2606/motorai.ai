@@ -762,6 +762,7 @@ export const partsEs = {
       garage: 'Sus carros de Mi Garaje',
       signIn: 'Ingrese para usar los carros de su Mi Garaje, o escriba los datos de su carro.',
       manual: 'O escriba los datos de su carro',
+      manualToggle: '¿Otro carro? Escriba marca, modelo y año',
       make: 'Marca',
       model: 'Modelo',
       year: 'Año',
