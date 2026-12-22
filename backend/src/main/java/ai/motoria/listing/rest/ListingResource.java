@@ -28,6 +28,7 @@ import ai.motoria.listing.service.ListingCatalogService;
 import ai.motoria.listing.service.ListingContactService;
 import ai.motoria.listing.domain.ContactChannel;
 import ai.motoria.listing.dto.ContactWhatsappRequest;
+import ai.motoria.listing.dto.MileageExplanationRequest;
 import ai.motoria.listing.service.ListingCopyAssistService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
@@ -180,6 +181,19 @@ public class ListingResource {
     public ListingResponse updateContactWhatsapp(@PathParam("listingId") UUID listingId,
                                                  @Valid @NotNull ContactWhatsappRequest request) {
         listingContactService.updateContactWhatsapp(listingId, request.whatsapp());
+        return listingService.getById(listingId);
+    }
+
+    /**
+     * Kilometraje por verificar: the seller explains why the declared mileage differs from the technical review card
+     * or the history. Only the analyst reads the text; it never closes the inconsistency by itself.
+     */
+    @PUT
+    @Path("/{listingId}/mileage-explanation")
+    @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
+    public ListingResponse explainMileage(@PathParam("listingId") UUID listingId,
+                                          @Valid @NotNull MileageExplanationRequest request) {
+        listingContactService.explainMileage(listingId, request.explanation());
         return listingService.getById(listingId);
     }
 

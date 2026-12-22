@@ -73,7 +73,8 @@ describe('alerta de kilometraje en la revisión del anuncio', () => {
     const text = screen.getByTestId('listing-mileage-check').textContent ?? '';
     expect(text).toContain('es menor que el registrado en la revisión técnica del 28/09/2026');
     expect(text).toContain('Leída automáticamente, sin confirmar');
-    expect(text).toContain('no suspende el sello ni bloquea la publicación por sí sola');
+    expect(text).toContain('no bloquea la publicación');
+    expect(text).toContain('no recibe el sello de confianza hasta que usted cierre la inconsistencia');
     expect(text.toLowerCase()).not.toMatch(/alterad|alteraci|fraude|manipulad/);
   });
 

@@ -344,7 +344,7 @@ export const vehicleReportEn: typeof vehicleReportEs = {
       staffTitle: 'Mileage: declared versus technical inspection',
       staffNone: 'No technical inspection card with an odometer: nothing to compare.',
       staffAdvice:
-        'This alert does not suspend the seal or block publication by itself: you decide whether to return the listing to the seller to correct or explain the mileage.',
+        'This alert does not block publication. With a confirmed card or a drop in the history, the listing does not get the trust seal until you close the inconsistency; decide whether to return the listing to the seller to correct or explain the mileage.',
       staffHistory: 'The history on Motoria has a higher earlier mileage for this vehicle. Check the Motoria Report.',
     },
     chart: {

@@ -74,6 +74,15 @@ public class ListingContactService {
         return listing;
     }
 
+    /** The owner explains a mileage difference (kilometraje por verificar); the analyst decides later. */
+    @Transactional
+    public Listing explainMileage(UUID listingId, String explanation) {
+        Listing listing = listingAccess.find(listingId);
+        listingAccess.assertOwner(listing);
+        listing.explainMileage(explanation, java.time.Instant.now());
+        return listing;
+    }
+
     /**
      * wa.me link of the seller with an editable text that carries the name and the code of the listing; counts the
      * click. Only a published listing whose seller gave a WhatsApp has one.

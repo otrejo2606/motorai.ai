@@ -137,7 +137,7 @@ export const en: Messages = {
     heroEyebrow: 'Costa Rica · Buy with evidence',
     heroTitleStart: 'Know the car',
     heroTitleEnd: 'before you buy it.',
-    heroBody: 'Browse verified cars or check the one you already found: National Registry, AI bodywork review and a mechanical check at a partner workshop. Verified, with insurance and warranty through partners under negotiation.',
+    heroBody: 'Browse verified cars or check the one you already found: National Registry, AI bodywork review and a mechanical check at a partner workshop.',
     heroBodyLive: 'Browse verified cars or check the one you already found: National Registry, AI bodywork review and a mechanical check at a partner workshop. Verified, with insurance and warranty through partners.',
     heroCtaBrowse: 'Browse cars',
     heroCtaBrowseHint: 'I am looking',
@@ -197,7 +197,7 @@ export const en: Messages = {
     report: {
       label: 'Sample report',
       vehicle: 'Toyota RAV4 2019 · 4x4 automatic',
-      seal: 'Motoria Trust Verified',
+      seal: 'Motoria Certified',
       registryTitle: 'National Registry',
       registryBody: 'No liens or annotations',
       bodyTitle: 'AI bodywork review',
@@ -334,6 +334,7 @@ export const en: Messages = {
       REGISTRY_IMPEDIMENT: 'The Registry shows an impediment (lien, annotation, ownership or other).',
       NEW_DAMAGE: 'A new damage was reported after the last review.',
       CRITICAL_ALERT: 'The inspection has a critical alert.',
+      MILEAGE_INCONSISTENCY: 'The declared mileage does not match the technical review card or the vehicle history. It is something to verify.',
     },
     review: {
       registry: 'Registry check (valid 7 days)',
@@ -354,6 +355,9 @@ export const en: Messages = {
     code: {
       REGISTRY_BLOCKED: 'Registry impediment to the transfer',
       REGISTRY_OWNER_MISMATCH: 'The seller is not the registered owner',
+      MILEAGE_REVIEW_DECLARED_BELOW: 'Declared mileage lower than the technical review card (to verify)',
+      MILEAGE_REVIEW_ODOMETER_ORDER: 'The technical review card shows a current odometer lower than the previous one (to verify)',
+      MILEAGE_HISTORY_INCONSISTENCY: 'The mileage history in Motoria shows a drop (to verify)',
       REGISTRY_NOT_VERIFIED: 'Registry data not verified',
       LISTING_VIN_MISMATCH: 'The VIN in the listing photo does not match the Registry',
       NEW_DAMAGE: 'New damage after the last review',

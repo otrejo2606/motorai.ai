@@ -13,7 +13,8 @@ import {
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { RegistrySummary } from './RegistrySummary';
-import type { WizardProps } from './wizard';
+import { resumePath, type WizardProps } from './wizard';
+import { MileageNotice } from '../listing/MileageNotice';
 
 /** El anuncio como lo vera el comprador: portada de frente, titulo, precio, datos clave y descripcion. */
 function ListingPreview({ listing }: { listing: ListingDetail }) {
@@ -147,6 +148,14 @@ export function SubmitStep({ listingId, go }: WizardProps) {
     <>
       {detail ? <RegistrySummary listing={detail} go={go} /> : null}
       {detail ? <ListingPreview listing={detail} /> : null}
+      {/* Kilometraje por verificar: aviso con enlace para corregirlo antes de enviar. */}
+      {detail ? (
+        <MileageNotice
+          listingId={detail.id}
+          review={detail.mileageReview ?? null}
+          fixHref={resumePath('data', { vehicleId: detail.vehicleId ?? undefined, listingId: detail.id })}
+        />
+      ) : null}
     <Card title={t('sell.submit.title')}>
       <p>{t('sell.submit.body')}</p>
       <ul className="m-sell-checks">

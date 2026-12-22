@@ -138,7 +138,7 @@ export const es = {
     heroEyebrow: 'Costa Rica · Compre con evidencia',
     heroTitleStart: 'Conozca el carro',
     heroTitleEnd: 'antes de comprarlo.',
-    heroBody: 'Busque entre carros verificados o revise el que ya encontró: Registro Nacional, carrocería con IA y mecánica en taller aliado. Verificado, y con seguro y garantía con aliados en negociación.',
+    heroBody: 'Busque entre carros verificados o revise el que ya encontró: Registro Nacional, carrocería con IA y mecánica en taller aliado.',
     heroBodyLive: 'Busque entre carros verificados o revise el que ya encontró: Registro Nacional, carrocería con IA y mecánica en taller aliado. Verificado, y con seguro y garantía con aliados.',
     heroCtaBrowse: 'Ver carros',
     heroCtaBrowseHint: 'Busco opciones',
@@ -198,7 +198,7 @@ export const es = {
     report: {
       label: 'Ejemplo de informe',
       vehicle: 'Toyota RAV4 2019 · 4x4 automático',
-      seal: 'Motoria Trust Verified',
+      seal: 'Certificado Motoria',
       registryTitle: 'Registro Nacional',
       registryBody: 'Sin gravámenes ni anotaciones',
       bodyTitle: 'Carrocería con IA',
@@ -335,6 +335,7 @@ export const es = {
       REGISTRY_IMPEDIMENT: 'El Registro muestra un impedimento (gravamen, anotación, titularidad u otro).',
       NEW_DAMAGE: 'Se reportó un daño nuevo después de la última revisión.',
       CRITICAL_ALERT: 'La inspección tiene una alerta crítica.',
+      MILEAGE_INCONSISTENCY: 'El kilometraje declarado no coincide con la tarjeta de revisión técnica o con el historial del vehículo. Es un dato por verificar.',
     },
     review: {
       registry: 'Consulta registral (vigencia 7 días)',
@@ -355,6 +356,9 @@ export const es = {
     code: {
       REGISTRY_BLOCKED: 'Impedimento registral para el traspaso',
       REGISTRY_OWNER_MISMATCH: 'Quien vende no figura como titular en el Registro',
+      MILEAGE_REVIEW_DECLARED_BELOW: 'Kilometraje declarado menor que el de la tarjeta de revisión técnica (por verificar)',
+      MILEAGE_REVIEW_ODOMETER_ORDER: 'La tarjeta de revisión técnica trae un odómetro actual menor que el anterior (por verificar)',
+      MILEAGE_HISTORY_INCONSISTENCY: 'El historial de kilometraje en Motoria tiene una baja (por verificar)',
       REGISTRY_NOT_VERIFIED: 'Datos registrales sin verificar',
       LISTING_VIN_MISMATCH: 'El VIN de la foto del anuncio no coincide con el Registro',
       NEW_DAMAGE: 'Daño nuevo después de la última revisión',

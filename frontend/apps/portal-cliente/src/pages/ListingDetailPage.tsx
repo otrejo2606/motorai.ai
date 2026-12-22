@@ -108,7 +108,7 @@ export function ListingDetailPage() {
       certificationValidUntil: seoData?.certification?.validUntil ?? null,
       stock: seoData?.stock ?? null,
       mileage: seoData?.mileage,
-      mileageExplained: seoData?.mileageExplanationStatus === 'ACCEPTED',
+      mileageExplained: seoData?.mileageReview?.explanationStatus === 'ACCEPTED',
     },
     seoData?.status === 'PUBLISHED',
   );

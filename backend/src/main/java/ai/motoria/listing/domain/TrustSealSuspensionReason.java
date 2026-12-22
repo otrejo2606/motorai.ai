@@ -22,11 +22,19 @@ public enum TrustSealSuspensionReason {
     /** A damage appeared after the last review (reported by the backoffice or found by a new inspection). */
     NEW_DAMAGE,
     /** Any other critical alert of the inspections (fraud signal, severe or structural damage). */
-    CRITICAL_ALERT;
+    CRITICAL_ALERT,
+    /**
+     * The declared mileage does not match the confirmed technical review card or the history in Motoria and no analyst
+     * has closed it yet ({@link #MILEAGE_PREFIX}). A datum to verify, never a statement about the vehicle: the listing
+     * stays published, but without the seal.
+     */
+    MILEAGE_INCONSISTENCY;
 
     public static final String REGISTRY_PREFIX = "REGISTRY_";
     public static final String MECHANICAL_PREFIX = "MECHANICAL_";
     public static final String NEW_DAMAGE_PREFIX = "NEW_DAMAGE_";
+    /** Open mileage inconsistency: MILEAGE_REVIEW_DECLARED_BELOW, MILEAGE_REVIEW_ODOMETER_ORDER, MILEAGE_HISTORY_INCONSISTENCY. */
+    public static final String MILEAGE_PREFIX = "MILEAGE_";
     /** VIN read in the listing photo differs from the registry VIN. */
     public static final String LISTING_VIN_MISMATCH = "LISTING_VIN_MISMATCH";
     public static final String INSPECTION_VIN_MISMATCH = "ALERT_VIN_MISMATCH";
@@ -71,6 +79,9 @@ public enum TrustSealSuspensionReason {
         }
         if (code.startsWith(NEW_DAMAGE_PREFIX)) {
             return NEW_DAMAGE;
+        }
+        if (code.startsWith(MILEAGE_PREFIX)) {
+            return MILEAGE_INCONSISTENCY;
         }
         return CRITICAL_ALERT;
     }

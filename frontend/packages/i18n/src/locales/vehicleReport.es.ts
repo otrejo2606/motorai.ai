@@ -344,7 +344,7 @@ export const vehicleReportEs = {
       staffTitle: 'Kilometraje: declarado frente a la revisión técnica',
       staffNone: 'Sin tarjeta de revisión técnica con odómetro: no hay comparación.',
       staffAdvice:
-        'Esta alerta no suspende el sello ni bloquea la publicación por sí sola: decida usted si devuelve el anuncio al vendedor para que corrija o explique el kilometraje.',
+        'Esta alerta no bloquea la publicación. Con la tarjeta confirmada o una baja en el historial, el anuncio no recibe el sello de confianza hasta que usted cierre la inconsistencia; decida si devuelve el anuncio al vendedor para que corrija o explique el kilometraje.',
       staffHistory: 'El historial en Motoria tiene un kilometraje anterior más alto para este vehículo. Revise el Informe Motoria.',
     },
     chart: {

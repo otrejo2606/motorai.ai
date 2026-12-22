@@ -419,6 +419,36 @@ public class Listing {
     @Column(name = "seal_lift_note", length = 500)
     private String sealLiftNote;
 
+    /* Mileage «por verificar»: the seller explains the difference and the analyst decides (V121). */
+    @Column(name = "mileage_explanation", length = 1000)
+    private String mileageExplanation;
+
+    @Column(name = "mileage_explanation_at")
+    private Instant mileageExplanationAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mileage_explanation_status", length = 16)
+    private MileageExplanationStatus mileageExplanationStatus;
+
+    @Column(name = "mileage_explanation_reviewed_at")
+    private Instant mileageExplanationReviewedAt;
+
+    @Column(name = "mileage_explanation_reviewed_by", length = 120)
+    private String mileageExplanationReviewedBy;
+
+    /** The analyst closed the inconsistency for the mileage declared then ({@link #mileageReviewClosedKm}). */
+    @Column(name = "mileage_review_closed_at")
+    private Instant mileageReviewClosedAt;
+
+    @Column(name = "mileage_review_closed_km")
+    private Integer mileageReviewClosedKm;
+
+    @Column(name = "mileage_review_closed_by", length = 120)
+    private String mileageReviewClosedBy;
+
+    @Column(name = "mileage_review_note", length = 500)
+    private String mileageReviewNote;
+
     /** A new damage reported by the backoffice after the last review; pending until a newer inspection. */
     @Column(name = "seal_damage_reported_at")
     private Instant sealDamageReportedAt;
@@ -1440,6 +1470,95 @@ public class Listing {
         this.sealDamageReportedAt = null;
         this.sealDamageReportedBy = null;
         this.sealDamageReportNote = null;
+    }
+
+    /**
+     * The seller explains why the declared mileage differs from the technical review card or the history. A new
+     * explanation waits for the analyst again; it never closes the inconsistency by itself.
+     */
+    public void explainMileage(String explanation, Instant now) {
+        if (explanation == null || explanation.isBlank()) {
+            throw new IllegalArgumentException("An explanation is required");
+        }
+        this.mileageExplanation = explanation.strip();
+        this.mileageExplanationAt = now;
+        this.mileageExplanationStatus = MileageExplanationStatus.PENDING;
+        this.mileageExplanationReviewedAt = null;
+        this.mileageExplanationReviewedBy = null;
+        touch();
+    }
+
+    /** The analyst accepts the explanation: the inconsistency is closed for the mileage declared now. */
+    public void acceptMileageExplanation(String note, String by, Instant now) {
+        if (mileageExplanationStatus == null) {
+            throw new IllegalStateException("The seller has not explained the mileage");
+        }
+        this.mileageExplanationStatus = MileageExplanationStatus.ACCEPTED;
+        this.mileageExplanationReviewedAt = now;
+        this.mileageExplanationReviewedBy = by;
+        closeMileageReview(note, by, now, false);
+    }
+
+    /** The analyst does not accept the explanation: the inconsistency stays (or goes back to) open. */
+    public void rejectMileageExplanation(String note, String by, Instant now) {
+        if (mileageExplanationStatus == null) {
+            throw new IllegalStateException("The seller has not explained the mileage");
+        }
+        this.mileageExplanationStatus = MileageExplanationStatus.REJECTED;
+        this.mileageExplanationReviewedAt = now;
+        this.mileageExplanationReviewedBy = by;
+        this.mileageReviewClosedAt = null;
+        this.mileageReviewClosedKm = null;
+        this.mileageReviewClosedBy = null;
+        this.mileageReviewNote = note == null || note.isBlank() ? null : note.strip();
+    }
+
+    /** The analyst closes the inconsistency without an explanation of the seller: a note says why. */
+    public void closeMileageReview(String note, String by, Instant now) {
+        closeMileageReview(note, by, now, true);
+    }
+
+    private void closeMileageReview(String note, String by, Instant now, boolean noteRequired) {
+        if (noteRequired && (note == null || note.isBlank())) {
+            throw new IllegalArgumentException("A note is required to close the mileage review");
+        }
+        this.mileageReviewClosedAt = now;
+        this.mileageReviewClosedKm = mileage;
+        this.mileageReviewClosedBy = by;
+        this.mileageReviewNote = note == null || note.isBlank() ? null : note.strip();
+    }
+
+    /**
+     * Whether the analyst already closed the mileage inconsistency for the mileage declared today. Changing the
+     * declared mileage reopens the question: the closure was about another number.
+     */
+    public boolean mileageReviewClosed() {
+        return mileageReviewClosedAt != null && java.util.Objects.equals(mileageReviewClosedKm, mileage);
+    }
+
+    /** The public may read «El vendedor explicó la diferencia»: accepted, and still about today's mileage. */
+    public boolean mileageExplanationAccepted() {
+        return mileageExplanationStatus == MileageExplanationStatus.ACCEPTED && mileageReviewClosed();
+    }
+
+    public String getMileageExplanation() {
+        return mileageExplanation;
+    }
+
+    public Instant getMileageExplanationAt() {
+        return mileageExplanationAt;
+    }
+
+    public MileageExplanationStatus getMileageExplanationStatus() {
+        return mileageExplanationStatus;
+    }
+
+    public Instant getMileageReviewClosedAt() {
+        return mileageReviewClosed() ? mileageReviewClosedAt : null;
+    }
+
+    public String getMileageReviewNote() {
+        return mileageReviewNote;
     }
 
     /** The backoffice reports a damage that appeared after the last review (design D7). */
