@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiClient, ApiError, seg } from './client';
 import { useApiClient, useUploadLimits } from './context';
-import { validateFile, type UploadFileInput, type UploadLimits } from './upload';
+import { uploadRequestHeaders, validateFile, type UploadFileInput, type UploadLimits } from './upload';
 import type {
   Currency,
   IsoDate,
@@ -289,7 +289,9 @@ export async function uploadFileWithProgress(
     const request = new XMLHttpRequest();
     request.open('PUT', target.toString());
     request.withCredentials = false;
-    request.setRequestHeader('Content-Type', contentType);
+    for (const [name, value] of Object.entries(uploadRequestHeaders(ticket, contentType))) {
+      request.setRequestHeader(name, value);
+    }
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) {
         onProgress(Math.min(1, event.loaded / event.total));

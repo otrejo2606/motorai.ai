@@ -99,7 +99,8 @@ public class MediaUploadService {
         PresignedUrl presigned = objectStorage.presignUpload(storageKey, contentType, request.sizeBytes(), uploadUrlTtl);
         mediaObjectRepository.persist(MediaObject.pendingUpload(
                 mediaId, ownerId, kind, photoSlot, storageKey, contentType, request.sizeBytes()));
-        return new UploadTicketResponse(mediaId, presigned.url(), presigned.expiresAt());
+        return new UploadTicketResponse(mediaId, presigned.url(), presigned.expiresAt(),
+                presigned.headers() == null ? java.util.Map.of() : presigned.headers());
     }
 
     /**

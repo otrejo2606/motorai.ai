@@ -834,6 +834,8 @@ export interface UploadTicket {
   mediaId: Uuid;
   uploadUrl: string;
   expiresAt: IsoDateTime;
+  /** Cabeceras firmadas con la URL que hay que enviar tal cual (p. ej. x-amz-server-side-encryption). */
+  uploadHeaders?: Record<string, string>;
 }
 
 export interface Media {

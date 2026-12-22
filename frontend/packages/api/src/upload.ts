@@ -81,6 +81,18 @@ export async function validateFile(file: File, kind: MediaKind, limits: UploadLi
   return detected;
 }
 
+/**
+ * Cabeceras de la subida prefirmada: Content-Type y las que el backend firmó con la URL (cifrado en S3). Solo se
+ * aceptan cabeceras x-amz-* para que una respuesta alterada no pueda agregar otras.
+ */
+export function uploadRequestHeaders(ticket: UploadTicket, contentType: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': contentType };
+  for (const [name, value] of Object.entries(ticket.uploadHeaders ?? {})) {
+    if (/^x-amz-[a-z0-9-]+$/i.test(name) && typeof value === 'string') headers[name] = value;
+  }
+  return headers;
+}
+
 export interface UploadFileInput {
   file: File;
   kind: MediaKind;
@@ -116,7 +128,7 @@ export async function uploadFile(client: ApiClient, input: UploadFileInput, limi
     putResponse = await fetch(target.toString(), {
       method: 'PUT',
       body: input.file,
-      headers: { 'Content-Type': contentType },
+      headers: uploadRequestHeaders(ticket, contentType),
       credentials: 'omit',
     });
   } catch {

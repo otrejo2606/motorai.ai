@@ -32,6 +32,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -52,6 +53,15 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
 
     private S3Client client;
     private S3Presigner presigner;
+
+    /**
+     * Server-side encryption of every object written (direct puts and presigned uploads): "AES256" (SSE-S3) or empty
+     * for none. On by default in production; off in the demo, whose local S3 (SeaweedFS) accepts the header but does
+     * not encrypt.
+     */
+    @Inject
+    @ConfigProperty(name = "motoria.media.s3.server-side-encryption")
+    Optional<String> serverSideEncryption = Optional.empty();
 
     @Inject
     public S3ObjectStorageAdapter(
@@ -74,17 +84,20 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
     @Override
     public PresignedUrl presignUpload(String key, String contentType, long contentLength, Duration ttl) {
         try {
-            PutObjectRequest put = PutObjectRequest.builder()
+            PutObjectRequest.Builder put = PutObjectRequest.builder()
                     .bucket(privateBucket())
                     .key(key)
                     .contentType(contentType)
-                    .contentLength(contentLength)
-                    .build();
+                    .contentLength(contentLength);
+            Optional<String> sse = sse();
+            sse.ifPresent(put::serverSideEncryption);
             PresignedPutObjectRequest presigned = presigner().presignPutObject(PutObjectPresignRequest.builder()
                     .signatureDuration(ttl)
-                    .putObjectRequest(put)
+                    .putObjectRequest(put.build())
                     .build());
-            return new PresignedUrl(presigned.url().toString(), presigned.expiration());
+            // The encryption header is signed: the browser must send it as is.
+            Map<String, String> headers = sse.map(value -> Map.of(SSE_HEADER, value)).orElse(Map.of());
+            return new PresignedUrl(presigned.url().toString(), presigned.expiration(), headers);
         } catch (SdkException exception) {
             throw unavailable(exception);
         }
@@ -214,16 +227,30 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
 
     private void put(String targetBucket, String key, byte[] content, String contentType) {
         try {
-            client().putObject(PutObjectRequest.builder()
-                            .bucket(targetBucket)
-                            .key(key)
-                            .contentType(contentType)
-                            .contentLength((long) content.length)
-                            .build(),
-                    RequestBody.fromBytes(content));
+            PutObjectRequest.Builder put = PutObjectRequest.builder()
+                    .bucket(targetBucket)
+                    .key(key)
+                    .contentType(contentType)
+                    .contentLength((long) content.length);
+            sse().ifPresent(put::serverSideEncryption);
+            client().putObject(put.build(), RequestBody.fromBytes(content));
         } catch (SdkException exception) {
             throw unavailable(exception);
         }
+    }
+
+    static final String SSE_HEADER = "x-amz-server-side-encryption";
+
+    /** The configured server-side encryption, validated: only AES256 (SSE-S3) is supported. */
+    Optional<String> sse() {
+        Optional<String> value = serverSideEncryption == null ? Optional.empty()
+                : serverSideEncryption.map(String::trim).filter(v -> !v.isEmpty() && !"none".equalsIgnoreCase(v));
+        value.ifPresent(v -> {
+            if (!"AES256".equals(v)) {
+                throw new IllegalStateException("Unsupported motoria.media.s3.server-side-encryption: " + v);
+            }
+        });
+        return value;
     }
 
     private String privateBucket() {
