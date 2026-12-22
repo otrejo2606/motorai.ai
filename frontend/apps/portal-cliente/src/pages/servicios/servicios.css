@@ -250,6 +250,7 @@
 }
 
 .m-svc-aside {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -710,6 +711,9 @@
   border: 0;
   padding: 0;
   margin: 0;
+  /* Un fieldset no se encoge por defecto (min-inline-size: min-content): la tira de días se desplazaría fuera. */
+  min-width: 0;
+  min-inline-size: 0;
 }
 
 .m-svc-slots legend {
@@ -725,8 +729,13 @@
 }
 
 .m-svc-slots__days {
-  max-height: 84px;
-  overflow-y: auto;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.m-svc-slots__days .m-chip {
+  flex-shrink: 0;
 }
 
 .m-svc-slots__label {

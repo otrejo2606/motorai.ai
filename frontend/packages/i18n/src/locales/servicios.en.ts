@@ -284,7 +284,7 @@ export const servicesEn: LocaleShape<typeof servicesEs> = {
   },
   compare: {
     title: 'Quotes for {{code}}',
-    waiting: 'Waiting for answers: {{answered}} of {{sent}} shops answered. Deadline: {{when}}.',
+    waiting: '{{answered}} of {{sent}} shops answered · answer deadline: {{when}}',
     none: 'No answers yet.',
     best: 'Best price',
     days_one: '{{count}} day',

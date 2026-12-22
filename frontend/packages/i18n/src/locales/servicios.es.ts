@@ -279,7 +279,7 @@ export const servicesEs = {
   },
   compare: {
     title: 'Cotizaciones de {{code}}',
-    waiting: 'Esperando respuestas: {{answered}} de {{sent}} talleres respondieron. Plazo: {{when}}.',
+    waiting: '{{answered}} de {{sent}} talleres respondieron · plazo para responder: {{when}}',
     none: 'Todavía no hay respuestas.',
     best: 'Mejor precio',
     days_one: '{{count}} día',
