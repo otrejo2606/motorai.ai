@@ -30,6 +30,9 @@ public class ListingRegistryReconciler {
     public static final String YEAR = "YEAR";
     public static final String FUEL = "FUEL";
 
+    /** LEVEL_2: identity document checked with liveness. */
+    static final int VERIFIED_IDENTITY_RANK = 2;
+
     @Inject
     VehicleRegistryPort vehicleRegistryPort;
 
@@ -89,7 +92,10 @@ public class ListingRegistryReconciler {
     }
 
     private OwnershipMatch ownership(Listing listing) {
+        // Only a verified identity number (document checked with liveness) proves the ownership: a number typed in
+        // the profile would let anyone become REGISTRY_VERIFIED with the owner's identity number.
         return userIdentityPort.findIdentity(listing.getSellerId())
+                .filter(identity -> identity.identityRank() >= VERIFIED_IDENTITY_RANK)
                 .map(UserIdentitySnapshot::idNumberHash)
                 .map(hash -> vehicleRegistryPort.checkOwnership(listing.getVehicleId(), hash))
                 .orElse(OwnershipMatch.UNKNOWN);

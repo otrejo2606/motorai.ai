@@ -150,6 +150,25 @@ class ListingPaidPublicationTest {
     }
 
     @Test
+    void declaredIdentityNumberIsNotComparedWithTheRegistryOwner() {
+        // LEVEL_1: the identity number was only typed in the profile, it proves nothing.
+        when(userIdentityPort.findIdentity(sellerId))
+                .thenReturn(Optional.of(new UserIdentitySnapshot(sellerId, 1, SELLER_HASH, "CR")));
+        Listing listing = paidListing();
+        when(vehicleRegistryPort.findVehicle(listing.getVehicleId()))
+                .thenReturn(Optional.of(verifiedVehicle(listing.getVehicleId(), "TOYOTA", "RAV 4", "2019")));
+        when(vehicleRegistryPort.checkOwnership(listing.getVehicleId(), SELLER_HASH)).thenReturn(OwnershipMatch.MATCH);
+        when(listingRepository.findByIdOptional(listing.getId(), LockModeType.PESSIMISTIC_WRITE))
+                .thenReturn(Optional.of(listing));
+
+        checkService.apply(listing.getId(), RegistryCheckAnswer.DATA, Instant.now());
+
+        assertEquals(TrustLevel.NONE, listing.getTrustLevel());
+        assertEquals(OwnershipMatch.UNKNOWN, listing.getSellerOwnership());
+        verify(vehicleRegistryPort, never()).checkOwnership(any(), any());
+    }
+
+    @Test
     void sellerWhoIsNotTheOwnerKeepsTheListingWithLowTrustAndIsToldToTransfer() {
         Listing listing = paidListing();
         when(vehicleRegistryPort.findVehicle(listing.getVehicleId()))
