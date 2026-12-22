@@ -1,5 +1,6 @@
 package ai.motoria.listing.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.listing.dto.ListingQuestionViews;
 import ai.motoria.listing.service.ListingQuestionService;
 import io.quarkus.security.Authenticated;
@@ -35,6 +36,7 @@ public class ListingQuestionResource {
         return service.list(listingId, page, size);
     }
 
+    @DailyQuota(value = "listing-questions", defaultLimit = 20)
     @POST
     @Authenticated
     @Consumes(MediaType.APPLICATION_JSON)

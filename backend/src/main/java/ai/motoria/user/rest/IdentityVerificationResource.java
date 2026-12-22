@@ -1,5 +1,6 @@
 package ai.motoria.user.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.user.dto.IdentityChallengeResponse;
 import ai.motoria.user.dto.IdentityVerificationResponse;
 import ai.motoria.user.dto.SubmitIdentityVerificationRequest;
@@ -35,6 +36,7 @@ public class IdentityVerificationResource {
     }
 
     @PUT
+    @DailyQuota(value = "identity-verifications", defaultLimit = 5)
     @Path("/{verificationId}")
     public IdentityVerificationResponse submit(@PathParam("verificationId") UUID verificationId,
                                                @Valid SubmitIdentityVerificationRequest request) {

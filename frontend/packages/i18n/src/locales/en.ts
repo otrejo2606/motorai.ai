@@ -1057,6 +1057,7 @@ export const en: Messages = {
     NOT_FOUND: 'What you are looking for was not found.',
     INVALID_STATE: 'The action is not valid in the current state.',
     RATE_LIMIT_EXCEEDED: 'Too many requests. Wait a moment and try again.',
+    DAILY_QUOTA_EXCEEDED: 'You reached the daily limit for this action. Try again tomorrow.',
     INTERNAL_ERROR: 'Server error. Please try again later.',
     AUTH_REQUIRED: 'Sign in to continue.',
     AUTH_SUBJECT_INVALID: 'Your session is not valid. Please sign in again.',

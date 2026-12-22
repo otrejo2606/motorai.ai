@@ -1,5 +1,6 @@
 package ai.motoria.ai.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.ai.dto.PricingRequests;
 import ai.motoria.ai.dto.PricingViews;
 import ai.motoria.ai.service.ComparablesService;
@@ -71,6 +72,7 @@ public class PricingResource {
     }
 
     @POST
+    @DailyQuota(value = "pricing-recommendations", defaultLimit = 20)
     @Path("/recommendations")
     @Authenticated
     public PricingViews.Recommendation recommend(@Valid @NotNull PricingRequests.Recommend request) {

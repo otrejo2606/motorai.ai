@@ -1,5 +1,6 @@
 package ai.motoria.financing.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.financing.dto.FinancingViews.ApplicationRequest;
 import ai.motoria.financing.dto.FinancingViews.ApplicationView;
 import ai.motoria.financing.dto.FinancingViews.MyFinancialProfile;
@@ -61,6 +62,7 @@ public class MyCreditResource {
     }
 
     @POST
+    @DailyQuota(value = "credit-applications", defaultLimit = 10)
     @Path("/credit-applications")
     @Consumes(MediaType.APPLICATION_JSON)
     public ApplicationView apply(@Valid @NotNull ApplicationRequest request) {

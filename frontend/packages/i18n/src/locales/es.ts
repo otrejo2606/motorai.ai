@@ -1058,6 +1058,7 @@ export const es = {
     NOT_FOUND: 'No se encontró lo que busca.',
     INVALID_STATE: 'La acción no es válida en el estado actual.',
     RATE_LIMIT_EXCEEDED: 'Demasiadas solicitudes. Espere un momento e intente de nuevo.',
+    DAILY_QUOTA_EXCEEDED: 'Alcanzó el límite diario para esta acción. Intente de nuevo mañana.',
     INTERNAL_ERROR: 'Error del servidor. Intente de nuevo más tarde.',
     AUTH_REQUIRED: 'Inicie sesión para continuar.',
     AUTH_SUBJECT_INVALID: 'Su sesión no es válida. Inicie sesión de nuevo.',
