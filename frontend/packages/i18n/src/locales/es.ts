@@ -6449,7 +6449,8 @@ export const es = {
     hiddenOnPage_other: '{{count}} anuncios ocultos en esta página',
     showHidden: 'Volver a mostrarlos',
     tags: {
-      new: 'Nuevo',
+      // «Recién publicado» y no «Nuevo», para no confundirlo con un carro 0 km.
+      new: 'Recién publicado',
       newTitle: 'Publicado en los últimos {{days}} días',
       priceDrop: 'Bajó de precio',
       seal: 'Sello Motoria',

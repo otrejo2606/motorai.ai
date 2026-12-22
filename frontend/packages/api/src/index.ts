@@ -25,6 +25,7 @@ export * from './payments';
 export * from './promotion';
 export * from './videos';
 export * from './market';
+export * from './hiddenListings';
 export * from './financing';
 export * from './trustSeal';
 export * from './reviewModules';

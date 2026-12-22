@@ -1,8 +1,11 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useAuth } from 'react-oidc-context';
+import { hiddenListingsApi, useApiClient, type HiddenListingsApi } from '@motoria/api';
 
-// «No me interesa»: anuncios que la persona oculto de sus resultados. Todavia no hay backend para esto, asi que se
-// guarda en localStorage de este navegador (sin sesion y sin sincronizar entre dispositivos). Se guardan como mucho
-// MAX_HIDDEN identificadores, los mas recientes.
+// «No me interesa»: anuncios que la persona oculto de sus resultados. Siempre se guarda en localStorage de este
+// navegador (respuesta inmediata y funciona sin sesion). Con sesion, ademas se sincroniza con el backend
+// (/me/hidden-listings): al iniciar sesion se fusiona la lista del navegador con la de la cuenta, y cada ocultar o
+// deshacer se envia tambien al backend. Se guardan como mucho MAX_HIDDEN identificadores, los mas recientes.
 
 export const HIDDEN_STORAGE_KEY = 'motoria.hiddenListings';
 export const MAX_HIDDEN = 500;
@@ -45,15 +48,68 @@ function write(ids: string[]) {
   listeners.forEach((listener) => listener());
 }
 
+/** Backend de la cuenta con sesion; null sin sesion. Los errores de red no deshacen lo local. */
+let remote: Pick<HiddenListingsApi, 'hide' | 'show'> | null = null;
+
+export function setHiddenRemote(next: Pick<HiddenListingsApi, 'hide' | 'show'> | null) {
+  remote = next;
+}
+
 export function hideListing(id: string) {
   const current = readHidden();
   if (current.includes(id)) return;
   write([...current, id]);
+  remote?.hide(id).catch(() => undefined);
 }
 
 export function unhideListings(ids: readonly string[]) {
   const remove = new Set(ids);
   write(readHidden().filter((item) => !remove.has(item)));
+  for (const id of remove) remote?.show(id).catch(() => undefined);
+}
+
+/** Lista de la cuenta mas lo que se oculto en este navegador mientras llegaba (sin repetidos, la cuenta primero). */
+export function mergeHidden(account: readonly string[], local: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const id of [...account, ...local]) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      merged.push(id);
+    }
+  }
+  return merged;
+}
+
+/** Usuario cuya lista ya se fusiono en esta pestana (una vez por inicio de sesion). */
+let syncedFor: string | null = null;
+
+/**
+ * Sincroniza «No me interesa» con la cuenta: al iniciar sesion envia la lista del navegador (PUT, se fusiona en el
+ * backend) y guarda localmente la lista completa de la cuenta. Sin sesion, solo localStorage.
+ */
+export function useHiddenListingsSync() {
+  const auth = useAuth();
+  const client = useApiClient();
+  const userId = auth.isAuthenticated ? auth.user?.profile.sub ?? null : null;
+  useEffect(() => {
+    if (!userId) {
+      setHiddenRemote(null);
+      syncedFor = null;
+      return;
+    }
+    const api = hiddenListingsApi(client);
+    setHiddenRemote(api);
+    if (syncedFor === userId) return;
+    syncedFor = userId;
+    api
+      .merge(readHidden())
+      .then((account) => write(mergeHidden(account, readHidden())))
+      .catch(() => {
+        // Sin conexion o backend caido: se reintenta en la proxima visita a la busqueda.
+        syncedFor = null;
+      });
+  }, [client, userId]);
 }
 
 function subscribe(listener: () => void) {

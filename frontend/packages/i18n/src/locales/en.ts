@@ -6442,7 +6442,7 @@ export const en: Messages = {
     hiddenOnPage_other: '{{count}} listings hidden on this page',
     showHidden: 'Show them again',
     tags: {
-      new: 'New',
+      new: 'Just listed',
       newTitle: 'Published in the last {{days}} days',
       priceDrop: 'Price dropped',
       seal: 'Motoria Seal',

@@ -2,15 +2,40 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { initI18n } from '@motoria/i18n';
-import { HIDDEN_STORAGE_KEY, MAX_HIDDEN, hideListing, parseHidden, readHidden, unhideListings, useHiddenListings } from './hiddenListings';
+import {
+  HIDDEN_STORAGE_KEY,
+  MAX_HIDDEN,
+  hideListing,
+  mergeHidden,
+  parseHidden,
+  readHidden,
+  setHiddenRemote,
+  unhideListings,
+  useHiddenListings,
+  useHiddenListingsSync,
+} from './hiddenListings';
 import { SearchToast } from './SearchToast';
+
+const auth = vi.hoisted(() => ({ isAuthenticated: false, user: null as { profile: { sub: string } } | null }));
+const client = vi.hoisted(() => ({ put: vi.fn(), delete: vi.fn(), get: vi.fn() }));
+vi.mock('react-oidc-context', () => ({ useAuth: () => auth }));
+vi.mock('@motoria/api', async (original) => ({
+  ...(await original<typeof import('@motoria/api')>()),
+  useApiClient: () => client,
+}));
 
 beforeAll(async () => {
   await initI18n('es').changeLanguage('es');
 });
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setHiddenRemote(null);
+  auth.isAuthenticated = false;
+  auth.user = null;
+  vi.clearAllMocks();
+});
 
 describe('«No me interesa» (localStorage)', () => {
   it('oculta, no duplica y vuelve a mostrar', () => {
@@ -56,5 +81,41 @@ describe('«No me interesa» (localStorage)', () => {
     });
     expect(onDismiss).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+});
+
+describe('«No me interesa» sincronizado con la cuenta', () => {
+  it('fusiona sin repetir: primero la cuenta y luego lo nuevo del navegador', () => {
+    expect(mergeHidden(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('con sesion fusiona la lista del navegador al iniciar y envia cada cambio al backend', async () => {
+    hideListing('local-1');
+    client.put.mockImplementation((path: string) =>
+      Promise.resolve(path === '/me/hidden-listings' ? ['cuenta-1', 'local-1'] : undefined),
+    );
+    client.delete.mockResolvedValue(undefined);
+    auth.isAuthenticated = true;
+    auth.user = { profile: { sub: 'user-1' } };
+
+    renderHook(() => useHiddenListingsSync());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(client.put).toHaveBeenCalledWith('/me/hidden-listings', { listingIds: ['local-1'] });
+    expect(readHidden()).toEqual(['cuenta-1', 'local-1']);
+
+    hideListing('nuevo');
+    expect(client.put).toHaveBeenCalledWith('/me/hidden-listings/nuevo');
+    unhideListings(['cuenta-1']);
+    expect(client.delete).toHaveBeenCalledWith('/me/hidden-listings/cuenta-1');
+    expect(readHidden()).toEqual(['local-1', 'nuevo']);
+  });
+
+  it('sin sesion solo usa el navegador', () => {
+    renderHook(() => useHiddenListingsSync());
+    hideListing('x');
+    expect(client.put).not.toHaveBeenCalled();
+    expect(readHidden()).toEqual(['x']);
   });
 });

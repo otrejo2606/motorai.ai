@@ -50,7 +50,7 @@ import {
 } from './searchState';
 import { FROM_SEARCH_STATE, saveSearchResults, useSearchReturnMemory, wantsScrollRestore } from './searchReturn';
 import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard } from './openListing';
-import { useHiddenListings } from './hiddenListings';
+import { useHiddenListings, useHiddenListingsSync } from './hiddenListings';
 import { NotInterestedButton, ResultCard, listingName } from './ResultCard';
 import { DetailPanel } from './DetailPanel';
 import { SearchToast, type ToastMessage } from './SearchToast';
@@ -385,6 +385,7 @@ export function SearchPage() {
 
   // «No me interesa»: los anuncios ocultos (localStorage) salen de la lista; el aviso permite deshacer.
   const hidden = useHiddenListings();
+  useHiddenListingsSync();
   const items = listings.data?.items ?? [];
   const visible = items.filter((item) => !hidden.isHidden(item.id));
   const hiddenOnPage = items.filter((item) => hidden.isHidden(item.id)).map((item) => item.id);
