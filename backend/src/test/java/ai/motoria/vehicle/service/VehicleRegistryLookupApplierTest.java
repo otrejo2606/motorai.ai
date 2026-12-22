@@ -15,7 +15,9 @@ import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.integration.VehicleRegistryRecord;
+import ai.motoria.vehicle.domain.FiscalValueSource;
 import ai.motoria.vehicle.repository.RegistryLookupRepository;
+import ai.motoria.vehicle.repository.VehicleFiscalValueRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,7 @@ class VehicleRegistryLookupApplierTest {
     private final RegistryLookupRepository registryLookupRepository = mock(RegistryLookupRepository.class);
     private final VehicleEventProducer vehicleEventProducer = mock(VehicleEventProducer.class);
     private final UserIdentityPort userIdentityPort = mock(UserIdentityPort.class);
+    private final VehicleFiscalValueRepository fiscalValueRepository = mock(VehicleFiscalValueRepository.class);
     private VehicleRegistryLookupApplier applier;
     private VehicleRegistrySettings settings;
     private Vehicle vehicle;
@@ -78,6 +81,7 @@ class VehicleRegistryLookupApplierTest {
         applier.settings = settings;
         applier.vehicleEventProducer = vehicleEventProducer;
         applier.userIdentityPort = userIdentityPort;
+        applier.fiscalValueRepository = fiscalValueRepository;
 
         seller = UUID.randomUUID();
         vehicle = Vehicle.register("CR", "BCD123", seller);
@@ -279,6 +283,25 @@ class VehicleRegistryLookupApplierTest {
         applier.apply(vehicle.getId(), "credid", "A", RegistryLookupPurpose.SELLER_LOOKUP, claimant, found(false),
                 SELLER_HASH);
         assertEquals(claimant, vehicle.getRegistryDataBy());
+    }
+
+    @Test
+    void fiscalValueOfTheAnswerIsStoredAsInternalCredidDatum() {
+        VehicleRegistryRecord base = found(false);
+        VehicleRegistryRecord withFiscal = new VehicleRegistryRecord(true, base.attributes(), false, null,
+                base.ownerName(), base.ownerIdNumber(), "REF-1", new java.math.BigDecimal("7500000.00"));
+
+        apply(withFiscal, SELLER_HASH);
+
+        verify(fiscalValueRepository).upsert(eq(vehicle.getId()), eq(new java.math.BigDecimal("7500000.00")),
+                eq(FiscalValueSource.CREDID), any(), eq("REF-1"));
+    }
+
+    @Test
+    void answerWithoutFiscalValueStoresNothing() {
+        apply(found(false), SELLER_HASH);
+
+        verify(fiscalValueRepository, never()).upsert(any(), any(), any(), any(), any());
     }
 
     private VehicleRegistryLookupApplier.Prepared prepare(boolean force) {

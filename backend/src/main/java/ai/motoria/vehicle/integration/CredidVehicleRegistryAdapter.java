@@ -29,7 +29,9 @@ import java.util.Set;
  * GET {url}?placa={number}&clase={class} with the token as is in the Authorization header (no "Bearer" prefix), the
  * same token as the person report. The answer carries a "Dato" object; the field types are not confirmed, so every
  * value is read leniently (text or number, PoseeGarantias as boolean or text). Only the values Motoria shows or needs
- * are kept: no fiscal value, no power, no cylinders. The plate and the owner identity number are never logged.
+ * are kept: no power, no cylinders. The fiscal value (Hacienda) is kept only when its field is configured
+ * (motoria.vehicle.registry.credid.fiscal-value-field, add-valor-fiscal-estadisticas); it is internal and never shown
+ * to the public. The plate, the owner identity number and the fiscal value are never logged.
  */
 @ApplicationScoped
 @Typed(CredidVehicleRegistryAdapter.class)
@@ -43,6 +45,7 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
     private final Optional<String> url;
     private final Optional<String> token;
     private final Duration timeout;
+    private final String fiscalValueField;
     private final HttpClient httpClient;
 
     @Inject
@@ -50,11 +53,13 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
             ObjectMapper objectMapper,
             @ConfigProperty(name = "motoria.vehicle.registry.credid.url") Optional<String> url,
             @ConfigProperty(name = "motoria.user.person-registry.credid.token") Optional<String> token,
-            @ConfigProperty(name = "motoria.vehicle.registry.credid.timeout", defaultValue = "PT15S") Duration timeout) {
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.timeout", defaultValue = "PT15S") Duration timeout,
+            @ConfigProperty(name = "motoria.vehicle.registry.credid.fiscal-value-field") Optional<String> fiscalValueField) {
         this.objectMapper = objectMapper;
         this.url = url;
         this.token = token;
         this.timeout = timeout;
+        this.fiscalValueField = fiscalValueField.map(String::trim).filter(value -> !value.isEmpty()).orElse(null);
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
@@ -169,7 +174,10 @@ public class CredidVehicleRegistryAdapter implements VehicleRegistryLookupPort {
         String ownerName = owner.isObject() ? text(owner.path("Nombre")) : null;
         String ownerIdNumber = owner.isObject() ? text(owner.path("Identificacion")) : null;
 
-        return new VehicleRegistryRecord(true, attributes, pledged, pledgeAmount, ownerName, ownerIdNumber, reference);
+        BigDecimal fiscalValue = FiscalValueReader.read(data, fiscalValueField);
+
+        return new VehicleRegistryRecord(true, attributes, pledged, pledgeAmount, ownerName, ownerIdNumber, reference,
+                fiscalValue);
     }
 
     /**
