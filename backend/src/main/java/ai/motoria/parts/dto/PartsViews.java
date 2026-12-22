@@ -122,6 +122,14 @@ public final class PartsViews {
      * @param checkoutUrl  where the buyer pays while PENDING_PAYMENT
      * @param returnable   the buyer can still ask to return it
      */
+    /**
+     * add-accesorios-compatibles: a checkout of one or several stores. {@code id} is null for a single order; the
+     * checkout URL pays every order at once.
+     */
+    public record Purchase(UUID id, List<Order> orders, BigDecimal total, BigDecimal discountTotal,
+                           String checkoutUrl) {
+    }
+
     public record Order(UUID id, String code, OrderStatus status, UUID storeId, String storeName, String storePhone,
                         String storeAddress, PaymentMode paymentMode, UUID chargeId, String chargeStatus,
                         String checkoutUrl, DeliveryOption delivery, UUID workshopId, String workshopName,

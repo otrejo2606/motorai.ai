@@ -62,6 +62,10 @@ public class PartsOrder extends AuditableEntity {
     @Column(name = "charge_id")
     private UUID chargeId;
 
+    /** add-accesorios-compatibles: the purchase grouping the orders of several stores paid with one charge. */
+    @Column(name = "purchase_id", updatable = false)
+    private UUID purchaseId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "delivery", nullable = false, length = 16, updatable = false)
     private DeliveryOption delivery;
@@ -216,6 +220,18 @@ public class PartsOrder extends AuditableEntity {
             code.append(CODE[RANDOM.nextInt(CODE.length)]);
         }
         return code.toString();
+    }
+
+    /** Joins the order to a purchase of several stores, before its charge is opened. */
+    public void joinPurchase(UUID purchase) {
+        if (status != OrderStatus.PENDING_PAYMENT || chargeId != null || purchaseId != null) {
+            throw new IllegalStateException("The order cannot join a purchase");
+        }
+        this.purchaseId = Objects.requireNonNull(purchase);
+    }
+
+    public UUID getPurchaseId() {
+        return purchaseId;
     }
 
     public void attachCharge(UUID charge) {

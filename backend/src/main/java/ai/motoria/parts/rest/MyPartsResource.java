@@ -48,6 +48,14 @@ public class MyPartsResource {
         return orderService.place(request);
     }
 
+    /** add-accesorios-compatibles: several stores at once, one order each and one charge for all (kits). */
+    @POST
+    @Path("/purchase")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public PartsViews.Purchase purchase(@Valid @NotNull PartsRequests.PlacePurchase request) {
+        return orderService.placePurchase(request);
+    }
+
     @POST
     @Path("/{id}/cancel")
     @Consumes(MediaType.APPLICATION_JSON)

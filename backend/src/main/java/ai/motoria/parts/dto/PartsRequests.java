@@ -155,6 +155,10 @@ public final class PartsRequests {
             @Size(max = 500) String note) {
     }
 
+    /** add-accesorios-compatibles: the checkout of several stores at once (one order per store, one charge). */
+    public record PlacePurchase(@NotEmpty @Size(max = 5) List<@Valid @NotNull PlaceOrder> orders) {
+    }
+
     public record Note(@Size(max = 500) String note) {
     }
 

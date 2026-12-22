@@ -105,6 +105,12 @@ public class PartsOrderRepository implements PanacheRepositoryBase<PartsOrder, U
         return count("storeId = ?1 and storeCancelledAt is not null and storeCancelledAt >= ?2", storeId, since);
     }
 
+    /** The orders of a purchase of several stores, locked (one charge pays or closes them all). */
+    public List<PartsOrder> ofPurchaseForUpdate(UUID purchaseId) {
+        return find("purchaseId = ?1", Sort.ascending("createdAt"), purchaseId)
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE).list();
+    }
+
     public List<PartsOrder> byIds(Collection<UUID> ids) {
         return ids.isEmpty() ? List.of() : list("id in ?1", ids);
     }

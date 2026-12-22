@@ -113,6 +113,12 @@ class VehicleFitResourcesTest {
     }
 
     @Test
+    void aPurchaseOfSeveralStoresNeedsASession() {
+        given().contentType("application/json").body("{\"orders\":[]}").when().post("/me/parts/orders/purchase")
+                .then().statusCode(401);
+    }
+
+    @Test
     void theBackofficeOfKitsNeedsASession() {
         given().when().get("/backoffice/parts-fit/kits").then().statusCode(401);
     }

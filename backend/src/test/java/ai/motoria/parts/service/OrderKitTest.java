@@ -132,7 +132,7 @@ class OrderKitTest {
     private PartsKit kit;
 
     private void kit() {
-        PartsStore other = PartsStore.apply(UUID.randomUUID(), new PartsStore.Profile("Tienda 4x4 de ejemplo",
+        other = PartsStore.apply(UUID.randomUUID(), new PartsStore.Profile("Tienda 4x4 de ejemplo",
                 "Ejemplo SA", "3101000009", StoreKind.ACCESSORIES, "ALAJUELA", "Alajuela", "Calle 9", "2222-0009",
                 "o@example.cr", null));
         other.approve(null, "bo", NOW);
@@ -149,101 +149,191 @@ class OrderKitTest {
         return new PartsRequests.CartItem(offer.getId(), quantity, false, false, kit.getId());
     }
 
-    private PartsOrder placed() {
+    private PartsStore other;
+
+    /** The orders saved by the last checkout, wired to the mocked repository. */
+    private List<PartsOrder> placed() {
         ArgumentCaptor<PartsOrder> saved = ArgumentCaptor.forClass(PartsOrder.class);
-        verify(service.orders).persist(saved.capture());
-        PartsOrder order = saved.getValue();
-        when(service.orders.findForUpdate(order.getId())).thenReturn(Optional.of(order));
-        when(service.orders.findById(order.getId())).thenReturn(order);
-        return order;
+        verify(service.orders, org.mockito.Mockito.atLeastOnce()).persist(saved.capture());
+        List<PartsOrder> all = saved.getAllValues();
+        for (PartsOrder order : all) {
+            when(service.orders.findForUpdate(order.getId())).thenReturn(Optional.of(order));
+            when(service.orders.findById(order.getId())).thenReturn(order);
+            if (order.getPurchaseId() != null) {
+                when(service.orders.ofPurchaseForUpdate(order.getPurchaseId())).thenReturn(all);
+            }
+        }
+        return all;
+    }
+
+    /** The whole kit: tires and mats of the tire store, the snorkel of the 4x4 store, in one checkout. */
+    private PartsViews.Purchase wholeKit(int tireUnits) {
+        return service.placePurchase(new PartsRequests.PlacePurchase(List.of(
+                cart(DeliveryOption.PICKUP, null, line(tires, tireUnits), line(mats, 1)),
+                cart(DeliveryOption.PICKUP, null, line(elsewhere, 1)))));
+    }
+
+    private void complete(PartsOrder order) {
+        order.confirm(null, NOW);
+        order.deliver(null, NOW, Duration.ofDays(7));
+    }
+
+    private BigDecimal net(UUID storeId) {
+        return booked.stream().filter(entry -> entry.getStoreId().equals(storeId)).map(StoreLedgerEntry::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Test
-    void theKitDiscountGoesOnTheKitLinesOfThisStore() {
-        PartsViews.Order view = service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1)));
-        assertEquals(new BigDecimal("439000"), view.productsTotal());
-        assertEquals(new BigDecimal("43900"), view.discountTotal(), "10 % of 394 000 + 45 000");
-        assertEquals(new BigDecimal("395100"), view.total());
-        assertEquals(new BigDecimal("39400"), view.items().get(0).discount());
-        assertEquals(kit.getId(), view.items().get(0).kitId());
+    void theWholeKitInOneCheckoutGetsTheDiscountWithOneCharge() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        PartsViews.Order tireOrder = purchase.orders().get(0);
+        assertEquals(new BigDecimal("439000"), tireOrder.productsTotal());
+        assertEquals(new BigDecimal("43900"), tireOrder.discountTotal(), "10 % of 394 000 + 45 000");
+        assertEquals(new BigDecimal("395100"), tireOrder.total());
+        assertEquals(new BigDecimal("39400"), tireOrder.items().get(0).discount());
+        assertEquals(kit.getId(), tireOrder.items().get(0).kitId());
+        assertEquals(new BigDecimal("18900"), purchase.orders().get(1).discountTotal());
+        assertEquals(new BigDecimal("565200"), purchase.total(), "395 100 + 170 100");
+        assertEquals(new BigDecimal("62800"), purchase.discountTotal());
+
         ArgumentCaptor<ChargeRequest> charge = ArgumentCaptor.forClass(ChargeRequest.class);
         verify(service.chargePort).open(charge.capture());
-        assertEquals(new BigDecimal("395100"), charge.getValue().amount(), "the buyer pays the discounted total");
+        assertEquals(new BigDecimal("565200"), charge.getValue().amount(), "ONE charge pays every store");
+        assertEquals(purchase.id(), charge.getValue().referenceId());
+        List<PartsOrder> orders = placed();
+        assertEquals(orders.get(0).getChargeId(), orders.get(1).getChargeId());
+        assertEquals(purchase.id(), orders.get(1).getPurchaseId());
+    }
+
+    @Test
+    void buyingOnlyOneStoreOfTheKitIsFullPrice() {
+        PartsViews.Order view = service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1)));
+        assertEquals(0, view.discountTotal().signum(), "the snorkel of the other store is not in this checkout");
+        assertEquals(new BigDecimal("439000"), view.total());
+        assertEquals(null, view.items().get(0).kitId(), "the lines lose the kit mark");
+        ArgumentCaptor<ChargeRequest> charge = ArgumentCaptor.forClass(ChargeRequest.class);
+        verify(service.chargePort).open(charge.capture());
+        assertEquals(view.id(), charge.getValue().referenceId(), "a single order keeps its own charge");
+    }
+
+    @Test
+    void fewerUnitsThanTheKitIsFullPriceInEveryStore() {
+        PartsViews.Purchase purchase = wholeKit(2);
+        assertEquals(0, purchase.discountTotal().signum());
+        assertEquals(new BigDecimal("431000"), purchase.total(), "197 000 + 45 000 + 189 000 at list price");
     }
 
     @Test
     void extraUnitsArePaidAtFullPrice() {
-        PartsViews.Order view = service.place(cart(DeliveryOption.PICKUP, null, line(tires, 5), line(mats, 1)));
-        assertEquals(new BigDecimal("43900"), view.discountTotal(), "only the four tires of the kit");
+        PartsViews.Purchase purchase = wholeKit(5);
+        assertEquals(new BigDecimal("43900"), purchase.orders().get(0).discountTotal(), "only the four tires of the kit");
     }
 
     @Test
-    void theWholeKitOfTheStoreMustBeOrderedAndAvailable() {
-        BusinessRuleException missing = assertThrows(BusinessRuleException.class,
-                () -> service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4))));
-        assertEquals(PartsErrorCodes.PARTS_KIT_INVALID, missing.getCode());
-        assertThrows(BusinessRuleException.class,
-                () -> service.place(cart(DeliveryOption.PICKUP, null, line(tires, 2), line(mats, 1))),
-                "fewer units than the kit");
+    void anItemOfTheKitOutOfStockRefusesTheKit() {
+        assertTrue(elsewhere.takeStock(elsewhere.getStock()), "the snorkel sells out");
+        BusinessRuleException unavailable = assertThrows(BusinessRuleException.class, () -> wholeKit(4));
+        assertEquals(PartsErrorCodes.PARTS_KIT_UNAVAILABLE, unavailable.getCode());
+        assertEquals(20, tires.getStock(), "nothing was held");
+        verify(service.chargePort, never()).open(any());
+    }
+
+    @Test
+    void aKitWithStrangersPausedItemsOrGoneIsRefused() {
         PartOffer stranger = PartsTestData.item(store.getId(), "interior", 10_000, true, List.of());
         when(service.offers.findById(stranger.getId())).thenReturn(stranger);
-        assertThrows(BusinessRuleException.class, () -> service.place(cart(DeliveryOption.PICKUP, null,
-                line(tires, 4), line(mats, 1), line(stranger, 1))), "a product that is not in the kit");
+        BusinessRuleException invalid = assertThrows(BusinessRuleException.class, () -> service.place(cart(
+                DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1), line(stranger, 1))));
+        assertEquals(PartsErrorCodes.PARTS_KIT_INVALID, invalid.getCode(), "a product that is not in the kit");
         elsewhere.pause();
-        BusinessRuleException unavailable = assertThrows(BusinessRuleException.class,
+        BusinessRuleException paused = assertThrows(BusinessRuleException.class,
                 () -> service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1))));
-        assertEquals(PartsErrorCodes.PARTS_KIT_UNAVAILABLE, unavailable.getCode(),
-                "an item of another store paused: the kit is not complete");
+        assertEquals(PartsErrorCodes.PARTS_KIT_UNAVAILABLE, paused.getCode());
         elsewhere.activate();
         when(service.kits.findById(kit.getId())).thenReturn(null);
-        assertThrows(NotFoundException.class,
-                () -> service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1))));
+        assertThrows(NotFoundException.class, () -> wholeKit(4));
         assertEquals(20, tires.getStock(), "nothing was held");
     }
 
     @Test
-    void motoriaGivesTheDiscountFromItsCommissionAndTheRefundReversesEverything() {
-        service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1)));
-        PartsOrder order = placed();
-        assertTrue(service.paid(order.getId(), order.getChargeId()));
-        order.confirm(null, NOW);
-        order.deliver(null, NOW, Duration.ofDays(7));
-        when(service.orders.returnWindowClosed(any())).thenReturn(List.of(order));
-        service.clock = () -> NOW.plus(Duration.ofDays(7));
-        assertEquals(1, service.completeDelivered());
+    void aPurchaseIsPaidOnline() {
+        assertThrows(ai.motoria.common.exception.InvalidRequestException.class, () -> service.placePurchase(
+                new PartsRequests.PlacePurchase(List.of(cart(DeliveryOption.PICKUP, PaymentMode.IN_STORE,
+                        line(tires, 4), line(mats, 1)), cart(DeliveryOption.PICKUP, null, line(elsewhere, 1))))));
+    }
 
-        StoreLedgerEntry sale = booked.stream().filter(entry -> entry.getKind() == LedgerKind.SALE).findFirst()
-                .orElseThrow();
-        StoreLedgerEntry commission = booked.stream().filter(entry -> entry.getKind() == LedgerKind.COMMISSION)
-                .findFirst().orElseThrow();
-        assertEquals(new BigDecimal("395100.00"), sale.getAmount(), "what Motoria collected");
+    @Test
+    void cancellingOneOrderBeforePayingCancelsThePurchaseAndBlocksThePayment() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        service.cancelMine(orders.get(1).getId(), "Cambié de idea");
+        assertEquals(OrderStatus.CANCELLED, orders.get(0).getStatus(), "the other store loses its kit order too");
+        assertEquals(OrderStatus.CANCELLED, orders.get(1).getStatus());
+        verify(service.chargePort).closePending(orders.get(0).getChargeId());
+        assertEquals(20, tires.getStock(), "stock back");
+        assertFalse(service.paid(purchase.id(), orders.get(0).getChargeId()), "a late payment is refunded whole");
+    }
+
+    @Test
+    void aPaymentThatFindsAClosedOrderPaysNoneOfThem() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        orders.get(1).expire(NOW);
+        assertFalse(service.paid(purchase.id(), orders.get(0).getChargeId()));
+        assertEquals(OrderStatus.EXPIRED, orders.get(0).getStatus(), "nothing keeps the discount alone");
+    }
+
+    @Test
+    void motoriaGivesTheDiscountFromItsCommissionInEveryStoreAndRefundsReverseIt() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        assertTrue(service.paid(purchase.id(), orders.get(0).getChargeId()));
+        assertEquals(OrderStatus.PAID, orders.get(1).getStatus(), "one payment, every order paid");
+        orders.forEach(this::complete);
+        when(service.orders.returnWindowClosed(any())).thenReturn(orders);
+        service.clock = () -> NOW.plus(Duration.ofDays(7));
+        assertEquals(2, service.completeDelivered());
+
+        StoreLedgerEntry sale = booked.stream().filter(entry -> entry.getKind() == LedgerKind.SALE
+                && entry.getStoreId().equals(store.getId())).findFirst().orElseThrow();
+        StoreLedgerEntry commission = booked.stream().filter(entry -> entry.getKind() == LedgerKind.COMMISSION
+                && entry.getStoreId().equals(store.getId())).findFirst().orElseThrow();
+        assertEquals(new BigDecimal("395100.00"), sale.getAmount(), "what Motoria collected for this store");
         // Fee 6 % of 394 000 + 10 % of 45 000 = 28 140, minus the 43 900 of the kit: Motoria owes the store 15 760.
         assertEquals(new BigDecimal("15760.00"), commission.getAmount());
-        BigDecimal net = sale.getAmount().add(commission.getAmount());
-        assertEquals(new BigDecimal("410860.00"), net, "439 000 − 28 140: the same as without the kit");
+        assertEquals(new BigDecimal("410860.00"), net(store.getId()), "439 000 − 28 140: the same as without the kit");
+        // Snorkel: 189 000 − fee 18 900 (10 %); the kit discount is 18 900 too, so the commission line is zero.
+        assertEquals(new BigDecimal("170100.00"), net(other.getId()), "189 000 − 18 900: the same as without the kit");
+        BigDecimal collected = booked.stream().filter(entry -> entry.getKind() == LedgerKind.SALE)
+                .map(StoreLedgerEntry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, collected.compareTo(purchase.total()), "the sales add up to the one charge");
 
         StoreSettlement settlement = StoreSettlement.issue(store.getId(), SettlementPeriod.parse("2026-12-2"),
-                List.copyOf(booked), NOW);
+                booked.stream().filter(entry -> entry.getStoreId().equals(store.getId())).toList(), NOW);
         assertEquals(new BigDecimal("410860.00"), settlement.getNetAmount());
         assertEquals(new BigDecimal("-15760.00"), settlement.getCommissionTotal(), "net commission of the period");
 
-        service.adminAction(order.getId(), "refund", "Reclamo por garantía", null);
-        BigDecimal after = booked.stream().map(StoreLedgerEntry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        assertEquals(0, after.signum(), "refund and reversal leave the store at zero");
+        service.adminAction(orders.get(0).getId(), "refund", "Reclamo por garantía", null);
+        assertEquals(0, net(store.getId()).signum(), "refund and reversal leave the store at zero");
+        assertEquals(new BigDecimal("170100.00"), net(other.getId()), "the other store is untouched");
+        verify(service.chargePort).refundPaid(eq(orders.get(0).getChargeId()), eq(new BigDecimal("395100")),
+                anyString());
     }
 
     @Test
     void aCancelledConfirmedKitOrderPaysTheFullFeeAsPenalty() {
-        service.place(cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1)));
-        PartsOrder order = placed();
-        assertTrue(service.paid(order.getId(), order.getChargeId()));
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        assertTrue(service.paid(purchase.id(), orders.get(0).getChargeId()));
         StoreService storeService = mock(StoreService.class);
         when(storeService.myActiveStore()).thenReturn(store);
         service.storeService = storeService;
-        service.storeAction(order.getId(), "confirm", null, null);
-        service.storeAction(order.getId(), "cancel", "Sin existencia", null);
+        service.storeAction(orders.get(0).getId(), "confirm", null, null);
+        service.storeAction(orders.get(0).getId(), "cancel", "Sin existencia", null);
         StoreLedgerEntry commission = booked.stream().filter(entry -> entry.getKind() == LedgerKind.COMMISSION)
                 .findFirst().orElseThrow();
         assertEquals(new BigDecimal("-28140.00"), commission.getAmount(), "no sale, no discount to give");
+        verify(service.chargePort).refundPaid(eq(orders.get(0).getChargeId()), eq(new BigDecimal("395100")),
+                anyString());
     }
 }

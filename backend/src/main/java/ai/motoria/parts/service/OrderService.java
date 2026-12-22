@@ -70,6 +70,8 @@ public class OrderService {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     static final int MAX_DAYS_AHEAD = 60;
+    /** A purchase of several stores (a kit of Motoria): at most this many orders under one charge. */
+    static final int MAX_STORES_PER_PURCHASE = 5;
 
     @Inject
     PartsOrderRepository orders;
@@ -126,8 +128,84 @@ public class OrderService {
     @Transactional
     @Audited
     public PartsViews.Order place(PartsRequests.PlaceOrder request) {
+        return placeAll(List.of(request)).orders().get(0);
+    }
+
+    /**
+     * add-accesorios-compatibles (design D5): the checkout of several stores at once, one order per store and ONE
+     * charge for all of them, so a kit of Motoria spanning stores is bought complete or not at all. Online only.
+     */
+    @Transactional
+    @Audited
+    public PartsViews.Purchase placePurchase(PartsRequests.PlacePurchase request) {
+        return placeAll(request.orders());
+    }
+
+    /** What one order of the checkout needs once its request was checked. */
+    private record Planned(PartsRequests.PlaceOrder request, PartsStore store, PaymentMode mode,
+                           Map<UUID, PartOffer> byId) {
+    }
+
+    private PartsViews.Purchase placeAll(List<PartsRequests.PlaceOrder> requests) {
         UUID buyer = currentUser.id();
         Instant now = clock.get();
+        boolean group = requests.size() > 1;
+        if (requests.isEmpty() || requests.size() > MAX_STORES_PER_PURCHASE) {
+            throw invalid("orders");
+        }
+        List<Planned> plans = new ArrayList<>();
+        Set<UUID> storesSeen = new HashSet<>();
+        for (PartsRequests.PlaceOrder request : requests) {
+            Planned plan = plan(request, buyer, group);
+            if (!storesSeen.add(plan.store().getId())) {
+                throw new BusinessRuleException(PartsErrorCodes.PARTS_ORDER_MIXED_STORES,
+                        "One order and one payment per store");
+            }
+            plans.add(plan);
+        }
+        Map<UUID, BigDecimal> discounts = kitDiscounts(plans);
+        List<PartsOrder> placed = new ArrayList<>();
+        for (Planned plan : plans) {
+            placed.add(persistOrder(plan, buyer, discounts, now));
+        }
+        UUID purchaseId = group ? UUID.randomUUID() : null;
+        String checkoutUrl = null;
+        String chargeStatus = null;
+        if (plans.get(0).mode() == PaymentMode.ONLINE) {
+            BigDecimal total = placed.stream().map(PartsOrder::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+            String what = group
+                    ? "Compra " + String.join(", ", placed.stream().map(PartsOrder::getCode).toList())
+                    : "Pedido " + placed.get(0).getCode() + " · " + plans.get(0).store().getName();
+            placed.forEach(order -> {
+                if (group) {
+                    order.joinPurchase(purchaseId);
+                }
+            });
+            ChargeSnapshot charge = chargePort.open(new ChargeRequest(ChargePurpose.PARTS_ORDER,
+                    group ? purchaseId : placed.get(0).getId(), buyer, total, placed.get(0).getCurrency(),
+                    cut(what, 160)));
+            placed.forEach(order -> order.attachCharge(charge.id()));
+            checkoutUrl = charge.checkoutUrl();
+            chargeStatus = charge.status();
+        } else {
+            notifyStore(placed.get(0), "Nuevo pedido " + placed.get(0).getCode() + " (pago en la tienda)");
+        }
+        List<PartsViews.Order> views = new ArrayList<>();
+        for (int index = 0; index < placed.size(); index++) {
+            PartsOrder order = placed.get(index);
+            Log.infov("parts.order.placed order={0} store={1} mode={2} total={3} purchase={4}", order.getId(),
+                    order.getStoreId(), order.getPaymentMode(), order.getTotal(), purchaseId);
+            views.add(PartsViewMapper.order(order, plans.get(index).store(), null, chargeStatus, checkoutUrl, null,
+                    now));
+        }
+        return new PartsViews.Purchase(purchaseId, views,
+                placed.stream().map(PartsOrder::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add),
+                placed.stream().map(PartsOrder::getDiscountTotal).reduce(BigDecimal.ZERO, BigDecimal::add),
+                checkoutUrl);
+    }
+
+    /** Checks one order of the checkout: products, one store, payment mode, limits. Nothing is written yet. */
+    private Planned plan(PartsRequests.PlaceOrder request, UUID buyer, boolean group) {
         LocalDate today = settings.today();
         if (request.items().size() > settings.maxItems()) {
             throw invalid("items");
@@ -158,6 +236,10 @@ public class OrderService {
             throw new NotFoundException(PartsErrorCodes.PARTS_OFFER_UNAVAILABLE, "The store is not available");
         }
         PaymentMode mode = request.paymentMode() == null ? PaymentMode.ONLINE : request.paymentMode();
+        if (group && mode != PaymentMode.ONLINE) {
+            // One charge pays every order of the purchase: there is nothing to pay at a store.
+            throw invalid("paymentMode");
+        }
         if (mode == PaymentMode.IN_STORE && !store.isPayInStore()) {
             throw new BusinessRuleException(PartsErrorCodes.PARTS_PAY_IN_STORE_DISABLED,
                     "The store does not take payment at the store");
@@ -176,7 +258,13 @@ public class OrderService {
         if (mode == PaymentMode.ONLINE && !chargePort.available()) {
             throw new InvalidStateException(PartsErrorCodes.PARTS_PAYMENT_UNAVAILABLE, "Online payment unavailable");
         }
-        Map<UUID, BigDecimal> discounts = kitDiscounts(request.items(), byId, store.getId());
+        return new Planned(request, store, mode, byId);
+    }
+
+    /** Builds, holds the stock of and saves one order of the checkout, with the kit discounts that apply. */
+    private PartsOrder persistOrder(Planned plan, UUID buyer, Map<UUID, BigDecimal> discounts, Instant now) {
+        PartsRequests.PlaceOrder request = plan.request();
+        Map<UUID, PartOffer> byId = plan.byId();
         CategoryDirectory directory = categoryService.directory();
         Map<UUID, PartBrand> brandById = new LinkedHashMap<>();
         brands.all().forEach(brand -> brandById.put(brand.getId(), brand));
@@ -198,10 +286,11 @@ public class OrderService {
                 shipping = shipping.max(offer.getShippingPrice());
             }
             PartBrand brand = brandById.get(offer.getBrandId());
+            BigDecimal discount = discounts.get(offer.getId());
             drafts.add(new PartsOrderItem.Draft(offer.getId(), offer.getCategory(),
                     offer.title(brand == null ? null : brand.getName()), offer.getCondition(), item.quantity(),
                     offer.getPrice(), install, offer.getInstallPrice(), alignment, offer.getAlignmentPrice(),
-                    item.kitId(), discounts.getOrDefault(offer.getId(), BigDecimal.ZERO)));
+                    discount == null ? null : item.kitId(), discount == null ? BigDecimal.ZERO : discount));
         }
         if (request.delivery() == DeliveryOption.STORE_INSTALL && !anyInstall) {
             throw invalid("delivery");
@@ -225,74 +314,71 @@ public class OrderService {
         }
         PartsOrder order;
         try {
-            order = PartsOrder.place(store.getId(), buyer, new PartsOrder.Terms(mode, request.delivery(),
-                    request.workshopId(), workshopName, request.preferredDate(), shipping, carId, request.note()),
-                    drafts, now, mode == PaymentMode.IN_STORE ? settings.inStoreHold() : settings.confirmWindow());
+            order = PartsOrder.place(plan.store().getId(), buyer, new PartsOrder.Terms(plan.mode(),
+                    request.delivery(), request.workshopId(), workshopName, request.preferredDate(), shipping, carId,
+                    request.note()), drafts, now,
+                    plan.mode() == PaymentMode.IN_STORE ? settings.inStoreHold() : settings.confirmWindow());
         } catch (IllegalArgumentException exception) {
             throw invalid(exception.getMessage());
         }
         orders.persist(order);
-        String checkoutUrl = null;
-        String chargeStatus = null;
-        if (mode == PaymentMode.ONLINE) {
-            ChargeSnapshot charge = chargePort.open(new ChargeRequest(ChargePurpose.PARTS_ORDER, order.getId(), buyer,
-                    order.getTotal(), order.getCurrency(), "Pedido " + order.getCode() + " · " + store.getName()));
-            order.attachCharge(charge.id());
-            checkoutUrl = charge.checkoutUrl();
-            chargeStatus = charge.status();
-        } else {
-            notifyStore(order, "Nuevo pedido " + order.getCode() + " (pago en la tienda)");
-        }
-        Log.infov("parts.order.placed order={0} store={1} mode={2} total={3}", order.getId(), store.getId(), mode,
-                order.getTotal());
-        return PartsViewMapper.order(order, store, null, chargeStatus, checkoutUrl, null, now);
+        return order;
     }
 
     /**
      * Discount per offer of the lines bought in a kit curated by Motoria (add-accesorios-compatibles, design D5). The
-     * kit must be active and complete right now (every item active, store active, enough stock); every item of the
-     * kit sold by this store must be in the order, marked with the kit, with at least the kit's quantity. The discount
-     * is the kit percentage of the kit's units only (extra units at full price), on the product price (not on
-     * installation nor shipping). Items of the kit from other stores go in their own orders.
+     * kit must be active and available right now (every item active, its store active, enough stock), or the checkout
+     * is refused. The discount applies only if EVERY item of the kit, of every store, is in this same checkout (one
+     * charge) with at least the kit's quantity; otherwise all its lines go at full price and lose the kit mark. The
+     * discount is the kit percentage of the kit's units only (extra units at full price), on the product price (not on
+     * installation nor shipping). A line marked with a kit it does not belong to is refused.
      */
-    Map<UUID, BigDecimal> kitDiscounts(List<PartsRequests.CartItem> items, Map<UUID, PartOffer> byId, UUID storeId) {
+    Map<UUID, BigDecimal> kitDiscounts(List<Planned> plans) {
         Map<UUID, BigDecimal> discounts = new LinkedHashMap<>();
-        Map<UUID, List<PartsRequests.CartItem>> byKit = new LinkedHashMap<>();
-        for (PartsRequests.CartItem item : items) {
-            if (item.kitId() != null) {
-                byKit.computeIfAbsent(item.kitId(), id -> new ArrayList<>()).add(item);
+        Map<UUID, Map<UUID, Integer>> byKit = new LinkedHashMap<>();
+        Map<UUID, PartOffer> inCheckout = new LinkedHashMap<>();
+        for (Planned plan : plans) {
+            inCheckout.putAll(plan.byId());
+            for (PartsRequests.CartItem item : plan.request().items()) {
+                if (item.kitId() != null) {
+                    byKit.computeIfAbsent(item.kitId(), id -> new LinkedHashMap<>())
+                            .put(item.offerId(), item.quantity());
+                }
             }
         }
-        for (Map.Entry<UUID, List<PartsRequests.CartItem>> entry : byKit.entrySet()) {
+        for (Map.Entry<UUID, Map<UUID, Integer>> entry : byKit.entrySet()) {
             PartsKit kit = kits.findById(entry.getKey());
             if (kit == null || !kit.isActive()) {
                 throw new NotFoundException(PartsErrorCodes.PARTS_KIT_NOT_FOUND, "Kit not found");
             }
-            Map<UUID, Integer> ordered = new LinkedHashMap<>();
-            entry.getValue().forEach(item -> ordered.put(item.offerId(), item.quantity()));
+            Map<UUID, Integer> ordered = new LinkedHashMap<>(entry.getValue());
+            Map<UUID, BigDecimal> kitDiscounts = new LinkedHashMap<>();
+            boolean complete = true;
             for (PartsKit.Item kitItem : kit.getItems()) {
-                PartOffer offer = byId.containsKey(kitItem.offerId()) ? byId.get(kitItem.offerId())
+                PartOffer offer = inCheckout.containsKey(kitItem.offerId()) ? inCheckout.get(kitItem.offerId())
                         : offers.findById(kitItem.offerId());
-                PartsStore owner = offer == null ? null : offer.getStoreId().equals(storeId) ? null
-                        : stores.findById(offer.getStoreId());
+                PartsStore owner = offer == null ? null : stores.findById(offer.getStoreId());
                 if (offer == null || offer.getStatus() != OfferStatus.ACTIVE || offer.getStock() < kitItem.quantity()
-                        || !offer.getStoreId().equals(storeId) && (owner == null || !owner.isActive())) {
+                        || owner == null || !owner.isActive()) {
                     throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_UNAVAILABLE,
                             "An item of the kit is not available");
                 }
-                if (offer.getStoreId().equals(storeId)) {
-                    Integer quantity = ordered.remove(kitItem.offerId());
-                    if (quantity == null || quantity < kitItem.quantity()) {
-                        throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_INVALID,
-                                "Every item of the kit of this store goes in the order");
-                    }
-                    discounts.put(offer.getId(), kit.discountOf(offer.getPrice()
+                Integer quantity = ordered.remove(kitItem.offerId());
+                if (quantity == null || quantity < kitItem.quantity()) {
+                    complete = false;
+                } else {
+                    kitDiscounts.put(offer.getId(), kit.discountOf(offer.getPrice()
                             .multiply(BigDecimal.valueOf(kitItem.quantity()))));
                 }
             }
             if (!ordered.isEmpty()) {
                 // A product marked with a kit it does not belong to.
                 throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_INVALID, "The product is not in the kit");
+            }
+            if (complete) {
+                discounts.putAll(kitDiscounts);
+            } else {
+                Log.infov("parts.order.kit_incomplete kit={0}: full price", kit.getId());
             }
         }
         return discounts;
@@ -326,6 +412,20 @@ public class OrderService {
     public PartsViews.Order cancelMine(UUID id, String reason) {
         PartsOrder order = buyerOrder(id);
         Instant now = clock.get();
+        if (order.getPurchaseId() != null && order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+            // One charge pays the whole purchase (a kit of several stores): cancelling one order before paying
+            // cancels all of them and closes the charge, so no order keeps the kit discount alone.
+            for (PartsOrder sibling : orders.ofPurchaseForUpdate(order.getPurchaseId())) {
+                if (sibling.getStatus() == OrderStatus.PENDING_PAYMENT) {
+                    transition(() -> sibling.cancelByBuyer(reason, now));
+                    release(sibling);
+                }
+            }
+            if (order.getChargeId() != null) {
+                chargePort.closePending(order.getChargeId());
+            }
+            return view(order, stores.findById(order.getStoreId()), false, now);
+        }
         transition(() -> order.cancelByBuyer(reason, now));
         release(order);
         refund(order, "Cancelado por el comprador");
@@ -466,30 +566,56 @@ public class OrderService {
 
     // ---------- payment module and jobs ----------
 
-    /** The charge was paid: the store gets the order and the deadline to confirm stock. */
+    /**
+     * The charge was paid: the store gets the order and the deadline to confirm stock. The reference is an order or a
+     * purchase of several stores (add-accesorios-compatibles): a purchase is paid all or nothing, so if any of its
+     * orders can no longer take the payment (the buyer cancelled it), none is marked paid, the others expire and the
+     * payment module refunds the whole charge.
+     */
     @Transactional
-    public boolean paid(UUID orderId, UUID chargeId) {
-        return orders.findForUpdate(orderId).map(order -> {
-            if (!chargeId.equals(order.getChargeId()) || !order.markPaid(clock.get(), settings.confirmWindow())) {
-                return false;
-            }
+    public boolean paid(UUID referenceId, UUID chargeId) {
+        List<PartsOrder> group = ordersOf(referenceId);
+        if (group.isEmpty()) {
+            return false;
+        }
+        Instant now = clock.get();
+        boolean payable = group.stream().allMatch(order -> chargeId.equals(order.getChargeId())
+                && order.getStatus() == OrderStatus.PENDING_PAYMENT);
+        if (!payable) {
+            group.stream().filter(order -> chargeId.equals(order.getChargeId())).forEach(order -> {
+                if (order.expire(now)) {
+                    release(order);
+                }
+            });
+            Log.warnv("parts.order.paid_refused reference={0}: an order of the purchase is closed", referenceId);
+            return false;
+        }
+        for (PartsOrder order : group) {
+            order.markPaid(now, settings.confirmWindow());
             notifyStore(order, "Nuevo pedido pagado " + order.getCode());
             notifyBuyer(order, "Pago del pedido " + order.getCode() + " recibido",
                     "La tienda confirmará la existencia en las próximas "
                             + settings.confirmWindow().toHours() + " horas; si no, le devolvemos el pago.");
-            Log.infov("parts.order.paid order={0}", orderId);
-            return true;
-        }).orElse(false);
+            Log.infov("parts.order.paid order={0}", order.getId());
+        }
+        return true;
     }
 
-    /** The charge expired or failed: the products go back to stock. */
+    /** The charge expired or failed: the products of the order (or of every order of the purchase) go back to stock. */
     @Transactional
-    public void unpaid(UUID orderId, UUID chargeId) {
-        orders.findForUpdate(orderId).ifPresent(order -> {
-            if (chargeId.equals(order.getChargeId()) && order.expire(clock.get())) {
+    public void unpaid(UUID referenceId, UUID chargeId) {
+        Instant now = clock.get();
+        for (PartsOrder order : ordersOf(referenceId)) {
+            if (chargeId.equals(order.getChargeId()) && order.expire(now)) {
                 release(order);
             }
-        });
+        }
+    }
+
+    /** The order with this id, or the orders of the purchase with this id, locked. */
+    private List<PartsOrder> ordersOf(UUID referenceId) {
+        Optional<PartsOrder> order = orders.findForUpdate(referenceId);
+        return order.<List<PartsOrder>>map(List::of).orElseGet(() -> orders.ofPurchaseForUpdate(referenceId));
     }
 
     /** Cancels and refunds the orders whose store did not confirm stock in time. */
@@ -590,7 +716,12 @@ public class OrderService {
             return;
         }
         try {
-            chargePort.refundPaid(order.getChargeId(), reason);
+            if (order.getPurchaseId() != null) {
+                // The charge paid several orders: give back only this one.
+                chargePort.refundPaid(order.getChargeId(), order.getTotal(), reason);
+            } else {
+                chargePort.refundPaid(order.getChargeId(), reason);
+            }
         } catch (RuntimeException exception) {
             // The order keeps refundRequested; the backoffice sees the charge status and can retry from payments.
             Log.warnv("parts.order.refund_failed order={0} charge={1}: {2}", order.getId(), order.getChargeId(),

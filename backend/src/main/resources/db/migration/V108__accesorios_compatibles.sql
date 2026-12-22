@@ -76,6 +76,9 @@ CREATE TABLE parts.kit (
 -- descuento, así la tienda recibe lo mismo que sin kit (Motoria asume el descuento).
 ALTER TABLE parts.purchase_order ADD COLUMN discount_total numeric(14,0) NOT NULL DEFAULT 0;
 ALTER TABLE parts.purchase_order ADD CONSTRAINT purchase_order_discount_ck CHECK (discount_total >= 0);
+-- A kit of several stores is bought in ONE purchase: one order per store, one charge for all (design D5).
+ALTER TABLE parts.purchase_order ADD COLUMN purchase_id uuid;
+CREATE INDEX purchase_order_purchase_ix ON parts.purchase_order (purchase_id) WHERE purchase_id IS NOT NULL;
 ALTER TABLE parts.purchase_order_item
     ADD COLUMN kit_id   uuid,
     ADD COLUMN discount numeric(14,0) NOT NULL DEFAULT 0,
