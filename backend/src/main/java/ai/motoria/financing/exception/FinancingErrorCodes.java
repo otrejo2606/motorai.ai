@@ -12,6 +12,8 @@ public final class FinancingErrorCodes {
     public static final String LOAN_PRODUCT_INVALID = "LOAN_PRODUCT_INVALID";
     public static final String CREDIT_LISTING_NOT_AVAILABLE = "CREDIT_LISTING_NOT_AVAILABLE";
     public static final String CREDIT_OWN_LISTING = "CREDIT_OWN_LISTING";
+    /** «Precio a consultar»: the listing price is not public, the buyer must type the agreed price (HTTP 400). */
+    public static final String CREDIT_PRICE_REQUIRED = "CREDIT_PRICE_REQUIRED";
     public static final String CREDIT_DOWN_PAYMENT_INVALID = "CREDIT_DOWN_PAYMENT_INVALID";
     public static final String CREDIT_PROFILE_REQUIRED = "CREDIT_PROFILE_REQUIRED";
     public static final String CREDIT_IDENTITY_REQUIRED = "CREDIT_IDENTITY_REQUIRED";

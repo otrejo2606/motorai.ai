@@ -41,7 +41,24 @@ class ListingSearchSqlTest {
         assertEquals(List.of(HOSTILE.toLowerCase()), statement.parameters().get("brands"));
         assertEquals("%hilux'--%", statement.parameters().get("text0"));
         assertTrue(statement.sql().contains("lower(l.brand) IN (:brands)"));
-        assertTrue(statement.sql().contains(" ORDER BY l.price ASC, l.id"));
+        assertTrue(statement.sql().contains(" ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL"
+                + " ELSE l.price END ASC, l.id"));
+    }
+
+    @Test
+    void hiddenPricesShouldNeverAnswerAPriceRangeNorTheSlider() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.minPrice = "10000000";
+        request.maxPrice = "11000000";
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+
+        assertTrue(ListingSearchSql.searchIds(filter, ListingSort.NEWEST).sql().contains("NOT l.price_on_request"));
+        assertTrue(ListingSearchSql.count(filter).sql().contains("NOT l.price_on_request"));
+        String stats = ListingSearchSql.priceStats(ListingFilter.none()).sql();
+        assertTrue(stats.contains("min(l.price) FILTER (WHERE NOT l.price_on_request)"), stats);
+        assertTrue(stats.contains("max(l.price) FILTER (WHERE NOT l.price_on_request)"), stats);
+        assertTrue(ListingSearchSql.searchIds(ListingFilter.none(), ListingSort.PRICE_DESC).sql()
+                .contains("ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END DESC"));
     }
 
     @Test
@@ -229,7 +246,8 @@ class ListingSearchSqlTest {
         ListingFilter filter = ListingSearchParser.parse(request, "CRC");
         ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
 
-        assertTrue(where.sql().contains(" AND l.currency = :priceCurrency AND l.price <= :maxPrice"));
+        assertTrue(where.sql().contains(" AND l.currency = :priceCurrency AND NOT l.price_on_request"
+                + " AND l.price <= :maxPrice"), where.sql());
         assertEquals("USD", where.parameters().get("priceCurrency"));
         Map<String, Object> stats = ListingSearchSql.priceStats(filter).parameters();
         assertFalse(stats.containsKey("maxPrice"));

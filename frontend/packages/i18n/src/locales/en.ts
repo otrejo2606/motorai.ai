@@ -1324,6 +1324,7 @@ export const en: Messages = {
     LOAN_PRODUCT_NOT_FOUND: 'We could not find that credit product.',
     CREDIT_LISTING_NOT_AVAILABLE: 'That vehicle is no longer available for financing.',
     CREDIT_OWN_LISTING: 'You cannot apply for credit on a vehicle you are selling.',
+    CREDIT_PRICE_REQUIRED: 'This vehicle has its price on request: enter the price you agreed with the seller.',
     CREDIT_DOWN_PAYMENT_INVALID: 'The down payment must be zero or more and lower than the vehicle price.',
     CREDIT_PROFILE_REQUIRED: 'Before applying, complete your financial profile.',
     CREDIT_IDENTITY_REQUIRED: 'Before applying, verify your identity.',

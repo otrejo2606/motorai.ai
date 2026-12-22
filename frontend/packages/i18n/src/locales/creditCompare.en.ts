@@ -31,6 +31,7 @@ export const creditCompareEn: LocaleShape<typeof creditCompareEs> = {
     price: 'Vehicle price',
     priceInput: 'Vehicle price in {{currency}}',
     priceInvalid: 'Enter a price above zero.',
+    priceOnRequestHint: 'This vehicle has its price on request: enter the price you agreed with the seller.',
     downPayment: 'Down payment',
     downPaymentValue: '{{pct}} · {{amount}}',
     downPaymentSlider: 'Down payment as a percentage of the price',

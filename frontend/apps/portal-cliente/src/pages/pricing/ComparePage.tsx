@@ -67,7 +67,11 @@ export function ComparePage() {
       {
         key: 'price',
         label: t('pricing.compare.rows.price'),
-        values: text((column) => format.price(column.listing.price, column.listing.currency)),
+        values: text((column) =>
+          column.listing.price == null
+            ? t('highEnd.card.priceOnRequest')
+            : format.price(column.listing.price, column.listing.currency),
+        ),
       },
       {
         key: 'fairPrice',

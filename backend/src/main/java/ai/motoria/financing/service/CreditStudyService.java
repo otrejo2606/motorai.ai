@@ -3,6 +3,7 @@ package ai.motoria.financing.service;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.exception.QuotaExceededException;
@@ -107,7 +108,8 @@ public class CreditStudyService {
     @Transactional
     public SimulationView simulate(SimulationRequest request) {
         ListingSaleSnapshot listing = publishedListing(request.listingId());
-        if (request.downPayment().compareTo(listing.price()) >= 0) {
+        BigDecimal price = buyerPrice(listing, request.price());
+        if (request.downPayment().compareTo(price) >= 0) {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_DOWN_PAYMENT_INVALID,
                     "The down payment must be less than the price");
         }
@@ -116,10 +118,10 @@ public class CreditStudyService {
         Map<UUID, Bank> banks = banks();
         int year = LocalDate.now(COSTA_RICA).getYear();
         List<SimulationOption> options = productRepository.offered().stream()
-                .map(product -> option(product, banks.get(product.getBankId()), listing, request.downPayment(),
+                .map(product -> option(product, banks.get(product.getBankId()), listing, price, request.downPayment(),
                         request.termMonths(), year, profile.orElse(null)))
                 .toList();
-        return new SimulationView(listing.listingId(), title(listing), listing.modelYear(), listing.price(),
+        return new SimulationView(listing.listingId(), title(listing), listing.modelYear(), price,
                 listing.currency(), request.downPayment(), request.termMonths(), exchangeRate.colonesPerDollar(),
                 userId.isPresent(), profile.isPresent(), options);
     }
@@ -178,11 +180,12 @@ public class CreditStudyService {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_PRODUCT_NOT_AVAILABLE,
                     "The product is not available");
         }
-        if (request.downPayment().compareTo(listing.price()) >= 0) {
+        BigDecimal price = buyerPrice(listing, request.price());
+        if (request.downPayment().compareTo(price) >= 0) {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_DOWN_PAYMENT_INVALID,
                     "The down payment must be less than the price");
         }
-        SimulationOption option = option(product, bank, listing, request.downPayment(), request.termMonths(),
+        SimulationOption option = option(product, bank, listing, price, request.downPayment(), request.termMonths(),
                 LocalDate.now(COSTA_RICA).getYear(), profile);
         if (!option.issues().isEmpty()) {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_TERMS_NOT_MET,
@@ -313,10 +316,10 @@ public class CreditStudyService {
 
     // ---------- internals ----------
 
-    private SimulationOption option(LoanProduct product, Bank bank, ListingSaleSnapshot listing,
+    private SimulationOption option(LoanProduct product, Bank bank, ListingSaleSnapshot listing, BigDecimal listingPrice,
                                     BigDecimal downPayment, int termMonths, int year, BuyerProfile profile) {
         String currency = product.getCurrency();
-        BigDecimal price = exchangeRate.convert(listing.price(), listing.currency(), currency);
+        BigDecimal price = exchangeRate.convert(listingPrice, listing.currency(), currency);
         BigDecimal down = exchangeRate.convert(downPayment, listing.currency(), currency);
         return CreditSimulator.simulate(product, nameOf(bank), price, down, termMonths, listing.modelYear(), year,
                 profile == null ? null : budget(profile, currency),
@@ -328,6 +331,27 @@ public class CreditStudyService {
         return new Budget(exchangeRate.convert(profile.totalIncome(), from, currency),
                 exchangeRate.convert(profile.getMonthlyExpenses(), from, currency),
                 exchangeRate.convert(profile.getMonthlyDebtPayments(), from, currency));
+    }
+
+    /**
+     * The price the simulation runs on, in the listing currency. «Precio a consultar»: the listing price is never used
+     * for a buyer (the result would reveal it); the buyer types the agreed price or gets CREDIT_PRICE_REQUIRED (400).
+     * The seller and the backoffice may use the stored price.
+     */
+    BigDecimal buyerPrice(ListingSaleSnapshot listing, BigDecimal typedPrice) {
+        if (!listing.priceOnRequest()) {
+            return listing.price();
+        }
+        if (typedPrice != null && typedPrice.signum() > 0) {
+            return typedPrice;
+        }
+        boolean privileged = currentUser.isBackoffice()
+                || currentUser.optionalId().map(listing.sellerId()::equals).orElse(false);
+        if (privileged) {
+            return listing.price();
+        }
+        throw new InvalidRequestException(FinancingErrorCodes.CREDIT_PRICE_REQUIRED,
+                "The price of this listing is on request: type the agreed price");
     }
 
     private ListingSaleSnapshot publishedListing(UUID listingId) {

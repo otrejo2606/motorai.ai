@@ -30,7 +30,9 @@ export function PricingCard({ listing, children }: { listing: PricingListingCard
       <h3 className="m-card__title">
         <Link to={'/listings/' + encodeURIComponent(listing.id)}>{name}</Link>
       </h3>
-      <p className="m-pricing-card__price">{format.price(listing.price, listing.currency)}</p>
+      <p className="m-pricing-card__price">
+        {listing.price == null ? t('highEnd.card.priceOnRequest') : format.price(listing.price, listing.currency)}
+      </p>
       {facts.length > 0 ? <p className="m-text-muted">{facts.join(' · ')}</p> : null}
       <p className="m-pricing-card__badges">
         {listing.certificationLevel ? <CertificationBadge level={listing.certificationLevel} /> : null}

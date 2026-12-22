@@ -1325,6 +1325,7 @@ export const es = {
     LOAN_PRODUCT_NOT_FOUND: 'No encontramos esa condición de crédito.',
     CREDIT_LISTING_NOT_AVAILABLE: 'Ese vehículo ya no está disponible para financiar.',
     CREDIT_OWN_LISTING: 'No puede solicitar crédito para un vehículo que usted mismo vende.',
+    CREDIT_PRICE_REQUIRED: 'Este vehículo tiene precio a consultar: escriba el precio que acordó con el vendedor.',
     CREDIT_DOWN_PAYMENT_INVALID: 'La prima debe ser mayor o igual a cero y menor que el precio del vehículo.',
     CREDIT_PROFILE_REQUIRED: 'Antes de solicitar, complete su perfil financiero.',
     CREDIT_IDENTITY_REQUIRED: 'Antes de solicitar, verifique su identidad.',

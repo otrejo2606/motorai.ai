@@ -90,7 +90,8 @@ public class ListingMarketPortAdapter implements ListingMarketPort {
                 listing.getModel(),
                 listing.getModelYear(),
                 listing.getMileage(),
-                listing.getPrice(),
+                // «Precio a consultar»: the market reads are public (fair price, comparison, assistant).
+                listing.publicPrice(),
                 listing.getCurrency(),
                 code(specs.bodyType()),
                 code(listing.getFuel()),

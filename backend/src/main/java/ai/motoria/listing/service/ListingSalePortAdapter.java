@@ -53,6 +53,7 @@ public class ListingSalePortAdapter implements ListingSalePort {
                 listing.getPrice(),
                 listing.getCurrency(),
                 listing.isIncludesNotarialTransfer(),
-                listing.getTransferCostPayer());
+                listing.getTransferCostPayer(),
+                listing.isPriceOnRequest());
     }
 }

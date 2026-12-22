@@ -135,7 +135,7 @@ public class ListingSeoPortAdapter implements ListingSeoPort {
                 listing.getModelYear(),
                 listing.getMileage(),
                 // add-gama-alta-coleccion: «Precio a consultar» never reaches the SEO pages.
-                listing.isPriceOnRequest() ? null : listing.getPrice(),
+                listing.publicPrice(),
                 listing.getCurrency(),
                 listing.getProvince() == null ? null : listing.getProvince().name(),
                 listing.getTransmission() == null ? null : listing.getTransmission().name(),

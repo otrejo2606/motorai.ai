@@ -151,10 +151,19 @@ public final class FinancingViews {
 
     // ---------- simulation ----------
 
+    /**
+     * @param price price typed by the buyer, in the listing currency; required (and only read) when the listing has
+     *              «Precio a consultar»
+     */
     public record SimulationRequest(
             @NotNull UUID listingId,
             @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 2) BigDecimal downPayment,
-            @Min(1) @Max(120) int termMonths) {
+            @Min(1) @Max(120) int termMonths,
+            @DecimalMin(value = "0", inclusive = false) @Digits(integer = 12, fraction = 2) BigDecimal price) {
+
+        public SimulationRequest(UUID listingId, BigDecimal downPayment, int termMonths) {
+            this(listingId, downPayment, termMonths, null);
+        }
     }
 
     /**
@@ -195,11 +204,20 @@ public final class FinancingViews {
 
     // ---------- requests to banks ----------
 
+    /**
+     * @param price agreed price typed by the buyer, in the listing currency; required (and only read) when the listing
+     *              has «Precio a consultar»
+     */
     public record ApplicationRequest(
             @NotNull UUID listingId,
             @NotNull UUID productId,
             @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 2) BigDecimal downPayment,
-            @Min(1) @Max(120) int termMonths) {
+            @Min(1) @Max(120) int termMonths,
+            @DecimalMin(value = "0", inclusive = false) @Digits(integer = 12, fraction = 2) BigDecimal price) {
+
+        public ApplicationRequest(UUID listingId, UUID productId, BigDecimal downPayment, int termMonths) {
+            this(listingId, productId, downPayment, termMonths, null);
+        }
     }
 
     /**

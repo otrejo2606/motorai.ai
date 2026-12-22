@@ -1253,6 +1253,22 @@ public class Listing {
     }
 
     /**
+     * The only place that decides what price leaves the module (add-gama-alta-coleccion, «Precio a consultar»): null
+     * for such a listing unless the reader is its owner or the backoffice. Every public read (detail, cards, market
+     * snapshots, financing, alerts, notices) goes through here.
+     *
+     * @param privileged the reader is the owner or the backoffice
+     */
+    public BigDecimal priceFor(boolean privileged) {
+        return privileged || !priceOnRequest ? price : null;
+    }
+
+    /** {@link #priceFor(boolean)} for a public reader. */
+    public BigDecimal publicPrice() {
+        return priceFor(false);
+    }
+
+    /**
      * add-gama-alta-coleccion: segments decided by the high-end module. «Precio a consultar» only applies to a
      * high-end or collection listing. Does not touch {@code updatedAt}: it is not an edit of the seller.
      *

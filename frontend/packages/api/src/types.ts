@@ -2309,6 +2309,8 @@ export interface CreditSimulationRequest {
   /** En la moneda del anuncio. */
   downPayment: number;
   termMonths: number;
+  /** «Precio a consultar»: precio acordado, en la moneda del anuncio (obligatorio para esos anuncios). */
+  price?: number | null;
 }
 
 export interface CreditCapacity {
@@ -2386,6 +2388,8 @@ export interface CreditApplicationRequest {
   /** En la moneda del anuncio. */
   downPayment: number;
   termMonths: number;
+  /** «Precio a consultar»: precio acordado, en la moneda del anuncio (obligatorio para esos anuncios). */
+  price?: number | null;
 }
 
 export interface CreditApplication {

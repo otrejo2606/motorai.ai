@@ -2,6 +2,7 @@ package ai.motoria.financing.service;
 
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.ListingSaleSnapshot;
@@ -87,8 +88,7 @@ public class CreditComparisonService {
     public ComparisonView compare(ComparisonRequest request) {
         String currency = request.currency();
         ListingSaleSnapshot listing = request.listingId() == null ? null : publishedListing(request.listingId());
-        BigDecimal price = (listing == null ? request.price()
-                : exchangeRate.convert(listing.price(), listing.currency(), currency)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal price = comparedPrice(listing, request).setScale(2, RoundingMode.HALF_UP);
         Integer vehicleYear = listing != null && listing.modelYear() != null ? listing.modelYear() : request.vehicleYear();
         BigDecimal down = downPayment(request, price);
         if (down.compareTo(price) >= 0) {
@@ -233,6 +233,30 @@ public class CreditComparisonService {
     private static ReferenceRateView view(ReferenceRate rate) {
         return new ReferenceRateView(rate.getCode(), rate.getRate(), rate.getAsOf(), rate.getSource(),
                 rate.getUpdatedAt());
+    }
+
+    /**
+     * The price compared, in the request currency: the typed one without a listing; the listing price otherwise.
+     * «Precio a consultar»: the listing price is never used for a buyer (the result would reveal it); the buyer types
+     * the agreed price (in the request currency) or gets CREDIT_PRICE_REQUIRED (400). The seller and the backoffice
+     * may use the stored price.
+     */
+    BigDecimal comparedPrice(ListingSaleSnapshot listing, ComparisonRequest request) {
+        if (listing == null) {
+            return request.price();
+        }
+        if (listing.priceOnRequest()) {
+            if (request.price() != null && request.price().signum() > 0) {
+                return request.price();
+            }
+            boolean privileged = currentUser.isBackoffice()
+                    || currentUser.optionalId().map(listing.sellerId()::equals).orElse(false);
+            if (!privileged) {
+                throw new InvalidRequestException(FinancingErrorCodes.CREDIT_PRICE_REQUIRED,
+                        "The price of this listing is on request: type the agreed price");
+            }
+        }
+        return exchangeRate.convert(listing.price(), listing.currency(), request.currency());
     }
 
     private ListingSaleSnapshot publishedListing(UUID listingId) {

@@ -210,6 +210,10 @@ public class ListingAvailabilityService {
     }
 
     private void notifyPriceDrop(Listing listing, BigDecimal oldPrice) {
+        if (listing.publicPrice() == null) {
+            // «Precio a consultar»: the price is not public, not even to who saved the listing.
+            return;
+        }
         String body = "Pasó de " + money(oldPrice, listing.getCurrency()) + " a "
                 + money(listing.getPrice(), listing.getCurrency()) + ". Escríbale al vendedor antes de que se venda.";
         for (UUID userId : favoriteRepository.usersOf(listing.getId())) {

@@ -31,8 +31,9 @@ public final class ListingMarketSql {
     static final String BODY_TYPES = " AND l.body_type IN (:bodyTypes)";
     static final String FUELS = " AND l.fuel IN (:fuels)";
     static final String TRANSMISSIONS = " AND l.transmission IN (:transmissions)";
-    static final String MIN_PRICE = " AND l.price >= :minPrice";
-    static final String MAX_PRICE = " AND l.price <= :maxPrice";
+    /** «Precio a consultar»: a hidden price never answers a price range (it would reveal it). */
+    static final String MIN_PRICE = " AND l.price >= :minPrice AND NOT l.price_on_request";
+    static final String MAX_PRICE = " AND l.price <= :maxPrice AND NOT l.price_on_request";
     static final String YEAR_FROM = " AND l.model_year >= :yearFrom";
     static final String YEAR_TO = " AND l.model_year <= :yearTo";
     static final String MIN_MILEAGE = " AND l.mileage >= :minMileage";

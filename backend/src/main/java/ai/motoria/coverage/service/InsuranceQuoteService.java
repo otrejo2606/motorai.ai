@@ -135,7 +135,10 @@ public class InsuranceQuoteService {
             VehicleInfo info = found.vehicle();
             Optional<ListingSaleSnapshot> sale = found.listingId() == null ? Optional.empty()
                     : listingSalePort.findSale(found.listingId());
-            BigDecimal value = sale.map(ListingSaleSnapshot::price).filter(price -> price != null && price.signum() > 0)
+            // «Precio a consultar»: only the seller gets the hidden price prefilled.
+            BigDecimal value = sale.map(snapshot -> snapshot.sellerId().equals(clientId) ? snapshot.price()
+                            : snapshot.publicPrice())
+                    .filter(price -> price != null && price.signum() > 0)
                     .orElse(null);
             String currency = sale.map(ListingSaleSnapshot::currency).filter(code -> "CRC".equals(code)
                     || "USD".equals(code)).orElse(null);

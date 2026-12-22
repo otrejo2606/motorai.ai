@@ -182,10 +182,13 @@ function Chips<T extends string | number>({
 function ApplyDialog({
   offer,
   comparison,
+  hiddenPrice,
   onClose,
 }: {
   offer: ComparisonOffer;
   comparison: CreditComparison;
+  /** «Precio a consultar»: el precio lo escribio el comprador y viaja con la solicitud. */
+  hiddenPrice: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -215,6 +218,12 @@ function ApplyDialog({
                   productId: offer.productId,
                   downPayment: comparison.listingDownPayment,
                   termMonths: comparison.termMonths,
+                  price:
+                    hiddenPrice && comparison.listingCurrency
+                      ? Math.round(
+                          toCurrency(comparison.price, comparison.currency, comparison.listingCurrency, comparison.exchangeRate),
+                        )
+                      : null,
                 },
                 { onSuccess: () => navigate('/credit/applications') },
               )
@@ -257,6 +266,7 @@ function DetailDialog({
   comparison,
   current,
   signedIn,
+  hiddenPrice,
   onClose,
 }: {
   offer: ComparisonOffer;
@@ -264,6 +274,8 @@ function DetailDialog({
   /** Los resultados corresponden a los valores del formulario: se puede solicitar. */
   current: boolean;
   signedIn: boolean;
+  /** «Precio a consultar»: el comprador escribio el precio acordado. */
+  hiddenPrice: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -323,7 +335,12 @@ function DetailDialog({
           </p>
         ) : null}
       </Dialog>
-      {applying ? <ApplyDialog offer={offer} comparison={comparison} onClose={() => setApplying(false)} /> : null}
+      {applying ? <ApplyDialog
+          offer={offer}
+          comparison={comparison}
+          hiddenPrice={hiddenPrice}
+          onClose={() => setApplying(false)}
+        /> : null}
     </>
   );
 }
@@ -376,6 +393,18 @@ export function CreditSimulatorPage() {
   const request = useMemo<CreditComparisonRequest | null>(() => {
     if (listingId) {
       if (!listing.data) return null;
+      // «Precio a consultar»: el precio no es publico; el comprador escribe el acordado con el vendedor.
+      if (listing.data.price == null) {
+        if (!state.price) return null;
+        return {
+          listingId,
+          price: state.price,
+          currency: state.currency,
+          downPaymentPct: state.downPct,
+          termMonths: state.term,
+          sort: state.sort,
+        };
+      }
       return { listingId, currency: state.currency, downPaymentPct: state.downPct, termMonths: state.term, sort: state.sort };
     }
     if (!state.price) return null;
@@ -410,6 +439,7 @@ export function CreditSimulatorPage() {
   }
 
   const currency = state.currency;
+  const hiddenPrice = Boolean(listing.data && listing.data.price == null);
   const money = (value: number) => format.price(value, currency);
   const price = data?.price ?? priceValue ?? null;
   const downAmount = price !== null ? Math.round((price * downPct) / 100) : null;
@@ -445,7 +475,7 @@ export function CreditSimulatorPage() {
               {t('creditCompare.car.noCar')} <Link to="/search">{t('creditCompare.car.choose')}</Link>
             </p>
           )}
-          {listing.data ? (
+          {listing.data && !hiddenPrice ? (
             <p className="m-cmp-label">
               <span>{t('creditCompare.form.price')}</span>
               <strong>{price !== null ? money(price) : ''}</strong>
@@ -463,6 +493,7 @@ export function CreditSimulatorPage() {
                 placeholder={currency === 'USD' ? '$' : '₡'}
                 onChange={(event) => setPriceText(event.target.value)}
               />
+              {hiddenPrice ? <small className="m-field__hint">{t('creditCompare.form.priceOnRequestHint')}</small> : null}
             </label>
           )}
           <p className="m-cmp-label">
@@ -542,7 +573,7 @@ export function CreditSimulatorPage() {
               onChange={(value) => update({ sort: value })}
             />
           </header>
-          {!request && !listingId ? <p className="m-cmp-empty">{t('creditCompare.priceNeeded')}</p> : null}
+          {!request && (!listingId || hiddenPrice) ? <p className="m-cmp-empty">{t('creditCompare.priceNeeded')}</p> : null}
           <ErrorAlert error={comparison.error} />
           {comparison.isLoading ? <Loading label={t('creditCompare.updating')} /> : null}
           {data && data.savings > 0 ? (
@@ -613,6 +644,7 @@ export function CreditSimulatorPage() {
           comparison={data}
           current={current}
           signedIn={signedIn}
+          hiddenPrice={hiddenPrice}
           onClose={() => update({ product: null }, false)}
         />
       ) : null}

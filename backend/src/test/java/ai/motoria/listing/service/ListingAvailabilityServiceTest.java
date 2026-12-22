@@ -67,4 +67,14 @@ class ListingAvailabilityServiceTest {
         service.changePrice(listing.getId(), BigDecimal.valueOf(11_000_000));
         verify(service.notificationPort, never()).notify(any(), any(), anyString(), anyString(), anyString());
     }
+
+    @Test
+    void aDropOfAHiddenPriceNotifiesNobody() {
+        // «Precio a consultar»: the price is not public, not even to who saved the listing.
+        listing.applySegment(true, false, true);
+
+        service.changePrice(listing.getId(), BigDecimal.valueOf(9_500_000));
+
+        verify(service.notificationPort, never()).notify(any(), any(), anyString(), anyString(), anyString());
+    }
 }

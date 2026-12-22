@@ -71,7 +71,7 @@ public interface ListingMapper {
                 listing.getCategory(),
                 privileged ? listing.getSellerId() : null,
                 privileged ? listing.getVehicleId() : null,
-                privileged || !listing.isPriceOnRequest() ? listing.getPrice() : null,
+                listing.priceFor(privileged),
                 listing.getCurrency(),
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMin() : null,
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMax() : null,
@@ -281,7 +281,7 @@ public interface ListingMapper {
      * stored for the search, the ranges and the owner.
      */
     static java.math.BigDecimal publicPrice(Listing listing) {
-        return listing.isPriceOnRequest() ? null : listing.getPrice();
+        return listing.publicPrice();
     }
 
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */

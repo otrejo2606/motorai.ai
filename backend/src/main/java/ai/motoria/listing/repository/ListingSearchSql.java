@@ -148,8 +148,9 @@ public final class ListingSearchSql {
             // add-inspeccion-ia-certificacion: certified listings first (served by ix_listing_published_relevance, V25).
             case RELEVANCE -> "l.certification_rank DESC, l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
             case NEWEST -> "l.published_at DESC NULLS LAST, l.id";
-            case PRICE_ASC -> "l.price ASC, l.id";
-            case PRICE_DESC -> "l.price DESC, l.id";
+            // «Precio a consultar» listings go last, among themselves by id: their place would reveal the price.
+            case PRICE_ASC -> "l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END ASC, l.id";
+            case PRICE_DESC -> "l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END DESC, l.id";
             case YEAR_DESC -> "l.model_year DESC NULLS LAST, l.id";
             case YEAR_ASC -> "l.model_year ASC NULLS LAST, l.id";
             case MILEAGE_ASC -> "l.mileage ASC, l.id";
@@ -306,7 +307,9 @@ public final class ListingSearchSql {
     /** Minimum and maximum price per currency, without the price filter. Rows: currency, min, max, count. */
     public static Statement priceStats(ListingFilter filter) {
         Statement where = where(filter, Set.of(ListingFacetGroup.PRICE));
-        return new Statement("SELECT l.currency, min(l.price), max(l.price), count(*)" + FROM_PUBLISHED + where.sql()
+        // The range of the slider never includes a hidden price («Precio a consultar»).
+        return new Statement("SELECT l.currency, min(l.price) FILTER (WHERE NOT l.price_on_request),"
+                + " max(l.price) FILTER (WHERE NOT l.price_on_request), count(*)" + FROM_PUBLISHED + where.sql()
                 + " GROUP BY l.currency ORDER BY l.currency", where.parameters());
     }
 
@@ -418,7 +421,8 @@ public final class ListingSearchSql {
             parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
         }
         if (filter.hasPriceRange() && !excluded.contains(ListingFacetGroup.PRICE)) {
-            sql.append(" AND l.currency = :priceCurrency");
+            // «Precio a consultar»: a hidden price never answers a price range (it would reveal it).
+            sql.append(" AND l.currency = :priceCurrency AND NOT l.price_on_request");
             parameters.put("priceCurrency", filter.currency());
             if (filter.minPrice() != null) {
                 sql.append(" AND l.price >= :minPrice");

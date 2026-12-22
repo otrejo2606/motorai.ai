@@ -39,6 +39,17 @@ class ListingMarketSqlTest {
     }
 
     @Test
+    void hiddenPricesShouldNeverAnswerAPriceRange() {
+        MarketQuery query = new MarketQuery("CR", "CRC", null, null, null, null, List.of(), List.of(), List.of(),
+                new BigDecimal("10000000"), new BigDecimal("11000000"), null, null, null, null, null, false, 60);
+
+        String sql = ListingMarketSql.published(query).sql();
+
+        assertTrue(sql.contains("l.price >= :minPrice AND NOT l.price_on_request"), sql);
+        assertTrue(sql.contains("l.price <= :maxPrice AND NOT l.price_on_request"), sql);
+    }
+
+    @Test
     void soldShouldKeepTheStatusLiteralOfItsPartialIndex() {
         MarketQuery query = new MarketQuery("CR", "CRC", null, "Toyota", "RAV4", null, List.of(), List.of(), List.of(),
                 null, null, 2018, 2022, null, null, null, true, 60);

@@ -27,6 +27,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -133,7 +134,9 @@ public class SavedSearchService {
         String title = fresh.size() == 1
                 ? "Nuevo para su alerta «" + search.getName() + "»"
                 : fresh.size() + " nuevos para su alerta «" + search.getName() + "»";
-        String body = first.getTitle() + " · " + ListingAvailabilityService.money(first.getPrice(), first.getCurrency())
+        BigDecimal price = first.publicPrice();
+        String body = first.getTitle() + " · " + (price == null ? "Precio a consultar"
+                : ListingAvailabilityService.money(price, first.getCurrency()))
                 + (fresh.size() > 1 ? " y " + (fresh.size() - 1) + " más." : ".");
         String link = fresh.size() == 1 ? "/listings/" + first.getId() : searchLink(params);
         notificationPort.notify(search.getUserId(), NotificationType.SAVED_SEARCH_MATCH, title, body, link);

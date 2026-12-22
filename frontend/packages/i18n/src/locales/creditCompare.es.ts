@@ -28,6 +28,7 @@ export const creditCompareEs = {
     price: 'Precio del vehículo',
     priceInput: 'Precio del vehículo en {{currency}}',
     priceInvalid: 'Escriba un precio mayor que cero.',
+    priceOnRequestHint: 'Este vehículo tiene precio a consultar: escriba el precio que acordó con el vendedor.',
     downPayment: 'Prima',
     downPaymentValue: '{{pct}} · {{amount}}',
     downPaymentSlider: 'Prima en porcentaje del precio',
