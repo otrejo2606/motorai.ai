@@ -91,6 +91,25 @@ class PartnerAgendaPortAdapterTest {
         serviceBookings.add(new ServiceBookingLoadPort.Interval(at(fromHour), at(toHour)));
     }
 
+    /** The next slot of a card is one the availability offers for a service of that length. */
+    @Test
+    void theNextFreeSlotIsOneWhereTheWholeServiceFits() {
+        LocalDate today = LocalDate.now(ZONE);
+        // The only bay is taken every day but the last hours of `day`: 15:00 to 17:00 are free.
+        for (LocalDate date = today; !date.isAfter(day.plusDays(40)); date = date.plusDays(1)) {
+            Instant open = date.atTime(8, 0).atZone(ZONE).toInstant();
+            serviceBookings.add(new ServiceBookingLoadPort.Interval(open,
+                    date.equals(day) ? at(15) : date.atTime(17, 0).atZone(ZONE).toInstant()));
+        }
+
+        assertEquals(at(15), adapter.nextFree(partnerId, Duration.ofHours(1)).orElseThrow().startsAt());
+        assertEquals(at(15), adapter.nextFree(partnerId, Duration.ofHours(2)).orElseThrow().startsAt());
+        assertEquals(Optional.empty(), adapter.nextFree(partnerId, Duration.ofHours(3)),
+                "three hours from 15:00 would end after closing and 14:00 is taken");
+        assertEquals(adapter.freeSlots(partnerId, day, Duration.ofHours(2)).get(0),
+                adapter.nextFree(partnerId, Duration.ofHours(2)).orElseThrow(), "the same as the availability");
+    }
+
     @Test
     void aSlotInsideAnotherServiceCannotBeReserved() {
         booked(9, 12);

@@ -27,8 +27,11 @@ public interface PartnerAgendaPort {
      */
     List<AgendaSlot> freeSlots(UUID partnerId, LocalDate date, Duration duration);
 
-    /** The first free slot from today within the booking window. */
-    Optional<AgendaSlot> nextFree(UUID partnerId);
+    /**
+     * The first slot from today within the booking window where a service of {@code duration} can start, with the same
+     * rules as {@link #freeSlots}: a slot it returns is one the availability of that day offers.
+     */
+    Optional<AgendaSlot> nextFree(UUID partnerId, Duration duration);
 
     /**
      * Locks the partner (joins the caller's transaction) and checks that the slot that starts at {@code startsAt} is

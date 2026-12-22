@@ -68,7 +68,30 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
                 || date.isAfter(today.plusDays(settings.maxDaysAhead()))) {
             return List.of();
         }
+        return free(partner, date, zone, positive(duration));
+    }
+
+    @Override
+    @Transactional
+    public Optional<AgendaSlot> nextFree(UUID partnerId, Duration duration) {
+        Partner partner = partnerRepository.findByIdOptional(partnerId).filter(Partner::isActive).orElse(null);
+        if (partner == null) {
+            return Optional.empty();
+        }
+        ZoneId zone = settings.zone();
+        LocalDate day = LocalDate.now(zone);
         Duration length = positive(duration);
+        for (int offset = 0; offset <= settings.maxDaysAhead(); offset++) {
+            List<AgendaSlot> free = free(partner, day.plusDays(offset), zone, length);
+            if (!free.isEmpty()) {
+                return Optional.of(free.get(0));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Slots of a day where a service of {@code length} can start: the one calculation of the availability. */
+    private List<AgendaSlot> free(Partner partner, LocalDate date, ZoneId zone, Duration length) {
         AvailabilityCalculator.Schedule schedule = PartnerDirectoryService.schedule(partner);
         Instant dayStart = date.atStartOfDay(zone).toInstant();
         List<AvailabilityCalculator.Busy> busy = directory.busy(partner, dayStart,
@@ -77,25 +100,6 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
                 .filter(slot -> AvailabilityCalculator.endsByClosing(schedule, zone, slot.startsAt(), length)
                         && AvailabilityCalculator.bayFree(schedule, busy, slot.startsAt(), length))
                 .map(PartnerAgendaPortAdapter::slot).toList();
-    }
-
-    @Override
-    @Transactional
-    public Optional<AgendaSlot> nextFree(UUID partnerId) {
-        Partner partner = partnerRepository.findByIdOptional(partnerId).filter(Partner::isActive).orElse(null);
-        if (partner == null) {
-            return Optional.empty();
-        }
-        ZoneId zone = settings.zone();
-        LocalDate day = LocalDate.now(zone);
-        for (int offset = 0; offset <= settings.maxDaysAhead(); offset++) {
-            Optional<AvailabilityCalculator.Slot> free = directory.slots(partner, day.plusDays(offset), zone).stream()
-                    .filter(slot -> slot.remaining() > 0).findFirst();
-            if (free.isPresent()) {
-                return free.map(PartnerAgendaPortAdapter::slot);
-            }
-        }
-        return Optional.empty();
     }
 
     @Override
