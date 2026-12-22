@@ -1804,6 +1804,10 @@ export const NOTIFICATION_TYPES = [
   'GARAGE_REMINDER',
   'NOTARY_CASE',
   'PARTS_ORDER',
+  // add-gama-alta-coleccion: depósito de reserva pagado, decisión del depósito y solicitud al asesor.
+  'HIGH_END_RESERVATION',
+  'HIGH_END_DEPOSIT_DECISION',
+  'HIGH_END_ADVISOR_REQUEST',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

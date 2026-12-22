@@ -52,6 +52,12 @@ public interface NotificationPort {
         /** The notarial file of a transfer changed (draft to review, expenses, signing, Registro) (add-modulo-notarios). */
         NOTARY_CASE,
         /** An order of the marketplace was placed or changed status (add-marketplace-accesorios). */
-        PARTS_ORDER
+        PARTS_ORDER,
+        /** «Gama alta y colección»: the reservation deposit was paid (to the seller and the buyer). */
+        HIGH_END_RESERVATION,
+        /** «Gama alta y colección»: the backoffice refunded the deposit or applied it to the purchase. */
+        HIGH_END_DEPOSIT_DECISION,
+        /** «Gama alta y colección»: a buyer asked an advisor (to the advisors) and its acknowledgement (to the buyer). */
+        HIGH_END_ADVISOR_REQUEST
     }
 }

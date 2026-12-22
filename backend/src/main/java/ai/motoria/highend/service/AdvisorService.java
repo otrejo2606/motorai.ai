@@ -43,6 +43,9 @@ public class AdvisorService {
     @Inject
     BuyerGuard buyerGuard;
 
+    @Inject
+    HighEndNotifier notifier;
+
     @Transactional
     public HighEndViews.AdvisorRequest ask(UUID buyerId, UUID listingId, HighEndRequests.Ask request) {
         ListingSegmentPort.Facts facts = publishedFacts(listingId);
@@ -62,6 +65,7 @@ public class AdvisorService {
         AdvisorRequest advisorRequest = AdvisorRequest.open(listingId, buyerId, request.kind(), request.message());
         requests.persist(advisorRequest);
         Log.infov("high_end.advisor.requested listing={0} kind={1}", listingId, request.kind());
+        notifier.advisorRequested(advisorRequest, Optional.of(facts));
         return toView(advisorRequest, Optional.of(facts));
     }
 

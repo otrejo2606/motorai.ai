@@ -56,6 +56,9 @@ public class ReservationService {
     @Inject
     BuyerGuard buyerGuard;
 
+    @Inject
+    HighEndNotifier notifier;
+
     @Transactional
     public HighEndViews.DepositCheckout reserve(UUID buyerId, UUID listingId) {
         ListingSegmentPort.Facts facts = listings.facts(listingId).orElseThrow(SegmentService::listingNotFound);
@@ -118,6 +121,7 @@ public class ReservationService {
         boolean paid = reservation.markPaid(chargeId, now);
         if (paid) {
             Log.infov("high_end.deposit.paid reservation={0} listing={1}", reservationId, reservation.getListingId());
+            notifier.depositPaid(reservation, listings.facts(reservation.getListingId()));
         }
         return paid;
     }
@@ -161,6 +165,7 @@ public class ReservationService {
         reservation.refund(reason, subject, Instant.now());
         chargePort.refundPaid(reservation.getChargeId(), "Depósito de colección devuelto: " + reason.strip());
         Log.infov("high_end.deposit.refunded reservation={0} by={1}", reservationId, subject);
+        notifier.depositDecided(reservation, true, listings.facts(reservation.getListingId()));
         return toView(reservation);
     }
 
@@ -169,6 +174,7 @@ public class ReservationService {
         Reservation reservation = decidable(reservationId);
         reservation.apply(reason, subject, Instant.now());
         Log.infov("high_end.deposit.applied reservation={0} by={1}", reservationId, subject);
+        notifier.depositDecided(reservation, false, listings.facts(reservation.getListingId()));
         return toView(reservation);
     }
 

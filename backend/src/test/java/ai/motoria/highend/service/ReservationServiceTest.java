@@ -8,6 +8,8 @@ import ai.motoria.common.port.ChargePort;
 import ai.motoria.common.port.ChargeRequest;
 import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.port.ListingSegmentPort;
+import ai.motoria.common.port.NotificationPort;
+import ai.motoria.common.port.NotificationPort.NotificationType;
 import ai.motoria.common.port.UserIdentityPort;
 import ai.motoria.common.port.UserIdentitySnapshot;
 import ai.motoria.highend.domain.ListingSegment;
@@ -34,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -52,6 +55,7 @@ class ReservationServiceTest {
     private final ListingSegmentPort listings = mock(ListingSegmentPort.class);
     private final ChargePort chargePort = mock(ChargePort.class);
     private final UserIdentityPort identities = mock(UserIdentityPort.class);
+    private final NotificationPort notifications = mock(NotificationPort.class);
     private ReservationService service;
     private final UUID listingId = UUID.randomUUID();
     private final UUID sellerId = UUID.randomUUID();
@@ -71,6 +75,9 @@ class ReservationServiceTest {
         BuyerGuard guard = new BuyerGuard();
         guard.identities = identities;
         service.buyerGuard = guard;
+        HighEndNotifier notifier = new HighEndNotifier();
+        notifier.notificationPort = notifications;
+        service.notifier = notifier;
         when(settings.current()).thenReturn(SegmentSettings.defaults());
         when(chargePort.available()).thenReturn(true);
         segment = ListingSegment.create(listingId, sellerId);
@@ -151,6 +158,7 @@ class ReservationServiceTest {
 
         assertFalse(service.onPaid(late.getId(), UUID.randomUUID()));
         assertEquals(ReservationStatus.CANCELLED, late.getStatus());
+        verify(notifications, never()).notify(any(), any(), anyString(), anyString(), any());
     }
 
     @Test
@@ -162,10 +170,34 @@ class ReservationServiceTest {
 
         assertTrue(service.onPaid(reservation.getId(), charge));
         assertEquals(ReservationStatus.ACTIVE, reservation.getStatus());
+        // Depósito pagado: aviso al vendedor y al comprador.
+        verify(notifications).notify(eq(sellerId), eq(NotificationType.HIGH_END_RESERVATION),
+                eq("Su vehículo quedó reservado"), contains("US$1 000"), eq("/my-listings/" + listingId + "/gama-alta"));
+        verify(notifications).notify(eq(buyerId), eq(NotificationType.HIGH_END_RESERVATION),
+                eq("Su reserva está confirmada"), contains("«Toyota Land Cruiser FJ40 1978»"), eq("/listings/" + listingId));
 
         HighEndViews.Reservation refunded = service.refund(reservation.getId(),
                 "El carro no coincide con el informe del especialista", "admin");
         assertEquals(ReservationStatus.REFUNDED, refunded.status());
         verify(chargePort).refundPaid(eq(charge), anyString());
+        verify(notifications).notify(eq(buyerId), eq(NotificationType.HIGH_END_DEPOSIT_DECISION),
+                eq("Le devolvemos su depósito de reserva"), anyString(), eq("/listings/" + listingId));
+        verify(notifications).notify(eq(sellerId), eq(NotificationType.HIGH_END_DEPOSIT_DECISION),
+                eq("La reserva de su vehículo terminó"), anyString(), anyString());
+    }
+
+    @Test
+    void applyingTheDepositTellsTheBuyerAndTheSeller() {
+        Reservation reservation = Reservation.open(listingId, buyerId, sellerId, new BigDecimal("500000"), "CRC", 7);
+        reservation.markPaid(UUID.randomUUID(), Instant.now());
+        when(reservations.findForUpdate(reservation.getId())).thenReturn(Optional.of(reservation));
+
+        service.apply(reservation.getId(), "Compra cerrada en notaría", "admin");
+
+        verify(notifications).notify(eq(buyerId), eq(NotificationType.HIGH_END_DEPOSIT_DECISION),
+                eq("Su depósito se aplicó a la compra"), contains("₡500 000"), anyString());
+        verify(notifications).notify(eq(sellerId), eq(NotificationType.HIGH_END_DEPOSIT_DECISION),
+                eq("El depósito se aplicó a la compra"), anyString(), anyString());
+        verify(chargePort, never()).refundPaid(any(), anyString());
     }
 }
