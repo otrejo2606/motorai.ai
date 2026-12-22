@@ -174,9 +174,12 @@ public class CybersourcePaymentGateway implements PaymentGateway {
                     .filter(value -> value.matches("[A-Za-z0-9]{1,40}"))
                     .orElseThrow(() -> new InvalidSignatureException("Accepted without a transaction id"));
             // auth_amount is what the issuer approved (reason 110 is a partial approval): a different amount than the
-            // charge is never accepted as payment and is refunded by ChargeService.
-            BigDecimal amount = response.signed("auth_amount").map(CybersourceAmounts::parse)
-                    .orElseGet(() -> response.signed("req_amount").map(CybersourceAmounts::parse).orElse(null));
+            // charge is never accepted as payment and is refunded by ChargeService. It must be signed: the amount
+            // requested (req_amount) says nothing about what was approved, so an acceptance without it is refused
+            // (the reconciliation by lookup still finds a real sale).
+            BigDecimal amount = response.signed("auth_amount").filter(value -> !value.isBlank())
+                    .map(CybersourceAmounts::parse)
+                    .orElseThrow(() -> new InvalidSignatureException("Accepted without a signed auth_amount"));
             return new GatewayEvent(eventId(transactionId), EventType.PAID, chargeId,
                     profile + ":" + chargeId + ":" + transactionId, amount, currency);
         }

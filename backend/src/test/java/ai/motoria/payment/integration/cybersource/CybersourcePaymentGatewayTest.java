@@ -211,6 +211,18 @@ class CybersourcePaymentGatewayTest {
     }
 
     @Test
+    void anAcceptanceWithoutASignedAuthorizedAmountIsRefused() {
+        Map<String, String> fields = responseFields("ACCEPT", "100", CybersourceFixtures.ACCESS_KEY, "15000.00");
+        fields.remove("auth_amount");
+        assertThrows(PaymentGateway.InvalidSignatureException.class, () -> gateway("jwt").parseWebhook(Map.of(),
+                body(SecureAcceptanceResponseTestAccess.signedBody(fields, CybersourceFixtures.SECRET))),
+                "the amount requested is not the amount approved");
+        fields.put("auth_amount", "not-a-number");
+        assertThrows(PaymentGateway.InvalidSignatureException.class, () -> gateway("jwt").parseWebhook(Map.of(),
+                body(SecureAcceptanceResponseTestAccess.signedBody(fields, CybersourceFixtures.SECRET))));
+    }
+
+    @Test
     void aResponseSignedWithTheKeyBeingRotatedOutStillVerifies() {
         GatewayEvent event = gateway("jwt").parseWebhook(Map.of(), body(signed("ACCEPT", "100",
                 CybersourceFixtures.OLD_SECRET, CybersourceFixtures.OLD_ACCESS_KEY, "15000.00")));
@@ -345,6 +357,9 @@ class CybersourcePaymentGatewayTest {
         fields.put("transaction_id", TXN);
         fields.put("req_reference_number", CHARGE);
         fields.put("req_amount", amount);
+        if ("ACCEPT".equals(decision)) {
+            fields.put("auth_amount", amount);
+        }
         fields.put("req_currency", "CRC");
         fields.put("req_profile_id", CybersourceFixtures.PROFILE_ID);
         fields.put("req_access_key", accessKey);
