@@ -74,5 +74,16 @@ if [[ "$(value MOTORIA_MAILER_MOCK)" == "true" ]]; then
   echo "AVISO: MOTORIA_MAILER_MOCK=true: el backend no envía correos de verdad." >&2
 fi
 
+for idp in GOOGLE FACEBOOK; do
+  v="$(value "MOTORIA_${idp}_ENABLED")"
+  if [[ -n "$v" && "$v" != "true" && "$v" != "false" ]]; then
+    echo "ERROR: MOTORIA_${idp}_ENABLED debe ser true o false." >&2
+    status=1
+  elif [[ "$v" == "true" && ( -z "$(value "MOTORIA_${idp}_CLIENT_ID")" || -z "$(value "MOTORIA_${idp}_CLIENT_SECRET")" ) ]]; then
+    echo "ERROR: MOTORIA_${idp}_ENABLED=true exige MOTORIA_${idp}_CLIENT_ID y MOTORIA_${idp}_CLIENT_SECRET (README 4.1)." >&2
+    status=1
+  fi
+done
+
 docker compose --env-file "$file" config -q && echo "docker-compose.yml válido con $file."
 exit "$status"

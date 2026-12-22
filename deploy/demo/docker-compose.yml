@@ -318,6 +318,8 @@ services:
         VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-portal-cliente
         VITE_SPONSORS_ENABLED: "true"
+        # Correo ficticio de la página /eliminar-mis-datos.
+        VITE_MOTORIA_PRIVACY_EMAIL: privacidad@motoria.demo
     image: motoria-portal:demo
     restart: unless-stopped
     depends_on:

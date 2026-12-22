@@ -346,3 +346,40 @@ imágenes son ilustraciones.
    ajuste). El CSV acepta las columnas `traccion`, `carrocerias` y `nota_ajuste` (la plantilla trae un ejemplo).
 6. **Backoffice:** **Accesorios → Compatibilidad y kits** administra los aros por modelo (patrón, centro, offset,
    tracción y llanta de fábrica) y los kits. BACKOFFICE arma los kits; el descuento solo lo fija `admin@motoria.demo`.
+
+## Novedad: ingresar o crear cuenta con Google y Facebook
+
+El demo trae los proveedores **apagados** porque no tiene claves: la página de ingreso se ve igual que antes. Para
+probarlos necesita sus propias credenciales de prueba (no hay claves de Motoria en el repositorio):
+
+1. **Google** ([Google Cloud Console](https://console.cloud.google.com/) → *APIs y servicios* → *Credenciales* →
+   *ID de cliente de OAuth* → *Aplicación web*). URI de redireccionamiento autorizado, exacto:
+   `http://localhost:8180/realms/motoria/broker/google/endpoint` (Google acepta `http` solo para `localhost`). En la
+   pantalla de consentimiento en modo *Prueba*, agregue su correo como usuario de prueba.
+2. **Facebook** ([Meta for Developers](https://developers.facebook.com/apps/), app tipo *Consumidor* en modo
+   desarrollo): producto *Inicio de sesión con Facebook*, URI de redireccionamiento
+   `http://localhost:8180/realms/motoria/broker/facebook/endpoint`. En modo desarrollo solo entran las cuentas con
+   rol en la app (administrador, desarrollador o probador).
+3. Abra `http://localhost:8180/admin` (usuario `admin`, contraseña `admin-demo`) → realm **motoria** →
+   *Identity providers* → **google** (o **facebook**): pegue *Client ID* y *Client Secret*, active **Enabled** y guarde.
+4. En `http://localhost:5173` → **Iniciar sesión** (o **Crear cuenta**): aparecen «Continuar con Google» y
+   «Continuar con Facebook». La primera vez se crea la cuenta con los roles de siempre (comprador y vendedor) y solo
+   con nombre, apellidos y correo. Si el correo ya es de una cuenta del demo, Keycloak no la une solo: pide
+   «Vincular con mi cuenta existente» y, como el demo no envía correos, elija **Prueba de otra manera → Correo y
+   contraseña**.
+
+Los cambios hechos en la consola se pierden si el contenedor de Keycloak se vuelve a crear (el realm se importa de
+nuevo). Para dejarlos fijos, cree junto al compose un `docker-compose.override.yml` (no lo suba al repositorio):
+
+```yaml
+services:
+  keycloak:
+    environment:
+      MOTORIA_GOOGLE_ENABLED: "true"
+      MOTORIA_GOOGLE_CLIENT_ID: su-id.apps.googleusercontent.com
+      MOTORIA_GOOGLE_CLIENT_SECRET: su-secreto
+```
+
+y recree Keycloak con `docker compose up -d --force-recreate keycloak` (vuelve a importar el realm: se pierden las
+cuentas creadas a mano en el demo). La página `http://localhost:5173/eliminar-mis-datos` es la que Meta pide como
+«instrucciones de eliminación de datos».

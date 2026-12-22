@@ -327,6 +327,75 @@ envsubst '${MOTORIA_DOMAIN} ${MOTORIA_OIDC_SECRET} ${MOTORIA_SMTP_HOST} ${MOTORI
 Para volver a importar desde cero en un servidor **sin usuarios reales**: borre el realm `motoria` en la consola y
 reinicie Keycloak (`docker compose restart keycloak`).
 
+### 4.1 Iniciar sesión y crear cuenta con Google y Facebook
+
+El realm trae los proveedores `google` y `facebook` (los nativos de Keycloak) **apagados** hasta que el `.env` los
+encienda. Con un proveedor encendido, la página de ingreso y la de «Crear cuenta» muestran «Continuar con Google» /
+«Continuar con Facebook»; apagado, el botón no aparece.
+
+**Qué se configuró (y por qué):**
+
+- **Datos mínimos (Ley 8968):** se piden solo `openid email profile` (Google) y `email public_profile` (Facebook);
+  Keycloak guarda nombre, apellidos y correo. No se guarda la foto ni el token de la red social (`storeToken=false`).
+  Los datos se copian solo en el primer ingreso (`syncMode=IMPORT`): después el usuario los edita en Motoria.
+- **Cuentas nuevas:** reciben los mismos roles que el registro normal (`default-roles-motoria`: `BUYER` y `SELLER`) y
+  ningún nivel de identidad: la verificación de cédula sigue igual. El backend solo usa el `sub` y el correo del token,
+  así que no cambia nada para ellas.
+- **Correo que ya existe (primer ingreso):** flujo estándar `first broker login`. **No vincula solo por coincidir el
+  correo:** muestra «Ya existe una cuenta con ese correo» y pide probar que la cuenta es suya, con un enlace al correo
+  o ingresando con su contraseña (y su OTP si lo tiene). `trustEmail` es `true` en Google (verifica el correo) y
+  `false` en Facebook: con Facebook la cuenta nueva debe confirmar el correo como en el registro normal.
+- **OTP por rol también con redes sociales:** el formulario `motoria-browser` no corre cuando se entra por Google o
+  Facebook, así que cada proveedor usa el flujo posterior `motoria-red-social-otp-por-rol`: pide OTP (o configurarlo)
+  a quien tenga `MFA_REQUIRED` y deja pasar a los demás (`allow-access`; un flujo con solo un paso condicional falso
+  rechazaría el ingreso).
+- **CSP:** los botones son enlaces y Google/Facebook vuelven por redirección (GET), así que no hace falta abrir
+  `form-action` ni otra directiva. Las páginas de Keycloak traen su propia CSP (Caddy no pone la suya encima).
+
+**Qué debe hacer usted (una vez):**
+
+1. **Google** — en [Google Cloud Console](https://console.cloud.google.com/) → *APIs y servicios*:
+   - *Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre «Motoria», correo de soporte, logo, dominio
+     autorizado `DOMINIO`, enlaces a la política de privacidad y a las condiciones; alcances solo `openid`, `email` y
+     `profile` (no requieren revisión de Google). Publíquela («En producción»).
+   - *Credenciales* → *Crear ID de cliente de OAuth* → **Aplicación web**. URI de redireccionamiento autorizado,
+     exacto: `https://id.DOMINIO/realms/motoria/broker/google/endpoint`.
+   - Copie el ID y el secreto a `MOTORIA_GOOGLE_CLIENT_ID` y `MOTORIA_GOOGLE_CLIENT_SECRET`, y ponga
+     `MOTORIA_GOOGLE_ENABLED=true`.
+2. **Facebook** — en [Meta for Developers](https://developers.facebook.com/apps/) cree una app de tipo
+   **Consumidor** con el caso de uso «Autenticar y solicitar datos a los usuarios con el inicio de sesión con Facebook»:
+   - Permisos: solo `email` y `public_profile`.
+   - *Inicio de sesión con Facebook* → *Configuración*: «URI de redireccionamiento de OAuth válidos», exacto:
+     `https://id.DOMINIO/realms/motoria/broker/facebook/endpoint`; deje activos «Inicio de sesión con OAuth web» y
+     «Usar modo estricto para URI de redireccionamiento».
+   - *Configuración de la app* → *Básica*: URL de la **política de privacidad**, de las **condiciones del servicio** y
+     de las **instrucciones de eliminación de datos**: `https://DOMINIO/eliminar-mis-datos` (página pública del
+     portal; ponga en `MOTORIA_PRIVACY_EMAIL` el correo que atiende esas solicitudes). Ícono, categoría y dominio.
+   - **Verificación del negocio** (*Configuración del negocio* → *Centro de seguridad*) y paso de la app a modo
+     **Activo/En vivo**: mientras esté en desarrollo solo pueden ingresar los usuarios de prueba de la app.
+   - Copie el identificador y la clave secreta de la app a `MOTORIA_FACEBOOK_CLIENT_ID` y
+     `MOTORIA_FACEBOOK_CLIENT_SECRET`, y ponga `MOTORIA_FACEBOOK_ENABLED=true`.
+3. `./scripts/check-env.sh` rechaza un proveedor encendido sin ID o secreto.
+
+**Servidor nuevo:** con esas variables en el `.env` antes del primer `up -d`, la importación crea los proveedores ya
+encendidos (los marcadores `${MOTORIA_GOOGLE_ENABLED:false}`, `${MOTORIA_GOOGLE_CLIENT_ID:}`… se reemplazan al importar).
+
+**Realm ya importado** (el JSON ya no se vuelve a leer). En la consola, realm **motoria**:
+
+1. *Authentication* → *Create flow* `motoria-red-social-otp-por-rol` (tipo *Basic flow*). Dentro: *Add sub-flow*
+   `motoria-red-social-otp-condicional` con requisito **Conditional**; en el subflujo *Add condition* «Condition -
+   user role» (**Required**, configuración: rol `MFA_REQUIRED`) y *Add step* «OTP Form» (**Required**). En el flujo
+   principal, *Add step* «Allow access» (**Required**).
+2. *Identity providers* → **Google**: Client ID y secreto; *Scopes* `openid email profile`; *Trust email* activo;
+   *Store tokens* apagado; *Sync mode* **Import**; *First login flow* `first broker login`; *Post login flow*
+   `motoria-red-social-otp-por-rol`. Revise que el *Redirect URI* que muestra coincide con el registrado en Google.
+3. *Identity providers* → **Facebook**: igual, con *Scopes* `email public_profile` y *Trust email* **apagado**.
+4. Pruebe en una ventana privada: botón visible, cuenta nueva con `BUYER`/`SELLER`, y que un usuario con rol
+   `BACKOFFICE` que entra por Google recibe la pantalla de OTP.
+
+Quitar la conexión: el usuario la quita en `https://id.DOMINIO/realms/motoria/account` → *Seguridad de la cuenta* →
+*Cuentas vinculadas*; un administrador, en *Users* → usuario → *Identity provider links*.
+
 ## 5. Respaldos
 
 ### 5.1 Qué se respalda
