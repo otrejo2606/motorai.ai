@@ -144,7 +144,9 @@ function ChargeOutcome({
   const fallback =
     charge.purpose === 'VERIFICATION_ORDER'
       ? '/mis-verificaciones'
-      : charge.purpose === 'INSPECTION' ||
+      : charge.purpose === 'CAR_SERVICE'
+        ? '/mis-servicios'
+        : charge.purpose === 'INSPECTION' ||
           charge.purpose === 'PROMOTION' ||
           charge.purpose === 'LISTING_PUBLICATION' ||
           charge.purpose === 'INCLUDED_WARRANTY'

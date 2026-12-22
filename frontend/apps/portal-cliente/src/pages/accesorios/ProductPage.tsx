@@ -15,6 +15,7 @@ import {
   usePartsFormat,
   warrantyText,
 } from './partsUi';
+import { InstallOffer } from '../servicios/InstallOffer';
 import './accesorios.css';
 
 /** Ficha de un producto: fotos, características, compatibilidad, entrega, condición y política de devolución. */
@@ -171,6 +172,7 @@ export function ProductPage() {
           ) : (
             <p className="m-parts-card__out">{t('parts.card.outOfStock')}</p>
           )}
+          {offer.stock > 0 ? <InstallOffer offerId={offer.id} quantity={qty} /> : null}
 
           <section className="m-parts-product__section">
             <h2>{t('parts.product.delivery')}</h2>

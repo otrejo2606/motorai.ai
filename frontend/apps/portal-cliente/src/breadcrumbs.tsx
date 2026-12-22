@@ -2,6 +2,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Breadcrumbs, applyBreadcrumbOverride, useBreadcrumbOverride, type Crumb } from '@motoria/ui';
+import { serviceTabFromSlug } from '@motoria/api';
 import { isPrivatePath, useJsonLd } from './seo';
 import { RESTORE_SCROLL_STATE, searchBackHref } from './pages/search/searchReturn';
 
@@ -23,6 +24,7 @@ const enc = (value: string | undefined) => encodeURIComponent(value ?? '');
 const buy = (t: TFunction): Crumb => ({ label: t('crumbs.buy') });
 const account = (t: TFunction): Crumb => ({ label: t('crumbs.account') });
 const parts = (t: TFunction): Crumb => ({ label: t('crumbs.parts'), to: '/accesorios' });
+const services = (t: TFunction): Crumb => ({ label: t('carServices.crumbs.services'), to: '/servicios' });
 const myListings = (t: TFunction): Crumb => ({ label: t('nav.myListings'), to: '/my-listings' });
 const notaryCases = (t: TFunction): Crumb => ({ label: t('crumbs.notaryCases'), to: '/notary/cases' });
 
@@ -74,6 +76,24 @@ export const ROUTE_CRUMBS: RouteCrumbs[] = [
   { path: '/accesorios/carrito', crumbs: (t) => [parts(t), { label: t('crumbs.partsCart') }] },
   { path: '/accesorios/pedidos', crumbs: (t) => [account(t), { label: t('crumbs.partsOrders') }] },
   { path: '/accesorios/:category', seo: true, crumbs: (t) => [parts(t), { label: t('crumbs.partsCategory') }] },
+  // Servicios para su carro (add-servicios-carro).
+  { path: '/servicios', seo: true, crumbs: (t) => [{ label: t('carServices.crumbs.services') }] },
+  { path: '/servicios/cotizar', crumbs: (t) => [services(t), { label: t('carServices.crumbs.quote') }] },
+  { path: '/servicios/servicio/:id', seo: true, crumbs: (t) => [services(t), { label: t('carServices.crumbs.detail') }] },
+  { path: '/servicios/pack/:id', seo: true, crumbs: (t) => [services(t), { label: t('carServices.crumbs.pack') }] },
+  {
+    path: '/servicios/:category',
+    seo: true,
+    crumbs: (t, params) => {
+      const tab = serviceTabFromSlug(params.category ?? '');
+      return [services(t), { label: tab ? t('carServices.category.' + tab) : t('carServices.crumbs.services') }];
+    },
+  },
+  { path: '/mis-servicios', crumbs: (t) => [account(t), { label: t('carServices.crumbs.mine') }] },
+  {
+    path: '/mis-servicios/cotizaciones/:id',
+    crumbs: (t) => [account(t), { label: t('carServices.crumbs.mine'), to: '/mis-servicios' }, { label: t('carServices.crumbs.compare') }],
+  },
   { path: '/tienda', crumbs: (t) => [{ label: t('crumbs.store') }] },
   { path: '/tienda/solicitud', crumbs: (t) => [parts(t), { label: t('crumbs.storeApply') }] },
   // Mi cuenta: «Mi cuenta» es un rótulo (no hay página propia; los enlaces viven en el menú de la cuenta).
@@ -121,6 +141,7 @@ export const ROUTE_CRUMBS: RouteCrumbs[] = [
   },
   { path: '/partners/apply', crumbs: (t) => [{ label: t('crumbs.partnerApply') }] },
   { path: '/partner', crumbs: (t) => [{ label: t('crumbs.partner') }] },
+  { path: '/partner/servicios', crumbs: (t) => [{ label: t('crumbs.partner'), to: '/partner' }, { label: t('carServices.crumbs.partner') }] },
   {
     path: '/partner/inspections/:inspectionId',
     crumbs: (t) => [{ label: t('crumbs.partner'), to: '/partner' }, { label: t('crumbs.partnerInspection') }],

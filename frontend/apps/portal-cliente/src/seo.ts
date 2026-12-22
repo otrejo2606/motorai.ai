@@ -45,6 +45,9 @@ export const PRIVATE_PREFIXES = [
   '/accesorios/carrito',
   '/accesorios/pedidos',
   '/tienda',
+  // add-servicios-carro: reservas, cotizaciones (con fotos privadas) y la solicitud de cotización.
+  '/mis-servicios',
+  '/servicios/cotizar',
 ];
 
 export function isPrivatePath(pathname: string): boolean {

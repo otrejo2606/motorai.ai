@@ -1,11 +1,13 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from 'react-oidc-context';
 import {
   inspectionReportModules,
   useDownloadObdReportPdf,
   useDownloadReportPdf,
   useInspectionReport,
+  useInspectionDamages,
   type InspectionReport,
 } from '@motoria/api';
 import { Alert, Badge, Button, Card, ErrorAlert, Loading, ObdCodesTable, PageTitle, ReviewModules, useFormat } from '@motoria/ui';
@@ -76,6 +78,9 @@ export function InspectionReportPage() {
   const { t, i18n } = useTranslation();
   const format = useFormat(appConfig.currency);
   const report = useInspectionReport(id);
+  const auth = useAuth();
+  // «Cotizar este arreglo» (add-servicios-carro): solo si el informe es del usuario; el backend responde 404 si no.
+  const damages = useInspectionDamages(report.data && report.data.findings.length > 0 ? report.data.inspectionId : null, auth.isAuthenticated);
   const download = useDownloadReportPdf();
   const obdPdf = useDownloadObdReportPdf();
 
@@ -163,6 +168,14 @@ export function InspectionReportPage() {
         {data.findings.length > 0 && data.totalCostMax !== null ? (
           <p>
             <strong>{t('report.totalCost', { min: money(data.totalCostMin), max: money(data.totalCostMax) })}</strong>
+          </p>
+        ) : null}
+        {damages.data && damages.data.length > 0 ? (
+          <p className="m-report-quote">
+            <Link className="m-btn m-btn--primary" to={'/servicios/cotizar?inspeccion=' + encodeURIComponent(data.inspectionId)}>
+              {t('carServices.report.quote')}
+            </Link>{' '}
+            <small>{t('carServices.report.quoteHint')}</small>
           </p>
         ) : null}
       </Card>
