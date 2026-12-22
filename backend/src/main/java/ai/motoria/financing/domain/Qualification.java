@@ -9,17 +9,18 @@ import java.util.stream.Collectors;
 
 /**
  * Whether a prequalification request is a qualified lead (add-estudio-crediticio D9, Plan maestro «Control de
- * atribución»): it carries the vehicle, the amount to finance, an available down payment and the term, a verified
- * identity (level 2), the consent to send it to financial entities and a valid Costa Rican phone; and it is not a
- * duplicate (same buyer, same car, same bank within the window). A documented prior contact is marked later by the bank.
- * Pure: the service gathers the facts.
+ * atribución»): it is complete (vehicle, amount to finance and term), carries the capacity analysis of the buyer's
+ * budget, a verified identity (level 2), the authorization to send it to and be consulted by financial entities and a
+ * valid Costa Rican phone; and it is not a duplicate (same buyer, same car, same bank within the window). The down
+ * payment is NOT a requirement: a request without one still counts (the product's own minimum, if any, is checked before
+ * sending). A documented prior contact is marked later by the bank. Pure: the service gathers the facts.
  */
 public final class Qualification {
 
     public static final int REQUIRED_IDENTITY_RANK = 2;
 
     /** Facts about a request at the moment it is sent. */
-    public record Facts(UUID listingId, BigDecimal loanAmount, BigDecimal downPayment, Integer termMonths,
+    public record Facts(UUID listingId, BigDecimal loanAmount, CapacityResult capacity, Integer termMonths,
                         int identityRank, boolean bankConsent, String phone, boolean duplicateInWindow) {
     }
 
@@ -34,11 +35,11 @@ public final class Qualification {
         if (facts.loanAmount() == null || facts.loanAmount().signum() <= 0) {
             reasons.add(QualificationReason.MISSING_AMOUNT);
         }
-        if (facts.downPayment() == null || facts.downPayment().signum() <= 0) {
-            reasons.add(QualificationReason.MISSING_DOWN_PAYMENT);
-        }
         if (facts.termMonths() == null || facts.termMonths() <= 0) {
             reasons.add(QualificationReason.MISSING_TERM);
+        }
+        if (facts.capacity() == null) {
+            reasons.add(QualificationReason.MISSING_CAPACITY);
         }
         if (facts.identityRank() < REQUIRED_IDENTITY_RANK) {
             reasons.add(QualificationReason.IDENTITY_NOT_VERIFIED);

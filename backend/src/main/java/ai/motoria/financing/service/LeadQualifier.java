@@ -46,7 +46,7 @@ public class LeadQualifier {
         String phone = userContactPort.findContact(application.getBuyerId()).map(UserContactSnapshot::phone)
                 .orElse(null);
         List<QualificationReason> reasons = Qualification.evaluate(new Qualification.Facts(application.getListingId(),
-                application.getLoanAmount(), application.getDownPayment(), application.getTermMonths(), identityRank,
+                application.getLoanAmount(), application.getCapacity(), application.getTermMonths(), identityRank,
                 bankConsent, phone, duplicate));
         application.qualify(newCode(), product.getKind(), reasons, Duration.ofDays(windowDays), now);
         return reasons;

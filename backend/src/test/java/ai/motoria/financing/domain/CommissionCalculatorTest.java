@@ -75,6 +75,16 @@ class CommissionCalculatorTest {
     }
 
     @Test
+    void leasingHasTheSameMinimumAndMaximumPerQualifiedRequest() {
+        CommissionCalculator.Accrual small = CommissionCalculator.onFormalize(PER_DISBURSEMENT, ProductKind.LEASING,
+                new BigDecimal("4000"), null).orElseThrow();
+        CommissionCalculator.Accrual large = CommissionCalculator.onFormalize(PER_DISBURSEMENT, ProductKind.LEASING,
+                new BigDecimal("90000"), null).orElseThrow();
+        assertEquals(new BigDecimal("100.00"), small.amount(), "USD 100 minimum, as a loan");
+        assertEquals(new BigDecimal("500.00"), large.amount(), "USD 500 maximum, as a loan");
+    }
+
+    @Test
     void anAdvanceAlreadyAccruedIsDiscounted() {
         CommissionCalculator.Accrual accrual = CommissionCalculator.onFormalize(PER_DISBURSEMENT, ProductKind.LOAN,
                 new BigDecimal("20000"), new BigDecimal("25")).orElseThrow();

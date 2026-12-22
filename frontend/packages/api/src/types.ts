@@ -2224,8 +2224,10 @@ export interface CreditOversightItem {
 export const QUALIFICATION_REASONS = [
   'MISSING_VEHICLE',
   'MISSING_AMOUNT',
+  // Ya no se produce (la prima no es requisito); se conserva para solicitudes evaluadas antes.
   'MISSING_DOWN_PAYMENT',
   'MISSING_TERM',
+  'MISSING_CAPACITY',
   'IDENTITY_NOT_VERIFIED',
   'NO_BANK_CONSENT',
   'INVALID_PHONE',

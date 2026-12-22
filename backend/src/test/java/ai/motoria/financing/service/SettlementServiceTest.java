@@ -150,6 +150,27 @@ class SettlementServiceTest {
     }
 
     @Test
+    void whatWasAccruedAfterAClosedSettlementGoesInTheNextMonth() {
+        // November was already settled for Aurora; a line accrued on November 30 that was left out goes into December
+        // together with what December accrued.
+        CreditCommission late = line(aurora, "MOT-AUR9N", RemunerationMode.PER_REQUEST, "25.00", null,
+                Instant.parse("2026-11-30T20:00:00Z"));
+        CreditCommission december = line(aurora, "MOT-AUR3Q", RemunerationMode.PER_REQUEST, "25.00", null,
+                Instant.parse("2026-12-10T15:00:00Z"));
+        Instant endOfDecember = YearMonth.of(2026, 12).plusMonths(1).atDay(1).atStartOfDay(BankAgreement.ZONE)
+                .toInstant();
+        when(commissions.banksWithUnsettled(endOfDecember)).thenReturn(List.of(aurora.getId()));
+        when(commissions.unsettled(aurora.getId(), endOfDecember)).thenReturn(List.of(late, december));
+
+        List<SettlementView> issued = service.generate("2026-12", Instant.parse("2027-01-01T12:45:00Z"));
+
+        assertEquals(1, issued.size());
+        assertEquals("2026-12", issued.get(0).period());
+        assertEquals(new BigDecimal("50.00"), issued.get(0).totalAmount());
+        assertEquals(issued.get(0).id(), late.getSettlementId());
+    }
+
+    @Test
     void withOmniaBrainDisabledTheSettlementIsIssuedButNotMarkedSent() {
         when(omniaBrain.enabled()).thenReturn(false);
         CreditCommission c1 = line(cordillera, "MOT-CRD2B", RemunerationMode.PER_REQUEST, "25.00", null,

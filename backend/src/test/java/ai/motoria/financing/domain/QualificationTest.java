@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class QualificationTest {
 
     private static Qualification.Facts complete() {
-        return new Qualification.Facts(UUID.randomUUID(), new BigDecimal("8000000"), new BigDecimal("2000000"), 60, 2,
+        return new Qualification.Facts(UUID.randomUUID(), new BigDecimal("8000000"), CapacityResult.FITS, 60, 2,
                 true, "+506 8777-6655", false);
     }
 
@@ -26,18 +26,29 @@ class QualificationTest {
     @Test
     void everyMissingPieceIsAReason() {
         List<QualificationReason> reasons = Qualification.evaluate(new Qualification.Facts(null, BigDecimal.ZERO,
-                BigDecimal.ZERO, 0, 1, false, null, false));
+                null, 0, 1, false, null, false));
         assertEquals(List.of(QualificationReason.MISSING_VEHICLE, QualificationReason.MISSING_AMOUNT,
-                QualificationReason.MISSING_DOWN_PAYMENT, QualificationReason.MISSING_TERM,
+                QualificationReason.MISSING_TERM, QualificationReason.MISSING_CAPACITY,
                 QualificationReason.IDENTITY_NOT_VERIFIED, QualificationReason.NO_BANK_CONSENT,
                 QualificationReason.INVALID_PHONE), reasons);
+    }
+
+    @Test
+    void theDownPaymentIsNotARequirement() {
+        // A complete request with the capacity analysis and the authorization counts even without a down payment, and
+        // whatever the capacity says (it informs the bank; it does not approve nor decline).
+        for (CapacityResult capacity : CapacityResult.values()) {
+            Qualification.Facts facts = complete();
+            assertEquals(List.of(), Qualification.evaluate(new Qualification.Facts(facts.listingId(),
+                    facts.loanAmount(), capacity, 60, 2, true, facts.phone(), false)));
+        }
     }
 
     @Test
     void aDuplicateInTheWindowIsExcluded() {
         Qualification.Facts facts = complete();
         List<QualificationReason> reasons = Qualification.evaluate(new Qualification.Facts(facts.listingId(),
-                facts.loanAmount(), facts.downPayment(), facts.termMonths(), 3, true, facts.phone(), true));
+                facts.loanAmount(), facts.capacity(), facts.termMonths(), 3, true, facts.phone(), true));
         assertEquals(List.of(QualificationReason.DUPLICATE), reasons);
     }
 
@@ -45,7 +56,7 @@ class QualificationTest {
     void identityLevelTwoIsTheMinimum() {
         Qualification.Facts facts = complete();
         assertEquals(List.of(QualificationReason.IDENTITY_NOT_VERIFIED), Qualification.evaluate(new Qualification.Facts(
-                facts.listingId(), facts.loanAmount(), facts.downPayment(), 60, 1, true, facts.phone(), false)));
+                facts.listingId(), facts.loanAmount(), facts.capacity(), 60, 1, true, facts.phone(), false)));
     }
 
     @Test
