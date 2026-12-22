@@ -28,16 +28,17 @@ public final class QuestionModeration {
     /** Costa Rican phones (8 digits starting with 2, 4 to 8, optionally with 506) and long international numbers. */
     private static final Pattern PHONE = Pattern.compile(
             "(?<![\\d₡$])(?:\\+?\\s?506[\\s.-]?)?[245678]\\d{3}[\\s.-]?\\d{4}(?!\\d)"
-                    + "|\\+\\d[\\d\\s.-]{9,16}\\d");
+                    + "|\\+\\d[\\d\\s.-]{9,16}\\d", Pattern.UNICODE_CHARACTER_CLASS);
     /** Digits spelled one by one with separators («8 8 8 8 0 0 0 0»), a usual way around a phone filter. */
-    private static final Pattern SPACED_DIGITS = Pattern.compile("(?:\\d[\\s.\\-_/]+){7,}\\d");
+    private static final Pattern SPACED_DIGITS = Pattern.compile("(?:\\d[\\s.\\-_/]+){7,}\\d",
+            Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern EMAIL = Pattern.compile(
             "[\\p{L}\\d._%+-]+\\s*(?:@|\\(at\\)|\\[at\\]|\\sarroba\\s)\\s*[\\p{L}\\d-]+(?:\\s*(?:\\.|\\spunto\\s|\\sdot\\s)\\s*[a-z]{2,})+",
-            Pattern.CASE_INSENSITIVE);
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern LINK = Pattern.compile(
             "(?:https?://|www\\.)\\S+|\\b[\\p{L}\\d-]{2,}\\.(?:com|net|org|cr|co|io|ly|me|app|info|biz|link|site|online|"
                     + "store|shop|xyz|top)\\b(?:/\\S*)?",
-            Pattern.CASE_INSENSITIVE);
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
     /** Invitations to leave Motoria (compared without accents and in lower case). */
     private static final List<String> OFF_PLATFORM = List.of("whatsapp", "whatsap", "wasap", "watsap", "wsp", "wpp",
             "telegram", "signal", "messenger", "instagram", "facebook", "tiktok", "llameme", "llamame", "escribame al",
@@ -58,6 +59,7 @@ public final class QuestionModeration {
         if (text == null || text.isBlank()) {
             return List.of();
         }
+        text = normalize(text);
         Set<Reason> reasons = EnumSet.noneOf(Reason.class);
         if (PHONE.matcher(text).find() || SPACED_DIGITS.matcher(text).find()) {
             reasons.add(Reason.PHONE);
@@ -76,6 +78,26 @@ public final class QuestionModeration {
             reasons.add(Reason.SCAM);
         }
         return new ArrayList<>(reasons);
+    }
+
+    /**
+     * Compatibility form (NFKC: full-width digits and letters, ligatures and circled characters become the plain ones)
+     * without invisible format characters (zero-width spaces and joiners, bidi marks) and with the digits of any script
+     * as ASCII digits, so «８８８８ ０００ ０» or
+     * «what\u200Bsapp» are read as what they show.
+     */
+    static String normalize(String text) {
+        String compatible = Normalizer.normalize(text, Normalizer.Form.NFKC).replaceAll("\\p{Cf}+", "");
+        StringBuilder plain = new StringBuilder(compatible.length());
+        compatible.codePoints().forEach(codePoint -> {
+            // Decimal digits of any script («٨٨٨٨») count as the ASCII ones.
+            if (Character.isDigit(codePoint) && (codePoint < '0' || codePoint > '9')) {
+                plain.append((char) ('0' + Character.digit(codePoint, 10)));
+            } else {
+                plain.appendCodePoint(codePoint);
+            }
+        });
+        return plain.toString();
     }
 
     static String fold(String text) {

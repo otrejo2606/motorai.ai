@@ -34,6 +34,18 @@ class QuestionModerationTest {
     }
 
     @Test
+    void fullWidthDigitsAndInvisibleCharactersDoNotHideAPhone() {
+        assertEquals(List.of(Reason.PHONE), QuestionModeration.check("Al ８８８８-００００ después de las 5"));
+        assertEquals(List.of(Reason.PHONE), QuestionModeration.check("Al 8888\u200B-\u200B0000 hoy"));
+        assertEquals(List.of(Reason.PHONE), QuestionModeration.check("Al 8\u200B8\u200B8\u200B8\u200B0000 hoy"));
+        assertEquals(List.of(Reason.PHONE), QuestionModeration.check("Al ٨٨٨٨-٠٠٠٠ hoy"), "Arabic-Indic digits");
+        assertTrue(QuestionModeration.check("¿Me pasa su what\u200Bsapp?").contains(Reason.OFF_PLATFORM));
+        assertTrue(QuestionModeration.check("ana.mora＠correo．cr").contains(Reason.EMAIL));
+        assertTrue(QuestionModeration.check("ｗｗｗ.fotos.com").contains(Reason.LINK));
+        assertEquals(List.of(), QuestionModeration.check("¿Acepta ₡１２ ５００ ０００?"), "a price is still a price");
+    }
+
+    @Test
     void emailsLinksAndOtherAppsAreHeld() {
         assertTrue(QuestionModeration.check("Escríbame a ana.mora@correo.cr").contains(Reason.EMAIL));
         assertEquals(List.of(Reason.EMAIL), QuestionModeration.check("ana arroba correo punto com"));
