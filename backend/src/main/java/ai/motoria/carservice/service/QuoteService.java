@@ -272,7 +272,7 @@ public class QuoteService {
             throw new NotFoundException(CarServiceErrorCodes.SERVICES_NOT_FOUND, "Service not found");
         }
         VehicleResolver.Resolved vehicle = new VehicleResolver.Resolved(null, request.getVehicleSize(),
-                request.getGarageCarId(), null, request.getVehicleTitle());
+                request.getGarageCarId(), null, request.getVehicleTitle(), false);
         ServiceBooking booking = bookingService.hold(customer, service, vehicle, request.getVehicleSize(),
                 accept.startsAt(), false, null, null, null,
                 new ServiceBooking.Origin(null, null, quote.getId(), false), quote.getPrice(),

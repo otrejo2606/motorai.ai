@@ -75,7 +75,9 @@ public class CarServicePayments implements PaidServicePort {
                             + ". Queda en Mis servicios y en su Mi Garaje.");
             bookingService.notifyPartner(booking, "Nueva reserva pagada " + booking.getCode(),
                     booking.getServiceTitle() + " el " + BookingService.when(booking.getStartsAt()) + " · "
-                            + booking.getVehicleTitle() + ".");
+                            + booking.getVehicleTitle() + "." + (booking.isSizeDeclaredByCustomer()
+                            ? " El tamaño del vehículo (" + booking.getVehicleSize().name() + ") lo declaró el"
+                            + " cliente: confírmelo al recibir el carro." : ""));
             Log.infov("services.booking.paid booking={0}", booking.getId());
         }
         return true;

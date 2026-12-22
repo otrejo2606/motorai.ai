@@ -65,7 +65,7 @@ final class CarServiceFixture {
     void vehicle(VehicleSize size) {
         when(bookings.vehicles.resolve(any())).thenReturn(new VehicleResolver.Resolved(
                 new ServiceViews.Vehicle("MANUAL", null, null, null, size == null ? null : size.name(), null, null,
-                        null, null), size, null, null, "Montero Sport 2014"));
+                        null, null, false), size, null, null, "Montero Sport 2014", size != null));
     }
 
     static BigDecimal crc(long amount) {

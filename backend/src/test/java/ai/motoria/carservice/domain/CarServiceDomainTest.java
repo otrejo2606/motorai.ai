@@ -162,6 +162,10 @@ class CarServiceDomainTest {
         booking.attachCharge(UUID.randomUUID(), start);
         booking.markPaid(start.minus(Duration.ofDays(1)));
         assertThrows(IllegalStateException.class, () -> booking.markNoShow(start.minus(Duration.ofHours(1))));
+        // Audit S7: not before the appointment starts.
+        assertEquals("notStarted", assertThrows(IllegalArgumentException.class,
+                () -> booking.complete(start.minusSeconds(1))).getMessage());
+        assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
         booking.complete(start.plus(Duration.ofHours(4)));
         booking.rate(5, "Excelente", start.plus(Duration.ofDays(1)));
         assertEquals(5, booking.getRating());

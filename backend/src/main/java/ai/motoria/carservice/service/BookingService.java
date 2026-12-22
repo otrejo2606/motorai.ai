@@ -135,7 +135,14 @@ public class BookingService {
 
     /**
      * Cancels a booking of the customer: a pending one is released (its charge closed when it pays nothing else); a
-     * paid one until 24 hours before, refunded. A booking of a purchase with products is cancelled from its orders.
+     * paid one until 24 hours before, refunded.
+     * <p>
+     * A pack is discounted only when it is bought complete (audit S6). Cancelling one of its paid services leaves the
+     * rest without that condition, so the rest goes back to its price without the discount and the difference is
+     * withheld from this refund: refund = paid for this booking − pack discount the remaining services lose, never
+     * below zero (what cannot be withheld stays as discount of the remaining services). The amounts are kept on the
+     * booking ({@code refundAmount}, {@code packDiscountLost}) and explained to the customer. Only the services of the
+     * pack are recalculated here: the discount of its products belongs to the marketplace orders.
      */
     @Transactional
     @Audited
@@ -147,8 +154,17 @@ public class BookingService {
         }
         Instant now = clock.get();
         BookingStatus before = booking.getStatus();
+        // The rest of the pack is locked before anything is decided, so two cancellations of the same purchase
+        // cannot withhold the same discount twice (or miss it).
+        List<ServiceBooking> rest = before == BookingStatus.CONFIRMED && booking.getPurchaseId() != null
+                && booking.getKitId() != null
+                ? bookings.ofReferenceForUpdate(booking.getPurchaseId()).stream()
+                        .filter(other -> !other.getId().equals(booking.getId()))
+                        .filter(ServiceBooking::holdsPackDiscount).toList()
+                : List.of();
+        BigDecimal atStake = rest.stream().map(ServiceBooking::getDiscount).reduce(BigDecimal.ZERO, BigDecimal::add);
         try {
-            booking.cancelByCustomer(reason, now, CANCEL_NOTICE);
+            booking.cancelByCustomer(reason, now, CANCEL_NOTICE, atStake);
         } catch (IllegalArgumentException exception) {
             throw new BusinessRuleException(CarServiceErrorCodes.SERVICES_CANCEL_TOO_LATE,
                     "A paid booking can be cancelled until 24 hours before", List.of("24"));
@@ -157,6 +173,22 @@ public class BookingService {
         }
         if (before == BookingStatus.PENDING_PAYMENT && booking.getChargeId() != null) {
             chargePort.closePending(booking.getChargeId());
+        }
+        BigDecimal lost = booking.getPackDiscountLost();
+        if (lost.signum() > 0) {
+            BigDecimal pending = lost;
+            for (ServiceBooking other : rest) {
+                pending = pending.subtract(other.forfeitPackDiscount(pending));
+            }
+            Log.infov("services.booking.pack_discount_lost booking={0} purchase={1} lost={2} refund={3}",
+                    booking.getId(), booking.getPurchaseId(), lost, booking.getRefundAmount());
+            notifyCustomer(booking, "Reembolso de la reserva " + booking.getCode(),
+                    "Usted canceló «" + booking.getServiceTitle() + "», que formaba parte de un pack. El descuento del"
+                            + " pack solo aplica al comprarlo completo, por lo que los servicios que usted conserva"
+                            + " vuelven a su precio sin descuento. Pagó " + colones(booking.getTotal())
+                            + " por esta reserva, se descuentan " + colones(lost)
+                            + " del descuento que pierde el resto del pack y se le reembolsan "
+                            + colones(booking.getRefundAmount()) + ".");
         }
         refund(booking, "Reserva cancelada por el cliente");
         notifyPartner(booking, "Reserva " + booking.getCode() + " cancelada",
@@ -214,7 +246,13 @@ public class BookingService {
         try {
             switch (action) {
                 case "complete" -> {
-                    booking.complete(now);
+                    try {
+                        booking.complete(now);
+                    } catch (IllegalArgumentException exception) {
+                        throw new BusinessRuleException(CarServiceErrorCodes.SERVICES_BOOKING_NOT_STARTED,
+                                "Usted no puede marcar el servicio como terminado antes de la hora de la cita ("
+                                        + when(booking.getStartsAt()) + ").");
+                    }
                     notifyCustomer(booking, "Servicio " + booking.getCode() + " terminado",
                             "El aliado marcó «" + booking.getServiceTitle() + "» como terminado. Puede calificarlo"
                                     + " en Mis servicios.");
@@ -271,6 +309,11 @@ public class BookingService {
                 vehicle.garageCarId(), vehicle.listingId(), slot.startsAt(), endsAt, mobile, address,
                 wrap == null ? null : wrap[0], wrap == null ? null : wrap[1]), amounts, origin,
                 clock.get().plus(HOLD_FALLBACK));
+        // A price of an accepted quote does not depend on the size; otherwise a size the customer chose by hand set the
+        // price and the partner must confirm it when the car arrives (audit S5).
+        if (quotedPrice == null && vehicle.sizeDeclared()) {
+            booking.markSizeDeclaredByCustomer();
+        }
         bookings.persist(booking);
         bookings.flush();
         return booking;
@@ -329,7 +372,9 @@ public class BookingService {
         }
         try {
             if (booking.getPurchaseId() != null) {
-                chargePort.refundPaid(booking.getChargeId(), booking.getTotal(), reason);
+                // The charge paid the whole purchase: give back only this booking, less the pack discount its
+                // cancellation makes the rest lose.
+                chargePort.refundPaid(booking.getChargeId(), booking.getRefundAmount(), reason);
             } else {
                 chargePort.refundPaid(booking.getChargeId(), reason);
             }
@@ -349,6 +394,10 @@ public class BookingService {
     void notifyCustomer(ServiceBooking booking, String title, String body) {
         notifications.notify(booking.getCustomerId(), NotificationPort.NotificationType.CAR_SERVICE, cut(title, 160),
                 cut(body, 600), "/mis-servicios");
+    }
+
+    static String colones(BigDecimal amount) {
+        return "₡" + amount.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
     static String when(Instant instant) {
@@ -381,7 +430,9 @@ public class BookingService {
                 booking.getStatus() == BookingStatus.PENDING_PAYMENT
                         ? charge.map(ChargeSnapshot::checkoutUrl).orElse(null) : null,
                 cancellable, booking.getRating(), booking.getRatingComment(), booking.getCreatedAt(),
-                internal ? booking.getCommission() : null, internal ? booking.getPartnerPayout() : null, customer);
+                internal ? booking.getCommission() : null, internal ? booking.getPartnerPayout() : null, customer,
+                booking.isSizeDeclaredByCustomer(), booking.getRefundAmount(),
+                booking.getRefundAmount() == null ? null : booking.getPackDiscountLost());
     }
 
     static String cut(String text, int max) {

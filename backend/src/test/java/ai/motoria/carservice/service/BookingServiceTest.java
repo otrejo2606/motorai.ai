@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -234,6 +235,150 @@ class BookingServiceTest {
         assertThrows(NotFoundException.class, () -> service.partnerAction(booking.getId(), "complete"));
         when(service.agenda.partnersOfOperator(fixture.customer)).thenReturn(List.of(booking.getPartnerId()));
         assertThrows(InvalidStateException.class, () -> service.partnerAction(booking.getId(), "no-show"));
+    }
+
+    // ---------- audit S7: a booking is not completed before its appointment ----------
+
+    @Test
+    void aPartnerCannotCompleteABookingBeforeItsAppointment() {
+        ServiceBooking booking = booking(fixture.customer, CarServiceFixture.NOW.plus(Duration.ofMinutes(1)));
+        booking.attachCharge(UUID.randomUUID(), CarServiceFixture.NOW);
+        booking.markPaid(CarServiceFixture.NOW);
+        when(service.bookings.findById(booking.getId())).thenReturn(booking);
+        when(service.agenda.partnersOfOperator(fixture.customer)).thenReturn(List.of(booking.getPartnerId()));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> service.partnerAction(booking.getId(), "complete"));
+
+        assertEquals(CarServiceErrorCodes.SERVICES_BOOKING_NOT_STARTED, error.getCode());
+        assertTrue(error.getMessage().startsWith("Usted no puede marcar el servicio como terminado antes"));
+        assertEquals(BookingStatus.CONFIRMED, booking.getStatus());
+        verify(service.notifications, never()).notify(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aPartnerCompletesABookingFromTheStartOfItsAppointment() {
+        ServiceBooking booking = booking(fixture.customer, CarServiceFixture.NOW);
+        booking.attachCharge(UUID.randomUUID(), CarServiceFixture.NOW);
+        booking.markPaid(CarServiceFixture.NOW.minus(Duration.ofDays(1)));
+        when(service.bookings.findById(booking.getId())).thenReturn(booking);
+        when(service.agenda.partnersOfOperator(fixture.customer)).thenReturn(List.of(booking.getPartnerId()));
+
+        service.partnerAction(booking.getId(), "complete");
+
+        assertEquals(BookingStatus.COMPLETED, booking.getStatus());
+    }
+
+    // ---------- audit S5: a size the customer declared is shown to the partner ----------
+
+    @Test
+    void aSizeDeclaredByHandIsFlaggedOnTheBookingForThePartner() {
+        CarService detailing = CarServiceTestData.detailing(partner);
+        when(service.services.findById(detailing.getId())).thenReturn(detailing);
+        fixture.vehicle(VehicleSize.COMPACT);
+
+        ServiceViews.Booking declared = service.book(new ServiceRequests.Book(detailing.getId(),
+                CarServiceFixture.NOW.plus(Duration.ofDays(3)), new ServiceRequests.VehicleRef(null, null,
+                VehicleSize.COMPACT), false, null));
+
+        assertTrue(declared.sizeDeclaredByCustomer());
+
+        when(service.vehicles.resolve(any())).thenReturn(new VehicleResolver.Resolved(null, VehicleSize.SUV,
+                UUID.randomUUID(), null, "Montero Sport 2014", false));
+        ServiceViews.Booking derived = service.book(new ServiceRequests.Book(detailing.getId(),
+                CarServiceFixture.NOW.plus(Duration.ofDays(4)), new ServiceRequests.VehicleRef(UUID.randomUUID(), null,
+                VehicleSize.COMPACT), false, null));
+
+        assertFalse(derived.sizeDeclaredByCustomer());
+        assertEquals(CarServiceFixture.crc(48000), derived.price(), "the price of the derived size");
+    }
+
+    // ---------- audit S6: cancelling part of a pack loses the discount of the rest ----------
+
+    private ServiceBooking packBooking(UUID purchase, UUID kit, UUID charge, String price, int daysAhead) {
+        CarService detailing = CarServiceTestData.detailing(partner);
+        Instant startsAt = CarServiceFixture.NOW.plus(Duration.ofDays(daysAhead));
+        ServiceBooking booking = ServiceBooking.hold(new ServiceBooking.Terms(fixture.customer, detailing,
+                        VehicleSize.SUV, "Montero", null, null, startsAt, startsAt.plus(Duration.ofHours(3)), false,
+                        null, null, null),
+                ai.motoria.carservice.domain.PriceBreakdown.of(new BigDecimal(price), BigDecimal.ZERO,
+                        new BigDecimal("10"), "PACK", new BigDecimal("12")),
+                new ServiceBooking.Origin(purchase, kit, null, false), CarServiceFixture.NOW.plus(Duration.ofMinutes(30)));
+        booking.attachCharge(charge, CarServiceFixture.NOW);
+        booking.markPaid(CarServiceFixture.NOW.minus(Duration.ofHours(1)));
+        when(service.bookings.findById(booking.getId())).thenReturn(booking);
+        return booking;
+    }
+
+    @Test
+    void cancellingAServiceOfAPackWithholdsTheDiscountTheRestLoses() {
+        UUID purchase = UUID.randomUUID();
+        UUID charge = UUID.randomUUID();
+        ServiceBooking tint = packBooking(purchase, UUID.randomUUID(), charge, "130000", 3);
+        ServiceBooking ppf = packBooking(purchase, tint.getKitId(), charge, "480000", 4);
+        when(service.bookings.ofReferenceForUpdate(purchase)).thenReturn(List.of(tint, ppf));
+        when(service.agenda.operatorsOf(any())).thenReturn(List.of());
+        BigDecimal paid = tint.getTotal().add(ppf.getTotal());
+        assertEquals(CarServiceFixture.crc(549000), paid, "117 000 + 432 000 with the 10 % of the pack");
+
+        ServiceViews.Booking view = service.cancelMine(tint.getId(), "Ya no lo quiero");
+
+        // Refund = paid − price without discount of what is left: 549 000 − 480 000.
+        assertEquals(CarServiceFixture.crc(69000), view.refundAmount());
+        assertEquals(CarServiceFixture.crc(48000), view.packDiscountLost());
+        verify(service.chargePort).refundPaid(eq(charge), eq(CarServiceFixture.crc(69000)), any(String.class));
+        assertEquals(CarServiceFixture.crc(480000), ppf.getTotal(), "the rest costs its price without the discount");
+        assertEquals(0, ppf.getDiscount().signum());
+        assertNull(ppf.getDiscountReason());
+        assertEquals(ppf.getCommissionGross(), ppf.getCommission(), "Motoria no longer absorbs a discount");
+        assertEquals(CarServiceFixture.crc(422400), ppf.getPartnerPayout(), "the partner receives the same");
+        assertEquals(paid, view.refundAmount().add(ppf.getTotal()), "nothing is lost or invented");
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(service.notifications).notify(eq(fixture.customer), any(), any(), body.capture(), any());
+        assertTrue(body.getValue().contains("₡48000") && body.getValue().contains("₡69000"), body.getValue());
+
+        // Cancelling the rest later gives back everything it now costs: in all, exactly what was paid.
+        ServiceViews.Booking last = service.cancelMine(ppf.getId(), null);
+        assertEquals(CarServiceFixture.crc(480000), last.refundAmount());
+        assertEquals(0, last.packDiscountLost().signum());
+        assertEquals(paid, view.refundAmount().add(last.refundAmount()));
+    }
+
+    @Test
+    void theRefundOfAPackServiceIsNeverNegative() {
+        UUID purchase = UUID.randomUUID();
+        UUID charge = UUID.randomUUID();
+        ServiceBooking small = packBooking(purchase, UUID.randomUUID(), charge, "20000", 3);
+        ServiceBooking big = packBooking(purchase, small.getKitId(), charge, "480000", 4);
+        when(service.bookings.ofReferenceForUpdate(purchase)).thenReturn(List.of(small, big));
+        when(service.agenda.operatorsOf(any())).thenReturn(List.of());
+
+        ServiceViews.Booking view = service.cancelMine(small.getId(), null);
+
+        // It paid 18 000 and the rest loses 48 000: nothing is refunded and nothing more is owed.
+        assertEquals(0, view.refundAmount().signum());
+        assertEquals(CarServiceFixture.crc(18000), view.packDiscountLost());
+        assertFalse(small.isRefundRequested());
+        verify(service.chargePort, never()).refundPaid(any(), any(BigDecimal.class), any(String.class));
+        assertEquals(CarServiceFixture.crc(30000), big.getDiscount(), "what could not be withheld stays as discount");
+        assertEquals(CarServiceFixture.crc(450000), big.getTotal());
+        assertEquals("PACK", big.getDiscountReason());
+    }
+
+    @Test
+    void aServiceOfThePackAlreadyCancelledOrOfAnotherKindLosesNothing() {
+        UUID purchase = UUID.randomUUID();
+        UUID charge = UUID.randomUUID();
+        // A product with its installation: one purchase, no pack and no discount.
+        ServiceBooking installation = packBooking(purchase, null, charge, "55000", 3);
+        when(service.agenda.operatorsOf(any())).thenReturn(List.of());
+
+        ServiceViews.Booking view = service.cancelMine(installation.getId(), null);
+
+        assertEquals(installation.getTotal(), view.refundAmount());
+        assertEquals(0, view.packDiscountLost().signum());
+        verify(service.bookings, never()).ofReferenceForUpdate(any());
+        verify(service.chargePort).refundPaid(eq(charge), eq(installation.getTotal()), any(String.class));
     }
 
     private ServiceBooking booking(UUID customer) {
