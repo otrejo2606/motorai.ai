@@ -276,6 +276,23 @@ class NotaryCaseServicesTest {
     }
 
     @Test
+    void theDraftPdfIsDeterministicSoAMissingCopyCanBeRestored() {
+        String body = "# ESCRITURA\n\nPRIMERO: texto";
+        byte[] first = new DraftPdfRenderer().render("TR-2026-0142", 2, body);
+        byte[] second = new DraftPdfRenderer().render("TR-2026-0142", 2, body);
+        assertEquals(DraftService.sha256(first), DraftService.sha256(second));
+
+        DraftService service = draftService();
+        DeedDraft stored = DeedDraft.create(transfer.getId(), 2, body, null, null, "generated/notary-drafts/x/v2.pdf",
+                DraftService.sha256(first), first.length);
+        when(service.mediaPort.readGeneratedFile(any(), org.mockito.ArgumentMatchers.anyLong()))
+                .thenThrow(new IllegalStateException("missing"));
+        transfer.numberCase("TR-2026-0142");
+        service.ensureStored(transfer, stored);
+        verify(service.mediaPort).storeGeneratedFile(eq("generated/notary-drafts/x/v2.pdf"), any(), eq("application/pdf"));
+    }
+
+    @Test
     void sharesOfTheExpensesFollowThePayer() {
         assertEquals(Map.of(TransferParty.BUYER, new BigDecimal("927575")),
                 CaseFeesService.shares(TransferCostPayer.BUYER, new BigDecimal("927575")));

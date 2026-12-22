@@ -2,6 +2,10 @@ package ai.motoria.notary.integration;
 
 import ai.motoria.notary.domain.DeedText;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -17,7 +21,11 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -48,10 +56,19 @@ public class DraftPdfRenderer {
                 writer.block(block);
             }
             writer.finish();
-            document.save(out);
+            // A fixed /ID (from the content) keeps the bytes, and so the SHA-256, the same on every render.
+            byte[] id = Arrays.copyOf(MessageDigest.getInstance("SHA-256")
+                    .digest((caseNumber + "|" + version + "|" + body).getBytes(StandardCharsets.UTF_8)), 16);
+            COSArray ids = new COSArray();
+            ids.add(new COSString(id));
+            ids.add(new COSString(id));
+            document.getDocument().getTrailer().setItem(COSName.ID, ids);
+            document.save(out, CompressParameters.NO_COMPRESSION);
             return out.toByteArray();
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 

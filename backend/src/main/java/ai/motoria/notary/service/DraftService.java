@@ -27,6 +27,7 @@ import ai.motoria.notary.repository.DeedTemplateRepository;
 import ai.motoria.notary.repository.DraftAcceptanceRepository;
 import ai.motoria.notary.repository.DraftOtpRepository;
 import ai.motoria.notary.repository.NotaryApplicationRepository;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -241,7 +242,27 @@ public class DraftService {
     public MediaReadUrl pdfUrl(TransferRequest transfer, int version, String actor, String role) {
         DeedDraft draft = find(transfer, version);
         eventLog.record(transfer, actor, role, CaseAction.DOWNLOADED_DRAFT, "Versión " + version);
+        ensureStored(transfer, draft);
         return mediaPort.generatedFileReadUrl(draft.getPdfKey());
+    }
+
+    /**
+     * The PDF is rendered deterministically from the immutable body: if the stored copy is missing (a restored
+     * database, a seeded demo) it is rendered again and stored only when its SHA-256 matches the recorded one.
+     */
+    void ensureStored(TransferRequest transfer, DeedDraft draft) {
+        try {
+            mediaPort.readGeneratedFile(draft.getPdfKey(), draft.getPdfSize() + 1L);
+            return;
+        } catch (RuntimeException missing) {
+            // Rendered again below.
+        }
+        byte[] pdf = pdfRenderer.render(transfer.getCaseNumber(), draft.getVersion(), draft.getBody());
+        if (!sha256(pdf).equals(draft.getPdfSha256())) {
+            Log.warnv("notary.draft.pdf-mismatch transfer={0} version={1}", transfer.getId(), draft.getVersion());
+            return;
+        }
+        mediaPort.storeGeneratedFile(draft.getPdfKey(), pdf, "application/pdf");
     }
 
     public static String sha256(byte[] content) {
