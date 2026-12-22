@@ -57,6 +57,9 @@ public class TransferService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    CaseFeesService caseFees;
+
     /**
      * Rules:
      * <ul>
@@ -90,6 +93,7 @@ public class TransferService {
                         appointment.sellerId(), appointment.buyerId(), sale.transferCostPayer(), sale.price(),
                         sale.currency()),
                 party, userId.toString(), now);
+        transfer.numberCase(transferRepository.nextCaseNumber(settings.today().getYear()));
         if (Boolean.TRUE.equals(request.shareContactWithNotary())) {
             transfer.grantConsent(party, currentConsentVersion(request.consentVersion()), now);
         }
@@ -142,6 +146,7 @@ public class TransferService {
         UUID userId = currentUser.id();
         TransferRequest transfer = findForParty(transferId, userId);
         transfer.cancel(reason, false, userId.toString(), Instant.now());
+        caseFees.refundOnCancel(transfer, userId.toString(), transfer.partyOf(userId).name());
         return views.forParty(transfer, userId);
     }
 

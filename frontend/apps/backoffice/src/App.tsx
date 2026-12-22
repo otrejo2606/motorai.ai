@@ -22,6 +22,7 @@ import { NotaryDetailPage } from './pages/NotaryDetailPage';
 import { SafePointsPage } from './pages/SafePointsPage';
 import { AppointmentsQueuePage } from './pages/AppointmentsQueuePage';
 import { TransfersQueuePage } from './pages/TransfersQueuePage';
+import { NotaryCaseDetailPage, NotarySettingsPage } from './pages/notary-cases/NotaryCaseAdminPage';
 import { InspectionsPage } from './pages/InspectionsPage';
 import { InspectionReviewPage } from './pages/InspectionReviewPage';
 import { PartnersPage } from './pages/PartnersPage';
@@ -114,6 +115,8 @@ export function App() {
         items: [
           { to: '/appointments', label: t('backoffice.nav.appointments'), icon: 'calendar', hint: t('backoffice.navHints.appointments') },
           { to: '/transfers', label: t('backoffice.nav.transfers'), icon: 'transfer', hint: t('backoffice.navHints.transfers') },
+          // add-modulo-notarios: arancel de referencia y plantillas globales de escritura.
+          { to: '/notary-settings', label: t('notaryCase.bo.nav'), icon: 'registry', hint: t('notaryCase.bo.navHint') },
           { to: '/payments', label: t('backoffice.nav.payments'), icon: 'payment', hint: t('backoffice.navHints.payments') },
           { to: '/verifications', label: t('backoffice.nav.verifications'), icon: 'inspection', hint: t('backoffice.navHints.verifications') },
           // add-plan-maestro-comercial: venta asistida «Cierre Seguro».
@@ -219,6 +222,8 @@ export function App() {
         <Route path="/tive-cards/:cardId" element={<Staff><TiveReviewPage /></Staff>} />
         <Route path="/appointments" element={<Staff><AppointmentsQueuePage /></Staff>} />
         <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />
+        <Route path="/transfers/:transferId/case" element={<Staff><NotaryCaseDetailPage /></Staff>} />
+        <Route path="/notary-settings" element={<Staff><NotarySettingsPage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />

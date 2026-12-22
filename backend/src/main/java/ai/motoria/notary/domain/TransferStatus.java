@@ -12,23 +12,46 @@ import java.util.Set;
  * any state before SIGNED → CANCELLED
  * </pre>
  * The backoffice may reassign the notary before SIGNED; reassigning goes back to NOTARY_ASSIGNED.
+ * <p>
+ * add-modulo-notarios adds the notarial file (expediente) between those states, without removing any:
+ * <pre>
+ * NOTARY_ASSIGNED / DOCUMENTS_PENDING → DRAFTING → PARTIES_REVIEW → FEES_PENDING → SCHEDULED → SIGNED
+ *     → PRESENTED ⇄ DEFECTIVE → REGISTERED
+ * </pre>
+ * The new moves are made by the dedicated actions of the file ({@code TransferRequest#startDrafting},
+ * {@code #sendForReview}, {@code #partiesAccepted}, {@code #feesSettled}, {@code #presentToRegistry} …); the generic
+ * {@link #notaryMoves()} keeps the moves of add-citas-y-compraventa for compatibility.
  */
 public enum TransferStatus {
     REQUESTED,
     NOTARY_ASSIGNED,
     DOCUMENTS_PENDING,
+    /** The notary prepares the draft of the deed (add-modulo-notarios). */
+    DRAFTING,
+    /** A version of the draft was sent to the parties, who accept it with a one-time code or ask for changes. */
+    PARTIES_REVIEW,
+    /** Both parties accepted the current version; the expenses of the transfer are to be paid. */
+    FEES_PENDING,
     SCHEDULED,
     SIGNED,
+    /** The notary presented the testimony of the deed to the Registro Nacional. */
+    PRESENTED,
+    /** The Registro marked defects to correct (subsanación); presenting again goes back to PRESENTED. */
+    DEFECTIVE,
     REGISTERED,
     CANCELLED;
 
     /** States in which the backoffice may assign or reassign a notary and anyone may cancel. */
     public static final Set<TransferStatus> BEFORE_SIGNATURE =
-            EnumSet.of(REQUESTED, NOTARY_ASSIGNED, DOCUMENTS_PENDING, SCHEDULED);
+            EnumSet.of(REQUESTED, NOTARY_ASSIGNED, DOCUMENTS_PENDING, DRAFTING, PARTIES_REVIEW, FEES_PENDING, SCHEDULED);
 
     /** States the backoffice tray shows by default: still to be worked. */
-    public static final Set<TransferStatus> OPEN =
-            EnumSet.of(REQUESTED, NOTARY_ASSIGNED, DOCUMENTS_PENDING, SCHEDULED, SIGNED);
+    public static final Set<TransferStatus> OPEN = EnumSet.of(REQUESTED, NOTARY_ASSIGNED, DOCUMENTS_PENDING, DRAFTING,
+            PARTIES_REVIEW, FEES_PENDING, SCHEDULED, SIGNED, PRESENTED, DEFECTIVE);
+
+    /** States in which the notary may publish a new version of the draft (before the expenses are paid). */
+    public static final Set<TransferStatus> DRAFT_EDITABLE =
+            EnumSet.of(NOTARY_ASSIGNED, DOCUMENTS_PENDING, DRAFTING, PARTIES_REVIEW, FEES_PENDING);
 
     /** Moves the assigned notary may make. */
     private static final Map<TransferStatus, Set<TransferStatus>> NOTARY_MOVES = Map.of(

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   TRANSFER_CANCELLABLE_STATUSES,
@@ -38,8 +38,13 @@ export const TRANSFER_STATUS_TONES: Record<TransferStatus, Tone | 'neutral'> = {
   REQUESTED: 'warning',
   NOTARY_ASSIGNED: 'info',
   DOCUMENTS_PENDING: 'info',
+  DRAFTING: 'info',
+  PARTIES_REVIEW: 'warning',
+  FEES_PENDING: 'warning',
   SCHEDULED: 'info',
   SIGNED: 'success',
+  PRESENTED: 'info',
+  DEFECTIVE: 'error',
   REGISTERED: 'success',
   CANCELLED: 'neutral',
 };
@@ -168,6 +173,11 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
       {transfer.statusNote ? <p>{t('transfers.note', { note: transfer.statusNote })}</p> : null}
       {transfer.cancellationReason ? (
         <p>{t('transfers.cancelledReason', { reason: transfer.cancellationReason })}</p>
+      ) : null}
+      {transfer.notary ? (
+        <p>
+          <Link to={'/transfers/' + transfer.id + '/case'}>{t('notaryCase.bo.openCase')}</Link>
+        </p>
       ) : null}
 
       {open ? (

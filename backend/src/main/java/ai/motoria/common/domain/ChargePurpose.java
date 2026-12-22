@@ -18,5 +18,7 @@ public enum ChargePurpose {
     /** «Vender con garantía» (add-respaldo-aliados D11): surcharge of the certification for the included warranty. */
     INCLUDED_WARRANTY,
     /** Commission of a closed assisted sale (add-plan-maestro-comercial D6): charged only after the confirmed closing. */
-    ASSISTED_SALE
+    ASSISTED_SALE,
+    /** Expenses of a notarial transfer: fees, VAT, transfer tax, registry and stamps (add-modulo-notarios). */
+    NOTARY_FEES
 }

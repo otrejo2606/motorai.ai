@@ -45,6 +45,31 @@ public class TransferRequestRepository implements PanacheRepositoryBase<Transfer
                 .page(Page.of(page, size));
     }
 
+    /** Next number of a notarial file: TR-2026-0142 (add-modulo-notarios). */
+    public String nextCaseNumber(int year) {
+        Number next = (Number) getEntityManager().createNativeQuery("select nextval('notary.transfer_case_seq')")
+                .getSingleResult();
+        return "TR-" + year + "-" + String.format("%04d", next.longValue());
+    }
+
+    /** Files of a notary, optionally of some states, the most recent change first. */
+    public List<TransferRequest> listByNotary(UUID notaryUserId, Collection<TransferStatus> statuses, int limit) {
+        if (statuses == null || statuses.isEmpty()) {
+            return find("notaryUserId = :notary and status <> :requested", Sort.descending("statusChangedAt").and("id"),
+                    Parameters.with("notary", notaryUserId).and("requested", TransferStatus.REQUESTED))
+                    .page(Page.of(0, limit)).list();
+        }
+        return find("notaryUserId = :notary and status in :statuses", Sort.descending("statusChangedAt").and("id"),
+                Parameters.with("notary", notaryUserId).and("statuses", statuses))
+                .page(Page.of(0, limit)).list();
+    }
+
+    /** Transfers whose retention period ended (Ley 8968). */
+    public List<TransferRequest> listRetentionExpired(java.time.LocalDate today, int limit) {
+        return find("retentionUntil is not null and retentionUntil < :today", Parameters.with("today", today))
+                .page(Page.of(0, limit)).list();
+    }
+
     /** ACTIVE notaries of the country by name; the service keeps those assignable today. */
     public List<NotaryApplication> listActiveNotaries(String countryCode) {
         return getEntityManager()

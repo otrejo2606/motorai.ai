@@ -17,6 +17,33 @@ public final class TransferErrorCodes {
     public static final String TRANSFER_SCHEDULE_IN_PAST = "TRANSFER_SCHEDULE_IN_PAST";
     public static final String TRANSFER_REASON_REQUIRED = "TRANSFER_REASON_REQUIRED";
 
+    // add-modulo-notarios
+    public static final String TRANSFER_FEES_ALREADY_PAID = "TRANSFER_FEES_ALREADY_PAID";
+    public static final String TRANSFER_FEES_PENDING = "TRANSFER_FEES_PENDING";
+    public static final String TRANSFER_TERMS_INVALID = "TRANSFER_TERMS_INVALID";
+    public static final String TRANSFER_DEED_DATA_REQUIRED = "TRANSFER_DEED_DATA_REQUIRED";
+    public static final String TRANSFER_REGISTRY_DATA_REQUIRED = "TRANSFER_REGISTRY_DATA_REQUIRED";
+    public static final String CASE_DRAFT_NOT_FOUND = "CASE_DRAFT_NOT_FOUND";
+    public static final String CASE_DRAFT_INVALID = "CASE_DRAFT_INVALID";
+    public static final String CASE_DRAFT_NOT_IN_REVIEW = "CASE_DRAFT_NOT_IN_REVIEW";
+    public static final String CASE_ALREADY_ACCEPTED = "CASE_ALREADY_ACCEPTED";
+    public static final String CASE_OTP_CHANNEL_UNAVAILABLE = "CASE_OTP_CHANNEL_UNAVAILABLE";
+    public static final String CASE_OTP_RESEND_LIMIT = "CASE_OTP_RESEND_LIMIT";
+    public static final String CASE_OTP_RESEND_TOO_SOON = "CASE_OTP_RESEND_TOO_SOON";
+    public static final String CASE_OTP_INVALID = "CASE_OTP_INVALID";
+    public static final String CASE_OTP_EXPIRED = "CASE_OTP_EXPIRED";
+    public static final String CASE_OTP_LOCKED = "CASE_OTP_LOCKED";
+    public static final String CASE_OTP_NOT_REQUESTED = "CASE_OTP_NOT_REQUESTED";
+    public static final String CASE_DOCUMENT_INVALID = "CASE_DOCUMENT_INVALID";
+    public static final String CASE_DOCUMENT_NOT_FOUND = "CASE_DOCUMENT_NOT_FOUND";
+    public static final String CASE_TEMPLATE_NOT_FOUND = "CASE_TEMPLATE_NOT_FOUND";
+    public static final String CASE_TEMPLATE_INVALID = "CASE_TEMPLATE_INVALID";
+    public static final String CASE_CHECK_INVALID = "CASE_CHECK_INVALID";
+    public static final String CASE_PAYMENT_UNAVAILABLE = "CASE_PAYMENT_UNAVAILABLE";
+    public static final String CASE_NOT_PAYER = "CASE_NOT_PAYER";
+    public static final String CASE_DIGITAL_SIGNATURE_DISABLED = "CASE_DIGITAL_SIGNATURE_DISABLED";
+    public static final String CASE_CHANGE_REQUEST_NOT_FOUND = "CASE_CHANGE_REQUEST_NOT_FOUND";
+
     private TransferErrorCodes() {
     }
 }

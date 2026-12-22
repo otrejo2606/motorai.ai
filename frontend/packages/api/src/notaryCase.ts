@@ -1,0 +1,709 @@
+// Expediente notarial del traspaso (add-modulo-notarios): tipos alineados con
+// backend/src/main/java/ai/motoria/notary/dto/NotaryCaseDtos.java y llamadas del notario (/notary/cases), de las partes
+// (/transfers/{id}/case), de las plantillas de escritura y del backoffice (/backoffice/notary-cases).
+//
+// Aceptar el borrador con un codigo de un solo uso NO es firmar la escritura (Ley 8454): solo deja constancia de que la
+// parte leyo y acepto esa version del borrador.
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { seg } from './client';
+import { useApiClient } from './context';
+import type { TransferCostPayer, TransferNotary, TransferStatus } from './appointments';
+import type { IsoDate, IsoDateTime, Uuid } from './types';
+
+// ---------- Catalogos ----------
+
+/** Las ocho etapas del expediente, en orden. */
+export const CASE_STAGES = [
+  'FILE',
+  'DOCUMENTS',
+  'DRAFT',
+  'ACCEPTANCE',
+  'FEES',
+  'SIGNATURE',
+  'REGISTRY',
+  'REGISTERED',
+] as const;
+export type CaseStage = (typeof CASE_STAGES)[number];
+
+export const CHECK_KINDS = [
+  'SELLER_IDENTITY',
+  'BUYER_IDENTITY',
+  'LIENS',
+  'MARCHAMO',
+  'FINES',
+  'VIN',
+  'TIVE',
+  'PRICE_PAYMENT',
+] as const;
+export type CheckKind = (typeof CHECK_KINDS)[number];
+
+export const CHECK_STATUSES = ['OK', 'WARNING', 'PENDING'] as const;
+export type CheckStatus = (typeof CHECK_STATUSES)[number];
+
+export const CASE_DOCUMENT_TYPES = [
+  'SELLER_ID',
+  'BUYER_ID',
+  'REGISTRY_CERTIFICATE',
+  'PRICE_PAYMENT_PROOF',
+  'LEGAL_ENTITY_CERTIFICATE',
+  'SPECIAL_POWER',
+  'FINES_PAYMENT_PROOF',
+  'OTHER',
+] as const;
+export type CaseDocumentType = (typeof CASE_DOCUMENT_TYPES)[number];
+
+export const OTP_CHANNELS = ['SMS', 'WHATSAPP', 'EMAIL'] as const;
+export type OtpChannel = (typeof OTP_CHANNELS)[number];
+
+export const SIGNING_MODES = ['IN_PERSON', 'DIGITAL'] as const;
+export type SigningMode = (typeof SIGNING_MODES)[number];
+
+export const CASE_ACTIONS = [
+  'VIEWED',
+  'DOWNLOADED_DRAFT',
+  'DOWNLOADED_DOCUMENT',
+  'TERMS_UPDATED',
+  'CHECK_UPDATED',
+  'DOCUMENT_UPLOADED',
+  'DOCUMENT_REVIEWED',
+  'DRAFT_VERSION_CREATED',
+  'DRAFT_SENT',
+  'ACCEPTANCES_INVALIDATED',
+  'CODE_SENT',
+  'CODE_FAILED',
+  'DRAFT_ACCEPTED',
+  'CHANGE_REQUESTED',
+  'CHANGE_RESOLVED',
+  'FEES_CHECKOUT_OPENED',
+  'FEES_PAID',
+  'INVOICE_RECORDED',
+  'SIGNING_SCHEDULED',
+  'DEED_SIGNED',
+  'REGISTRY_PRESENTED',
+  'REGISTRY_DEFECTIVE',
+  'REGISTRY_REGISTERED',
+  'NOTARY_REASSIGNED',
+  'CANCELLED',
+] as const;
+export type CaseAction = (typeof CASE_ACTIONS)[number];
+
+export const CASE_ROLES = ['SELLER', 'BUYER', 'NOTARY', 'MOTORIA'] as const;
+export type CaseRole = (typeof CASE_ROLES)[number];
+
+export type CaseParty = 'SELLER' | 'BUYER';
+export type DocumentReview = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type AcceptanceState = 'ACCEPTED' | 'CHANGES_REQUESTED' | 'PENDING';
+export type FeeShareStatus = 'DUE' | 'PENDING' | 'PAID';
+export type RegistryAction = 'PRESENT' | 'DEFECTIVE' | 'REGISTER';
+
+/** Acciones que la vista permite al usuario actual (las decide el servidor por rol y estado). */
+export type CaseActionKey =
+  | 'EDIT_TERMS'
+  | 'CHECKS'
+  | 'DOCUMENTS'
+  | 'EDIT_DRAFT'
+  | 'SEND_DRAFT'
+  | 'RECORD_PAYMENT'
+  | 'INVOICE'
+  | 'SCHEDULE'
+  | 'SIGN'
+  | 'PRESENT'
+  | 'DEFECTIVE'
+  | 'REGISTER'
+  | 'REASSIGN'
+  | 'CANCEL'
+  | 'ACCEPT'
+  | 'REQUEST_CHANGE'
+  | 'PAY_FEES';
+
+// ---------- Vistas ----------
+
+export interface CaseSummary {
+  id: Uuid;
+  caseNumber: string | null;
+  title: string | null;
+  plate: string | null;
+  status: TransferStatus;
+  stage: CaseStage;
+  scheduledAt: IsoDateTime | null;
+  acceptedCount: number;
+  reviewVersion: number | null;
+  openChangeRequests: number;
+  documentsToReview: number;
+  sellerName: string | null;
+  buyerName: string | null;
+  notaryName: string | null;
+  statusChangedAt: IsoDateTime | null;
+  createdAt: IsoDateTime;
+}
+
+export interface CaseVehicle {
+  plate: string | null;
+  brand: string | null;
+  style: string | null;
+  model: string | null;
+  year: string | null;
+  vin: string | null;
+  color: string | null;
+  listingPrice: number | null;
+  listingCurrency: string | null;
+}
+
+export interface CaseContact {
+  fullName: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface CasePartyView {
+  role: CaseParty;
+  fullName: string | null;
+  idType: string | null;
+  /** Completo solo para el notario con consentimiento vigente; para los demas, enmascarado. */
+  idNumber: string | null;
+  identityVerified: boolean;
+  consentInForce: boolean;
+  contact: CaseContact | null;
+}
+
+export interface CaseTerms {
+  agreedPrice: number | null;
+  fiscalValue: number | null;
+  costPayer: TransferCostPayer;
+  feeOverride: number | null;
+  feeOverrideReason: string | null;
+}
+
+export interface CaseCheck {
+  kind: CheckKind;
+  status: CheckStatus;
+  source: string | null;
+  detail: string | null;
+  evidenceDocumentId: Uuid | null;
+  checkedAt: IsoDateTime | null;
+}
+
+export interface CaseDocument {
+  id: Uuid;
+  type: CaseDocumentType;
+  party: CaseParty | 'NOTARY';
+  reviewStatus: DocumentReview;
+  rejectionReason: string | null;
+  uploadedAt: IsoDateTime;
+  reviewedAt: IsoDateTime | null;
+  mine: boolean;
+}
+
+export interface DraftVersion {
+  version: number;
+  createdAt: IsoDateTime;
+  changeNote: string | null;
+  pdfSha256: string;
+  pdfSize: number;
+  sent: boolean;
+}
+
+export interface CaseDraft {
+  latestVersion: number | null;
+  reviewVersion: number | null;
+  reviewSentAt: IsoDateTime | null;
+  body: string | null;
+  bodyVersion: number | null;
+  pendingFields: string[];
+  versions: DraftVersion[];
+  editable: boolean;
+}
+
+export interface PartyAcceptance {
+  party: CaseParty;
+  state: AcceptanceState;
+  at: IsoDateTime | null;
+  channel: OtpChannel | null;
+  maskedDestination: string | null;
+  pdfSha256: string | null;
+  comment: string | null;
+}
+
+export interface CodeChallenge {
+  channel: OtpChannel;
+  maskedDestination: string | null;
+  expiresAt: IsoDateTime;
+  remainingAttempts: number;
+  remainingSends: number;
+}
+
+export interface ChannelOption {
+  channel: OtpChannel;
+  maskedDestination: string | null;
+}
+
+export interface CaseAcceptance {
+  version: number | null;
+  pdfSha256: string | null;
+  parties: PartyAcceptance[];
+  code: CodeChallenge | null;
+  channels: OtpChannel[];
+  options: ChannelOption[];
+}
+
+export interface FeeShare {
+  party: CaseParty;
+  amount: number;
+  status: FeeShareStatus;
+}
+
+export interface CaseFees {
+  base: number | null;
+  referenceFees: number | null;
+  notaryFees: number | null;
+  vatPct: number | null;
+  vat: number | null;
+  transferTaxPct: number | null;
+  transferTax: number | null;
+  registryAndStamps: number | null;
+  total: number | null;
+  currency: string;
+  payer: TransferCostPayer;
+  feeOverrideReason: string | null;
+  source: string | null;
+  shares: FeeShare[];
+  myShare: number | null;
+  paidAt: IsoDateTime | null;
+  paidVia: string | null;
+  invoiceNumber: string | null;
+}
+
+export interface CaseSigning {
+  mode: SigningMode;
+  scheduledAt: IsoDateTime | null;
+  place: string | null;
+  deedNumber: string | null;
+  protocolRef: string | null;
+  signedOn: IsoDate | null;
+  /** La firma digital (GAUDI) solo se habilita cuando el convenio con el BCCR y la normativa lo permitan. */
+  digitalAvailable: boolean;
+}
+
+export interface CaseRegistry {
+  presentationNumber: string | null;
+  presentedOn: IsoDate | null;
+  defects: string | null;
+  defectNotedOn: IsoDate | null;
+  registeredOn: IsoDate | null;
+}
+
+export interface ChangeRequest {
+  id: Uuid;
+  version: number;
+  party: CaseParty;
+  comment: string;
+  createdAt: IsoDateTime;
+  resolvedAt: IsoDateTime | null;
+  resolution: string | null;
+}
+
+export interface CaseDetail {
+  id: Uuid;
+  caseNumber: string | null;
+  title: string | null;
+  status: TransferStatus;
+  stage: CaseStage;
+  viewerRole: CaseRole;
+  createdAt: IsoDateTime;
+  statusChangedAt: IsoDateTime | null;
+  cancellationReason: string | null;
+  vehicle: CaseVehicle;
+  seller: CasePartyView;
+  buyer: CasePartyView;
+  notary: TransferNotary | null;
+  terms: CaseTerms;
+  checks: CaseCheck[];
+  documents: CaseDocument[];
+  requiredDocuments: CaseDocumentType[];
+  draft: CaseDraft;
+  acceptance: CaseAcceptance;
+  fees: CaseFees;
+  signing: CaseSigning;
+  registry: CaseRegistry;
+  changeRequests: ChangeRequest[];
+  eventCount: number;
+  actions: CaseActionKey[];
+}
+
+export interface CaseEvent {
+  occurredAt: IsoDateTime;
+  actorRole: CaseRole | 'SYSTEM';
+  action: CaseAction;
+  detail: string | null;
+  mine: boolean;
+}
+
+export interface DiffPart {
+  op: 'SAME' | 'ADDED' | 'REMOVED';
+  text: string;
+}
+
+export interface DraftDiff {
+  from: number;
+  to: number;
+  parts: DiffPart[];
+}
+
+export interface SignedUrl {
+  url: string;
+  expiresAt: IsoDateTime;
+}
+
+export interface FeesCheckout {
+  chargeId: Uuid;
+  checkoutUrl: string;
+  amount: number;
+  currency: string;
+}
+
+export interface DeedTemplate {
+  id: Uuid;
+  name: string;
+  description: string | null;
+  body: string;
+  global: boolean;
+  active: boolean;
+  revision: number;
+  mine: boolean;
+  updatedAt: IsoDateTime;
+}
+
+// ---------- Peticiones ----------
+
+export interface TermsRequest {
+  agreedPrice?: number | null;
+  fiscalValue?: number | null;
+  costPayer?: TransferCostPayer | null;
+  feeOverride?: number | null;
+  feeOverrideReason?: string | null;
+}
+
+export interface CheckRequest {
+  status: CheckStatus;
+  detail?: string;
+  evidenceDocumentId?: Uuid | null;
+}
+
+export interface CaseDocumentRequest {
+  type: CaseDocumentType;
+  party?: CaseParty | 'NOTARY';
+  mediaId: Uuid;
+}
+
+export interface DraftRequest {
+  body: string;
+  templateId?: Uuid | null;
+  changeNote?: string;
+}
+
+export interface ScheduleRequest {
+  scheduledAt: IsoDateTime;
+  place?: string;
+}
+
+export interface SignRequest {
+  deedNumber: string;
+  protocolRef?: string;
+  signedOn: IsoDate;
+}
+
+export interface RegistryRequest {
+  action: RegistryAction;
+  presentationNumber?: string;
+  date: IsoDate;
+  defects?: string;
+}
+
+export interface TemplateRequest {
+  name: string;
+  description?: string;
+  body: string;
+  active?: boolean;
+}
+
+// ---------- Utilidades puras ----------
+
+/** Posicion de la etapa (0 a 7) para el indicador de avance. */
+export function stageIndex(stage: CaseStage): number {
+  return CASE_STAGES.indexOf(stage);
+}
+
+/** Cuantas partes aceptaron la version en revision. */
+export function acceptedCount(acceptance: CaseAcceptance): number {
+  return acceptance.parties.filter((party) => party.state === 'ACCEPTED').length;
+}
+
+/** Huella corta para mostrar: los primeros 8 y los ultimos 4 caracteres del SHA-256. */
+export function shortHash(sha: string | null | undefined): string {
+  if (!sha) return '';
+  return sha.length <= 14 ? sha : sha.slice(0, 8) + '…' + sha.slice(-4);
+}
+
+/** Solo seis digitos; lo demas se descarta (pegar «482 913» funciona). */
+export function normalizeCode(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 6);
+}
+
+// ---------- Claves ----------
+
+export const notaryCaseKeys = {
+  list: (stage: CaseStage | '', due: boolean) => ['notary', 'cases', stage, due] as const,
+  detail: (id: Uuid) => ['notary', 'case', id] as const,
+  events: (id: Uuid) => ['notary', 'case', id, 'events'] as const,
+  diff: (id: Uuid, from: number, to: number) => ['notary', 'case', id, 'diff', from, to] as const,
+  party: (transferId: Uuid) => ['transfer-case', transferId] as const,
+  partyDiff: (transferId: Uuid, version: number | null) => ['transfer-case', transferId, 'diff', version] as const,
+  partyEvents: (transferId: Uuid) => ['transfer-case', transferId, 'events'] as const,
+  templates: (scope: 'notary' | 'backoffice') => [scope, 'deed-templates'] as const,
+  variables: () => ['deed-template-variables'] as const,
+  backofficeCase: (id: Uuid) => ['backoffice', 'notary-case', id] as const,
+  backofficeEvents: (id: Uuid) => ['backoffice', 'notary-case', id, 'events'] as const,
+};
+
+function caseUrl(id: Uuid): string {
+  return '/notary/cases/' + seg(id);
+}
+
+function partyUrl(transferId: Uuid): string {
+  return '/transfers/' + seg(transferId) + '/case';
+}
+
+// ---------- Notario ----------
+
+export function useNotaryCases(stage: CaseStage | '', due: boolean) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.list(stage, due),
+    queryFn: () => client.get<CaseSummary[]>('/notary/cases', { stage: stage || undefined, due: due || undefined }),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useNotaryCase(id: Uuid | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.detail(id ?? ''),
+    enabled: Boolean(id),
+    queryFn: () => client.get<CaseDetail>(caseUrl(id as Uuid)),
+  });
+}
+
+export function useNotaryCaseEvents(id: Uuid | undefined, enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.events(id ?? ''),
+    enabled: Boolean(id) && enabled,
+    queryFn: () => client.get<CaseEvent[]>(caseUrl(id as Uuid) + '/events'),
+  });
+}
+
+export function useNotaryDraftDiff(id: Uuid | undefined, from: number | null, to: number | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.diff(id ?? '', from ?? 0, to ?? 0),
+    enabled: Boolean(id) && from != null && to != null && from > 0 && to > from,
+    queryFn: () => client.get<DraftDiff>(caseUrl(id as Uuid) + '/drafts/diff', { from: from ?? 0, to: to ?? 0 }),
+  });
+}
+
+/** Todas las acciones del notario devuelven el expediente actualizado y lo guardan en la cache. */
+export function useNotaryCaseAction(id: Uuid) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const done = (detail: CaseDetail) => {
+    queryClient.setQueryData(notaryCaseKeys.detail(id), detail);
+    void queryClient.invalidateQueries({ queryKey: ['notary', 'cases'] });
+    void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.events(id) });
+  };
+  const url = caseUrl(id);
+  return {
+    terms: useMutation({ mutationFn: (body: TermsRequest) => client.put<CaseDetail>(url + '/terms', body), onSuccess: done }),
+    check: useMutation({
+      mutationFn: ({ kind, body }: { kind: CheckKind; body: CheckRequest }) =>
+        client.post<CaseDetail>(url + '/checks/' + seg(kind), body),
+      onSuccess: done,
+    }),
+    upload: useMutation({
+      mutationFn: (body: CaseDocumentRequest) => client.post<CaseDetail>(url + '/documents', body),
+      onSuccess: done,
+    }),
+    review: useMutation({
+      mutationFn: ({ documentId, approved, reason }: { documentId: Uuid; approved: boolean; reason?: string }) =>
+        client.post<CaseDetail>(url + '/documents/' + seg(documentId) + '/review', { approved, reason }),
+      onSuccess: done,
+    }),
+    generate: useMutation({
+      mutationFn: (templateId: Uuid) => client.post<{ body: string }>(url + '/drafts/generate', { templateId }),
+    }),
+    saveDraft: useMutation({
+      mutationFn: (body: DraftRequest) => client.post<CaseDetail>(url + '/drafts', body),
+      onSuccess: done,
+    }),
+    sendDraft: useMutation({
+      mutationFn: (version: number) => client.post<CaseDetail>(url + '/drafts/' + version + '/send'),
+      onSuccess: done,
+    }),
+    resolveChange: useMutation({
+      mutationFn: ({ requestId, resolution }: { requestId: Uuid; resolution?: string }) =>
+        client.post<CaseDetail>(url + '/change-requests/' + seg(requestId) + '/resolve', { resolution }),
+      onSuccess: done,
+    }),
+    offlinePayment: useMutation({
+      mutationFn: (reference: string) => client.post<CaseDetail>(url + '/fees/offline', { reference }),
+      onSuccess: done,
+    }),
+    invoice: useMutation({
+      mutationFn: (invoiceNumber: string) => client.put<CaseDetail>(url + '/invoice', { invoiceNumber }),
+      onSuccess: done,
+    }),
+    schedule: useMutation({
+      mutationFn: (body: ScheduleRequest) => client.post<CaseDetail>(url + '/signing', body),
+      onSuccess: done,
+    }),
+    sign: useMutation({ mutationFn: (body: SignRequest) => client.post<CaseDetail>(url + '/deed', body), onSuccess: done }),
+    registry: useMutation({
+      mutationFn: (body: RegistryRequest) => client.post<CaseDetail>(url + '/registry', body),
+      onSuccess: done,
+    }),
+  };
+}
+
+/** URL firmada y de vida corta; se abre al momento y no se guarda. */
+export function useNotaryCaseLinks(id: Uuid) {
+  const client = useApiClient();
+  return {
+    draftPdf: (version: number) => client.get<SignedUrl>(caseUrl(id) + '/drafts/' + version + '/pdf'),
+    document: (documentId: Uuid) => client.get<SignedUrl>(caseUrl(id) + '/documents/' + seg(documentId) + '/url'),
+  };
+}
+
+// ---------- Partes (vendedor y comprador) ----------
+
+export function usePartyCase(transferId: Uuid | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.party(transferId ?? ''),
+    enabled: Boolean(transferId),
+    queryFn: () => client.get<CaseDetail>(partyUrl(transferId as Uuid)),
+  });
+}
+
+export function usePartyDraftDiff(transferId: Uuid | undefined, version: number | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.partyDiff(transferId ?? '', version),
+    enabled: Boolean(transferId) && version != null && version > 1,
+    queryFn: () => client.get<DraftDiff>(partyUrl(transferId as Uuid) + '/draft/diff'),
+  });
+}
+
+export function usePartyCaseEvents(transferId: Uuid | undefined, enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.partyEvents(transferId ?? ''),
+    enabled: Boolean(transferId) && enabled,
+    queryFn: () => client.get<CaseEvent[]>(partyUrl(transferId as Uuid) + '/events'),
+  });
+}
+
+export function usePartyCaseAction(transferId: Uuid) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const url = partyUrl(transferId);
+  const done = (detail: CaseDetail) => {
+    queryClient.setQueryData(notaryCaseKeys.party(transferId), detail);
+    void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.partyEvents(transferId) });
+  };
+  return {
+    requestCode: useMutation({
+      mutationFn: (channel: OtpChannel) => client.post<CaseDetail>(url + '/code', { channel }),
+      onSuccess: done,
+    }),
+    accept: useMutation({
+      mutationFn: (code: string) => client.post<CaseDetail>(url + '/accept', { code }),
+      onSuccess: done,
+      // Un codigo equivocado cambia los intentos restantes: se vuelve a leer el expediente.
+      onError: () => void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.party(transferId) }),
+    }),
+    requestChange: useMutation({
+      mutationFn: (comment: string) => client.post<CaseDetail>(url + '/change-requests', { comment }),
+      onSuccess: done,
+    }),
+    upload: useMutation({
+      mutationFn: (body: CaseDocumentRequest) => client.post<CaseDetail>(url + '/documents', body),
+      onSuccess: done,
+    }),
+    checkout: useMutation({ mutationFn: () => client.post<FeesCheckout>(url + '/fees/checkout') }),
+  };
+}
+
+export function usePartyCaseLinks(transferId: Uuid) {
+  const client = useApiClient();
+  return {
+    draftPdf: () => client.get<SignedUrl>(partyUrl(transferId) + '/draft/pdf'),
+    document: (documentId: Uuid) =>
+      client.get<SignedUrl>(partyUrl(transferId) + '/documents/' + seg(documentId) + '/url'),
+  };
+}
+
+// ---------- Plantillas de escritura ----------
+
+function templatesUrl(scope: 'notary' | 'backoffice'): string {
+  return scope === 'notary' ? '/notary/deed-templates' : '/backoffice/deed-templates';
+}
+
+export function useDeedTemplates(scope: 'notary' | 'backoffice', enabled = true) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.templates(scope),
+    enabled,
+    queryFn: () => client.get<DeedTemplate[]>(templatesUrl(scope)),
+  });
+}
+
+export function useDeedTemplateVariables(scope: 'notary' | 'backoffice') {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.variables(),
+    queryFn: async () => (await client.get<{ variables: string[] }>(templatesUrl(scope) + '/variables')).variables,
+    staleTime: Infinity,
+  });
+}
+
+export function useSaveDeedTemplate(scope: 'notary' | 'backoffice') {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: Uuid; body: TemplateRequest }) =>
+      id
+        ? client.put<DeedTemplate>(templatesUrl(scope) + '/' + seg(id), body)
+        : client.post<DeedTemplate>(templatesUrl(scope), body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.templates(scope) }),
+  });
+}
+
+// ---------- Backoffice ----------
+
+export function useBackofficeNotaryCase(id: Uuid | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.backofficeCase(id ?? ''),
+    enabled: Boolean(id),
+    queryFn: () => client.get<CaseDetail>('/backoffice/notary-cases/' + seg(id as Uuid)),
+  });
+}
+
+export function useBackofficeNotaryCaseEvents(id: Uuid | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: notaryCaseKeys.backofficeEvents(id ?? ''),
+    enabled: Boolean(id),
+    queryFn: () => client.get<CaseEvent[]>('/backoffice/notary-cases/' + seg(id as Uuid) + '/events'),
+  });
+}

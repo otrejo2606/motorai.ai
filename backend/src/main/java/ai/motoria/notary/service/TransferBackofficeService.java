@@ -6,6 +6,7 @@ import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.notary.domain.NotaryApplication;
+import ai.motoria.notary.domain.CaseAction;
 import ai.motoria.notary.domain.TransferRequest;
 import ai.motoria.notary.domain.TransferStatus;
 import ai.motoria.notary.dto.AssignableNotaryResponse;
@@ -52,6 +53,15 @@ public class TransferBackofficeService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    DraftService draftService;
+
+    @Inject
+    CaseEventLog eventLog;
+
+    @Inject
+    CaseFeesService caseFees;
+
     /**
      * @param status null lists the open ones (not registered nor cancelled), the oldest change first
      */
@@ -87,7 +97,17 @@ public class TransferBackofficeService {
                 .filter(application -> transfer.partyOf(application.getUserId()) == null)
                 .orElseThrow(() -> new BusinessRuleException(TransferErrorCodes.TRANSFER_NOTARY_NOT_ASSIGNABLE,
                         "The notary cannot take transfers: habilitation or policy not in force"));
-        transfer.assignNotary(notary.getId(), notary.getUserId(), actor(), Instant.now());
+        boolean reassigned = transfer.getNotaryUserId() != null;
+        Instant now = Instant.now();
+        transfer.assignNotary(notary.getId(), notary.getUserId(), actor(), now);
+        if (transfer.getCaseNumber() == null) {
+            transfer.numberCase(transferRepository.nextCaseNumber(settings.today().getYear()));
+        }
+        if (reassigned) {
+            // add-modulo-notarios: the new notary must send the draft again; earlier acceptances stop counting.
+            draftService.invalidateAll(transfer, now);
+            eventLog.record(transfer, actor(), CaseAccess.MOTORIA, CaseAction.NOTARY_REASSIGNED, notary.getFullName());
+        }
         events.transferAssigned(transfer);
         return views.forBackoffice(transfer);
     }
@@ -97,6 +117,7 @@ public class TransferBackofficeService {
     public TransferResponse cancel(UUID transferId, String reason) {
         TransferRequest transfer = find(transferId);
         transfer.cancel(reason, true, actor(), Instant.now());
+        caseFees.refundOnCancel(transfer, actor(), CaseAccess.MOTORIA);
         return views.forBackoffice(transfer);
     }
 

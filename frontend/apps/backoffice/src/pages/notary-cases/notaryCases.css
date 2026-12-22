@@ -1,0 +1,7 @@
+/* add-modulo-notarios: detalle del expediente en el backoffice. */
+.m-bo-ncase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}

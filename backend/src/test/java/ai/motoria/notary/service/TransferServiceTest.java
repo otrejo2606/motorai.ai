@@ -74,6 +74,7 @@ class TransferServiceTest {
         service.events = events;
         service.settings = settings;
         service.currentUser = currentUser;
+        service.caseFees = mock(CaseFeesService.class);
 
         when(currentUser.id()).thenReturn(buyerId);
     }

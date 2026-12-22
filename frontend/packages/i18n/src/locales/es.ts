@@ -3,7 +3,10 @@
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
+import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
+
 export const es = {
+  notaryCase: notaryCaseEs,
   creditCompare: creditCompareEs,
   location: locationEs,
   app: {
@@ -590,6 +593,8 @@ export const es = {
     backVERIFICATION_ORDER: 'Ir a mis verificaciones',
     paidASSISTED_SALE: 'Pago de la comisión registrado. Gracias por usar la venta asistida de Motoria.',
     backASSISTED_SALE: 'Volver a mis anuncios',
+    paidNOTARY_FEES: 'Pago de los gastos del traspaso recibido. La notaría le propondrá la cita para firmar la escritura.',
+    backNOTARY_FEES: 'Volver a su traspaso',
   },
   hostedPayment: {
     payWithCard: 'Pagar con tarjeta',
@@ -627,6 +632,7 @@ export const es = {
     LISTING_PUBLICATION: 'Publicación',
     VERIFICATION_ORDER: 'Verificación de vehículo',
     ASSISTED_SALE: 'Comisión de venta asistida',
+    NOTARY_FEES: 'Gastos del traspaso',
   },
   share: {
     label: 'Compartir este anuncio',
@@ -929,6 +935,7 @@ export const es = {
     },
   },
   errors: {
+    ...notaryCaseErrorsEs,
     ...creditCompareErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
@@ -3528,6 +3535,11 @@ export const es = {
       'Traspasos que hace un notario aliado e independiente. Motoria no es una notaría: coordina la asignación del notario; la escritura y la inscripción son trabajo del notario.',
     empty: 'No tiene traspasos.',
     status: {
+      DRAFTING: 'Borrador en preparación',
+      PARTIES_REVIEW: 'En revisión de las partes',
+      FEES_PENDING: 'Pago de gastos',
+      PRESENTED: 'Presentado al Registro',
+      DEFECTIVE: 'Defectos del Registro',
       REQUESTED: 'Solicitado',
       NOTARY_ASSIGNED: 'Notario asignado',
       DOCUMENTS_PENDING: 'Documentos pendientes',
@@ -4745,6 +4757,7 @@ export const es = {
     VERIFICATION_ORDER: 'Verificación de vehículo',
     WHATSAPP_HANDOFF: 'Conversación de WhatsApp',
     GARAGE_REMINDER: 'Mi Garaje',
+    NOTARY_CASE: 'Traspaso con notario',
     PARTS_RESERVATION: 'Llantas y repuestos',
   },
   socialPostKind: {

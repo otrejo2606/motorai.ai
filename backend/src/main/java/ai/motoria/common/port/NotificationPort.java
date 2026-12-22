@@ -48,6 +48,8 @@ public interface NotificationPort {
         /** A WhatsApp conversation waits for an operator (add-whatsapp-asistente); only to the configured operators. */
         WHATSAPP_HANDOFF,
         /** «Mi Garaje»: a reminder the owner authorized (for example, the insurance expires soon) (add-mi-garaje). */
-        GARAGE_REMINDER
+        GARAGE_REMINDER,
+        /** The notarial file of a transfer changed (draft to review, expenses, signing, Registro) (add-modulo-notarios). */
+        NOTARY_CASE
     }
 }

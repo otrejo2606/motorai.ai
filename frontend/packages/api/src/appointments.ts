@@ -32,15 +32,28 @@ export const TRANSFER_STATUSES = [
   'REQUESTED',
   'NOTARY_ASSIGNED',
   'DOCUMENTS_PENDING',
+  'DRAFTING',
+  'PARTIES_REVIEW',
+  'FEES_PENDING',
   'SCHEDULED',
   'SIGNED',
+  'PRESENTED',
+  'DEFECTIVE',
   'REGISTERED',
   'CANCELLED',
 ] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
 /** Se puede cancelar o reasignar el notario antes de la firma. */
-export const TRANSFER_CANCELLABLE_STATUSES = ['REQUESTED', 'NOTARY_ASSIGNED', 'DOCUMENTS_PENDING', 'SCHEDULED'] as const;
+export const TRANSFER_CANCELLABLE_STATUSES = [
+  'REQUESTED',
+  'NOTARY_ASSIGNED',
+  'DOCUMENTS_PENDING',
+  'DRAFTING',
+  'PARTIES_REVIEW',
+  'FEES_PENDING',
+  'SCHEDULED',
+] as const;
 
 export const TRANSFER_COST_PAYERS = ['SELLER', 'BUYER', 'SPLIT'] as const;
 export type TransferCostPayer = (typeof TRANSFER_COST_PAYERS)[number];

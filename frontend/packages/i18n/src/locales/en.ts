@@ -4,7 +4,10 @@ import { locationEn } from './location.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
+import { notaryCaseErrorsEn, notaryCaseEn } from './notaryCase.en';
+
 export const en: Messages = {
+  notaryCase: notaryCaseEn,
   creditCompare: creditCompareEn,
   location: locationEn,
   app: {
@@ -591,6 +594,8 @@ export const en: Messages = {
     backVERIFICATION_ORDER: 'Go to my verifications',
     paidASSISTED_SALE: 'Commission payment recorded. Thank you for using Motoria assisted sale.',
     backASSISTED_SALE: 'Back to my listings',
+    paidNOTARY_FEES: 'Transfer expenses received. The notary will propose the appointment to sign the deed.',
+    backNOTARY_FEES: 'Back to your transfer',
   },
   hostedPayment: {
     payWithCard: 'Pay by card',
@@ -628,6 +633,7 @@ export const en: Messages = {
     LISTING_PUBLICATION: 'Publication',
     VERIFICATION_ORDER: 'Vehicle verification',
     ASSISTED_SALE: 'Assisted sale commission',
+    NOTARY_FEES: 'Transfer expenses',
   },
   share: {
     label: 'Share this listing',
@@ -930,6 +936,7 @@ export const en: Messages = {
     },
   },
   errors: {
+    ...notaryCaseErrorsEn,
     ...creditCompareErrorsEn,
     GARAGE_CAR_NOT_FOUND: 'We could not find that car in your garage.',
     LISTING_INVALID_WHATSAPP: 'Enter the WhatsApp number with 8 digits or with the country code.',
@@ -3524,6 +3531,11 @@ export const en: Messages = {
       'Transfers done by an independent allied notary. Motoria is not a notary office: it coordinates the notary assignment; the deed and the registration are the notary’s work.',
     empty: 'You have no transfers.',
     status: {
+      DRAFTING: 'Draft in preparation',
+      PARTIES_REVIEW: 'Under review by the parties',
+      FEES_PENDING: 'Expenses to pay',
+      PRESENTED: 'Filed with the Registry',
+      DEFECTIVE: 'Registry defects',
       REQUESTED: 'Requested',
       NOTARY_ASSIGNED: 'Notary assigned',
       DOCUMENTS_PENDING: 'Documents pending',
@@ -4741,6 +4753,7 @@ export const en: Messages = {
     VERIFICATION_ORDER: 'Vehicle verification',
     WHATSAPP_HANDOFF: 'WhatsApp conversation',
     GARAGE_REMINDER: 'My Garage',
+    NOTARY_CASE: 'Notarial transfer',
     PARTS_RESERVATION: 'Tires and parts',
   },
   socialPostKind: {

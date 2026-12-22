@@ -23,6 +23,10 @@ import { IdentityPage } from './pages/IdentityPage';
 import { SellPage } from './pages/sell/SellPage';
 import { NotaryApplicationPage } from './pages/notary/NotaryApplicationPage';
 import { NotaryTransfersPage } from './pages/notary/NotaryTransfersPage';
+import { NotaryCasesPage } from './pages/notary-case/NotaryCasesPage';
+import { NotaryCasePage } from './pages/notary-case/NotaryCasePage';
+import { NotaryTemplatesPage } from './pages/notary-case/NotaryTemplatesPage';
+import { PartyReviewPage } from './pages/notary-case/PartyReviewPage';
 import { MyAppointmentsPage } from './pages/appointments/MyAppointmentsPage';
 import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -105,7 +109,7 @@ export function App() {
       { to: '/referrals', label: t('nav.referrals'), group: mine },
     );
     if (isNotary) {
-      account.push({ to: '/notary/transfers', label: t('nav.notaryTransfers'), group: professional });
+      account.push({ to: '/notary/cases', label: t('nav.notaryTransfers'), group: professional });
     }
     account.push({ to: '/notary', label: t('notary.nav.portal'), group: professional });
     account.push({ to: '/partners/apply', label: t('nav.partnerApply'), group: professional });
@@ -428,6 +432,39 @@ export function App() {
             <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
               <NotaryTransfersPage />
             </RequireRole>
+          }
+        />
+        {/* add-modulo-notarios: expediente notarial del notario y revision del borrador por las partes. */}
+        <Route
+          path="/notary/cases"
+          element={
+            <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
+              <NotaryCasesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/notary/cases/:caseId"
+          element={
+            <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
+              <NotaryCasePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/notary/templates"
+          element={
+            <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
+              <NotaryTemplatesPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/transfers/:transferId/review"
+          element={
+            <RequireAuth>
+              <PartyReviewPage />
+            </RequireAuth>
           }
         />
         <Route
