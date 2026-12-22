@@ -6,7 +6,9 @@ import type { CertificationLevel, Page, TrustLevel, Uuid } from './types';
 
 // Comparables, precio justo y asistente (add-comparador-precio, design D10).
 
-export const PRICE_ESTIMATE_STATUSES = ['ESTIMATED', 'LOW_CONFIDENCE', 'INSUFFICIENT_DATA', 'NO_DATA'] as const;
+// REFERENCE_BASED: pocos anuncios propios pero suficientes precios de referencia parecidos del mismo modelo y año
+// (confianza Media como maximo, nunca Alta).
+export const PRICE_ESTIMATE_STATUSES = ['ESTIMATED', 'REFERENCE_BASED', 'LOW_CONFIDENCE', 'INSUFFICIENT_DATA', 'NO_DATA'] as const;
 export type PriceEstimateStatus = (typeof PRICE_ESTIMATE_STATUSES)[number];
 
 export const CONFIDENCE_LEVELS = ['HIGH', 'MEDIUM', 'LOW'] as const;
@@ -97,6 +99,8 @@ export interface FairPrice {
   factors: PriceFactor[];
   modelVersion: string;
   computedAt: string;
+  /** Fuentes declaradas de los precios de referencia usados (crautos, lista de Motoria...). */
+  referenceSources?: string[];
 }
 
 export interface PricingListingCard {

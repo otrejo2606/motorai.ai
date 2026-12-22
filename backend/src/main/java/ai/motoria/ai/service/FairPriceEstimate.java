@@ -17,6 +17,8 @@ import java.util.UUID;
  * @param referenceWeight    weight of the reference prices in the center (0 to 1)
  * @param comparableIds      own comparables used (traceability in ai_inference)
  * @param referenceRefs      reference prices used
+ * @param referenceSources   declared sources of the reference prices used (crautos, a list of the ADMIN...), so the
+ *                           explanation says where the estimate comes from
  */
 public record FairPriceEstimate(
         PriceEstimateStatus status,
@@ -35,11 +37,24 @@ public record FairPriceEstimate(
         BigDecimal referenceWeight,
         List<PriceFactor> factors,
         List<UUID> comparableIds,
-        List<String> referenceRefs) {
+        List<String> referenceRefs,
+        List<String> referenceSources) {
 
     public FairPriceEstimate {
         factors = factors == null ? List.of() : List.copyOf(factors);
         comparableIds = comparableIds == null ? List.of() : List.copyOf(comparableIds);
         referenceRefs = referenceRefs == null ? List.of() : List.copyOf(referenceRefs);
+        referenceSources = referenceSources == null ? List.of() : List.copyOf(referenceSources);
+    }
+
+    /** Without the sources of the reference prices (older callers and tests). */
+    public FairPriceEstimate(PriceEstimateStatus status, String currency, BigDecimal price, BigDecimal low,
+                             BigDecimal center, BigDecimal high, BigDecimal confidence, ConfidenceLevel confidenceLevel,
+                             PricePosition position, BigDecimal deviation, int ownComparables, int soldComparables,
+                             int referenceCount, BigDecimal referenceWeight, List<PriceFactor> factors,
+                             List<UUID> comparableIds, List<String> referenceRefs) {
+        this(status, currency, price, low, center, high, confidence, confidenceLevel, position, deviation,
+                ownComparables, soldComparables, referenceCount, referenceWeight, factors, comparableIds, referenceRefs,
+                List.of());
     }
 }

@@ -72,6 +72,74 @@ class FairPriceModelTest {
         assertTrue(estimate.factors().stream().anyMatch(f -> f.code() == PriceFactorCode.REFERENCE_PRICES));
     }
 
+    private static List<ReferencePoint> references(int count, int year, String... prices) {
+        List<ReferencePoint> references = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            references.add(new ReferencePoint("r" + index, new BigDecimal(prices[index % prices.length]), year, null,
+                    null, index % 2 == 0 ? "crautos" : "Lista ADMIN"));
+        }
+        return references;
+    }
+
+    @Test
+    void shouldReachMediumWithEnoughConsistentReferencePricesOfTheSameYear() {
+        MarketListing subject = PricingFixtures.listing().build();
+
+        FairPriceEstimate estimate = model.estimate(subject, null, sameCars(2, "15000000"),
+                references(8, 2020, "14500000", "15000000", "15500000"));
+
+        assertEquals(PriceEstimateStatus.REFERENCE_BASED, estimate.status());
+        assertEquals(ConfidenceLevel.MEDIUM, estimate.confidenceLevel());
+        assertTrue(estimate.confidence().doubleValue() < PricingParameters.defaults().highConfidence());
+        assertNotNull(estimate.low());
+        assertEquals(List.of("crautos", "Lista ADMIN"), estimate.referenceSources());
+    }
+
+    @Test
+    void shouldNeverGiveHighWithoutEnoughOwnComparables() {
+        MarketListing subject = PricingFixtures.listing().build();
+
+        FairPriceEstimate estimate = model.estimate(subject, null, List.of(),
+                references(40, 2020, "15000000", "15010000"));
+
+        assertEquals(PriceEstimateStatus.REFERENCE_BASED, estimate.status());
+        assertEquals(ConfidenceLevel.MEDIUM, estimate.confidenceLevel());
+    }
+
+    @Test
+    void shouldStayLowWithFewOrDispersedOrOtherYearReferencePrices() {
+        MarketListing subject = PricingFixtures.listing().build();
+        List<PricedComparable> own = sameCars(2, "15000000");
+
+        FairPriceEstimate few = model.estimate(subject, null, own, references(7, 2020, "15000000"));
+        FairPriceEstimate dispersed = model.estimate(subject, null, own,
+                references(8, 2020, "6000000", "15000000", "26000000"));
+        FairPriceEstimate otherYear = model.estimate(subject, null, own, references(8, 2019, "15000000"));
+
+        for (FairPriceEstimate estimate : List.of(few, dispersed, otherYear)) {
+            assertEquals(PriceEstimateStatus.LOW_CONFIDENCE, estimate.status());
+            assertEquals(ConfidenceLevel.LOW, estimate.confidenceLevel());
+        }
+    }
+
+    @Test
+    void theThresholdsOfTheReferenceRuleAreConfigurable() {
+        PricingParameters d = PricingParameters.defaults();
+        PricingParameters lenient = new PricingParameters(d.minComparables(), d.targetComparables(),
+                d.maxComparables(), d.yearWindow(), d.lookbackDays(), d.includeSold(), d.mileageRatePer10k(),
+                d.yearRate(), d.featureRate(), d.factorFloor(), d.factorCeiling(), d.damageMinor(), d.damageModerate(),
+                d.damageSevere(), d.damageStructural(), d.damageCap(), d.referenceDecay(), d.referenceMaxWeight(),
+                d.referenceTrust(), d.referenceTarget(), d.defaultSpread(), d.minSpread(), d.minForSpread(),
+                d.highConfidence(), d.mediumConfidence(), d.alternativesLimit(), d.alternativesPool(),
+                d.alternativesPriceBand(), d.alternativesYearWindow(), d.alternativesMileageBand(), 3, 0.25, 1);
+
+        FairPriceEstimate estimate = new FairPriceModel(lenient).estimate(PricingFixtures.listing().build(), null,
+                List.of(), references(3, 2019, "15000000"));
+
+        assertEquals(PriceEstimateStatus.REFERENCE_BASED, estimate.status());
+        assertEquals(0.0, FairPriceModel.coefficientOfVariation(new double[] {5, 5, 5}));
+    }
+
     @Test
     void shouldPlaceThePriceBelowWithinOrAboveTheRange() {
         List<PricedComparable> comparables = sameCars(10, "14000000", "15000000", "16000000");

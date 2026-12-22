@@ -73,6 +73,15 @@ public class PricingSettings {
     @ConfigProperty(name = "motoria.pricing.reference.target", defaultValue = "3")
     int referenceTarget;
 
+    @ConfigProperty(name = "motoria.pricing.reference.medium-min", defaultValue = "8")
+    int referenceMediumMin;
+
+    @ConfigProperty(name = "motoria.pricing.reference.max-variation", defaultValue = "0.25")
+    double referenceMaxVariation;
+
+    @ConfigProperty(name = "motoria.pricing.reference.medium-year-window", defaultValue = "0")
+    int referenceYearWindow;
+
     @ConfigProperty(name = "motoria.pricing.range.default-spread", defaultValue = "0.08")
     double defaultSpread;
 
@@ -191,7 +200,7 @@ public class PricingSettings {
                 damageModerate, damageSevere, damageStructural, damageCap, referenceDecay, referenceMaxWeight,
                 referenceTrust, referenceTarget, defaultSpread, minSpread, minForSpread, highConfidence,
                 mediumConfidence, alternativesLimit, alternativesPool, alternativesPriceBand, alternativesYearWindow,
-                alternativesMileageBand);
+                alternativesMileageBand, referenceMediumMin, referenceMaxVariation, referenceYearWindow);
     }
 
     public RecommendationParameters recommendation() {

@@ -36,6 +36,10 @@ package ai.motoria.ai.service;
  * @param alternativesPriceBand price band of the alternatives (fraction of the price, both sides)
  * @param alternativesYearWindow years apart of the alternatives
  * @param alternativesMileageBand km apart of the alternatives
+ * @param referenceMediumMin    reference prices of the same model and year (within {@code referenceYearWindow}) that
+ *                              let an estimate with too few own comparables reach MEDIUM confidence (never HIGH)
+ * @param referenceMaxVariation highest coefficient of variation (standard deviation / mean) of those reference prices
+ * @param referenceYearWindow   model years apart that count as «the same year» for that rule (0 = exact year)
  */
 public record PricingParameters(
         int minComparables,
@@ -67,7 +71,10 @@ public record PricingParameters(
         int alternativesPool,
         double alternativesPriceBand,
         int alternativesYearWindow,
-        int alternativesMileageBand) {
+        int alternativesMileageBand,
+        int referenceMediumMin,
+        double referenceMaxVariation,
+        int referenceYearWindow) {
 
     public static PricingParameters defaults() {
         return new PricingParameters(5, 15, 60, 2, 365, true,
@@ -76,6 +83,7 @@ public record PricingParameters(
                 5.0, 1.0, 0.5, 3,
                 0.08, 0.03, 4,
                 0.70, 0.40,
-                6, 40, 0.20, 2, 40000);
+                6, 40, 0.20, 2, 40000,
+                8, 0.25, 0);
     }
 }

@@ -51,6 +51,11 @@ Factores (`PriceFactor`): los que mueven el precio (`MILEAGE`, `YEAR`, `EQUIPMEN
 - Confianza de la referencia: `reference.trust * min(1, m / reference.target)`.
 - Confianza total `= (1 - w) * propia + w * referencia`, en `[0, 1]`; nivel `HIGH` desde `confidence.high`, `MEDIUM` desde `confidence.medium`, si no `LOW`.
 - Estados: `NO_DATA` (sin marca o modelo, o sin ningún dato), `INSUFFICIENT_DATA` (`n < min-comparables` y sin referencias: no hay rango), `LOW_CONFIDENCE` (`n < min-comparables` con referencias: hay rango y el nivel es siempre `LOW`), `ESTIMATED`.
+- `REFERENCE_BASED` (dic. 2026): `n < min-comparables` pero hay al menos `motoria.pricing.reference.medium-min` (8)
+  precios de referencia del mismo modelo y año (± `medium-year-window`, 0) con coeficiente de variación (desviación
+  estándar / media, tras el ajuste por km) de a lo sumo `max-variation` (0,25): la confianza llega como máximo a
+  `MEDIUM`, nunca `HIGH` sin comparables propios suficientes. La respuesta trae `referenceSources` y el texto explica de
+  dónde sale la estimación (anuncios de Motoria y precios de referencia de crautos u otra fuente importada).
 - Toda respuesta trae `confidence` y `confidenceLevel`, también las que no tienen rango; el portal siempre los muestra junto al rango.
 
 ## D6. Comparables del detalle `comparables-v1`

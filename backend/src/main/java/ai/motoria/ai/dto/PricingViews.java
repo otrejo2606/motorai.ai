@@ -42,7 +42,8 @@ public final class PricingViews {
             int minComparables,
             List<Factor> factors,
             String modelVersion,
-            Instant computedAt) {
+            Instant computedAt,
+            List<String> referenceSources) {
     }
 
     /**

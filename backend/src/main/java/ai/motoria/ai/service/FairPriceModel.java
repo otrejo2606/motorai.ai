@@ -10,6 +10,7 @@ import ai.motoria.common.port.MarketListing;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -33,7 +34,10 @@ import java.util.UUID;
  *     <li>Confidence: {@code (1 - w) * min(1, n / target) * dispersion + w * trust * min(1, m / referenceTarget)}, with
  *     {@code dispersion = clamp(1 - (p75 - p25) / median, 0.3, 1)} (0.6 with few comparables).</li>
  * </ol>
- * Fewer own comparables than the minimum: LOW_CONFIDENCE with reference prices, INSUFFICIENT_DATA (no range) without.
+ * Fewer own comparables than the minimum: REFERENCE_BASED when there are at least {@code referenceMediumMin} reference
+ * prices of the same model and year (within {@code referenceYearWindow}) whose coefficient of variation is at most
+ * {@code referenceMaxVariation} (the confidence then reaches MEDIUM at most, never HIGH); otherwise LOW_CONFIDENCE (level
+ * LOW) with reference prices and INSUFFICIENT_DATA (no range) without.
  */
 public final class FairPriceModel {
 
@@ -114,10 +118,21 @@ public final class FairPriceModel {
         double confidence = clamp((1.0 - referenceWeight) * ownConfidence + referenceWeight * referenceConfidence,
                 0.0, 1.0);
 
-        PriceEstimateStatus status = n >= parameters.minComparables()
-                ? PriceEstimateStatus.ESTIMATED
-                : PriceEstimateStatus.LOW_CONFIDENCE;
-        ConfidenceLevel level = status == PriceEstimateStatus.LOW_CONFIDENCE ? ConfidenceLevel.LOW : level(confidence);
+        PriceEstimateStatus status;
+        ConfidenceLevel level;
+        if (n >= parameters.minComparables()) {
+            status = PriceEstimateStatus.ESTIMATED;
+            level = level(confidence);
+        } else if (strongReferences(refs, subject, subjectDamage)) {
+            // Enough consistent reference prices: they may carry the estimate up to MEDIUM, never to HIGH without own
+            // comparables.
+            status = PriceEstimateStatus.REFERENCE_BASED;
+            confidence = Math.min(Math.max(confidence, referenceConfidence), belowHigh());
+            level = level(confidence);
+        } else {
+            status = PriceEstimateStatus.LOW_CONFIDENCE;
+            level = ConfidenceLevel.LOW;
+        }
 
         BigDecimal low = money(center * lowRatio);
         BigDecimal centerValue = money(center);
@@ -137,7 +152,50 @@ public final class FairPriceModel {
         }
         return new FairPriceEstimate(status, currency, price, low, centerValue, high, ratio(confidence), level,
                 position, deviation, n, sold, m, ratio(referenceWeight),
-                factors(subject, subjectDamage, own, sold, m, referenceWeight), ids, refIds);
+                factors(subject, subjectDamage, own, sold, m, referenceWeight), ids, refIds, sources(refs));
+    }
+
+    /**
+     * At least {@code referenceMediumMin} reference prices of the same model and year (within
+     * {@code referenceYearWindow}), adjusted by mileage, with a coefficient of variation of at most
+     * {@code referenceMaxVariation}.
+     */
+    boolean strongReferences(List<ReferencePoint> refs, MarketListing subject, DamageSummary subjectDamage) {
+        if (subject.modelYear() == null || parameters.referenceMediumMin() <= 0) {
+            return false;
+        }
+        double[] values = refs.stream()
+                .filter(reference -> Math.abs(reference.modelYear() - subject.modelYear())
+                        <= Math.max(0, parameters.referenceYearWindow()))
+                .mapToDouble(reference -> adjustReference(reference, subject, subjectDamage))
+                .toArray();
+        return values.length >= parameters.referenceMediumMin()
+                && coefficientOfVariation(values) <= parameters.referenceMaxVariation();
+    }
+
+    /** Population standard deviation over the mean; infinite for an empty or non-positive sample. */
+    static double coefficientOfVariation(double[] values) {
+        if (values.length == 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double mean = Arrays.stream(values).average().orElse(0.0);
+        if (mean <= 0.0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double variance = Arrays.stream(values).map(value -> (value - mean) * (value - mean)).sum()
+                / values.length;
+        return Math.sqrt(variance) / mean;
+    }
+
+    /** Highest confidence that is still MEDIUM. */
+    private double belowHigh() {
+        return Math.max(0.0, parameters.highConfidence() - 0.01);
+    }
+
+    /** Declared sources of the reference prices, without repeats, in order of appearance. */
+    static List<String> sources(List<ReferencePoint> refs) {
+        return refs.stream().map(ReferencePoint::source).filter(Objects::nonNull).map(String::strip)
+                .filter(source -> !source.isEmpty()).distinct().toList();
     }
 
     // ---------- Adjustments ----------
@@ -271,7 +329,7 @@ public final class FairPriceModel {
             factors.add(new PriceFactor(PriceFactorCode.REFERENCE_PRICES, null, null, null, m));
         }
         return new FairPriceEstimate(status, subject.currency(), subject.price(), null, null, null,
-                ratio(0.0), ConfidenceLevel.LOW, null, null, n, sold, m, ratio(0.0), factors, ids, refIds);
+                ratio(0.0), ConfidenceLevel.LOW, null, null, n, sold, m, ratio(0.0), factors, ids, refIds, List.of());
     }
 
     // ---------- Arithmetic ----------

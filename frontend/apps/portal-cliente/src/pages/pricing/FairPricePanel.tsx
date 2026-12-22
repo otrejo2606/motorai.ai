@@ -72,6 +72,11 @@ export function FairPriceSummary({ fairPrice, showFactors }: { fairPrice: FairPr
               refs: fairPrice.referenceCount,
             })}
           </p>
+          {fairPrice.referenceSources && fairPrice.referenceSources.length > 0 ? (
+            <p>{t('pricing.fairPrice.sources', { sources: fairPrice.referenceSources.join(', ') })}</p>
+          ) : fairPrice.ownComparables > 0 ? (
+            <p>{t('pricing.fairPrice.sourcesOnlyOwn')}</p>
+          ) : null}
           {fairPrice.soldComparables > 0 ? <p className="m-text-muted">{t('pricing.fairPrice.soldNote')}</p> : null}
           {fairPrice.referenceCount > 0 ? (
             <p className="m-text-muted">
