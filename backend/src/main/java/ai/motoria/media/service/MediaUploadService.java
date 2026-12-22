@@ -21,6 +21,7 @@ import ai.motoria.media.mapper.MediaMapper;
 import ai.motoria.media.repository.MediaObjectRepository;
 import ai.motoria.media.repository.PhotoProtocolSlotRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -69,7 +70,10 @@ public class MediaUploadService {
     @Inject
     ObjectMapper objectMapper;
 
-    @ConfigProperty(name = "motoria.media.upload-url-ttl", defaultValue = "PT10M")
+    /** Prefix of the confirmed originals; requestUpload never signs a key under it (keys start with the media kind). */
+    static final String CONFIRMED_PREFIX = "confirmed/";
+
+    @ConfigProperty(name = "motoria.media.upload-url-ttl", defaultValue = "PT5M")
     Duration uploadUrlTtl;
 
     @ConfigProperty(name = "motoria.media.default-country", defaultValue = "CR")
@@ -154,7 +158,28 @@ public class MediaUploadService {
             }
         }
         media.confirm(size, sha256(content), width, height, captureMetadata, Instant.now());
+        relocateOriginal(media, content);
         return mediaMapper.toResponse(media, publicUrl(media));
+    }
+
+    /**
+     * The presigned PUT stays valid until it expires, so the upload key could be overwritten after the confirmation
+     * (audit M1). The exact bytes that were validated are written under {@value #CONFIRMED_PREFIX} (a key no upload URL
+     * is ever signed for), the media points there, and the upload key is deleted. Media confirmed before keep their
+     * key and are read as before.
+     */
+    private void relocateOriginal(MediaObject media, byte[] content) {
+        String uploadKey = media.getStorageKey();
+        String confirmedKey = CONFIRMED_PREFIX + uploadKey;
+        objectStorage.putPrivate(confirmedKey, content, media.getContentType());
+        media.relocateOriginal(confirmedKey);
+        try {
+            objectStorage.delete(uploadKey);
+        } catch (RuntimeException exception) {
+            // Nothing reads the upload key any more; a leftover object is harmless and only costs storage.
+            Log.warnv("Upload key of media {0} could not be deleted after the confirmation: {1}", media.getId(),
+                    exception.getClass().getSimpleName());
+        }
     }
 
     private BusinessRuleException reject(MediaObject media, String code, String message) {

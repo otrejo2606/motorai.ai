@@ -162,6 +162,17 @@ public class MediaObject extends AuditableEntity {
         this.confirmedAt = now;
     }
 
+    /**
+     * Moves a confirmed original to the key it is read from from now on (audit M1): no presigned upload URL covers it,
+     * so the validated content cannot be replaced after the confirmation.
+     */
+    public void relocateOriginal(String confirmedKey) {
+        if (status != MediaStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a confirmed original is relocated, the media is " + status);
+        }
+        this.storageKey = Objects.requireNonNull(confirmedKey);
+    }
+
     public void attachPublicCopy(String publicKey) {
         this.publicKey = Objects.requireNonNull(publicKey);
         this.visibility = MediaVisibility.PUBLIC;

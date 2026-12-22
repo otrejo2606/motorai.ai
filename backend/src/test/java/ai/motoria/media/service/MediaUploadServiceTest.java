@@ -15,6 +15,7 @@ import ai.motoria.media.mapper.MediaMapper;
 import ai.motoria.media.repository.MediaObjectRepository;
 import ai.motoria.media.repository.PhotoProtocolSlotRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -30,12 +31,15 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -140,11 +144,53 @@ class MediaUploadServiceTest {
         when(objectStorage.objectSize(media.getStorageKey())).thenReturn(Optional.of((long) pdf.length));
         when(objectStorage.read(eq(media.getStorageKey()), anyLong())).thenReturn(pdf);
 
+        String uploadKey = media.getStorageKey();
+
         service.confirm(media.getId());
 
         assertEquals(MediaStatus.CONFIRMED, media.getStatus());
         assertEquals(64, media.getSha256().length());
-        verify(objectStorage, never()).delete(anyString());
+        // Audit M1: the validated bytes move to a key no presigned PUT covers; the upload key is deleted.
+        assertEquals("confirmed/" + uploadKey, media.getStorageKey());
+        verify(objectStorage).putPrivate("confirmed/" + uploadKey, pdf, "application/pdf");
+        verify(objectStorage).delete(uploadKey);
+    }
+
+    @Test
+    void contentPutAgainWithTheUploadUrlAfterTheConfirmationIsNeverRead() {
+        byte[] pdf = "%PDF-1.7 validated".getBytes(StandardCharsets.US_ASCII);
+        MediaObject media = pending(MediaKind.REGISTRY_DOCUMENT, "application/pdf", pdf.length);
+        String uploadKey = media.getStorageKey();
+        when(objectStorage.objectSize(uploadKey)).thenReturn(Optional.of((long) pdf.length));
+        when(objectStorage.read(eq(uploadKey), anyLong())).thenReturn(pdf);
+
+        service.confirm(media.getId());
+
+        // Every reader of the original (readContent, page rendering, angle check, presigned GET) uses getStorageKey().
+        assertNotEquals(uploadKey, media.getStorageKey());
+        assertTrue(media.getStorageKey().startsWith(MediaUploadService.CONFIRMED_PREFIX));
+        assertFalse(uploadKey.startsWith(MediaUploadService.CONFIRMED_PREFIX), "uploads are never signed under it");
+    }
+
+    @Test
+    void confirmationSurvivesAFailedDeleteOfTheUploadKey() {
+        byte[] pdf = "%PDF-1.7 minimal".getBytes(StandardCharsets.US_ASCII);
+        MediaObject media = pending(MediaKind.REGISTRY_DOCUMENT, "application/pdf", pdf.length);
+        String uploadKey = media.getStorageKey();
+        when(objectStorage.objectSize(uploadKey)).thenReturn(Optional.of((long) pdf.length));
+        when(objectStorage.read(eq(uploadKey), anyLong())).thenReturn(pdf);
+        doThrow(new IllegalStateException("storage")).when(objectStorage).delete(uploadKey);
+
+        service.confirm(media.getId());
+
+        assertEquals(MediaStatus.CONFIRMED, media.getStatus());
+        assertEquals("confirmed/" + uploadKey, media.getStorageKey());
+    }
+
+    @Test
+    void uploadUrlIsSignedForFiveMinutesByDefault() throws NoSuchFieldException {
+        ConfigProperty property = MediaUploadService.class.getDeclaredField("uploadUrlTtl").getAnnotation(ConfigProperty.class);
+        assertEquals("PT5M", property.defaultValue());
     }
 
     @Test
