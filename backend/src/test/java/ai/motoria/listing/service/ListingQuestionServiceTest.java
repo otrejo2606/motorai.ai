@@ -10,6 +10,7 @@ import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingQuestion;
 import ai.motoria.listing.dto.ListingQuestionViews;
+import ai.motoria.listing.exception.ListingNotFoundException;
 import ai.motoria.listing.repository.ListingQuestionRepository;
 import ai.motoria.listing.repository.ListingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -130,5 +131,30 @@ class ListingQuestionServiceTest {
         assertEquals("Hablemos por WhatsApp", sellerView.answer());
         assertTrue(sellerView.answerHeld());
         assertTrue(sellerView.canHide());
+    }
+
+    /** B8: the questions of a listing that is not published do not exist for the public. */
+    @Test
+    void theQuestionsOfAnUnpublishedListingAreNotPublic() {
+        Listing draft = Listing.create(UUID.randomUUID(), UUID.randomUUID(), "CR", ListingCategory.CAR, "Title",
+                "Description", BigDecimal.valueOf(10_000_000), "CRC", 50_000);
+        when(listings.findByIdOptional(draft.getId())).thenReturn(Optional.of(draft));
+
+        assertThrows(ListingNotFoundException.class, () -> service.list(draft.getId(), 0, 10));
+        verify(questions, never()).published(any());
+    }
+
+    /** B8: one report per user and question; repeating it does not inflate the count. */
+    @Test
+    void aUserReportsAQuestionOnce() {
+        ListingQuestion question = ListingQuestion.ask(listing.getId(), listing.getSellerId(), UUID.randomUUID(),
+                "¿Tiene el historial de mantenimiento?", Instant.now());
+        when(questions.findByIdOptional(question.getId())).thenReturn(Optional.of(question));
+        when(questions.recordReport(eq(question.getId()), eq(buyer), any())).thenReturn(true, false);
+
+        service.report(listing.getId(), question.getId(), "Spam");
+        service.report(listing.getId(), question.getId(), "Spam");
+
+        assertEquals(1, question.getReportCount());
     }
 }

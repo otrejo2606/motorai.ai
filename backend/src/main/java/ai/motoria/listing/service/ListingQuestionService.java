@@ -80,6 +80,10 @@ public class ListingQuestionService {
         Listing listing = listings.findByIdOptional(listingId).orElseThrow(() -> new ListingNotFoundException(listingId));
         Optional<UUID> caller = currentUser.optionalId();
         boolean seller = caller.map(listing.getSellerId()::equals).orElse(false);
+        if (listing.getStatus() != ListingStatus.PUBLISHED && !seller && !currentUser.isBackoffice()) {
+            // Same as the listing itself: an unpublished listing does not exist for the public.
+            throw new ListingNotFoundException(listingId);
+        }
         PanacheQuery<ListingQuestion> query = seller ? questions.forSeller(listingId) : questions.published(listingId);
         List<ListingQuestion> rows = new ArrayList<>();
         if (!seller && page <= 0 && caller.isPresent()) {
@@ -154,12 +158,17 @@ public class ListingQuestionService {
 
     @Transactional
     public void report(UUID listingId, UUID questionId, String reason) {
-        currentUser.id();
+        UUID reporterId = currentUser.id();
         ListingQuestion question = find(questionId);
         if (!question.getListingId().equals(listingId) || !question.isPublic()) {
             throw new NotFoundException(ListingQuestionErrorCodes.QUESTION_NOT_FOUND, "Question not found");
         }
-        question.report(reason, Instant.now());
+        Instant now = Instant.now();
+        if (!questions.recordReport(questionId, reporterId, now)) {
+            // One report per user and question: repeating it changes nothing (and says nothing).
+            return;
+        }
+        question.report(reason, now);
         Log.infov("listing.question.reported question={0} count={1}", questionId, question.getReportCount());
     }
 

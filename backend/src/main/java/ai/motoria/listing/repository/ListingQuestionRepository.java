@@ -32,6 +32,19 @@ public class ListingQuestionRepository implements PanacheRepositoryBase<ListingQ
                 askerId, ListingQuestion.Status.HELD);
     }
 
+    /**
+     * Records the report of a user on a question once: true the first time, false when that user already reported it
+     * (primary key (question_id, user_id), V103).
+     */
+    public boolean recordReport(UUID questionId, UUID userId, Instant now) {
+        return getEntityManager().createNativeQuery("INSERT INTO listing.listing_question_report "
+                        + "(question_id, user_id, reported_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING")
+                .setParameter(1, questionId)
+                .setParameter(2, userId)
+                .setParameter(3, now)
+                .executeUpdate() == 1;
+    }
+
     public long countAskedSince(UUID askerId, Instant since) {
         return count("askerId = ?1 and createdAt >= ?2", askerId, since);
     }
