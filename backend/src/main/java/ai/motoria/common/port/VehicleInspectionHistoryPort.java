@@ -22,6 +22,12 @@ public interface VehicleInspectionHistoryPort {
     Optional<TechnicalReview> latestTechnicalReview(UUID vehicleId, List<UUID> listingIds);
 
     /**
+     * The TIVE card of the listing that still waits for the analyst: what was read from the file, NOT confirmed. Only
+     * for the seller and the backoffice, and never as a fact about the vehicle.
+     */
+    Optional<UnconfirmedReview> pendingTechnicalReview(UUID listingId);
+
+    /**
      * @param finalLevel NOT_CERTIFIED, AI_INSPECTED, PARTNER_INSPECTED or MOTORIA_CERTIFIED
      * @param mode       how it was inspected (AI_ONLY, PARTNER...) as the inspection module names it
      * @param fails      checklist items in FAIL
@@ -45,9 +51,24 @@ public interface VehicleInspectionHistoryPort {
     }
 
     /**
-     * @param outcome FAVORABLE, FAVORABLE_MINOR, UNFAVORABLE or DANGEROUS
+     * @param outcome            FAVORABLE, FAVORABLE_MINOR, UNFAVORABLE or DANGEROUS
+     * @param odometerKm         «odómetro actual» of the card, in kilometers
+     * @param previousOdometerKm «odómetro anterior» printed on the same card (the card gives no date for it); null
+     *                           when absent
      */
     record TechnicalReview(LocalDate inspectionDate, LocalDate validUntil, String outcome, Integer odometerKm,
-                           Instant confirmedAt) {
+                           Integer previousOdometerKm, Instant confirmedAt) {
+
+        public TechnicalReview(LocalDate inspectionDate, LocalDate validUntil, String outcome, Integer odometerKm,
+                               Instant confirmedAt) {
+            this(inspectionDate, validUntil, outcome, odometerKm, null, confirmedAt);
+        }
+    }
+
+    /**
+     * @param readingSource RULES (text of a PDF), AI (photo or scan read by the model) or MANUAL (typed by the seller)
+     */
+    record UnconfirmedReview(LocalDate inspectionDate, Integer odometerKm, Integer previousOdometerKm,
+                             String readingSource, Instant uploadedAt) {
     }
 }

@@ -8,10 +8,14 @@ import ai.motoria.inspection.domain.InspectionStatus;
 import ai.motoria.inspection.domain.ReadingSource;
 import ai.motoria.inspection.domain.TiveCard;
 import ai.motoria.inspection.domain.TiveCardStatus;
+import ai.motoria.inspection.domain.TiveData;
 import ai.motoria.inspection.repository.DamageFindingRepository;
 import ai.motoria.inspection.repository.InspectionRepository;
 import ai.motoria.inspection.repository.OdometerReadingRepository;
 import ai.motoria.inspection.repository.TiveCardRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.logging.Log;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -25,7 +29,8 @@ import java.util.UUID;
 
 /**
  * Implementation of {@link VehicleInspectionHistoryPort} (add-informe-vehiculo): completed inspections, measured
- * odometer readings and the confirmed TIVE card of a vehicle. Read only.
+ * odometer readings, the confirmed TIVE card of a vehicle (with both odometers it prints) and, apart, the card that
+ * still waits for the analyst. Read only.
  */
 @ApplicationScoped
 public class VehicleInspectionHistoryPortAdapter implements VehicleInspectionHistoryPort {
@@ -48,6 +53,9 @@ public class VehicleInspectionHistoryPortAdapter implements VehicleInspectionHis
 
     @Inject
     InspectionFindingsPort inspectionFindingsPort;
+
+    @Inject
+    ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -93,7 +101,33 @@ public class VehicleInspectionHistoryPortAdapter implements VehicleInspectionHis
                 .max(Comparator.comparing(TiveCard::getInspectionDate))
                 .map(card -> new TechnicalReview(card.getInspectionDate(), card.getValidUntil(),
                         card.getOutcome() == null ? null : card.getOutcome().name(), card.getOdometerKm(),
+                        read(card.getConfirmed()).map(TiveData::previousOdometerKm).orElse(null),
                         card.getReviewedAt()));
+    }
+
+    @Override
+    @Transactional
+    public Optional<UnconfirmedReview> pendingTechnicalReview(UUID listingId) {
+        if (listingId == null) {
+            return Optional.empty();
+        }
+        return tiveCardRepository.findPending(listingId).flatMap(card -> read(card.getExtracted())
+                .filter(data -> data.odometerKm() != null)
+                .map(data -> new UnconfirmedReview(data.inspectionDate(), data.odometerKm(),
+                        data.previousOdometerKm(), card.getSource(), card.getCreatedAt())));
+    }
+
+    /** The data of a card as stored (confirmed or read); empty when it cannot be read. */
+    Optional<TiveData> read(String json) {
+        if (json == null || json.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.ofNullable(objectMapper.readValue(json, TiveData.class));
+        } catch (JsonProcessingException | IllegalArgumentException exception) {
+            Log.warn("inspection.tive.unreadable in the vehicle history");
+            return Optional.empty();
+        }
     }
 
     private InspectionRecord record(Inspection inspection) {

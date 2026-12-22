@@ -244,7 +244,7 @@ public final class TivePolicy {
         }
         if (previous != null && current < previous) {
             checks.add(Check.of("ODOMETER_ORDER", TiveCheckLevel.ERROR, "El odómetro actual (" + km(current)
-                    + " km) es menor que el anterior (" + km(previous) + " km): posible alteración del odómetro.",
+                    + " km) es menor que el anterior (" + km(previous) + " km): es un dato por verificar.",
                     String.valueOf(current), String.valueOf(previous)));
         } else {
             checks.add(Check.of("ODOMETER_ORDER", TiveCheckLevel.OK, previous == null
@@ -255,8 +255,8 @@ public final class TivePolicy {
         if (expected.declaredKm() != null && expected.declaredKm() > 0) {
             if (current > expected.declaredKm() + tolerance) {
                 checks.add(Check.of("ODOMETER_DECLARED", TiveCheckLevel.ALERT, "DEKRA registró " + km(current)
-                        + " km, más que los " + km(expected.declaredKm()) + " km declarados en el anuncio: posible "
-                        + "alteración del odómetro. Revise el kilometraje que declaró.",
+                        + " km, más que los " + km(expected.declaredKm()) + " km declarados en el anuncio. Corrija el "
+                        + "kilometraje del anuncio o explíquenos la diferencia.",
                         String.valueOf(current), String.valueOf(expected.declaredKm())));
             } else {
                 checks.add(Check.of("ODOMETER_DECLARED", TiveCheckLevel.OK,
@@ -268,7 +268,7 @@ public final class TivePolicy {
             if (current > expected.inspectionKm() + tolerance) {
                 checks.add(Check.of("ODOMETER_INSPECTION", TiveCheckLevel.ALERT, "DEKRA registró " + km(current)
                         + " km, más que los " + km(expected.inspectionKm()) + " km que leyó la inspección de Motoria: "
-                        + "posible alteración del odómetro.", String.valueOf(current),
+                        + "es un dato por verificar.", String.valueOf(current),
                         String.valueOf(expected.inspectionKm())));
             } else {
                 checks.add(Check.of("ODOMETER_INSPECTION", TiveCheckLevel.OK,

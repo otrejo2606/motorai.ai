@@ -188,12 +188,57 @@ public final class VehicleReportViews {
      * @param comparedBrand  make of the group for MODEL_YEAR; null otherwise
      * @param comparedBodyType body type of the group for BODY_AGE when the vehicle has one; null otherwise
      * @param comparedAgeYears age of the group for BODY_AGE, in whole years; null otherwise
+     * @param verify         why the mileage is «por verificar» instead of classified: REVIEW_DECLARED_BELOW (declared
+     *                       lower than the confirmed card of the technical review), REVIEW_ODOMETER_ORDER (that card
+     *                       prints a current odometer lower than its previous one) or HISTORY_INCONSISTENCY (a mileage
+     *                       lower than an earlier one in Motoria); null when nothing asks for it
+     * @param review         declared mileage against the card of the technical review; null where it is not computed
      */
     public record HealthyMileageView(Meta meta, String classification, Integer km, String kmSource, Integer modelYear,
                                      Double ageYears, Long kmPerYear, Long low, Long median, Long high, String basis,
                                      int sampleSize, int minSample, String segment, String comparedBrand,
                                      String comparedModel, Integer comparedModelYear, String comparedBodyType,
-                                     Integer comparedAgeYears, List<BandPoint> band) {
+                                     Integer comparedAgeYears, List<BandPoint> band, String verify,
+                                     ReviewMileage review) {
+
+        /** Without the comparison with the technical review. */
+        public HealthyMileageView(Meta meta, String classification, Integer km, String kmSource, Integer modelYear,
+                                  Double ageYears, Long kmPerYear, Long low, Long median, Long high, String basis,
+                                  int sampleSize, int minSample, String segment, String comparedBrand,
+                                  String comparedModel, Integer comparedModelYear, String comparedBodyType,
+                                  Integer comparedAgeYears, List<BandPoint> band) {
+            this(meta, classification, km, kmSource, modelYear, ageYears, kmPerYear, low, median, high, basis,
+                    sampleSize, minSample, segment, comparedBrand, comparedModel, comparedModelYear,
+                    comparedBodyType, comparedAgeYears, band, null, null);
+        }
+
+        public HealthyMileageView withVerification(String verify, ReviewMileage review) {
+            return new HealthyMileageView(meta, classification, km, kmSource, modelYear, ageYears, kmPerYear, low,
+                    median, high, basis, sampleSize, minSample, segment, comparedBrand, comparedModel,
+                    comparedModelYear, comparedBodyType, comparedAgeYears, band, verify, review);
+        }
+    }
+
+    /**
+     * Mileage declared in the listing against the odometer of the card of the technical review (DEKRA) the seller
+     * handed over. A datum to verify, never a statement about the vehicle: Motoria queries neither DEKRA nor COSEVI.
+     *
+     * @param meta              SIN_DATOS (reason NO_REVIEW_CARD) when there is no card to compare with
+     * @param status            NO_CARD, NO_DECLARED, CONSISTENT, DECLARED_BELOW_REVIEW or UNUSUAL_INCREASE
+     * @param confirmed         an analyst of Motoria confirmed the card; false: only read from the file, shown to the
+     *                          seller and the backoffice and never used for the chip nor the trajectory
+     * @param readingSource     RULES, AI or MANUAL for an unconfirmed card; null when confirmed
+     * @param reviewKm          «odómetro actual» of the card
+     * @param previousKm        «odómetro anterior» of the same card, which prints no date for it
+     * @param previousHigher    the card prints a current odometer lower than its previous one
+     * @param differenceKm      declared minus card
+     * @param allowedIncreaseKm most kilometers above the card still coherent for the time elapsed since the review
+     * @param maxKmPerYear      yearly kilometers behind {@code allowedIncreaseKm}: an ASSUMPTION, configurable
+     */
+    public record ReviewMileage(Meta meta, String status, boolean confirmed, String readingSource,
+                                LocalDate inspectionDate, Integer reviewKm, Integer previousKm, boolean previousHigher,
+                                Integer declaredKm, Integer differenceKm, Long allowedIncreaseKm, int toleranceKm,
+                                int maxKmPerYear) {
     }
 
     /**

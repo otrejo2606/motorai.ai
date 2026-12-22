@@ -15,6 +15,7 @@ import ai.motoria.common.port.VehicleRegistryReportPort.RegistryReport;
 import ai.motoria.common.port.VerificationReportPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.vehiclereport.domain.MileageAnalysis;
+import ai.motoria.vehiclereport.domain.ReviewMileageCheck;
 import ai.motoria.vehiclereport.domain.SectionStatus;
 import ai.motoria.vehiclereport.domain.VinValidator;
 import ai.motoria.vehiclereport.dto.VehicleReportViews;
@@ -73,6 +74,12 @@ public class VehicleReportService {
     static final String SOURCE_US_HISTORY = "US_TITLE_HISTORY";
     static final String SOURCE_COSEVI = "COSEVI";
     static final String SOURCE_SELLER = "SELLER_DECLARED";
+    /** The card of the technical review (DEKRA, «TIVE») the seller uploaded: a document, not an online query. */
+    static final String SOURCE_REVIEW_CARD = "TARJETA_REVISION_TECNICA";
+
+    static final String VERIFY_REVIEW_DECLARED_BELOW = "REVIEW_DECLARED_BELOW";
+    static final String VERIFY_REVIEW_ODOMETER_ORDER = "REVIEW_ODOMETER_ORDER";
+    static final String VERIFY_HISTORY_INCONSISTENCY = "HISTORY_INCONSISTENCY";
 
     private static final Set<String> HIDDEN_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED");
     /** Costs of owning a vehicle Motoria has no source for: they are named, never estimated. */
@@ -146,7 +153,7 @@ public class VehicleReportService {
         ListingRecord listing = listingHistoryPort.findListing(listingId).orElseThrow(VehicleReportService::notFound);
         Access access = listingAccess(listing);
         List<ListingRecord> listings = visibleListings(listing.vehicleId(), listing, access);
-        History history = history(listing.vehicleId(), listings, listing, access);
+        History history = history(listing.vehicleId(), listings, listing, listing, access);
         return healthyMileage(listing, null, history, null);
     }
 
@@ -223,7 +230,7 @@ public class VehicleReportService {
         String vin = registryShown ? registry.flatMap(report -> report.attribute("VIN")).orElse(null) : null;
         VinInsight insight = vinInsight(vin);
 
-        History history = history(vehicleId, listings, current, access);
+        History history = history(vehicleId, listings, current, reference, access);
         VehicleReportViews.VehicleHeader header = header(access, registry.filter(report -> registryShown), described,
                 declared, plate, current, insight.vin());
         UUID linked = reference != null && reference.published() ? reference.id()
@@ -461,10 +468,20 @@ public class VehicleReportService {
 
     // ---------- 5. History on Motoria ----------
 
-    record History(VehicleReportViews.HistorySection section, MileageAnalysis.Point latest) {
+    /**
+     * @param review declared mileage against the card of the technical review
+     * @param verify why the mileage is «por verificar»; null when nothing asks for it
+     */
+    record History(VehicleReportViews.HistorySection section, MileageAnalysis.Point latest,
+                   VehicleReportViews.ReviewMileage review, String verify) {
     }
 
-    private History history(UUID vehicleId, List<ListingRecord> listings, ListingRecord current, Access access) {
+    /**
+     * @param declaredFrom listing whose declared mileage is compared with the card of the technical review: the one
+     *                     the report was opened from or, without it, the published one
+     */
+    private History history(UUID vehicleId, List<ListingRecord> listings, ListingRecord current,
+                            ListingRecord declaredFrom, Access access) {
         Set<UUID> listingIds = new HashSet<>();
         listings.forEach(listing -> listingIds.add(listing.id()));
         boolean publicReader = AUDIENCE_PUBLIC.equals(access.audience());
@@ -500,8 +517,10 @@ public class VehicleReportService {
                 }
             }
         }
-        inspectionHistoryPort.latestTechnicalReview(vehicleId, List.copyOf(listingIds))
-                .filter(card -> card.odometerKm() != null && card.inspectionDate() != null)
+        // Only the card an analyst confirmed is a reading of the trajectory; a card that was only read is not.
+        Optional<VehicleInspectionHistoryPort.TechnicalReview> confirmedCard = inspectionHistoryPort
+                .latestTechnicalReview(vehicleId, List.copyOf(listingIds));
+        confirmedCard.filter(card -> card.odometerKm() != null && card.inspectionDate() != null)
                 .ifPresent(card -> points.add(new MileageAnalysis.Point(
                         card.inspectionDate().atStartOfDay(settings.zone()).toInstant(), card.odometerKm(),
                         MileageAnalysis.Source.TECHNICAL_REVIEW)));
@@ -530,7 +549,49 @@ public class VehicleReportService {
                 seal);
         MileageAnalysis.Point latest = mileage.points().isEmpty() ? null
                 : mileage.points().get(mileage.points().size() - 1);
-        return new History(section, latest);
+        VehicleReportViews.ReviewMileage review = reviewMileage(confirmedCard.orElse(null),
+                current == null || publicReader ? null : inspectionHistoryPort.pendingTechnicalReview(current.id())
+                        .orElse(null),
+                declaredFrom == null ? null : declaredFrom.mileage());
+        return new History(section, latest, review, verify(review, mileage));
+    }
+
+    /**
+     * Declared mileage against the card of the technical review (DEKRA) the seller handed over. The confirmed card
+     * counts; a card that still waits for the analyst is shown (to the seller and the backoffice) as not confirmed.
+     */
+    private VehicleReportViews.ReviewMileage reviewMileage(VehicleInspectionHistoryPort.TechnicalReview confirmed,
+                                                           VehicleInspectionHistoryPort.UnconfirmedReview pending,
+                                                           Integer declaredKm) {
+        ReviewMileageCheck.Settings rules = settings.reviewMileage();
+        boolean useConfirmed = confirmed != null && confirmed.odometerKm() != null;
+        boolean usePending = !useConfirmed && pending != null && pending.odometerKm() != null;
+        if (!useConfirmed && !usePending) {
+            return new VehicleReportViews.ReviewMileage(Meta.noData(SOURCE_REVIEW_CARD, null, "NO_REVIEW_CARD"),
+                    ReviewMileageCheck.Status.NO_CARD.name(), false, null, null, null, null, false, declaredKm, null,
+                    null, rules.toleranceKm(), rules.maxKmPerYear());
+        }
+        LocalDate inspectionDate = useConfirmed ? confirmed.inspectionDate() : pending.inspectionDate();
+        Integer reviewKm = useConfirmed ? confirmed.odometerKm() : pending.odometerKm();
+        Integer previousKm = useConfirmed ? confirmed.previousOdometerKm() : pending.previousOdometerKm();
+        ReviewMileageCheck.Result result = ReviewMileageCheck.evaluate(new ReviewMileageCheck.Input(declaredKm,
+                reviewKm, previousKm, inspectionDate, LocalDate.now(settings.zone())), rules);
+        return new VehicleReportViews.ReviewMileage(
+                Meta.available(SOURCE_REVIEW_CARD, useConfirmed ? confirmed.confirmedAt() : pending.uploadedAt()),
+                result.status().name(), useConfirmed, useConfirmed ? null : pending.readingSource(), inspectionDate,
+                reviewKm, previousKm, result.previousHigher(), declaredKm, result.differenceKm(),
+                result.allowedIncrease(), rules.toleranceKm(), rules.maxKmPerYear());
+    }
+
+    /** Only confirmed facts ask to verify the mileage: an unconfirmed card never does. */
+    private static String verify(VehicleReportViews.ReviewMileage review, MileageAnalysis.Result mileage) {
+        if (review.confirmed() && ReviewMileageCheck.Status.DECLARED_BELOW_REVIEW.name().equals(review.status())) {
+            return VERIFY_REVIEW_DECLARED_BELOW;
+        }
+        if (review.confirmed() && review.previousHigher()) {
+            return VERIFY_REVIEW_ODOMETER_ORDER;
+        }
+        return mileage.inconsistencies().isEmpty() ? null : VERIFY_HISTORY_INCONSISTENCY;
     }
 
     private static VehicleReportViews.MileagePoint point(MileageAnalysis.Point point) {
@@ -556,7 +617,8 @@ public class VehicleReportService {
                 brand, model, year, latest == null ? null : latest.km(),
                 latest == null ? null : latest.source().name(), latest == null ? null : latest.at(),
                 described != null && ("PUBLISHED".equals(described.status()) || "SOLD".equals(described.status()))
-                        ? described.mileage() : null));
+                        ? described.mileage() : null))
+                .withVerification(history.verify(), history.review());
     }
 
     // ---------- 6. Fair price and cost of ownership ----------

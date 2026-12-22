@@ -104,7 +104,9 @@ class TivePolicyTest {
         assertEquals(TiveCheckLevel.ERROR, check(checks, "YEAR").level());
         TivePolicy.Check declared = check(checks, "ODOMETER_DECLARED");
         assertEquals(TiveCheckLevel.ALERT, declared.level());
-        assertTrue(declared.message().contains("posible alteración"));
+        assertTrue(declared.message().contains("Corrija el kilometraje del anuncio"));
+        // Redacción: un dato por verificar, nunca una acusación.
+        assertTrue(checks.stream().noneMatch(check -> check.message().contains("alteraci")));
         assertEquals(TiveCheckLevel.ALERT, check(checks, "ODOMETER_INSPECTION").level());
         assertEquals(TiveCheckLevel.OK, check(checks, "PLATE").level());
         assertEquals(TiveCheckLevel.ERROR, TivePolicy.worst(checks));

@@ -1,6 +1,7 @@
 package ai.motoria.vehiclereport.service;
 
 import ai.motoria.vehiclereport.domain.HealthyMileage;
+import ai.motoria.vehiclereport.domain.ReviewMileageCheck;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -24,6 +25,14 @@ public class VehicleReportSettings {
     /** A mileage this much lower than an earlier one is still not an inconsistency (rounding, reading differences). */
     @ConfigProperty(name = "motoria.vehicle-report.mileage-tolerance-km", defaultValue = "1000")
     int mileageToleranceKm = 1000;
+
+    /**
+     * Most kilometers a vehicle is expected to run in a year: a declared mileage above the card of the technical
+     * review by more than this (for the time elapsed since the review) gets a soft «revise el dato». An ASSUMPTION to
+     * calibrate with real data of Costa Rica; 0 or less turns the notice off.
+     */
+    @ConfigProperty(name = "motoria.vehicle-report.mileage-max-km-per-year", defaultValue = "40000")
+    int mileageMaxKmPerYear = 40000;
 
     /**
      * Words that, found in an annotation of the registry, mark it as a possible collision. EMPTY by default: without
@@ -104,6 +113,10 @@ public class VehicleReportSettings {
 
     public Duration healthySampleTtl() {
         return healthySampleTtl;
+    }
+
+    public ReviewMileageCheck.Settings reviewMileage() {
+        return new ReviewMileageCheck.Settings(mileageToleranceKm, mileageMaxKmPerYear);
     }
 
     public HealthyMileage.Settings healthyMileage(HealthyMileage.Segment segment) {
