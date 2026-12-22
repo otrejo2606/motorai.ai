@@ -271,7 +271,7 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: motoria-demo
-    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql"]
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
       # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
@@ -280,6 +280,8 @@ services:
       - ./seed/parts.sql:/seed/parts.sql:ro
       # add-gama-alta-coleccion: segmentos, clásicos ficticios, valoraciones e inspecciones de «Gama alta y colección».
       - ./seed/gama-alta.sql:/seed/gama-alta.sql:ro
+      # add-accesorios-compatibles: aros por modelo, productos 4x4 ficticios, «Kit Aventura 4x4» y Montero Sport en Mi Garaje.
+      - ./seed/accesorios-compatibles.sql:/seed/accesorios-compatibles.sql:ro
 
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
   # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:
