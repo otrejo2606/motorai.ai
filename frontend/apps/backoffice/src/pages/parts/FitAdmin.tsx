@@ -5,6 +5,7 @@ import {
   DRIVETRAINS,
   FIT_BODY_TYPES,
   useAdminKits,
+  useBoServiceCatalog,
   useCatalogMakes,
   useCatalogModels,
   useDeleteKit,
@@ -112,8 +113,9 @@ function kitRequestOf(kit: KitAdmin | null): SaveKitRequest {
         yearTo: kit.yearTo,
         items: kit.items.map((item) => ({ offerId: item.offerId, quantity: item.quantity })),
         sortOrder: kit.sortOrder,
+        services: (kit.services ?? []).map((service) => service.serviceId),
       }
-    : { name: '', description: null, discountPct: 0, active: true, targetDrive: null, targetBodyTypes: [], targetMake: null, targetModel: null, yearFrom: null, yearTo: null, items: [], sortOrder: 100 };
+    : { name: '', description: null, discountPct: 0, active: true, targetDrive: null, targetBodyTypes: [], targetMake: null, targetModel: null, yearFrom: null, yearTo: null, items: [], sortOrder: 100, services: [] };
 }
 
 function KitDialog({ kit, isAdmin, onClose }: { kit: KitAdmin | null; isAdmin: boolean; onClose: () => void }) {
@@ -134,7 +136,7 @@ function KitDialog({ kit, isAdmin, onClose }: { kit: KitAdmin | null; isAdmin: b
           <Button variant="secondary" onClick={onClose}>
             {t('parts.fit.admin.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={!draft.name.trim() || draft.items.length === 0} onClick={() => save.mutate({ id: kit?.id, body: draft }, { onSuccess: onClose })}>
+          <Button loading={save.isPending} disabled={!draft.name.trim() || (draft.items.length === 0 && (draft.services ?? []).length === 0)} onClick={() => save.mutate({ id: kit?.id, body: draft }, { onSuccess: onClose })}>
             {t('parts.fit.admin.save')}
           </Button>
         </>
@@ -209,8 +211,31 @@ function KitDialog({ kit, isAdmin, onClose }: { kit: KitAdmin | null; isAdmin: b
           </Button>
         </div>
       </fieldset>
+      <KitServicesPicker selected={draft.services ?? []} onChange={(services) => change({ services })} />
       <ErrorAlert error={save.error} />
     </Dialog>
+  );
+}
+
+/** add-servicios-carro: servicios activos de los aliados para armar un pack mixto (máximo 6). */
+function KitServicesPicker({ selected, onChange }: { selected: string[]; onChange: (services: string[]) => void }) {
+  const { t } = useTranslation();
+  const catalog = useBoServiceCatalog();
+  const options = (catalog.data ?? []).filter((service) => service.status === 'ACTIVE' && service.mode === 'BOOK');
+  return (
+    <fieldset>
+      <legend>{t('carServices.bo.kitServices')}</legend>
+      <p className="m-field__hint">{t('carServices.bo.kitServicesHint')}</p>
+      {options.map((service) => (
+        <CheckboxField
+          key={service.id}
+          label={service.title + ' · ' + (service.partner?.name ?? '') + ' (' + t('carServices.category.' + service.category) + ')'}
+          checked={selected.includes(service.id)}
+          disabled={!selected.includes(service.id) && selected.length >= 6}
+          onChange={() => onChange(selected.includes(service.id) ? selected.filter((id) => id !== service.id) : [...selected, service.id])}
+        />
+      ))}
+    </fieldset>
   );
 }
 

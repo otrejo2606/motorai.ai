@@ -62,6 +62,7 @@ import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSales
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
 import { PartsAdminPage } from './pages/parts/PartsAdminPage';
+import { ServicesAdminPage } from './pages/ServicesAdminPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -140,6 +141,8 @@ export function App() {
           // add-tipo-cambio-bccr: tasa diaria del BCCR, cargas y registro manual.
           { to: '/exchange-rates', label: t('exchangeRate.bo.nav'), icon: 'chart', hint: t('exchangeRate.bo.navHint') },
           { to: '/accesorios', label: t('parts.admin.title'), icon: 'price', hint: t('parts.admin.tabs.settlements') + ' · ' + t('parts.admin.tabs.stores') },
+          // add-servicios-carro: reservas, cotizaciones, servicios publicados y comisiones.
+          { to: '/servicios', label: t('carServices.bo.nav'), icon: 'calendar', hint: t('carServices.bo.navHint') },
         ],
       },
     );
@@ -237,6 +240,7 @@ export function App() {
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
         <Route path="/accesorios" element={<Staff><PartsAdminPage isAdmin={isAdmin} /></Staff>} />
+        <Route path="/servicios" element={<Staff><ServicesAdminPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
         <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />
