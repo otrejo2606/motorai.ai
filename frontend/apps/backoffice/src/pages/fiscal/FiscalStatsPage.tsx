@@ -310,12 +310,16 @@ export function DeviationChart({ buckets, min }: { buckets: FiscalBucket[]; min:
                 {bucket.count}
               </span>
               <span className="m-fiscal__bar-fill" style={{ height: height + 'px' }} aria-hidden="true" />
-              <span className="m-fiscal__bar-label" aria-hidden="true">
-                {name}
-              </span>
             </div>
           );
         })}
+      </div>
+      <div className="m-fiscal__labels" aria-hidden="true">
+        {buckets.map((bucket) => (
+          <span key={bucket.code} className="m-fiscal__bar-label">
+            {t('fiscalStats.chart.bucket.' + bucket.code)}
+          </span>
+        ))}
       </div>
       <details className="m-fiscal__chart-table">
         <summary>{t('fiscalStats.chart.tableToggle')}</summary>

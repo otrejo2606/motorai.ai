@@ -30,8 +30,8 @@ export const fiscalStatsEn: LocaleShape<typeof fiscalStatsEs> = {
     yearOrder: 'The year from cannot be later than the year to.',
   },
   source: {
-    LISTING: 'Published listing price',
-    CLOSING: 'Actual closing price (assisted sale or notary)',
+    LISTING: 'Published price',
+    CLOSING: 'Actual closing price',
     REFERENCE: 'Reference price',
   },
   sourceHint: {

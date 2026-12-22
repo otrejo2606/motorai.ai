@@ -28,8 +28,8 @@ export const fiscalStatsEs = {
     yearOrder: 'El año desde no puede ser mayor que el año hasta.',
   },
   source: {
-    LISTING: 'Precio publicado del anuncio',
-    CLOSING: 'Precio de cierre real (venta asistida o notaría)',
+    LISTING: 'Precio publicado',
+    CLOSING: 'Precio de cierre real',
     REFERENCE: 'Precio de referencia',
   },
   sourceHint: {
