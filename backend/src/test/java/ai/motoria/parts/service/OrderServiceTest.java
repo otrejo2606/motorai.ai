@@ -172,6 +172,7 @@ class OrderServiceTest {
         assertEquals(OrderStatus.RESERVED, saved.getValue().getStatus());
         assertEquals(NOW.plus(Duration.ofHours(12)), saved.getValue().getConfirmBy());
         verify(service.chargePort, never()).open(any());
+        verify(service.orders, org.mockito.Mockito.atLeastOnce()).lockBuyer(buyer);
     }
 
     private PartsOrder paidOrder() {

@@ -159,6 +159,7 @@ public class OrderService {
         }
         if (mode == PaymentMode.IN_STORE) {
             // Paying at the store holds stock without any payment: few open orders per buyer, one per store.
+            orders.lockBuyer(buyer);
             if (orders.openInStore(buyer, store.getId()) >= settings.maxOpenInStorePerStore()
                     || orders.openInStore(buyer, null) >= settings.maxOpenInStore()) {
                 throw new BusinessRuleException(PartsErrorCodes.PARTS_IN_STORE_LIMIT,

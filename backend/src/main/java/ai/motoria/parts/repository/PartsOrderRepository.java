@@ -81,6 +81,15 @@ public class PartsOrderRepository implements PanacheRepositoryBase<PartsOrder, U
         return find(where.toString(), Sort.descending("createdAt"), params);
     }
 
+    /**
+     * Serialises the order checks of one buyer until the transaction ends (Postgres advisory lock), so two orders
+     * placed at the same time cannot both pass the open-order limits.
+     */
+    public void lockBuyer(UUID buyerId) {
+        getEntityManager().createNativeQuery("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .setParameter("key", "parts-buyer:" + buyerId).getSingleResult();
+    }
+
     /** Open orders to pay at the store of a buyer (reserved or confirmed), in every store or in one (storeId). */
     public long openInStore(UUID buyerId, UUID storeId) {
         List<OrderStatus> open = List.of(OrderStatus.RESERVED, OrderStatus.CONFIRMED);
