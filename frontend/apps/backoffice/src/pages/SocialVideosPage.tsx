@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  useListings,
   SOCIAL_VIDEO_AVATARS,
   SOCIAL_VIDEO_KINDS,
   SOCIAL_VIDEO_STATUSES,
@@ -40,6 +41,85 @@ export const VIDEO_STATUS_TONE: Record<SocialVideoStatus, 'success' | 'warning' 
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Elegir el anuncio del video buscándolo por título, marca o modelo (búsqueda pública de anuncios publicados), en
+ * lugar de pegar su identificador. Quien ya tenga el identificador (UUID) puede pegarlo igual.
+ */
+/** Resultados de la búsqueda; solo se monta (y consulta) con al menos dos letras escritas. */
+function ListingResults({ query, onPick }: { query: string; onPick: (id: string, name: string) => void }) {
+  const { t } = useTranslation();
+  const search = useListings({ q: query, size: 8 });
+  const results = search.data?.items ?? [];
+  if (search.data && results.length === 0) {
+    return (
+      <p className="m-field__hint" role="status">
+        {t('socialVideos.listingNoResults')}
+      </p>
+    );
+  }
+  return (
+    <ul className="m-video-picker__results" aria-label={t('socialVideos.listingResults')}>
+      {results.map((item) => {
+        const name =
+          (item.publicCode ? item.publicCode + ' · ' : '') +
+          (item.title || [item.brand, item.model, item.modelYear].filter(Boolean).join(' '));
+        return (
+          <li key={item.id}>
+            <button type="button" className="m-btn m-btn--secondary" onClick={() => onPick(item.id, name)}>
+              {name}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ListingPicker({ listingId, error, onChange }: { listingId: string; error?: string; onChange: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const query = text.trim();
+  const isId = UUID.test(query);
+  const searching = query.length >= 2 && !isId;
+  return (
+    <div className="m-video-picker">
+      <TextField
+        label={t('socialVideos.listingSearch')}
+        hint={t('socialVideos.listingSearchHint')}
+        required
+        maxLength={80}
+        autoComplete="off"
+        spellCheck={false}
+        value={text}
+        error={error}
+        onChange={(event) => {
+          const value = event.target.value;
+          setText(value);
+          setPicked(null);
+          onChange(UUID.test(value.trim()) ? value.trim() : '');
+        }}
+      />
+      {picked ? (
+        <p className="m-field__hint" role="status">
+          {t('socialVideos.listingPicked', { name: picked })}
+        </p>
+      ) : null}
+      {!picked && searching ? (
+        <ListingResults
+          query={query}
+          onPick={(id, name) => {
+            setPicked(name);
+            setText(name);
+            onChange(id);
+          }}
+        />
+      ) : null}
+      {listingId && !picked && isId ? <p className="m-field__hint">{t('socialVideos.listingIdPasted')}</p> : null}
+    </div>
+  );
+}
 
 function oneOf<T extends string>(value: string | null, values: readonly T[]): T | '' {
   return value !== null && (values as readonly string[]).includes(value) ? (value as T) : '';
@@ -84,15 +164,10 @@ function CreateSocialVideoForm() {
           onChange={(event) => setKind(event.target.value as SocialVideoKind)}
         />
         {needsListing ? (
-          <TextField
-            label={t('socialVideos.listingId')}
-            required
-            maxLength={36}
-            autoComplete="off"
-            spellCheck={false}
-            value={listingId}
+          <ListingPicker
+            listingId={listingId}
             error={touched && !valid ? t('socialVideos.listingIdInvalid') : undefined}
-            onChange={(event) => setListingId(event.target.value)}
+            onChange={setListingId}
           />
         ) : null}
         <SelectField

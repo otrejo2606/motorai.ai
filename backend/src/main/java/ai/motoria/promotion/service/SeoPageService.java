@@ -172,6 +172,9 @@ public class SeoPageService {
                 "[" + itemListJson(latest) + "," + breadcrumbJson(crumbs) + "]", body.toString()));
     }
 
+    /** Category landings of the portal that show cars (add-portadas-categorias); the SPA serves them. */
+    static final List<String> CAR_LANDINGS = List.of("comerciales", "electricos", "suv-4x4");
+
     /** Paths of the vehicle sections that are not cars (add-motos-cuadraciclos). */
     public static final Map<String, Section> SECTIONS = Map.of(
             "motos", new Section("MOTORCYCLE", "Motos usadas", "Motos usadas en venta en Costa Rica"),
@@ -286,6 +289,9 @@ public class SeoPageService {
         List<SeoModelCount> models = listings.modelCounts();
         if (!models.isEmpty()) {
             url(xml, base() + "/carros", null, "daily");
+            // add-portadas-categorias: portadas del portal que filtran carros (comerciales, eléctricos, SUV y 4x4).
+            // Son vitrinas con buscador propio; se anuncian mientras haya carros publicados.
+            CAR_LANDINGS.forEach(path -> url(xml, base() + "/" + path, null, "daily"));
         }
         SECTIONS.entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .filter(entry -> !listings.publishedInCategories(List.of(entry.getValue().category()), 1).isEmpty())

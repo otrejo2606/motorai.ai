@@ -98,7 +98,13 @@ export function DealerImportPage() {
       {report ? (
         <section aria-labelledby="import-report" aria-live="polite">
           <h2 id="import-report">{t('market.dealerImport.reportTitle')}</h2>
-          <p>{t('market.dealerImport.summary', { total: report.total, created: report.created, failed: report.failed })}</p>
+          <p>
+            {t('market.dealerImport.summary', {
+              rows: t('market.dealerImport.summaryRows', { count: report.total }),
+              created: t('market.dealerImport.summaryCreated', { count: report.created }),
+              failed: t('market.dealerImport.summaryFailed', { count: report.failed }),
+            })}
+          </p>
           <div className="m-table-wrap">
             <table className="m-table">
               <caption className="m-visually-hidden">{t('market.dealerImport.reportTitle')}</caption>

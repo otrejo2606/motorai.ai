@@ -159,6 +159,21 @@ class SeoPageServiceTest {
     }
 
     @Test
+    void carLandingsAreInTheSitemapOnlyWhileThereAreCars() {
+        // add-portadas-categorias: /comerciales, /electricos y /suv-4x4
+        when(port.modelCounts()).thenReturn(List.of());
+        String empty = service.sitemap();
+        assertFalse(empty.contains("/comerciales"));
+        assertFalse(empty.contains("/suv-4x4"));
+
+        when(port.modelCounts()).thenReturn(List.of(new SeoModelCount("TOYOTA", "TOYOTA.HILUX", "Toyota", "Hilux", 3)));
+        String withCars = service.sitemap();
+        assertTrue(withCars.contains("<loc>https://motoria.cr/comerciales</loc>"));
+        assertTrue(withCars.contains("<loc>https://motoria.cr/electricos</loc>"));
+        assertTrue(withCars.contains("<loc>https://motoria.cr/suv-4x4</loc>"));
+    }
+
+    @Test
     void emptyOrInvalidLandingPagesAreNotFound() {
         when(port.modelCounts()).thenReturn(List.of());
         assertEquals(404, service.make("toyota").status());
