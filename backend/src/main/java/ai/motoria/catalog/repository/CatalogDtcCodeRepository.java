@@ -74,8 +74,9 @@ public class CatalogDtcCodeRepository implements PanacheRepositoryBase<CatalogDt
         StringBuilder query = new StringBuilder("1 = 1");
         Parameters parameters = new Parameters();
         if (text != null) {
-            query.append(" and (code like :code or lower(descriptionEs) like :text)");
-            parameters.and("code", text.toUpperCase(Locale.ROOT) + "%").and("text", "%" + text.toLowerCase(Locale.ROOT) + "%");
+            query.append(TEXT_CLAUSE);
+            parameters.and("code", escapeLike(text.toUpperCase(Locale.ROOT)) + "%")
+                    .and("text", "%" + escapeLike(text.toLowerCase(Locale.ROOT)) + "%");
         }
         if ("-".equals(make)) {
             query.append(" and makeCode is null");
@@ -102,5 +103,13 @@ public class CatalogDtcCodeRepository implements PanacheRepositoryBase<CatalogDt
         return getEntityManager()
                 .createQuery("select distinct e.source from CatalogDtcCode e order by e.source", String.class)
                 .getResultList();
+    }
+
+    /** Text search; the wildcards of the typed text are escaped with a backslash (audit B5). */
+    static final String TEXT_CLAUSE = " and (code like :code escape '\\' or lower(descriptionEs) like :text escape '\\')";
+
+    /** The text as a literal inside a LIKE pattern: {@code \}, {@code %} and {@code _} are escaped with {@code \}. */
+    static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
