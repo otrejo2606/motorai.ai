@@ -3,6 +3,9 @@
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
+
+import { partsErrorsEs, partsEs } from './parts.es';
+
 import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
 
 export const es = {
@@ -595,6 +598,8 @@ export const es = {
     backASSISTED_SALE: 'Volver a mis anuncios',
     paidNOTARY_FEES: 'Pago de los gastos del traspaso recibido. La notaría le propondrá la cita para firmar la escritura.',
     backNOTARY_FEES: 'Volver a su traspaso',
+    paidPARTS_ORDER: 'Pago recibido. La tienda tiene 24 horas para confirmar la existencia; si no confirma, le devolvemos el dinero automáticamente.',
+    backPARTS_ORDER: 'Ir a mis pedidos',
   },
   hostedPayment: {
     payWithCard: 'Pagar con tarjeta',
@@ -633,6 +638,7 @@ export const es = {
     VERIFICATION_ORDER: 'Verificación de vehículo',
     ASSISTED_SALE: 'Comisión de venta asistida',
     NOTARY_FEES: 'Gastos del traspaso',
+    PARTS_ORDER: 'Pedido de accesorios y repuestos',
     COLLECTION_DEPOSIT: 'Depósito de reserva',
   },
   share: {
@@ -938,6 +944,7 @@ export const es = {
   errors: {
     ...notaryCaseErrorsEs,
     ...creditCompareErrorsEs,
+    ...partsErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
     LISTING_NO_WHATSAPP: 'Este anuncio no recibe mensajes por WhatsApp.',
@@ -4759,7 +4766,7 @@ export const es = {
     WHATSAPP_HANDOFF: 'Conversación de WhatsApp',
     GARAGE_REMINDER: 'Mi Garaje',
     NOTARY_CASE: 'Traspaso con notario',
-    PARTS_RESERVATION: 'Llantas y repuestos',
+    PARTS_ORDER: 'Accesorios y repuestos',
   },
   socialPostKind: {
     LISTING: 'Anuncio',
@@ -6314,6 +6321,8 @@ export const es = {
       nickname: 'Apodo (opcional)',
       nicknameHint: 'Por ejemplo «El carro de la casa».',
       mileage: 'Kilometraje (opcional)',
+      tireSize: 'Medida de la llanta (opcional)',
+      tireSizeHint: 'Está en el costado de la llanta, por ejemplo 225/55 R18. La usamos en Accesorios y repuestos.',
       save: 'Guardar',
       errors: {
         plate: 'Escriba de 3 a 12 letras o números, con al menos un número.',
@@ -6321,6 +6330,7 @@ export const es = {
         model: 'Elija o escriba el modelo.',
         year: 'Escriba un año entre 1950 y {{max}}.',
         mileage: 'Escriba un kilometraje entre 0 y 2 000 000.',
+        tireSize: 'Escriba una medida válida, por ejemplo 225/55 R18.',
       },
     },
     car: {
@@ -6928,6 +6938,7 @@ export const es = {
       confirmed: 'Tarjeta confirmada. La RTV del anuncio quedó verificada con tarjeta TIVE.',
     },
   },
+  parts: partsEs,
 };
 
 /** Misma forma que el objeto de referencia, con textos de cualquier valor. */

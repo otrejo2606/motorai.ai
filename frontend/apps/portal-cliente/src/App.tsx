@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, SignOutButton, initialsOf, useRoles, type NavItem } from '@motoria/ui';
@@ -58,8 +58,20 @@ import { CarrosRedirect } from './pages/search/CarrosRedirect';
 import { RouteMetaDefaults } from './seo';
 import { HighEndPage } from './pages/highend/HighEndPage';
 import { SellerHighEndPage } from './pages/highend/SellerHighEndCard';
+import { AccessoriesHomePage } from './pages/accesorios/AccessoriesHomePage';
+import { CategoryPage } from './pages/accesorios/CategoryPage';
+import { ProductPage } from './pages/accesorios/ProductPage';
+import { CartPage } from './pages/accesorios/CartPage';
+import { MyOrdersPage } from './pages/accesorios/MyOrdersPage';
+import { StoreApplyPage, StorePage } from './pages/accesorios/StorePage';
 import { LocationButton } from './components/location/LocationButton';
 import { LocationPrivacyPage } from './pages/LocationPrivacyPage';
+
+/** /llantas (enlaces anteriores) lleva a la categoría Llantas con los mismos parámetros. */
+function LlantasRedirect() {
+  const { search } = useLocation();
+  return <Navigate replace to={'/accesorios/llantas' + search} />;
+}
 
 export function App() {
   const { t } = useTranslation();
@@ -74,6 +86,8 @@ export function App() {
     { to: '/verificar', label: t('nav.verify') },
     // add-mi-garaje: «Verificar otro carro» y «Mi Garaje» son los puntos de entrada del piloto.
     { to: '/mi-garaje', label: t('nav.myGarage') },
+    // add-marketplace-accesorios: llantas, aros, baterías, aceites, frenos, luces, audio y más de tiendas aliadas.
+    { to: '/accesorios', label: t('parts.nav') },
     // «Comparar» vive en la ficha (+ Comparar) y en el pie de página: el menú superior cabe en una línea a 1366 px.
     { to: '/assistant', label: t('nav.assistant') },
   ];
@@ -88,6 +102,7 @@ export function App() {
       { to: '/alerts', label: t('nav.alerts'), group: buying },
       { to: '/mis-verificaciones', label: t('nav.myVerifications'), group: buying },
       { to: '/mis-respaldos', label: t('nav.myCoverage'), group: buying },
+      { to: '/accesorios/pedidos', label: t('parts.navOrders'), group: buying },
     );
   }
   if (isSeller) {
@@ -121,6 +136,11 @@ export function App() {
     if (isBank) {
       account.push({ to: '/bank', label: t('nav.bankPortal'), group: professional });
     }
+    account.push(
+      roles.includes('STORE')
+        ? { to: '/tienda', label: t('parts.navStore'), group: professional }
+        : { to: '/tienda/solicitud', label: t('parts.navApply'), group: professional },
+    );
   }
   // «Vender» siempre visible: sin sesion o sin rol, /sell explica como empezar (RequireRole).
   const cta = (
@@ -217,6 +237,37 @@ export function App() {
           }
         />
         <Route path="/compare" element={<ComparePage />} />
+        {/* add-marketplace-accesorios */}
+        <Route path="/accesorios" element={<AccessoriesHomePage />} />
+        <Route path="/accesorios/buscar" element={<CategoryPage />} />
+        <Route path="/accesorios/carrito" element={<CartPage />} />
+        <Route path="/accesorios/producto/:id" element={<ProductPage />} />
+        <Route
+          path="/accesorios/pedidos"
+          element={
+            <RequireAuth>
+              <MyOrdersPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="/accesorios/:category" element={<CategoryPage />} />
+        <Route path="/llantas" element={<LlantasRedirect />} />
+        <Route
+          path="/tienda"
+          element={
+            <RequireRole anyOf={['STORE']} rolesClaim={oidcSettings.rolesClaim}>
+              <StorePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/tienda/solicitud"
+          element={
+            <RequireAuth>
+              <StoreApplyPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/verificar" element={<VerifyPage />} />
         <Route path="/agencias" element={<AgenciesPage />} />
         <Route path="/informe/:token" element={<SharedReportPage />} />

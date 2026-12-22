@@ -59,6 +59,7 @@ import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
 import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSalesPage';
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
+import { PartsAdminPage } from './pages/parts/PartsAdminPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -134,6 +135,7 @@ export function App() {
           { to: '/financing/banks', label: t('backoffice.nav.banks'), icon: 'bank', hint: t('backoffice.navHints.banks') },
           { to: '/financing/credit-applications', label: t('backoffice.nav.creditApplications'), icon: 'credit', hint: t('backoffice.navHints.creditApplications') },
           { to: '/financing/settlements', label: t('backoffice.nav.financingSettlements'), icon: 'payment', hint: t('backoffice.navHints.financingSettlements') },
+          { to: '/accesorios', label: t('parts.admin.title'), icon: 'price', hint: t('parts.admin.tabs.settlements') + ' · ' + t('parts.admin.tabs.stores') },
         ],
       },
     );
@@ -229,6 +231,7 @@ export function App() {
         <Route path="/notary-settings" element={<Staff><NotarySettingsPage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
+        <Route path="/accesorios" element={<Staff><PartsAdminPage /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
         <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />

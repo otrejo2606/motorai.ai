@@ -21,6 +21,8 @@ public enum ChargePurpose {
     ASSISTED_SALE,
     /** Expenses of a notarial transfer: fees, VAT, transfer tax, registry and stamps (add-modulo-notarios). */
     NOTARY_FEES,
+    /** Order of the marketplace «Accesorios y repuestos» (add-marketplace-accesorios): Motoria collects as the merchant. */
+    PARTS_ORDER,
     /**
      * Reservation deposit of a collection vehicle (add-gama-alta-coleccion): refundable when the car does not match the
      * specialist's report, as the backoffice decides; otherwise applied to the purchase.

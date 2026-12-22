@@ -271,11 +271,13 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: motoria-demo
-    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/gama-alta.sql"]
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
       # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
       - ./seed/notarios.sql:/seed/notarios.sql:ro
+      # add-marketplace-accesorios: tiendas aliadas, productos y pedidos de «Accesorios y repuestos».
+      - ./seed/parts.sql:/seed/parts.sql:ro
       # add-gama-alta-coleccion: segmentos, clásicos ficticios, valoraciones e inspecciones de «Gama alta y colección».
       - ./seed/gama-alta.sql:/seed/gama-alta.sql:ro
 
