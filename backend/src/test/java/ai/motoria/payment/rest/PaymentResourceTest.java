@@ -76,6 +76,8 @@ class PaymentResourceTest {
         gateway = mock(PaymentGateway.class);
         when(gateway.name()).thenReturn("sandbox");
         when(gateways.active()).thenReturn(Optional.of(gateway));
+        when(gateways.forNotifications(anyString())).thenAnswer(call -> gateway.name().equalsIgnoreCase(
+                call.getArgument(0)) ? Optional.of(gateway) : Optional.empty());
     }
 
     private static Charge charge() {
@@ -89,6 +91,23 @@ class PaymentResourceTest {
     void aWebhookOfAnotherProviderIsNotFound() {
         given().body("{}").when().post("/payments/webhooks/other").then().statusCode(404);
         verify(chargeService, never()).process(anyString(), any());
+    }
+
+    /** A charge opened with the previous provider still notifies after the active provider changed. */
+    @Test
+    void aWebhookOfAProviderThatIsNoLongerTheActiveOneIsStillVerifiedAndProcessed() {
+        PaymentGateway previous = mock(PaymentGateway.class);
+        when(previous.name()).thenReturn("cybersource");
+        when(gateways.forNotifications("cybersource")).thenReturn(Optional.of(previous));
+        PaymentGateway.GatewayEvent event = new PaymentGateway.GatewayEvent("txn:9", PaymentGateway.EventType.PAID,
+                UUID.randomUUID(), "crc:x:9", new BigDecimal("15000"), "CRC");
+        when(previous.parseWebhook(anyMap(), any())).thenReturn(event);
+
+        given().contentType("application/x-www-form-urlencoded").body("decision=ACCEPT")
+                .when().post("/payments/webhooks/cybersource").then().statusCode(204);
+
+        verify(chargeService).process(eq("cybersource"), eq(event));
+        verify(gateway, never()).parseWebhook(anyMap(), any());
     }
 
     @Test

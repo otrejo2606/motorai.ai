@@ -11,7 +11,9 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jboss.logging.Logger;
 
 /**
@@ -30,6 +32,9 @@ public class PaymentGateways {
 
     @Inject
     PaymentSettings settings;
+
+    /** Result of the configuration check of the providers that are not the active one (it does not change at runtime). */
+    private final Map<String, Boolean> configured = new ConcurrentHashMap<>();
 
     void check(@Observes StartupEvent event) {
         validate(LaunchMode.current(), ConfigUtils.getProfiles());
@@ -59,6 +64,34 @@ public class PaymentGateways {
     public Optional<PaymentGateway> active() {
         String provider = settings.provider();
         return PaymentSettings.NONE.equals(provider) ? Optional.empty() : find(provider);
+    }
+
+    /**
+     * The gateway that takes the notifications (and browser returns) addressed to a provider name: the active one, or
+     * another real provider that is still fully configured. Charges opened before the active provider changed keep
+     * notifying their own provider, and their payments must be applied (or refunded) all the same.
+     * <p>
+     * Trust still comes only from the signature the gateway verifies. A provider that is not the active one is taken
+     * only if it is not a simulator (the sandbox is never reachable this way) and its configuration check passes, so a
+     * gateway without its secrets can never be asked to verify anything.
+     */
+    public Optional<PaymentGateway> forNotifications(String name) {
+        Optional<PaymentGateway> active = active().filter(gateway -> gateway.name().equalsIgnoreCase(name));
+        if (active.isPresent()) {
+            return active;
+        }
+        return find(name).filter(gateway -> !gateway.simulated()).filter(this::configured);
+    }
+
+    private boolean configured(PaymentGateway gateway) {
+        return configured.computeIfAbsent(gateway.name(), key -> {
+            try {
+                gateway.checkConfiguration();
+                return true;
+            } catch (RuntimeException exception) {
+                return false;
+            }
+        });
     }
 
     /** Names of the providers that can be asked for the result of a pending charge (reconciliation job). */

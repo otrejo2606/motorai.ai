@@ -1,6 +1,7 @@
 package ai.motoria.payment.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -56,5 +57,53 @@ class PaymentGatewaysTest {
         gateways.gateways = all;
         when(gateways.settings.provider()).thenReturn("cybersource");
         assertThrows(IllegalStateException.class, () -> gateways.validate(LaunchMode.NORMAL, List.of("prod")));
+    }
+
+    // ---------- notifications of a provider that is not the active one (audit #11) ----------
+
+    @SuppressWarnings("unchecked")
+    private PaymentGateway[] sandboxActiveWith(PaymentGateway other) {
+        PaymentGateway sandbox = mock(PaymentGateway.class);
+        when(sandbox.name()).thenReturn("sandbox");
+        when(sandbox.simulated()).thenReturn(true);
+        Instance<PaymentGateway> all = mock(Instance.class);
+        when(all.iterator()).thenAnswer(invocation -> List.of(sandbox, other).iterator());
+        gateways.gateways = all;
+        return new PaymentGateway[] {sandbox, other};
+    }
+
+    @Test
+    void aConfiguredRealProviderTakesItsNotificationsWhenItIsNotTheActiveOne() {
+        PaymentGateway cybersource = mock(PaymentGateway.class);
+        when(cybersource.name()).thenReturn("cybersource");
+        sandboxActiveWith(cybersource);
+        when(gateways.settings.provider()).thenReturn("none");
+
+        assertEquals(java.util.Optional.of(cybersource), gateways.forNotifications("cybersource"));
+        assertEquals(java.util.Optional.of(cybersource), gateways.forNotifications("CyberSource"));
+        assertEquals(java.util.Optional.empty(), gateways.forNotifications("acme"));
+    }
+
+    @Test
+    void aProviderWithoutItsConfigurationNeverVerifiesANotification() {
+        PaymentGateway cybersource = mock(PaymentGateway.class);
+        when(cybersource.name()).thenReturn("cybersource");
+        org.mockito.Mockito.doThrow(new IllegalStateException("not configured")).when(cybersource).checkConfiguration();
+        sandboxActiveWith(cybersource);
+
+        assertEquals(java.util.Optional.empty(), gateways.forNotifications("cybersource"));
+    }
+
+    @Test
+    void aSimulatorOnlyTakesNotificationsWhileItIsTheActiveProvider() {
+        PaymentGateway cybersource = mock(PaymentGateway.class);
+        when(cybersource.name()).thenReturn("cybersource");
+        PaymentGateway sandbox = sandboxActiveWith(cybersource)[0];
+
+        assertEquals(java.util.Optional.of(sandbox), gateways.forNotifications("sandbox"));
+
+        when(gateways.settings.provider()).thenReturn("cybersource");
+        assertEquals(java.util.Optional.empty(), gateways.forNotifications("sandbox"));
+        assertEquals(java.util.Optional.of(cybersource), gateways.forNotifications("cybersource"));
     }
 }

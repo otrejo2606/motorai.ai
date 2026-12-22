@@ -101,9 +101,7 @@ public class PaymentResource {
     @Consumes(MediaType.WILDCARD)
     public Response browserReturn(@PathParam("provider") String provider, @Context HttpHeaders headers, byte[] body) {
         Optional<PaymentGateway.BrowserReturn> result = Optional.empty();
-        PaymentGateway gateway = gateways.active()
-                .filter(active -> active.name().equalsIgnoreCase(provider))
-                .orElse(null);
+        PaymentGateway gateway = gateways.forNotifications(provider).orElse(null);
         if (gateway != null && body != null && body.length > 0 && body.length <= MAX_WEBHOOK_BYTES) {
             try {
                 result = gateway.parseBrowserReturn(flatten(headers), body);
@@ -140,9 +138,9 @@ public class PaymentResource {
     @PermitAll
     @Consumes(MediaType.WILDCARD)
     public Response webhook(@PathParam("provider") String provider, @Context HttpHeaders headers, byte[] body) {
-        PaymentGateway gateway = gateways.active()
-                .filter(active -> active.name().equalsIgnoreCase(provider))
-                .orElse(null);
+        // Not only the active provider: a charge opened with the previous one still notifies here (see
+        // PaymentGateways#forNotifications). The signature is verified by that provider's own gateway.
+        PaymentGateway gateway = gateways.forNotifications(provider).orElse(null);
         if (gateway == null || body == null || body.length == 0 || body.length > MAX_WEBHOOK_BYTES) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
