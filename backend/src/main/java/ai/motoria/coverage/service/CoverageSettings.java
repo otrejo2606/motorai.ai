@@ -1,8 +1,10 @@
 package ai.motoria.coverage.service;
 
+import ai.motoria.common.port.ExchangeRatePort;
 import ai.motoria.coverage.domain.ClaimSla;
 import ai.motoria.coverage.domain.ClaimStatus;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
@@ -179,6 +181,9 @@ public class CoverageSettings {
     @ConfigProperty(name = "motoria.coverage.insurance-quote.simulator.usd-crc-rate", defaultValue = "505")
     BigDecimal quoteSimulatorUsdRate;
 
+    @Inject
+    ExchangeRatePort dailyRate;
+
     public String consentVersion() {
         return consentVersion;
     }
@@ -306,9 +311,11 @@ public class CoverageSettings {
                 ? Duration.ofHours(72) : quoteQuotingTimeout;
     }
 
+    /** The daily BCCR reference rate in force (add-tipo-cambio-bccr), or the configured one when none is loaded. */
     public BigDecimal quoteSimulatorUsdRate() {
-        return quoteSimulatorUsdRate == null || quoteSimulatorUsdRate.signum() <= 0 ? new BigDecimal("505")
-                : quoteSimulatorUsdRate;
+        BigDecimal configured = quoteSimulatorUsdRate == null || quoteSimulatorUsdRate.signum() <= 0
+                ? new BigDecimal("505") : quoteSimulatorUsdRate;
+        return dailyRate == null ? configured : dailyRate.colonesPerDollarOr(configured);
     }
 
     public boolean insuranceRemunerationEnabled() {

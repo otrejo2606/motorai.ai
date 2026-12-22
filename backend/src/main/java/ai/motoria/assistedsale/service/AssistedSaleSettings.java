@@ -1,7 +1,9 @@
 package ai.motoria.assistedsale.service;
 
 import ai.motoria.assistedsale.domain.AssistedSaleTerms;
+import ai.motoria.common.port.ExchangeRatePort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
@@ -46,6 +48,9 @@ public class AssistedSaleSettings {
     @ConfigProperty(name = "motoria.assisted-sale.usd-crc-rate", defaultValue = "505.00")
     BigDecimal usdCrcRate;
 
+    @Inject
+    ExchangeRatePort dailyRate;
+
     public boolean enabled() {
         return enabled;
     }
@@ -58,8 +63,12 @@ public class AssistedSaleSettings {
         return currency;
     }
 
+    /**
+     * The daily BCCR reference rate in force (add-tipo-cambio-bccr), or the configured one when none is loaded. The
+     * sale stores the rate it used when the final price is set (frozen).
+     */
     public BigDecimal usdCrcRate() {
-        return usdCrcRate;
+        return dailyRate == null ? usdCrcRate : dailyRate.colonesPerDollarOr(usdCrcRate);
     }
 
     /** Current terms for a private seller or an agency. */
