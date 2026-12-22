@@ -3,6 +3,7 @@ package ai.motoria.parts.service;
 import ai.motoria.common.domain.ChargePurpose;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.parts.exception.PartsErrorCodes;
 import ai.motoria.common.port.ChargePort;
 import ai.motoria.common.port.ChargeRequest;
 import ai.motoria.common.port.ChargeSnapshot;
@@ -283,5 +284,38 @@ class OrderServiceTest {
         service.unpaid(view.id(), saved.getValue().getChargeId());
         assertEquals(OrderStatus.EXPIRED, saved.getValue().getStatus());
         assertEquals(10, mats.getStock());
+    }
+
+    /**
+     * The stock is decided on the row read again under a lock: a second cart that waited for the first one sees what
+     * is really left instead of overselling or failing at commit with a version conflict.
+     */
+    @Test
+    void theStockIsTakenOnTheLockedRow() {
+        org.mockito.Mockito.doAnswer(call -> {
+            // Another order took 8 of the 10 mats while this request waited for the lock.
+            PartOffer locked = call.getArgument(0);
+            locked.takeStock(8);
+            return null;
+        }).when(service.offers).lockForStock(mats);
+
+        InvalidStateException error = assertThrows(InvalidStateException.class, () -> service.place(cart(
+                DeliveryOption.PICKUP, null, new PartsRequests.CartItem(mats.getId(), 3, false, false))));
+
+        assertEquals(PartsErrorCodes.PARTS_OUT_OF_STOCK, error.getCode());
+        verify(service.orders, never()).persist(any(PartsOrder.class));
+    }
+
+    @Test
+    void givingTheStockBackLocksTheRowToo() {
+        PartsViews.Order view = service.place(cart(DeliveryOption.PICKUP, null,
+                new PartsRequests.CartItem(mats.getId(), 3, false, false)));
+        ArgumentCaptor<PartsOrder> saved = ArgumentCaptor.forClass(PartsOrder.class);
+        verify(service.orders).persist(saved.capture());
+        when(service.orders.findForUpdate(view.id())).thenReturn(Optional.of(saved.getValue()));
+
+        service.unpaid(view.id(), saved.getValue().getChargeId());
+
+        verify(service.offers, org.mockito.Mockito.times(2)).lockForStock(mats);
     }
 }

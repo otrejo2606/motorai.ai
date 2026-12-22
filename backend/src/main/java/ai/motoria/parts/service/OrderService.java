@@ -342,6 +342,9 @@ public class OrderService {
         UUID carId = request.garageCarId() == null ? null : garage.carsOf(buyer).stream()
                 .filter(car -> car.id().equals(request.garageCarId())).map(GarageVehiclesPort.GarageVehicle::id)
                 .findFirst().orElse(null);
+        // Stock is taken under a row lock, always in the same order (by id) so two carts with the same products cannot
+        // block each other.
+        byId.values().stream().sorted(java.util.Comparator.comparing(PartOffer::getId)).forEach(offers::lockForStock);
         for (PartsRequests.CartItem item : request.items()) {
             if (!byId.get(item.offerId()).takeStock(item.quantity())) {
                 throw new InvalidStateException(PartsErrorCodes.PARTS_OUT_OF_STOCK, "Not enough stock");
@@ -745,9 +748,12 @@ public class OrderService {
     // ---------- internals ----------
 
     private void release(PartsOrder order) {
-        for (PartsOrderItem item : order.getItems()) {
+        List<PartsOrderItem> items = new ArrayList<>(order.getItems());
+        items.sort(java.util.Comparator.comparing(PartsOrderItem::getOfferId));
+        for (PartsOrderItem item : items) {
             PartOffer offer = offers.findById(item.getOfferId());
             if (offer != null) {
+                offers.lockForStock(offer);
                 offer.releaseStock(item.getQuantity());
             }
         }
