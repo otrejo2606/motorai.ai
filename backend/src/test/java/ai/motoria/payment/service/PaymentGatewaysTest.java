@@ -44,4 +44,17 @@ class PaymentGatewaysTest {
         when(gateways.settings.provider()).thenReturn("acme");
         assertThrows(IllegalStateException.class, () -> gateways.validate(LaunchMode.NORMAL, List.of("prod", "demo")));
     }
+
+    @Test
+    void theActiveProviderChecksItsConfigurationAtStartup() {
+        PaymentGateway cybersource = mock(PaymentGateway.class);
+        when(cybersource.name()).thenReturn("cybersource");
+        org.mockito.Mockito.doThrow(new IllegalStateException("not configured")).when(cybersource).checkConfiguration();
+        @SuppressWarnings("unchecked")
+        Instance<PaymentGateway> all = mock(Instance.class);
+        when(all.iterator()).thenAnswer(invocation -> List.of(cybersource).iterator());
+        gateways.gateways = all;
+        when(gateways.settings.provider()).thenReturn("cybersource");
+        assertThrows(IllegalStateException.class, () -> gateways.validate(LaunchMode.NORMAL, List.of("prod")));
+    }
 }

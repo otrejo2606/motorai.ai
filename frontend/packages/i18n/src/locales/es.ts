@@ -587,6 +587,26 @@ export const es = {
     paidASSISTED_SALE: 'Pago de la comisión registrado. Gracias por usar la venta asistida de Motoria.',
     backASSISTED_SALE: 'Volver a mis anuncios',
   },
+  hostedPayment: {
+    payWithCard: 'Pagar con tarjeta',
+    redirecting: 'Le estamos llevando a la página segura de pago…',
+    cardNotice:
+      'Usted escribe los datos de su tarjeta solo en la página segura del procesador de pagos. Motoria no los ve ni los guarda.',
+    retry: 'Intentar de nuevo',
+    approvedTitle: 'Pago aprobado',
+    approvedConfirming: 'Su banco aprobó el pago. Estamos recibiendo la confirmación; esta página se actualiza sola.',
+    declinedTitle: 'Pago rechazado',
+    declinedBody:
+      'Su banco no aprobó el pago y no se le cobró nada. Puede intentarlo de nuevo con la misma u otra tarjeta mientras el cobro esté vigente.',
+    reviewTitle: 'Pago en revisión',
+    reviewBody:
+      'El pago quedó en revisión y todavía no está confirmado. Le avisaremos el resultado; no hace falta que pague de nuevo.',
+    cancelledTitle: 'Pago cancelado',
+    cancelledBody: 'Usted canceló el pago y no se le cobró nada. Puede intentarlo de nuevo mientras el cobro esté vigente.',
+    errorTitle: 'No se pudo procesar el pago',
+    errorBody: 'Hubo un problema con la página de pago y no se le cobró nada. Por favor, inténtelo de nuevo en unos minutos.',
+    formError: 'No pudimos preparar la página de pago. Por favor, inténtelo de nuevo.',
+  },
   chargeStatus: {
     PENDING: 'Pendiente de pago',
     PAID: 'Pagado',
@@ -4605,6 +4625,7 @@ export const es = {
     VERIFICATION_ORDER: 'Verificación de vehículo',
     WHATSAPP_HANDOFF: 'Conversación de WhatsApp',
     GARAGE_REMINDER: 'Mi Garaje',
+    PARTS_RESERVATION: 'Llantas y repuestos',
   },
   socialPostKind: {
     LISTING: 'Anuncio',

@@ -588,6 +588,26 @@ export const en: Messages = {
     paidASSISTED_SALE: 'Commission payment recorded. Thank you for using Motoria assisted sale.',
     backASSISTED_SALE: 'Back to my listings',
   },
+  hostedPayment: {
+    payWithCard: 'Pay by card',
+    redirecting: 'Taking you to the secure payment page…',
+    cardNotice:
+      'You enter your card details only on the payment processor’s secure page. Motoria never sees or stores them.',
+    retry: 'Try again',
+    approvedTitle: 'Payment approved',
+    approvedConfirming: 'Your bank approved the payment. We are receiving the confirmation; this page updates itself.',
+    declinedTitle: 'Payment declined',
+    declinedBody:
+      'Your bank did not approve the payment and you were not charged. You can try again with the same or another card while the charge is open.',
+    reviewTitle: 'Payment under review',
+    reviewBody:
+      'The payment is under review and not confirmed yet. We will let you know the result; you do not need to pay again.',
+    cancelledTitle: 'Payment cancelled',
+    cancelledBody: 'You cancelled the payment and were not charged. You can try again while the charge is open.',
+    errorTitle: 'The payment could not be processed',
+    errorBody: 'There was a problem with the payment page and you were not charged. Please try again in a few minutes.',
+    formError: 'We could not prepare the payment page. Please try again.',
+  },
   chargeStatus: {
     PENDING: 'Awaiting payment',
     PAID: 'Paid',
@@ -4601,6 +4621,7 @@ export const en: Messages = {
     VERIFICATION_ORDER: 'Vehicle verification',
     WHATSAPP_HANDOFF: 'WhatsApp conversation',
     GARAGE_REMINDER: 'My Garage',
+    PARTS_RESERVATION: 'Tires and parts',
   },
   socialPostKind: {
     LISTING: 'Listing',

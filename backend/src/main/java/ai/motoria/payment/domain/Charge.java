@@ -118,6 +118,16 @@ public class Charge extends AuditableEntity {
         this.checkoutUrl = Objects.requireNonNull(checkoutUrl);
     }
 
+    /**
+     * The provider's reference of the payment once it is known (for example the transaction id that a refund needs).
+     * Blank or oversized references are ignored: the checkout reference stays.
+     */
+    public void recordProviderRef(String reference) {
+        if (reference != null && !reference.isBlank() && reference.length() <= 120) {
+            this.providerRef = reference;
+        }
+    }
+
     /** Same amount and currency as the charge; anything else is never treated as a payment of this charge. */
     public boolean matches(BigDecimal reportedAmount, String reportedCurrency) {
         return reportedAmount != null && amount.compareTo(reportedAmount) == 0 && currency.equalsIgnoreCase(reportedCurrency);

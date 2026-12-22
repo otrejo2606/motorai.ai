@@ -146,6 +146,12 @@ public class ChargeService implements ChargePort {
     }
 
     private ProviderEventOutcome apply(Charge charge, GatewayEvent event, Instant now) {
+        if (event.type() == PaymentGateway.EventType.NOTICE) {
+            // Verified but informative (an attempt declined on the hosted page, held for review, cancelled): recorded,
+            // the charge stays as it is. The payer can retry while it is pending.
+            Log.infov("payment.event.notice charge={0} event={1}", charge.getId(), event.eventId());
+            return ProviderEventOutcome.IGNORED;
+        }
         if (event.type() == PaymentGateway.EventType.FAILED) {
             if (charge.getStatus() != ChargeStatus.PENDING) {
                 return ProviderEventOutcome.IGNORED;
@@ -156,6 +162,11 @@ public class ChargeService implements ChargePort {
             return ProviderEventOutcome.FAILED;
         }
         // PAID
+        if (charge.getStatus() == ChargeStatus.PENDING || charge.getStatus() == ChargeStatus.EXPIRED
+                || charge.getStatus() == ChargeStatus.FAILED) {
+            // The provider's reference of the payment itself (for example the transaction id): refunds need it.
+            charge.recordProviderRef(event.providerRef());
+        }
         if (!charge.matches(event.amount(), event.currency())) {
             Log.warnv("payment.charge.amount_mismatch charge={0} expected={1} {2} reported={3} {4}", charge.getId(),
                     charge.getAmount(), charge.getCurrency(), event.amount(), event.currency());

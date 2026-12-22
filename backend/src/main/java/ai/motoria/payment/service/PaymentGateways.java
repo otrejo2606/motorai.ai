@@ -47,6 +47,7 @@ public class PaymentGateways {
                 && !find(provider).map(gateway -> gateway instanceof OmniaBrainPaymentGateway omnia && omnia.enabled()).orElse(false)) {
             throw new IllegalStateException("The omniabrain payment provider needs motoria.omniabrain.enabled=true");
         }
+        find(provider).ifPresent(PaymentGateway::checkConfiguration);
         if ("sandbox".equals(provider) && mode == LaunchMode.NORMAL) {
             if (!profiles.contains(DEMO_PROFILE)) {
                 throw new IllegalStateException("The sandbox payment provider is not allowed in production");
@@ -58,6 +59,17 @@ public class PaymentGateways {
     public Optional<PaymentGateway> active() {
         String provider = settings.provider();
         return PaymentSettings.NONE.equals(provider) ? Optional.empty() : find(provider);
+    }
+
+    /** Names of the providers that can be asked for the result of a pending charge (reconciliation job). */
+    public List<String> reconcilable() {
+        List<String> names = new java.util.ArrayList<>();
+        for (PaymentGateway gateway : gateways) {
+            if (gateway.reconcilable()) {
+                names.add(gateway.name());
+            }
+        }
+        return names;
     }
 
     public Optional<PaymentGateway> find(String name) {

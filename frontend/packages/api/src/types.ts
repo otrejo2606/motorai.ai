@@ -1646,6 +1646,11 @@ export interface Charge {
   /** Nota de credito del reembolso. */
   creditNoteKey?: string | null;
   creditNoteUrl?: string | null;
+  /**
+   * El pago se hace con un formulario firmado que el navegador envia a la pagina del procesador (CyberSource Secure
+   * Acceptance, add-pagos-cybersource): el portal pide los campos y envia el formulario.
+   */
+  checkoutForm?: boolean;
 }
 
 // ---------- Destacados y piezas para redes (add-promocion-redes) ----------
@@ -1760,6 +1765,7 @@ export const NOTIFICATION_TYPES = [
   'COVERAGE',
   'WHATSAPP_HANDOFF',
   'GARAGE_REMINDER',
+  'PARTS_RESERVATION',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

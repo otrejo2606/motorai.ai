@@ -32,6 +32,11 @@ public class PaymentSettings {
         return checkoutTtl;
     }
 
+    /** A page of the portal (for example "/mis-pagos"). */
+    public String portalUrl(String path) {
+        return checkoutBaseUrl.replaceAll("/+$", "") + path;
+    }
+
     /** Where the provider sends the payer back: the charge page of the portal. */
     public String returnUrl(java.util.UUID chargeId) {
         return checkoutBaseUrl.replaceAll("/+$", "") + "/payments/" + chargeId;

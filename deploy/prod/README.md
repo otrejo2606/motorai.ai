@@ -158,6 +158,28 @@ nano .env                              # complete los CHANGE_ME restantes y revi
      `timestamp.cuerpo` y `X-OmniaBrain-Timestamp`, ventana de 5 minutos). Rutas y nombres de cabeceras se ajustan con
      las variables `MOTORIA_OMNIABRAIN_PATH_*` y `MOTORIA_OMNIABRAIN_*_HEADER` de `application.properties`.
   4. El adaptador `simulator` es solo para la demo: el backend no arranca con él en producción.
+- **Cobros con CyberSource / Visa Acceptance** (`add-pagos-cybersource`): pago con tarjeta en la página segura de
+  CyberSource (Secure Acceptance Hosted Checkout); la tarjeta nunca pasa por Motoria. Funciona con cualquier banco
+  adquirente que procese con CyberSource: nada del código depende del banco. Para encenderlo:
+  1. Con el banco adquirente y CyberSource: cuenta (merchant ID) en el entorno de **pruebas**
+     (`businesscentertest.cybersource.com`) y luego en **producción** (los perfiles no se copian entre entornos).
+  2. En el Business Center, cree el perfil de Secure Acceptance (tipo *Hosted Checkout*), habilite CRC y/o USD,
+     tarjetas y 3-D Secure (Payer Authentication, lo activa el soporte de CyberSource), pida la página de respuesta
+     «hosted by you» y el *Merchant POST URL* con estas URL (Motoria también las envía firmadas en cada pago):
+     - respuesta al navegador y cancelación: `https://<MOTORIA_DOMAIN>/api/payments/returns/cybersource`
+     - notificación servidor a servidor: `https://<MOTORIA_DOMAIN>/api/payments/webhooks/cybersource`
+  3. Genere la *Security Key* del perfil (firma HMAC-SHA256): `access key` y `secret key`. Genere también una clave
+     REST *shared secret* (Key Management): `key id` y `shared secret`.
+  4. En `.env` (o el gestor de secretos): `MOTORIA_PAYMENT_PROVIDER=cybersource`,
+     `MOTORIA_CYBERSOURCE_ENVIRONMENT=test|production`, `MOTORIA_CYBERSOURCE_REST_AUTH=jwt` y, por perfil (ranuras
+     `P1`, `P2`): `_ID` (id lógico libre, por ejemplo `crc`), `_CURRENCIES` (`CRC`, `USD` o `CRC,USD`), `_MERCHANT_ID`,
+     `_PROFILE_ID`, `_ACCESS_KEY`, `_SECRET_KEY`, `_REST_KEY_ID`, `_REST_SECRET_KEY` y `_NEW_CHARGES` (`true`).
+     Cada cobro nuevo usa el primer perfil que acepte su moneda. El backend no arranca si falta algo.
+  5. Rotación de claves: ponga la clave anterior en `_PREVIOUS_ACCESS_KEY`/`_PREVIOUS_SECRET_KEY` y la nueva en
+     `_ACCESS_KEY`/`_SECRET_KEY`; al terminar la ventana, borre las anteriores.
+  6. Cambio de banco: configure el perfil nuevo en otra ranura y deje el anterior con `_NEW_CHARGES=false` hasta que
+     pase el plazo de reembolsos (180 días): sus cobros se siguen consultando y reembolsando con sus credenciales.
+  7. Un job concilia cada 5 minutos los cobros pendientes (Transaction Search) y reintenta reembolsos sin duplicarlos.
 
 ### 2.4 Preparar los buckets S3
 

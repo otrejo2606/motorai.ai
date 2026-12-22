@@ -40,8 +40,9 @@ public class PaymentQueryService {
 
     /** The charge with the simulated flag of its provider (sandbox or OmniaBrain simulator). */
     public ChargeResponse response(Charge charge) {
-        boolean simulated = gateways.find(charge.getProvider()).map(PaymentGateway::simulated).orElse(false);
-        return ChargeResponse.of(charge, simulated);
+        java.util.Optional<PaymentGateway> gateway = gateways.find(charge.getProvider());
+        return ChargeResponse.of(charge, gateway.map(PaymentGateway::simulated).orElse(false),
+                gateway.map(PaymentGateway::usesHostedForm).orElse(false));
     }
 
     /** «Mis pagos»: the caller's own charges, newest first, with the link to each electronic invoice. */

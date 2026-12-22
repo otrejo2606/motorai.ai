@@ -10,7 +10,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Expires unpaid checkouts (so a request does not hold the listing or the vehicle forever) and retries pending
+ * Reconciles pending charges with the providers that can be asked, expires unpaid checkouts (so a request does not
+ * hold the listing or the vehicle forever) and retries pending
  * refunds. Each charge in its own transaction: one failure does not block the rest.
  */
 @ApplicationScoped
@@ -24,8 +25,21 @@ public class ChargeMaintenanceJob {
     @Inject
     ai.motoria.payment.repository.ChargeRepository chargeRepository;
 
+    @Inject
+    ChargeReconciliation reconciliation;
+
+    @Inject
+    PaymentGateways gateways;
+
     @ConfigProperty(name = "motoria.payment.maintenance.enabled", defaultValue = "true")
     boolean enabled;
+
+    /** How long a charge waits for its notification before the provider is asked (add-pagos-cybersource D6). */
+    @ConfigProperty(name = "motoria.payment.reconcile-after", defaultValue = "PT10M")
+    java.time.Duration reconcileAfter;
+
+    /** Lookups per run, kept small as the provider's search guidance asks (15 identifiers or fewer). */
+    static final int RECONCILE_BATCH = 15;
 
     @Scheduled(every = "{motoria.payment.maintenance.every:5m}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void run() {
@@ -33,6 +47,15 @@ public class ChargeMaintenanceJob {
             return;
         }
         Instant now = Instant.now();
+        // First ask the provider about pending charges whose notification did not arrive (also those about to expire),
+        // so a payment that did happen is applied instead of expiring the charge and refunding it later.
+        int reconciled = 0;
+        for (UUID id : chargeRepository.pendingIdsForReconciliation(gateways.reconcilable(), now.minus(reconcileAfter),
+                RECONCILE_BATCH)) {
+            if (reconciliation.reconcile(id)) {
+                reconciled++;
+            }
+        }
         int expired = 0;
         for (UUID id : chargeRepository.expiredPendingIds(now, BATCH)) {
             if (chargeService.expire(id, now)) {
@@ -45,8 +68,8 @@ public class ChargeMaintenanceJob {
                 refunded++;
             }
         }
-        if (expired > 0 || refunded > 0) {
-            Log.infov("payment.maintenance expired={0} refunded={1}", expired, refunded);
+        if (expired > 0 || refunded > 0 || reconciled > 0) {
+            Log.infov("payment.maintenance reconciled={0} expired={1} refunded={2}", reconciled, expired, refunded);
         }
     }
 }

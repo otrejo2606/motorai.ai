@@ -1,9 +1,18 @@
 import { useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CHARGE_WAITING_STATUSES, safeCheckoutUrl, useCharge, useSandboxComplete, type Charge } from '@motoria/api';
+import {
+  CHARGE_WAITING_STATUSES,
+  parseHostedPaymentResult,
+  safeCheckoutUrl,
+  useCharge,
+  useSandboxComplete,
+  type Charge,
+  type HostedPaymentResult,
+} from '@motoria/api';
 import { Alert, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
 import { DocumentLinks } from './DocumentLinks';
+import { HostedCheckout, HostedPaymentNotice } from './HostedCheckout';
 import { recallPaymentReturn, rememberPaymentReturn, safeReturnPath } from './paymentReturn';
 
 /**
@@ -22,6 +31,8 @@ export function PaymentPage() {
     if (chargeId && returnParam) rememberPaymentReturn(chargeId, returnParam);
   }, [chargeId, returnParam]);
   const returnTo = returnParam ?? (chargeId ? recallPaymentReturn(chargeId) : null);
+  // Lo que respondio la pagina de pago del procesador (add-pagos-cybersource); solo elige el mensaje.
+  const hostedResult = parseHostedPaymentResult(searchParams.get('resultado'));
 
   if (charge.isLoading) return <Loading />;
   if (!charge.data) return <ErrorAlert error={charge.error} />;
@@ -31,7 +42,8 @@ export function PaymentPage() {
     <>
       <PageTitle subtitle={t('payment.secure')}>{t('payment.title')}</PageTitle>
       <ChargeSummary charge={data} />
-      <ChargeOutcome charge={data} returnTo={returnTo} />
+      {data.status === 'PENDING' && hostedResult ? <HostedPaymentNotice result={hostedResult} /> : null}
+      <ChargeOutcome charge={data} returnTo={returnTo} hostedResult={hostedResult} />
       <DocumentLinks charge={data} />
       {data.status === 'PENDING' ? (
         data.sandbox ? (
@@ -53,6 +65,10 @@ export function PaymentPage() {
             </div>
             <ErrorAlert error={complete.error} />
           </Card>
+        ) : data.checkoutForm ? (
+          hostedResult === 'approved' || hostedResult === 'review' ? null : (
+            <HostedCheckout charge={data} retry={hostedResult !== null} />
+          )
         ) : (
           <ExternalCheckout charge={data} />
         )
@@ -115,7 +131,15 @@ function ExternalCheckout({ charge }: { charge: Charge }) {
   );
 }
 
-function ChargeOutcome({ charge, returnTo }: { charge: Charge; returnTo: string | null }) {
+function ChargeOutcome({
+  charge,
+  returnTo,
+  hostedResult,
+}: {
+  charge: Charge;
+  returnTo: string | null;
+  hostedResult: HostedPaymentResult | null;
+}) {
   const { t } = useTranslation();
   const fallback =
     charge.purpose === 'VERIFICATION_ORDER'
@@ -138,14 +162,20 @@ function ChargeOutcome({ charge, returnTo }: { charge: Charge; returnTo: string 
   switch (charge.status) {
     case 'PAID':
       return (
-        <Alert tone="success" title={t('payment.paidTitle')}>
+        <Alert
+          tone="success"
+          title={hostedResult === 'approved' ? t('hostedPayment.approvedTitle') : t('payment.paidTitle')}
+        >
           <p>{t('payment.paid' + charge.purpose)}</p>
           {backLink}
         </Alert>
       );
     case 'FAILED':
       return (
-        <Alert tone="error" title={t('payment.failedTitle')}>
+        <Alert
+          tone="error"
+          title={hostedResult === 'declined' ? t('hostedPayment.declinedTitle') : t('payment.failedTitle')}
+        >
           <p>{t('payment.failedBody')}</p>
           {backLink}
         </Alert>

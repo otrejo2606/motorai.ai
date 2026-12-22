@@ -26,6 +26,15 @@ public class ChargeRepository implements PanacheRepositoryBase<Charge, UUID> {
                 .page(0, limit).stream().map(Charge::getId).toList();
     }
 
+    /** Pending charges of the given providers opened before a moment, the closest to expiry first. */
+    public List<UUID> pendingIdsForReconciliation(List<String> providers, Instant openedBefore, int limit) {
+        if (providers.isEmpty()) {
+            return List.of();
+        }
+        return find("status = ?1 and provider in ?2 and createdAt < ?3", Sort.ascending("expiresAt"),
+                ChargeStatus.PENDING, providers, openedBefore).page(0, limit).stream().map(Charge::getId).toList();
+    }
+
     public List<UUID> refundPendingIds(int limit) {
         return find("status", Sort.ascending("updatedAt"), ChargeStatus.REFUND_PENDING)
                 .page(0, limit).stream().map(Charge::getId).toList();

@@ -5,6 +5,8 @@ import ai.motoria.common.dto.PageResponse;
 import ai.motoria.payment.domain.Charge;
 import ai.motoria.payment.integration.PaymentGateway;
 import ai.motoria.payment.service.ChargeService;
+import ai.motoria.payment.service.HostedCheckoutService;
+import ai.motoria.payment.dto.CheckoutFormResponse;
 import ai.motoria.payment.service.PaymentGateways;
 import ai.motoria.payment.service.PaymentQueryService;
 import ai.motoria.payment.service.SandboxPaymentService;
@@ -51,6 +53,9 @@ class PaymentResourceTest {
 
     @InjectMock
     SandboxPaymentService sandbox;
+
+    @InjectMock
+    HostedCheckoutService hostedCheckout;
 
     @InjectMock
     RedisDataSource redisDataSource;
@@ -137,5 +142,64 @@ class PaymentResourceTest {
                 .when().post("/admin/payments/charges/" + charge.getId() + "/refund").then().statusCode(400);
         given().contentType("application/json").body("{\"reason\":\"No se prestó\"}")
                 .when().post("/admin/payments/charges/" + charge.getId() + "/refund").then().statusCode(200);
+    }
+
+    // ---------- add-pagos-cybersource ----------
+
+    @Test
+    void aFormEncodedNotificationReachesTheGatewayUntouched() {
+        when(gateway.name()).thenReturn("cybersource");
+        PaymentGateway.GatewayEvent event = new PaymentGateway.GatewayEvent("txn:1", PaymentGateway.EventType.PAID,
+                UUID.randomUUID(), "crc:x:1", new BigDecimal("15000"), "CRC");
+        org.mockito.ArgumentCaptor<byte[]> body = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        when(gateway.parseWebhook(anyMap(), body.capture())).thenReturn(event);
+
+        given().contentType("application/x-www-form-urlencoded").body("decision=ACCEPT&signature=a%2Bb%3D")
+                .when().post("/payments/webhooks/cybersource").then().statusCode(204);
+        org.junit.jupiter.api.Assertions.assertEquals("decision=ACCEPT&signature=a%2Bb%3D",
+                new String(body.getValue(), java.nio.charset.StandardCharsets.UTF_8));
+        verify(chargeService).process(eq("cybersource"), eq(event));
+    }
+
+    @Test
+    void theBrowserResponseOnlyRedirectsToTheResultPage() {
+        when(gateway.name()).thenReturn("cybersource");
+        UUID chargeId = UUID.randomUUID();
+        when(gateway.parseBrowserReturn(anyMap(), any())).thenReturn(Optional.of(
+                new PaymentGateway.BrowserReturn(chargeId, PaymentGateway.ReturnOutcome.DECLINED)));
+
+        given().redirects().follow(false).contentType("application/x-www-form-urlencoded").body("decision=DECLINE")
+                .when().post("/payments/returns/cybersource").then().statusCode(303)
+                .header("Location", org.hamcrest.Matchers.endsWith("/payments/" + chargeId + "?resultado=declined"));
+        verify(chargeService, never()).process(anyString(), any());
+    }
+
+    @Test
+    void anUnverifiedBrowserResponseGoesToMyPayments() {
+        when(gateway.name()).thenReturn("cybersource");
+        when(gateway.parseBrowserReturn(anyMap(), any())).thenReturn(Optional.empty());
+
+        given().redirects().follow(false).contentType("application/x-www-form-urlencoded").body("decision=ACCEPT")
+                .when().post("/payments/returns/cybersource").then().statusCode(303)
+                .header("Location", org.hamcrest.Matchers.endsWith("/mis-pagos"));
+        given().redirects().follow(false).body("x").when().post("/payments/returns/other").then().statusCode(303)
+                .header("Location", org.hamcrest.Matchers.endsWith("/mis-pagos"));
+    }
+
+    @Test
+    void theCheckoutFormNeedsASession() {
+        given().when().post("/payments/charges/" + UUID.randomUUID() + "/checkout-form").then().statusCode(401);
+    }
+
+    @Test
+    @TestSecurity(user = "seller", roles = "SELLER")
+    void thePayerGetsTheSignedFields() {
+        UUID chargeId = UUID.randomUUID();
+        when(hostedCheckout.form(chargeId, "en")).thenReturn(new CheckoutFormResponse(
+                "https://testsecureacceptance.cybersource.com/pay", "POST", java.util.Map.of("amount", "15000.00")));
+
+        given().when().post("/payments/charges/" + chargeId + "/checkout-form?lang=en").then().statusCode(200)
+                .body("method", org.hamcrest.Matchers.equalTo("POST"))
+                .body("fields.amount", org.hamcrest.Matchers.equalTo("15000.00"));
     }
 }
