@@ -47,6 +47,14 @@ Todos usan la contraseña **`Demo2026!`**.
 | `taller@motoria.demo` | PARTNER | Portal del taller aliado (Taller Demo Motoria, ficticio): una inspección del Honda Civic 2013 ya en captura para **Importar reporte del escáner** |
 
 También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de inicio de sesión.
+El botón **Crear cuenta** del portal abre directamente ese formulario de registro (con Keycloak 26.0 usa el
+endpoint de registro del realm; desde 26.1 usa el parámetro estándar `prompt=create`).
+
+**Recuperar contraseña:** en la demo está apagado (`resetPasswordAllowed: false` en
+`keycloak/motoria-realm.json`) porque no hay servidor de correo: el enlace «¿Olvidó su contraseña?» solo llevaría a
+un error de envío. En producción está encendido y el correo sale por el SMTP configurado por variables de entorno
+(`deploy/prod`). Para probarlo en local, levante un SMTP de pruebas, configure `smtpServer` en el realm y cambie
+esa opción a `true`. Si olvida una clave de la demo, cámbiela desde la consola de Keycloak (http://localhost:8180).
 Las cuentas nuevas reciben los roles BUYER y SELLER.
 
 
