@@ -3486,6 +3486,20 @@ export const en: Messages = {
       show: 'View {{name}}',
       missing: 'Image not available.',
     },
+    vehicleReport: {
+      open: 'Open the Motoria Report for this vehicle',
+      back: 'Back to the listing review',
+      noVehicle: 'This listing has no vehicle linked yet, so there is no report.',
+      staffNote: 'Staff view: it includes the full VIN and the text of the encumbrances. Do not share this screen with third parties.',
+      mileageUsed: 'Mileage used',
+      mileageClass: 'Classification',
+      mileageBand: 'Expected range for its age',
+      vinValidity: {
+        VALID: 'The VIN matches the standard format and its check digit.',
+        NOT_STANDARD: 'The VIN does not follow the standard 17-character format.',
+        CHECK_DIGIT_MISMATCH: 'The VIN check digit does not match: check that it was typed correctly.',
+      },
+    },
     listingReview: {
       review: 'Review',
       view: 'View',

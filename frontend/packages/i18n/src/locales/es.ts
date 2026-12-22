@@ -3493,6 +3493,20 @@ export const es = {
       show: 'Ver {{name}}',
       missing: 'Imagen no disponible.',
     },
+    vehicleReport: {
+      open: 'Ver el Informe Motoria de este vehículo',
+      back: 'Volver a la revisión del anuncio',
+      noVehicle: 'Este anuncio todavía no tiene un vehículo asociado, así que no hay informe.',
+      staffNote: 'Vista del equipo: incluye el VIN completo y el texto de los gravámenes. No comparta esta pantalla con terceros.',
+      mileageUsed: 'Kilometraje usado',
+      mileageClass: 'Clasificación',
+      mileageBand: 'Rango esperado para su edad',
+      vinValidity: {
+        VALID: 'El VIN cumple el formato estándar y su dígito verificador.',
+        NOT_STANDARD: 'El VIN no sigue el formato estándar de 17 caracteres.',
+        CHECK_DIGIT_MISMATCH: 'El dígito verificador del VIN no coincide: revise que esté bien escrito.',
+      },
+    },
     listingReview: {
       review: 'Revisar',
       view: 'Ver',

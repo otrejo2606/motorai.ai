@@ -94,6 +94,16 @@ function OrderCard({ order }: { order: PartsOrder }) {
         </p>
       ) : null}
       {order.refundRequested ? <p className="m-parts__sub">{t('parts.orders.refund')}</p> : null}
+      {order.refundAmount !== null && order.refundAmount !== undefined ? (
+        <p className="m-parts__sub" data-testid="order-refund-amount">
+          {t('parts.orders.refundAmount', { amount: format.price(order.refundAmount) })}
+        </p>
+      ) : null}
+      {order.packDiscountLost ? (
+        <p className="m-parts__sub" data-testid="order-pack-discount-lost">
+          {t('parts.orders.packDiscountLost', { amount: format.price(order.packDiscountLost) })}
+        </p>
+      ) : null}
       {order.returnRequestedAt ? (
         <p className="m-parts__sub">{t('parts.orders.returnRequested', { date: format.date(order.returnRequestedAt) })}</p>
       ) : order.returnable && order.returnUntil ? (

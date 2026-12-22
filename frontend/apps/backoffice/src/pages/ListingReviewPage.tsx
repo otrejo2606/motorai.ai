@@ -132,6 +132,11 @@ export function ListingReviewPage() {
         </Alert>
       ) : null}
       {!pending ? <Alert tone="info" title={t('backoffice.listingReview.notPending')} /> : null}
+      {data.vehicleId ? (
+        <p>
+          <Link to={'/listings/' + data.id + '/report'}>{t('backoffice.vehicleReport.open')}</Link>
+        </p>
+      ) : null}
       <ListingMileageCheck listingId={data.id} />
       <ListingMileageReview listing={data} />
       <ErrorAlert error={publish.error} />
