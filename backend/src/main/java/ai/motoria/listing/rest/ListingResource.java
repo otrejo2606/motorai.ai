@@ -1,5 +1,6 @@
 package ai.motoria.listing.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.AttachPhotoRequest;
 import ai.motoria.listing.dto.CopySuggestionResponse;
@@ -241,6 +242,7 @@ public class ListingResource {
     }
 
     @POST
+    @DailyQuota(value = "listing-copy-suggestions", defaultLimit = 20)
     @Path("/{listingId}/copy-suggestions")
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public CopySuggestionResponse copySuggestions(@PathParam("listingId") UUID listingId,

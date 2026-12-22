@@ -1,5 +1,6 @@
 package ai.motoria.inspection.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.inspection.dto.TiveViews;
 import ai.motoria.inspection.service.TiveCardService;
 import jakarta.annotation.security.PermitAll;
@@ -37,6 +38,7 @@ public class TiveCardResource {
 
     /** What the card says and how it compares with the listing; nothing is saved. */
     @POST
+    @DailyQuota(value = "tive-previews", defaultLimit = 10)
     @Path("/preview")
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public TiveViews.Preview preview(@PathParam("listingId") UUID listingId,

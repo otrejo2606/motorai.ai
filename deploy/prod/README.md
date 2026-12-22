@@ -457,9 +457,24 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 ### 6.6 Límites de peticiones y de tamaño
 
 - Límite por minuto atómico en Redis (`SET NX EX` + `INCR`) y **cuotas diarias por usuario** en las acciones caras
-  (respuesta 429 `DAILY_QUOTA_EXCEEDED`): recomendación de precio (`MOTORIA_QUOTA_PRICING_RECOMMENDATIONS`, 20),
-  consultas de personas (100) y vehículos (30) al registro, verificaciones de identidad (5), preguntas en anuncios
-  (20) y solicitudes de crédito (10). Ver `motoria.rate-limit.daily.*` en `application.properties`.
+  (respuesta 429 `DAILY_QUOTA_EXCEEDED`; 0 desactiva una cuota). Propiedades `motoria.rate-limit.daily.*` en
+  `application.properties`:
+
+  | Acción | Propiedad (`motoria.rate-limit.daily.…`) | Variable de entorno | Por día |
+  | --- | --- | --- | --- |
+  | Recomendación de precio (IA) | `pricing-recommendations` | `MOTORIA_QUOTA_PRICING_RECOMMENDATIONS` | 20 |
+  | Consulta de personas al registro (backoffice) | `person-registry-lookups` | `MOTORIA_QUOTA_PERSON_REGISTRY_LOOKUPS` | 100 |
+  | Consulta de vehículos al registro | `vehicle-registry-lookups` | `MOTORIA_QUOTA_VEHICLE_REGISTRY_LOOKUPS` | 30 |
+  | Verificación de identidad | `identity-verifications` | `MOTORIA_QUOTA_IDENTITY_VERIFICATIONS` | 5 |
+  | Preguntas en anuncios | `listing-questions` | `MOTORIA_QUOTA_LISTING_QUESTIONS` | 20 |
+  | Solicitudes de crédito | `credit-applications` | `MOTORIA_QUOTA_CREDIT_APPLICATIONS` | 10 |
+  | Sugerencias de texto del anuncio (IA) | `listing-copy-suggestions` | `MOTORIA_QUOTA_LISTING_COPY_SUGGESTIONS` | 20 |
+  | Vista previa de la tarjeta TIVE (lectura IA) | `tive-previews` | `MOTORIA_QUOTA_TIVE_PREVIEWS` | 10 |
+  | Vista previa del informe OBD (taller) | `obd-previews` | `MOTORIA_QUOTA_OBD_PREVIEWS` | 30 |
+
+- El WhatsApp de vendedores que un comprador abre por día tiene su propio límite
+  (`motoria.listing.whatsapp.daily-limit-per-user`, 30; 429 `LISTING_WHATSAPP_LIMIT`). Si Redis no responde, el
+  enlace no se entrega (503 `LISTING_WHATSAPP_LIMIT_UNAVAILABLE`).
 - Cuerpo máximo: 2 MB por defecto; webhooks 64 KB (se rechazan por `Content-Length` antes de leerlos); subidas con
   límites propios (videos 20 MB, grabaciones 11 MB, tarjeta TIVE 12 MB, OBD 8 MB, logos y fotos de tienda 9 MB,
   importación del catálogo 3 MB). Respuesta 413 `MEDIA_TOO_LARGE`.

@@ -1,5 +1,6 @@
 package ai.motoria.inspection.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.inspection.dto.InspectionReport;
 import ai.motoria.inspection.dto.InspectionRequests;
@@ -160,6 +161,7 @@ public class InspectionResource {
      * resolved against the catalog; nothing is saved.
      */
     @POST
+    @DailyQuota(value = "obd-previews", defaultLimit = 30)
     @Path("/{inspectionId}/obd-report/preview")
     @RolesAllowed("PARTNER")
     public InspectionViews.ObdPreview previewObdReport(@PathParam("inspectionId") UUID inspectionId,
