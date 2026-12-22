@@ -1119,6 +1119,12 @@ textarea.m-ncase-editor {
 }
 
 @media (max-width: 860px) {
+  /* Justificado en una columna angosta abre huecos entre palabras. */
+  .m-ncase-deed p {
+    text-align: left;
+    hyphens: auto;
+  }
+
   .m-ncase-grid,
   .m-ncase-party-grid,
   .m-ncase-templates {

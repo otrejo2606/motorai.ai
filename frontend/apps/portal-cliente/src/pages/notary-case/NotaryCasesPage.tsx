@@ -105,13 +105,15 @@ function CaseRow({ item, dateTime }: { item: CaseSummary; dateTime: (value: stri
         <StageBar stage={item.stage} />
         <small>{t('notaryCase.stage.' + item.stage)}</small>
       </td>
-      <td className="m-ncase-table__pills">
-        {item.stage === 'ACCEPTANCE' ? (
-          <Pill tone={item.acceptedCount === 2 ? 'ok' : 'info'}>{t('notaryCase.list.accepted', { count: item.acceptedCount })}</Pill>
-        ) : null}
-        {item.openChangeRequests > 0 ? <Pill tone="warn">{t('notaryCase.list.changes', { count: item.openChangeRequests })}</Pill> : null}
-        {item.documentsToReview > 0 ? <Pill tone="warn">{t('notaryCase.list.documents', { count: item.documentsToReview })}</Pill> : null}
-        {item.status === 'DEFECTIVE' ? <Pill tone="bad">{t('transfers.status.DEFECTIVE')}</Pill> : null}
+      <td>
+        <div className="m-ncase-table__pills">
+          {item.stage === 'ACCEPTANCE' ? (
+            <Pill tone={item.acceptedCount === 2 ? 'ok' : 'info'}>{t('notaryCase.list.accepted', { count: item.acceptedCount })}</Pill>
+          ) : null}
+          {item.openChangeRequests > 0 ? <Pill tone="warn">{t('notaryCase.list.changes', { count: item.openChangeRequests })}</Pill> : null}
+          {item.documentsToReview > 0 ? <Pill tone="warn">{t('notaryCase.list.documents', { count: item.documentsToReview })}</Pill> : null}
+          {item.status === 'DEFECTIVE' ? <Pill tone="bad">{t('transfers.status.DEFECTIVE')}</Pill> : null}
+        </div>
       </td>
       <td>{item.scheduledAt ? dateTime(item.scheduledAt) : <span className="m-ncase-muted">—</span>}</td>
     </tr>
