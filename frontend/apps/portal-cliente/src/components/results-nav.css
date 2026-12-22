@@ -95,3 +95,17 @@
     padding-bottom: 80px;
   }
 }
+
+/* «Escribir al vendedor» con sesion: el error (limite diario, solo verificados) se muestra sobre la barra. */
+.m-listing-actionbar__error {
+  position: absolute;
+  bottom: 100%;
+  left: 8px;
+  right: 8px;
+}
+
+button.m-listing-actionbar__btn {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}

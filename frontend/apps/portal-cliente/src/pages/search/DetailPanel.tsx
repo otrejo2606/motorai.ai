@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  sellerWhatsappHref,
   useFairPrice,
   useListing,
   type FairPrice,
@@ -12,6 +11,7 @@ import {
 import { CertificationBadge, ErrorAlert, Loading, SpecFieldIcon, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { FavoriteButton } from '../../components/FavoriteButton';
+import { useOpenSellerWhatsapp } from '../../components/ContactButtons';
 import { ListingSealModules } from '../../components/ListingSealModules';
 import { PhotoLightbox } from '../../components/PhotoLightbox';
 import { SafetyTipsNote } from '../../components/SafetyTips';
@@ -120,6 +120,7 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
   const titleId = 'search-panel-title';
   // add-ubicacion-cercania: cantón del anuncio y, con ubicación del comprador, «a ~12 km».
   const placeText = useListingPlaceText(base ?? {});
+  const { open: openSeller, whatsapp } = useOpenSellerWhatsapp(id);
 
   if (!base) {
     return (
@@ -224,9 +225,9 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
 
       <div className="m-panel__actions">
         {detail?.sellerWhatsapp ? (
-          <a className="m-panel__btn m-panel__btn--primary" href={sellerWhatsappHref(appConfig.apiBaseUrl, id)} target="_blank" rel="noopener noreferrer">
+          <button type="button" className="m-panel__btn m-panel__btn--primary" onClick={openSeller} disabled={whatsapp.isPending}>
             {t('searchSplit.panel.contact')}
-          </a>
+          </button>
         ) : (
           <Link className="m-panel__btn m-panel__btn--primary" to={{ pathname: fullHref, hash: '#agendar' }} state={FROM_SEARCH_STATE}>
             {t('searchSplit.panel.contact')}
@@ -242,6 +243,7 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
           <ShareIcon />
         </button>
         <NotInterestedButton name={name} className="m-panel__icon-btn" onClick={() => onHide(id, name)} />
+        {whatsapp.error ? <ErrorAlert error={whatsapp.error} /> : null}
         <Link className="m-panel__full" to={fullHref} state={FROM_SEARCH_STATE} aria-label={t('searchSplit.panel.fullListingLabel', { name })}>
           {t('searchSplit.panel.fullListing')} <span aria-hidden="true">↗</span>
         </Link>

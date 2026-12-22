@@ -967,6 +967,12 @@
   text-decoration: none;
 }
 
+button.m-panel__btn {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .m-panel__btn--primary {
   background: var(--m-color-primary);
   color: var(--m-color-primary-text);

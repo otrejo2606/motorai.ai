@@ -19,6 +19,24 @@ export interface ContactButtonsProps {
 }
 
 /**
+ * «Escribir al vendedor» (M3): sin sesion pide iniciar sesion y vuelve a la misma pagina; con sesion pide el enlace al
+ * backend (con el token y el limite diario) y abre WhatsApp.
+ */
+export function useOpenSellerWhatsapp(listingId: string) {
+  const auth = useAuth();
+  const signIn = useSignIn();
+  const whatsapp = useSellerWhatsapp();
+  const open = () => {
+    if (!auth.isAuthenticated) {
+      signIn();
+      return;
+    }
+    whatsapp.mutate(listingId, { onSuccess: ({ url }) => window.location.assign(url) });
+  };
+  return { open, whatsapp };
+}
+
+/**
  * Dos botones distintos en la ficha (add-plan-maestro-comercial D2): «Escribir al vendedor» abre el WhatsApp del
  * vendedor o la agencia (el enlace lo da el backend solo con sesion y con limite diario: el numero no se publica y el
  * clic se cuenta; sin sesion se pide iniciar sesion y se vuelve a la ficha) y «Pedir
@@ -35,15 +53,7 @@ export function ContactButtons({
 }: ContactButtonsProps) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const signIn = useSignIn();
-  const whatsapp = useSellerWhatsapp();
-  const openSeller = () => {
-    if (!auth.isAuthenticated) {
-      signIn();
-      return;
-    }
-    whatsapp.mutate(listingId, { onSuccess: ({ url }) => window.location.assign(url) });
-  };
+  const { open: openSeller, whatsapp } = useOpenSellerWhatsapp(listingId);
   const verifyHref = verifyRequestHref(motoriaWhatsapp, name, code);
   const external = verifyHref.startsWith('https://');
   return (

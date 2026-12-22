@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { sellerWhatsappHref } from '@motoria/api';
-import { useFormat } from '@motoria/ui';
+import { useOpenSellerWhatsapp } from './ContactButtons';
+import { ErrorAlert, useFormat } from '@motoria/ui';
 import { appConfig } from '../config';
 import {
   FROM_SEARCH_STATE,
@@ -66,12 +66,18 @@ export function ResultsNav({ listingId }: { listingId: string }) {
 /** Botones fijos al pie de la ficha en el celular: Contactar y Financiar. */
 export function MobileListingActions({ listingId, sellerWhatsapp }: { listingId: string; sellerWhatsapp: boolean }) {
   const { t } = useTranslation();
+  const { open, whatsapp } = useOpenSellerWhatsapp(listingId);
   return (
     <div className="m-listing-actionbar" role="region" aria-label={t('resultsNav.actionsLabel')}>
+      {whatsapp.error ? (
+        <div className="m-listing-actionbar__error">
+          <ErrorAlert error={whatsapp.error} />
+        </div>
+      ) : null}
       {sellerWhatsapp ? (
-        <a className="m-listing-actionbar__btn" href={sellerWhatsappHref(appConfig.apiBaseUrl, listingId)} target="_blank" rel="noopener noreferrer">
+        <button type="button" className="m-listing-actionbar__btn" onClick={open} disabled={whatsapp.isPending}>
           {t('resultsNav.contact')}
-        </a>
+        </button>
       ) : (
         <a className="m-listing-actionbar__btn" href="#agendar">
           {t('resultsNav.contact')}
