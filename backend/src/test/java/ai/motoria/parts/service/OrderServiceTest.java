@@ -204,6 +204,43 @@ class OrderServiceTest {
     }
 
     @Test
+    void aStoreThatCancelsAConfirmedOrderIsChargedTheCommissionOnce() {
+        PartsOrder order = paidOrder();
+        StoreService storeService = mock(StoreService.class);
+        when(storeService.myActiveStore()).thenReturn(store);
+        service.storeService = storeService;
+        service.storeAction(order.getId(), "confirm", null, null);
+
+        service.storeAction(order.getId(), "cancel", "El cliente no llegó", null);
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        verify(service.chargePort).refundPaid(eq(order.getChargeId()), anyString());
+        List<StoreLedgerEntry> commissions = booked.stream()
+                .filter(entry -> entry.getKind() == LedgerKind.COMMISSION).toList();
+        assertEquals(1, commissions.size());
+        assertEquals(store.getId(), commissions.get(0).getStoreId());
+        assertEquals(new BigDecimal("-9000.00"), commissions.get(0).getAmount(), "10 % of interior");
+        assertTrue(booked.stream().noneMatch(entry -> entry.getKind() == LedgerKind.SALE),
+                "nothing was sold: only the fee");
+
+        // Idempotent: booking again (a retried job or request) does not add a second fee.
+        service.bookCommission(order, store, service.categoryService.directory(), NOW);
+        assertEquals(1, booked.stream().filter(entry -> entry.getKind() == LedgerKind.COMMISSION).count());
+    }
+
+    @Test
+    void aStoreThatRejectsBeforeConfirmingPaysNoCommission() {
+        PartsOrder order = paidOrder();
+        StoreService storeService = mock(StoreService.class);
+        when(storeService.myActiveStore()).thenReturn(store);
+        service.storeService = storeService;
+
+        service.storeAction(order.getId(), "reject", "Sin existencia", null);
+
+        assertTrue(booked.isEmpty());
+    }
+
+    @Test
     void anUnconfirmedOrderIsCancelledAndRefundedAfterTheDeadline() {
         PartsOrder order = paidOrder();
         when(service.orders.unconfirmedBefore(any())).thenReturn(List.of(order));

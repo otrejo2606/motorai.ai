@@ -338,6 +338,9 @@ public class OrderService {
                 transition(() -> order.cancelByStore(text, now));
                 Log.warnv("parts.order.store_cancelled_after_confirm order={0} store={1}", order.getId(),
                         store.getId());
+                // A store that confirms and then cancels may be closing the sale outside the platform: the fee it
+                // would have paid is charged anyway (P7), once per order.
+                bookCommission(order, store, categoryService.directory(), now);
                 release(order);
                 refund(order, "Cancelado por la tienda");
                 notifyBuyer(order, "Pedido " + order.getCode() + " cancelado", "Motivo: " + order.getReason()
@@ -471,6 +474,14 @@ public class OrderService {
         if (order.isPaidOnline() && ledger.findEntry(order.getId(), LedgerKind.SALE).isEmpty()) {
             ledger.persist(StoreLedgerEntry.sale(order, now));
         }
+        bookCommission(order, store, directory, now);
+    }
+
+    /**
+     * COMMISSION per category of the store, once per order (idempotent): for a completed order and, as a penalty, for
+     * a confirmed order the store cancelled.
+     */
+    void bookCommission(PartsOrder order, PartsStore store, CategoryDirectory directory, Instant now) {
         if (ledger.findEntry(order.getId(), LedgerKind.COMMISSION).isPresent()) {
             return;
         }
