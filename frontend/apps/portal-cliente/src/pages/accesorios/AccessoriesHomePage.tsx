@@ -76,6 +76,12 @@ export function AccessoriesHomePage() {
         <h2 id="parts-forcar" className="m-parts__h2">
           {t('parts.forYourCar')}
         </h2>
+        {/* add-accesorios-compatibles: todo lo que calza, por sección, con el kit de Motoria. */}
+        <p>
+          <Link className="m-btn m-btn--primary m-btn--pill" to="/accesorios/para-su-carro">
+            {t('parts.fit.title')} →
+          </Link>
+        </p>
         {!auth.isAuthenticated ? (
           <p className="m-parts__sub">{t('parts.forYourCarSignIn')}</p>
         ) : cars.length === 0 ? (
@@ -97,6 +103,7 @@ export function AccessoriesHomePage() {
                     </div>
                   </div>
                   <p className="m-parts-forcar__links">
+                    <Link to={'/accesorios/para-su-carro?carro=' + encodeURIComponent(car.id)}>{t('parts.fit.garageLink')}</Link>
                     <Link to={partsHref('llantas', { size: carTireSize(car), car: car.id })}>{categoryName(categories.find((c) => c.code === 'llantas'), 'Llantas')}</Link>
                     {categories
                       .filter((category) => category.code !== 'llantas' && ['baterias', 'frenos', 'luces', 'aceites-filtros'].includes(category.code))

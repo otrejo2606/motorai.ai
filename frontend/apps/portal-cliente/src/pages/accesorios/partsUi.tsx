@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -148,10 +149,18 @@ export function OfferCard({
   offer,
   carId,
   showCompat,
+  tag,
+  footer,
+  hideActions = false,
 }: {
   offer: PartsOffer;
   carId: string | null;
   showCompat: boolean;
+  /** add-accesorios-compatibles: etiqueta de compatibilidad (verde, ámbar, rojo o gris) bajo el título. */
+  tag?: ReactNode;
+  /** Acción en lugar de «Agregar» (p. ej. «Ver aros 6×139,7» en uno que no calza). */
+  footer?: ReactNode;
+  hideActions?: boolean;
 }) {
   const { t } = useTranslation();
   const format = usePartsFormat();
@@ -193,6 +202,7 @@ export function OfferCard({
           <Link to={href}>{offer.title}</Link>
         </h3>
         {isTire ? <p className="m-parts-card__spec">{tireSpec(t, offer)}</p> : <p className="m-parts-card__spec">{offer.categoryName}</p>}
+        {tag}
         <div className="m-parts-chips">
           {showCompat && offer.compatible && !offer.universal ? (
             <span className="m-parts-chip m-parts-chip--fit">✓ {t('parts.card.compatible')}</span>
@@ -216,6 +226,8 @@ export function OfferCard({
         <p className="m-parts-card__store">
           {offer.storeName} · {offer.canton}
         </p>
+        {footer}
+        {hideActions ? null : (
         <div className="m-parts-card__actions">
           {offer.stock > 0 ? (
             inCart ? (
@@ -234,6 +246,7 @@ export function OfferCard({
             {t('parts.card.details')}
           </Link>
         </div>
+        )}
       </div>
     </article>
   );

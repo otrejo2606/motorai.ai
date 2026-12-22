@@ -116,6 +116,8 @@ describe('MyGaragePage', () => {
     );
     expect(screen.getByRole('link', { name: es.garage.car.verify }).getAttribute('href')).toBe('/verificar?placa=BKL482');
     expect(screen.getByRole('link', { name: es.garage.car.publish }).getAttribute('href')).toBe('/sell?placa=BKL482');
+    // add-accesorios-compatibles: el enlace lleva el id del carro, nunca la placa.
+    expect(screen.getByRole('link', { name: es.parts.fit.garageLink }).getAttribute('href')).toBe('/accesorios/para-su-carro?carro=' + CAR_ID);
     expect(screen.getByRole('button', { name: es.garage.consent.withdraw })).toBeTruthy();
     expect(screen.getByText(es.garage.privacy.deleteAll)).toBeTruthy();
   });

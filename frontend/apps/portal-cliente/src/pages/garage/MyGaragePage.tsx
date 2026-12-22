@@ -139,6 +139,10 @@ function CarCard({ car, garage, onEdit }: { car: GarageCar; garage: Garage; onEd
         <Link className="m-btn m-btn--secondary" to={garageSellHref(car.plate)}>
           {t('garage.car.publish')}
         </Link>
+        {/* add-accesorios-compatibles: solo el id del carro (la placa no viaja en la dirección). */}
+        <Link className="m-btn m-btn--secondary" to={'/accesorios/para-su-carro?carro=' + encodeURIComponent(car.id)}>
+          {t('parts.fit.garageLink')}
+        </Link>
       </div>
       <ErrorAlert error={remove.error} />
       <p className="m-garage-car__remove">

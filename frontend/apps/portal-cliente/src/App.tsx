@@ -62,6 +62,7 @@ import { AccessoriesHomePage } from './pages/accesorios/AccessoriesHomePage';
 import { CategoryPage } from './pages/accesorios/CategoryPage';
 import { ProductPage } from './pages/accesorios/ProductPage';
 import { CartPage } from './pages/accesorios/CartPage';
+import { ForVehiclePage } from './pages/accesorios/ForVehiclePage';
 import { MyOrdersPage } from './pages/accesorios/MyOrdersPage';
 import { StoreApplyPage, StorePage } from './pages/accesorios/StorePage';
 import { LocationButton } from './components/location/LocationButton';
@@ -259,6 +260,8 @@ export function App() {
         <Route path="/accesorios" element={<AccessoriesHomePage />} />
         <Route path="/accesorios/buscar" element={<CategoryPage />} />
         <Route path="/accesorios/carrito" element={<CartPage />} />
+        {/* add-accesorios-compatibles */}
+        <Route path="/accesorios/para-su-carro" element={<ForVehiclePage />} />
         <Route path="/accesorios/producto/:id" element={<ProductPage />} />
         <Route
           path="/accesorios/pedidos"

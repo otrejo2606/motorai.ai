@@ -53,7 +53,19 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
   const offers = products.map((query) => query.data ?? null);
   const lines: CartLine[] = entries.flatMap((entry, index) => {
     const offer = offers[index];
-    return offer && offer.status === 'ACTIVE' ? [{ offer, quantity: entry.quantity, install: entry.install, alignment: entry.alignment }] : [];
+    return offer && offer.status === 'ACTIVE'
+      ? [
+          {
+            offer,
+            quantity: entry.quantity,
+            install: entry.install,
+            alignment: entry.alignment,
+            kitId: entry.kitId,
+            kitQuantity: entry.kitQuantity,
+            kitDiscountPct: entry.kitDiscountPct,
+          },
+        ]
+      : [];
   });
   const available = lines.map((line) => line.offer);
   const deliveries = commonDeliveries(available);
@@ -71,6 +83,7 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
           quantity: line.quantity,
           install: chosen === 'STORE_INSTALL' && line.install && line.offer.installAtStore,
           alignment: chosen === 'STORE_INSTALL' && line.install && line.alignment && line.offer.tireSize !== null,
+          kitId: line.kitId ?? null,
         })),
         delivery: chosen,
         paymentMode: payInStore && storeAllowsInStore ? 'IN_STORE' : 'ONLINE',
@@ -80,7 +93,10 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
       },
       {
         onSuccess: (order) => {
-          removeFromCart(entries.map((entry) => entry.offerId));
+          removeFromCart(
+            entries.map((entry) => entry.offerId),
+            true,
+          );
           if (order.paymentMode === 'IN_STORE') {
             setPlacedCode(order.code);
             return;
@@ -117,6 +133,11 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
               <div className="m-parts-line__main">
                 <Link to={'/accesorios/producto/' + entry.offerId}>{offer?.title ?? entry.title}</Link>
                 {offer ? <ConditionBadge condition={offer.condition} /> : null}
+                {entry.kitId ? (
+                  <span className="m-parts-chip m-parts-chip--fit">
+                    {t('parts.fit.cartKit', { name: entry.kitName ?? '', pct: entry.kitDiscountPct ?? 0 })}
+                  </span>
+                ) : null}
                 {!ok ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
                 {ok && offer.installAtStore && chosen === 'STORE_INSTALL' ? (
                   <div className="m-parts-line__opts">
@@ -221,6 +242,12 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
                 <>
                   <dt>{t('parts.cart.shipping')}</dt>
                   <dd>{format.price(totals.shipping)}</dd>
+                </>
+              ) : null}
+              {totals.discount > 0 ? (
+                <>
+                  <dt>{t('parts.fit.cartDiscount')}</dt>
+                  <dd>−{format.price(totals.discount)}</dd>
                 </>
               ) : null}
               <dt className="m-parts-totals__total">{t('parts.cart.total')}</dt>
