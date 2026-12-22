@@ -31,6 +31,7 @@ import { ListingSealModules } from '../components/ListingSealModules';
 import { ListingTiveSection } from '../components/ListingTiveSection';
 import { MobileListingActions, ResultsNav } from '../components/ResultsNav';
 import { PriceDropBadge } from '../components/PriceDrop';
+import { ExchangeRateNote } from '../components/ExchangeRateNote';
 import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
@@ -141,6 +142,8 @@ export function ListingDetailPage() {
       {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
       <ResultsNav listingId={data.id} />
       <PageTitle subtitle={priceText}>{name}</PageTitle>
+      {/* add-tipo-cambio-bccr: equivalente en la otra moneda con la tasa diaria y su fluctuación a 30 días. */}
+      <ExchangeRateNote price={data.price} currency={data.currency} />
       {distanceKm !== null ? (
         <p className="m-listing-distance">
           <span className="m-distance">

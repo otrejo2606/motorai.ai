@@ -1,0 +1,21 @@
+/* add-tipo-cambio-bccr: equivalente del precio con el tipo de cambio diario, bajo el título del anuncio. */
+.m-fx-note {
+  margin: -4px 0 12px;
+  color: var(--m-color-text);
+  font-size: 0.9375rem;
+}
+
+.m-fx-note__amount {
+  font-weight: 600;
+}
+
+.m-fx-note__change {
+  color: var(--m-color-muted);
+}
+
+.m-fx-note__source {
+  display: block;
+  margin-top: 2px;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}

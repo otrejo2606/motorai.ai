@@ -75,7 +75,8 @@ ellos los correos de verificación de Keycloak suelen llegar a spam.
 - **Almacenamiento S3 compatible:** dos buckets (privado y público) y, para respaldos, un tercero.
 - **SMTP transaccional** (Amazon SES, Postmark, Brevo, Mailgun, Google Workspace...): Keycloak lo exige porque la
   verificación de correo está activa.
-- Según lo que vaya activando: Credid (registros), proveedor de IA, pasarela de pago, Meta/TikTok.
+- Según lo que vaya activando: Credid (registros), proveedor de IA, pasarela de pago, Meta/TikTok, servicio de
+  indicadores económicos del BCCR (tipo de cambio diario: registro gratuito con correo y token).
 
 ## 2. Primer despliegue, paso a paso
 
@@ -180,6 +181,25 @@ nano .env                              # complete los CHANGE_ME restantes y revi
   6. Cambio de banco: configure el perfil nuevo en otra ranura y deje el anterior con `_NEW_CHARGES=false` hasta que
      pase el plazo de reembolsos (180 días): sus cobros se siguen consultando y reembolsando con sus credenciales.
   7. Un job concilia cada 5 minutos los cobros pendientes (Transaction Search) y reintenta reembolsos sin duplicarlos.
+- **Tipo de cambio diario del BCCR** (`add-tipo-cambio-bccr`): las conversiones colón/dólar (ficha del anuncio,
+  financiamiento, venta asistida, gama alta, simulador de seguros) usan la tasa de referencia de **venta** del Banco
+  Central (indicador 318; la compra es el 317). Para encenderlo:
+  1. Regístrese gratis en el sitio del BCCR (suscripción al servicio web de indicadores económicos): le envía un
+     **token** ligado a su correo.
+  2. En `.env`: `MOTORIA_BCCR_EMAIL` y `MOTORIA_BCCR_TOKEN` (solo por variables de entorno, nunca en el repositorio).
+     `check-env.sh` los exige mientras `MOTORIA_BCCR_ENABLED` no sea `false`.
+  3. **Verifique la ruta antes de producción.** El cliente usa el servicio clásico
+     `wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML` (GET con `Indicador`, `FechaInicio` y `FechaFinal`
+     en dd/MM/aaaa, `Nombre`, `SubNiveles=N`, `CorreoElectronico` y `Token`). El BCCR renovó su sitio en noviembre de
+     2025: confirme con su documentación oficial la URL (`MOTORIA_BCCR_URL`) y el formato de la respuesta. Si el
+     servicio cambió, se implementa otro `ExchangeRateSource` sin tocar el resto.
+  4. El job carga a las 06:20 y a las 18:20 (hora de Costa Rica; el BCCR publica la tasa del día siguiente por la
+     tarde) y, al arrancar, rellena en una sola consulta los días que falten de los últimos 90. Sin credenciales no
+     llama al BCCR (lo deja en el log) y no falla el arranque. Un día sin tasa (fin de semana, BCCR caído) usa la
+     última anterior; sin ninguna tasa cargada se usa `MOTORIA_FINANCING_USD_CRC_RATE` como respaldo.
+  5. Backoffice → «Tipo de cambio»: tasa vigente, estado de la última carga, «Cargar ahora» y registro manual de una
+     tasa (fuente MANUAL) si el BCCR falla. Las operaciones que guardan la tasa usada (venta asistida, comisiones,
+     liquidaciones) la mantienen congelada: una tasa nueva no recalcula históricos.
 
 ### 2.4 Preparar los buckets S3
 

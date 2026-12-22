@@ -6,6 +6,7 @@ import { locationEs } from './location.es';
 import { crumbsEs } from './crumbs.es';
 
 import { partsErrorsEs, partsEs } from './parts.es';
+import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
 
 import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
 
@@ -996,6 +997,7 @@ export const es = {
     ...notaryCaseErrorsEs,
     ...creditCompareErrorsEs,
     ...partsErrorsEs,
+    ...exchangeRateErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
     LISTING_NO_WHATSAPP: 'Este anuncio no recibe mensajes por WhatsApp.',
@@ -7028,6 +7030,7 @@ export const es = {
     },
   },
   parts: partsEs,
+  exchangeRate: exchangeRateEs,
 };
 
 /** Misma forma que el objeto de referencia, con textos de cualquier valor. */

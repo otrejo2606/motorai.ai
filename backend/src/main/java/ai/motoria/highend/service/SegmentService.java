@@ -5,6 +5,7 @@ import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.common.port.ExchangeRatePort;
 import ai.motoria.common.port.ListingSegmentPort;
 import ai.motoria.highend.domain.CollectionProfile;
 import ai.motoria.highend.domain.CollectionStatus;
@@ -54,9 +55,13 @@ public class SegmentService {
     @Inject
     ListingSegmentPort listings;
 
-    /** The exchange rate the system already uses for dollars (financing and assisted sale). */
+    /** The exchange rate the system already uses for dollars (financing and assisted sale): the fallback. */
     @ConfigProperty(name = "motoria.financing.usd-crc-rate", defaultValue = "505.00")
     BigDecimal usdCrcRate;
+
+    /** add-tipo-cambio-bccr: the daily BCCR reference rate in force, when one is loaded. */
+    @Inject
+    ExchangeRatePort dailyRate;
 
     // ---------- Rules ----------
 
@@ -94,7 +99,7 @@ public class SegmentService {
     }
 
     public BigDecimal usdCrcRate() {
-        return usdCrcRate;
+        return dailyRate == null ? usdCrcRate : dailyRate.colonesPerDollarOr(usdCrcRate);
     }
 
     // ---------- Evaluation ----------
@@ -106,7 +111,7 @@ public class SegmentService {
         if (facts.isEmpty()) {
             return Optional.empty();
         }
-        SegmentRuleSet rules = settingsRepository.current().ruleSet(usdCrcRate);
+        SegmentRuleSet rules = settingsRepository.current().ruleSet(usdCrcRate());
         return Optional.of(evaluate(facts.get(), rules));
     }
 
@@ -226,7 +231,7 @@ public class SegmentService {
         }
         ListingSegment segment = segmentFor(facts);
         segment.override(request.override(), request.reason(), subject, Instant.now());
-        segment.applyDecision(SegmentRuleSet.decide(settingsRepository.current().ruleSet(usdCrcRate).evaluate(facts),
+        segment.applyDecision(SegmentRuleSet.decide(settingsRepository.current().ruleSet(usdCrcRate()).evaluate(facts),
                 segment.getOverride()), Instant.now());
         publish(segment);
         Log.infov("high_end.override listing={0} override={1} by={2}", listingId, request.override(), subject);
@@ -273,7 +278,7 @@ public class SegmentService {
             return stored.get();
         }
         ListingSegment segment = ListingSegment.create(facts.listingId(), facts.sellerId());
-        segment.applyDecision(SegmentRuleSet.decide(settingsRepository.current().ruleSet(usdCrcRate).evaluate(facts),
+        segment.applyDecision(SegmentRuleSet.decide(settingsRepository.current().ruleSet(usdCrcRate()).evaluate(facts),
                 null), Instant.now());
         segments.persist(segment);
         return segment;
@@ -295,7 +300,7 @@ public class SegmentService {
     HighEndViews.Rules toView(SegmentSettings settings) {
         return new HighEndViews.Rules(settings.getPremiumMakes(), settings.getModelRules(),
                 settings.getVersionKeywords(), settings.isPriceRuleEnabled(), settings.getPriceThresholdCrc(),
-                usdCrcRate, settings.getCollectionMinAgeYears(), settings.getDepositAmountCrc(),
+                usdCrcRate(), settings.getCollectionMinAgeYears(), settings.getDepositAmountCrc(),
                 settings.getDepositAmountUsd(), settings.getReservationDays(), settings.getInspectionValidDays(), settings.getLegalNote(),
                 settings.getUpdatedAt(), settings.getUpdatedBy());
     }
