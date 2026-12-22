@@ -11,6 +11,8 @@ import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -91,6 +93,41 @@ public class LoanProduct extends AuditableEntity {
     @Column(name = "notes", length = 500)
     private String notes;
 
+    // add-comparador-credito D1: what the bank publishes for the comparison.
+
+    @Column(name = "fixed_rate_years")
+    private Integer fixedRateYears;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reference_rate", length = 10)
+    private ReferenceRateCode referenceRate;
+
+    @Column(name = "reference_margin", precision = 6, scale = 3)
+    private BigDecimal referenceMargin;
+
+    @Column(name = "transfer_included", nullable = false)
+    private boolean transferIncluded;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "insurance_mode", length = 24)
+    private InsuranceMode insurance;
+
+    @Column(name = "prepayment_penalty_pct", precision = 5, scale = 2)
+    private BigDecimal prepaymentPenaltyPct;
+
+    @Column(name = "prepayment_penalty_years")
+    private Integer prepaymentPenaltyYears;
+
+    @Column(name = "purchase_option_pct", precision = 5, scale = 2)
+    private BigDecimal purchaseOptionPct;
+
+    /** When the bank (or the backoffice) last saved the conditions: the date the comparison shows. */
+    @Column(name = "conditions_updated_at", nullable = false)
+    private Instant conditionsUpdatedAt;
+
+    @Column(name = "valid_until")
+    private LocalDate validUntil;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -123,6 +160,42 @@ public class LoanProduct extends AuditableEntity {
         this.active = terms.active();
         this.notes = terms.notes();
         this.kind = terms.kind() == null ? ProductKind.LOAN : terms.kind();
+        if (terms.conditions() != null) {
+            ProductConditions c = terms.conditions();
+            this.fixedRateYears = c.fixedRateYears();
+            this.referenceRate = c.referenceRate();
+            this.referenceMargin = c.referenceMargin();
+            this.transferIncluded = c.transferIncluded();
+            this.insurance = c.insurance();
+            this.prepaymentPenaltyPct = c.prepaymentPenaltyPct();
+            this.prepaymentPenaltyYears = c.prepaymentPenaltyYears();
+            this.purchaseOptionPct = this.kind == ProductKind.LEASING ? c.purchaseOptionPct() : null;
+            this.validUntil = c.validUntil();
+        }
+        this.conditionsUpdatedAt = Instant.now();
+    }
+
+    /** Months at the initial rate before the reference applies, or null when the rate never switches in this term. */
+    public Integer fixedMonthsWithin(int termMonths) {
+        if (rateType != RateType.FIXED || fixedRateYears == null || referenceRate == null || referenceMargin == null) {
+            return null;
+        }
+        int months = fixedRateYears * 12;
+        return months < termMonths ? months : null;
+    }
+
+    /** Conditions past their validity are not compared. */
+    public boolean isValidOn(LocalDate day) {
+        return validUntil == null || !validUntil.isBefore(day);
+    }
+
+    public boolean hasPrepaymentPenalty() {
+        return prepaymentPenaltyPct != null && prepaymentPenaltyPct.signum() > 0;
+    }
+
+    public ProductConditions conditions() {
+        return new ProductConditions(fixedRateYears, referenceRate, referenceMargin, transferIncluded, insurance,
+                prepaymentPenaltyPct, prepaymentPenaltyYears, purchaseOptionPct, validUntil);
     }
 
     /** The smallest down payment the product accepts for a price, to the cent. */
@@ -239,5 +312,45 @@ public class LoanProduct extends AuditableEntity {
 
     public ProductKind getKind() {
         return kind;
+    }
+
+    public Integer getFixedRateYears() {
+        return fixedRateYears;
+    }
+
+    public ReferenceRateCode getReferenceRate() {
+        return referenceRate;
+    }
+
+    public BigDecimal getReferenceMargin() {
+        return referenceMargin;
+    }
+
+    public boolean isTransferIncluded() {
+        return transferIncluded;
+    }
+
+    public InsuranceMode getInsurance() {
+        return insurance;
+    }
+
+    public BigDecimal getPrepaymentPenaltyPct() {
+        return prepaymentPenaltyPct;
+    }
+
+    public Integer getPrepaymentPenaltyYears() {
+        return prepaymentPenaltyYears;
+    }
+
+    public BigDecimal getPurchaseOptionPct() {
+        return purchaseOptionPct;
+    }
+
+    public Instant getConditionsUpdatedAt() {
+        return conditionsUpdatedAt;
+    }
+
+    public LocalDate getValidUntil() {
+        return validUntil;
     }
 }

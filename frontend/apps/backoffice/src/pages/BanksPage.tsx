@@ -25,6 +25,7 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { BankAgreementSection } from './BankAgreementSection';
+import { ComparisonSettingsSection } from './ComparisonSettingsSection';
 
 /** Alta o edicion de un banco (solo ADMIN). */
 function BankForm({ bank, onDone }: { bank: Bank | null; onDone: () => void }) {
@@ -271,6 +272,7 @@ export function BanksPage({ canEdit }: { canEdit: boolean }) {
       {items.map((bank) => (
         <BankCard key={bank.id} bank={bank} canEdit={canEdit} />
       ))}
+      <ComparisonSettingsSection canEdit={canEdit} />
     </>
   );
 }

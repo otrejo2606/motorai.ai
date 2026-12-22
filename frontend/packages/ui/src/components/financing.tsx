@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  INSURANCE_MODES,
   LOAN_PRODUCT_KINDS,
   RATE_TYPES,
+  REFERENCE_RATE_CODES,
   type BankAgreement,
+  type InsuranceMode,
+  type ReferenceRateCode,
   type CapacityResult,
   type CreditApplicationStatus,
   type CreditLead,
@@ -69,6 +73,15 @@ interface ProductDraft {
   minEmploymentMonths: string;
   active: boolean;
   notes: string;
+  fixedRateYears: string;
+  referenceRate: ReferenceRateCode | '';
+  referenceMargin: string;
+  transferIncluded: boolean;
+  insurance: InsuranceMode | '';
+  prepaymentPenaltyPct: string;
+  prepaymentPenaltyYears: string;
+  purchaseOptionPct: string;
+  validUntil: string;
 }
 
 function text(value: number | null | undefined): string {
@@ -93,6 +106,15 @@ function draftFrom(product: LoanProduct | null | undefined, currency: LoanCurren
     minEmploymentMonths: text(product?.minEmploymentMonths),
     active: product?.active ?? true,
     notes: product?.notes ?? '',
+    fixedRateYears: text(product?.fixedRateYears),
+    referenceRate: product?.referenceRate ?? '',
+    referenceMargin: text(product?.referenceMargin),
+    transferIncluded: product?.transferIncluded ?? false,
+    insurance: product?.insurance ?? '',
+    prepaymentPenaltyPct: text(product?.prepaymentPenaltyPct),
+    prepaymentPenaltyYears: text(product?.prepaymentPenaltyYears),
+    purchaseOptionPct: text(product?.purchaseOptionPct),
+    validUntil: product?.validUntil ?? '',
   };
 }
 
@@ -106,7 +128,12 @@ type NumericField =
   | 'minAmount'
   | 'maxAmount'
   | 'maxVehicleAgeYears'
-  | 'minEmploymentMonths';
+  | 'minEmploymentMonths'
+  | 'fixedRateYears'
+  | 'referenceMargin'
+  | 'prepaymentPenaltyPct'
+  | 'prepaymentPenaltyYears'
+  | 'purchaseOptionPct';
 
 /** Limites del backend (ProductRequest): [min, max, entero, obligatorio]. */
 const LIMITS: Record<NumericField, [number, number, boolean, boolean]> = {
@@ -120,6 +147,11 @@ const LIMITS: Record<NumericField, [number, number, boolean, boolean]> = {
   maxAmount: [0, 999_999_999_999, false, false],
   maxVehicleAgeYears: [0, 40, true, false],
   minEmploymentMonths: [0, 240, true, false],
+  fixedRateYears: [1, 30, true, false],
+  referenceMargin: [0, 30, false, false],
+  prepaymentPenaltyPct: [0, 20, false, false],
+  prepaymentPenaltyYears: [1, 30, true, false],
+  purchaseOptionPct: [0, 50, false, false],
 };
 
 function parseNumber(value: string): number | null {
@@ -153,6 +185,16 @@ function toRequest(draft: ProductDraft): { body: LoanProductRequest | null; inva
   if (values.minAmount !== null && values.maxAmount !== null && values.maxAmount < values.minAmount) {
     invalid.add('maxAmount');
   }
+  // add-comparador-credito: despues del periodo fijo, la referencia y su margen; la multa por años pide un porcentaje.
+  if (values.fixedRateYears !== null && (draft.rateType !== 'FIXED' || draft.referenceRate === '' || values.referenceMargin === null)) {
+    invalid.add('fixedRateYears');
+  }
+  if (values.referenceMargin !== null && draft.referenceRate === '') invalid.add('referenceRate');
+  if (draft.referenceRate !== '' && values.referenceMargin === null && values.fixedRateYears !== null) invalid.add('referenceMargin');
+  if (values.prepaymentPenaltyYears !== null && !(values.prepaymentPenaltyPct !== null && values.prepaymentPenaltyPct > 0)) {
+    invalid.add('prepaymentPenaltyYears');
+  }
+  const leasing = draft.kind === 'LEASING';
   if (invalid.size > 0) return { body: null, invalid };
   return {
     body: {
@@ -172,6 +214,15 @@ function toRequest(draft: ProductDraft): { body: LoanProductRequest | null; inva
       minEmploymentMonths: values.minEmploymentMonths,
       active: draft.active,
       notes: draft.notes.trim() === '' ? null : draft.notes.trim(),
+      fixedRateYears: draft.rateType === 'FIXED' ? values.fixedRateYears : null,
+      referenceRate: draft.referenceRate === '' ? null : draft.referenceRate,
+      referenceMargin: values.referenceMargin,
+      transferIncluded: draft.transferIncluded,
+      insurance: draft.insurance === '' ? null : draft.insurance,
+      prepaymentPenaltyPct: values.prepaymentPenaltyPct,
+      prepaymentPenaltyYears: values.prepaymentPenaltyYears,
+      purchaseOptionPct: leasing ? values.purchaseOptionPct : null,
+      validUntil: draft.validUntil === '' ? null : draft.validUntil,
     },
     invalid,
   };
@@ -190,11 +241,20 @@ export interface LoanProductFormProps {
 /** Formulario de una condicion de credito (ProductRequest), igual en el portal del banco y en el backoffice. */
 export function LoanProductForm({ product, defaultCurrency = 'CRC', saving, error, onSubmit, onCancel }: LoanProductFormProps) {
   const { t } = useTranslation();
+  const format = useFormat('CRC');
   const [draft, setDraft] = useState<ProductDraft>(() => draftFrom(product, defaultCurrency));
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const rateTypeOptions = useEnumOptions(RATE_TYPES, 'credit.rateType');
   const currencyOptions = useEnumOptions(LOAN_CURRENCIES, 'currency');
   const kindOptions = useEnumOptions(LOAN_PRODUCT_KINDS, 'credit.productKind');
+  const referenceOptions = [
+    { value: '', label: t('creditCompare.product.noReference') },
+    ...REFERENCE_RATE_CODES.map((code) => ({ value: code, label: t('creditCompare.reference.' + code) })),
+  ];
+  const insuranceOptions = [
+    { value: '', label: t('creditCompare.product.insuranceUndeclared') },
+    ...INSURANCE_MODES.map((mode) => ({ value: mode, label: t('creditCompare.product.insurance.' + mode) })),
+  ];
 
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) =>
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -281,6 +341,49 @@ export function LoanProductForm({ product, defaultCurrency = 'CRC', saving, erro
         {numeric('maxVehicleAgeYears', t('credit.product.maxVehicleAgeYears'))}
         {numeric('minEmploymentMonths', t('credit.product.minEmploymentMonths'))}
       </div>
+      <fieldset className="m-fieldset">
+        <legend>{t('creditCompare.product.comparisonTitle')}</legend>
+        <p className="m-field__hint">{t('creditCompare.product.comparisonHint')}</p>
+        <div className="m-form-grid">
+          {draft.rateType === 'FIXED'
+            ? numeric('fixedRateYears', t('creditCompare.product.fixedRateYears'), t('creditCompare.product.fixedRateYearsHint'))
+            : null}
+          <SelectField
+            label={t('creditCompare.product.referenceRate')}
+            hint={t('creditCompare.product.referenceRateHint')}
+            options={referenceOptions}
+            error={fieldError('referenceRate')}
+            value={draft.referenceRate}
+            onChange={(event) => set('referenceRate', event.target.value as ReferenceRateCode | '')}
+          />
+          {numeric('referenceMargin', t('creditCompare.product.referenceMargin'))}
+          <SelectField
+            label={t('creditCompare.product.insuranceLabel')}
+            options={insuranceOptions}
+            value={draft.insurance}
+            onChange={(event) => set('insurance', event.target.value as InsuranceMode | '')}
+          />
+          {numeric('prepaymentPenaltyPct', t('creditCompare.product.prepaymentPenaltyPct'), t('creditCompare.product.prepaymentPenaltyPctHint'))}
+          {numeric('prepaymentPenaltyYears', t('creditCompare.product.prepaymentPenaltyYears'), t('creditCompare.product.prepaymentPenaltyYearsHint'))}
+          {draft.kind === 'LEASING' ? numeric('purchaseOptionPct', t('creditCompare.product.purchaseOptionPct')) : null}
+          <TextField
+            label={t('creditCompare.product.validUntil')}
+            hint={t('creditCompare.product.validUntilHint')}
+            type="date"
+            value={draft.validUntil}
+            onChange={(event) => set('validUntil', event.target.value)}
+          />
+        </div>
+        <CheckboxField
+          label={t('creditCompare.product.transferIncluded')}
+          checked={draft.transferIncluded}
+          onChange={(event) => set('transferIncluded', event.target.checked)}
+        />
+        <p className="m-field__hint">{t('creditCompare.product.transferIncludedHint')}</p>
+        {product?.conditionsUpdatedAt ? (
+          <p className="m-field__hint">{t('creditCompare.product.conditionsUpdatedAt', { date: format.date(product.conditionsUpdatedAt) })}</p>
+        ) : null}
+      </fieldset>
       <TextAreaField
         label={t('credit.product.notes')}
         hint={t('credit.product.optional')}

@@ -168,6 +168,7 @@ export function App() {
         <Route path="/consejos-seguridad" element={<SafetyTipsPage />} />
         {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}
         <Route path="/listings/:id/financing" element={<CreditSimulatorPage />} />
+        <Route path="/financiamiento" element={<CreditSimulatorPage />} />
         <Route
           path="/credit/profile"
           element={

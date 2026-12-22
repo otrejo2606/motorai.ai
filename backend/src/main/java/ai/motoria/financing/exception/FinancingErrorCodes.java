@@ -28,6 +28,7 @@ public final class FinancingErrorCodes {
     public static final String CREDIT_FORMALIZATION_INVALID = "CREDIT_FORMALIZATION_INVALID";
     public static final String BANK_AGREEMENT_NOT_FOUND = "BANK_AGREEMENT_NOT_FOUND";
     public static final String BANK_AGREEMENT_INVALID = "BANK_AGREEMENT_INVALID";
+    public static final String TRANSFER_TARIFF_INVALID = "TRANSFER_TARIFF_INVALID";
     public static final String SETTLEMENT_NOT_FOUND = "SETTLEMENT_NOT_FOUND";
     public static final String SETTLEMENT_ALREADY_RECONCILED = "SETTLEMENT_ALREADY_RECONCILED";
     public static final String SETTLEMENT_PERIOD_INVALID = "SETTLEMENT_PERIOD_INVALID";

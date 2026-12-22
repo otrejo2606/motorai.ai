@@ -1,45 +1,45 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
-  CREDIT_TERM_OPTIONS,
-  DEFAULT_CREDIT_TERM,
-  canApplyOption,
+  COMPARE_DOWN_MAX,
+  COMPARE_DOWN_SHORTCUTS,
+  COMPARE_TERM_SHORTCUTS,
+  COMPARISON_SORTS,
   creditErrorFixPath,
-  defaultDownPayment,
   parseAmount,
-  useAmortizationSchedule,
+  readComparisonState,
+  toCurrency,
   useCreateCreditApplication,
-  useCreditSimulation,
+  useCreditComparison,
   useListing,
-  type CreditSimulation,
-  type CreditSimulationOption,
-  type CreditSimulationRequest,
-  type LoanIssue,
+  writeComparisonState,
+  type ComparisonOffer,
+  type ComparisonState,
+  type ComparisonSuggestion,
+  type CreditComparison,
+  type CreditComparisonRequest,
+  type ListingDetail,
+  type LoanCurrency,
 } from '@motoria/api';
 import {
-  Alert,
   Button,
   CapacityBadge,
-  Card,
   Dialog,
-  EmptyState,
   ErrorAlert,
   Loading,
-  PageTitle,
-  SelectField,
-  TextField,
   errorCode,
   useFormat,
   useSignIn,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
-import { CreditComparison } from './CreditComparison';
+import { OfferCard, OfferDetail } from './CreditComparison';
 import './credit.css';
+import './credit-compare.css';
 
-/** Espera antes de recalcular mientras la persona escribe la prima. */
-const SIMULATION_DEBOUNCE_MS = 500;
+/** Espera antes de recalcular mientras la persona mueve la prima o escribe el precio. */
+const COMPARE_DEBOUNCE_MS = 350;
 
 const FIX_LABEL: Record<string, string> = {
   '/consents': 'credit.apply.fixConsent',
@@ -47,119 +47,145 @@ const FIX_LABEL: Record<string, string> = {
   '/credit/profile': 'credit.apply.fixProfile',
 };
 
-function sum(values: number[]): number {
-  return values.reduce((total, value) => total + value, 0);
-}
-
-function useIssueText() {
+/** Pasos visibles del financiamiento: la simulacion ya esta hecha; aqui se comparan los bancos. */
+function Steps({ comparison, signedIn }: { comparison: CreditComparison | undefined; signedIn: boolean }) {
   const { t } = useTranslation();
-  const format = useFormat(appConfig.currency);
-  return (issue: LoanIssue, option: CreditSimulationOption) =>
-    t('credit.issue.' + issue, {
-      min:
-        issue === 'TERM_OUT_OF_RANGE' ? option.minTermMonths : format.price(option.minDownPayment, option.currency),
-      max: option.maxTermMonths,
-    });
-}
-
-/** Tabla de amortizacion de una opcion (GET /financing/products/{id}/schedule). */
-function ScheduleDialog({ option, onClose }: { option: CreditSimulationOption | null; onClose: () => void }) {
-  const { t } = useTranslation();
-  const format = useFormat(appConfig.currency);
-  const schedule = useAmortizationSchedule(
-    option ? { productId: option.productId, loanAmount: option.loanAmount, termMonths: option.termMonths } : null,
-  );
-  const data = schedule.data;
-  const currency = data?.currency ?? option?.currency;
+  const steps: { key: string; to?: string; state: 'done' | 'current' | 'next' }[] = [
+    { key: 'simulation', state: 'done' },
+    { key: 'compare', state: 'current' },
+    { key: 'profile', to: '/credit/profile', state: comparison?.hasProfile ? 'done' : 'next' },
+    { key: 'application', to: signedIn ? '/credit/applications' : undefined, state: 'next' },
+    { key: 'answer', to: signedIn ? '/credit/applications' : undefined, state: 'next' },
+  ];
   return (
-    <Dialog
-      open={option !== null}
-      title={t('credit.schedule.title', { bank: option?.bankName ?? '' })}
-      onClose={onClose}
-      size="wide"
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          {t('common.close')}
-        </Button>
-      }
-    >
-      {schedule.isLoading ? <Loading /> : null}
-      <ErrorAlert error={schedule.error} />
-      {data ? (
-        <>
-          <p>
-            {t('credit.schedule.summary', {
-              amount: format.price(data.loanAmount, currency),
-              count: data.termMonths,
-              rate: format.rate(data.annualRate),
-            })}
-          </p>
-          <dl className="m-dl">
-            <div className="m-dl__row">
-              <dt>{t('credit.option.monthlyPayment')}</dt>
-              <dd>{format.price(data.monthlyPayment, currency)}</dd>
-            </div>
-            <div className="m-dl__row">
-              <dt>{t('credit.option.originationFee')}</dt>
-              <dd>{format.price(data.originationFee, currency)}</dd>
-            </div>
-            <div className="m-dl__row">
-              <dt>{t('credit.option.totalInterest')}</dt>
-              <dd>{format.price(data.totalInterest, currency)}</dd>
-            </div>
-            <div className="m-dl__row">
-              <dt>{t('credit.option.totalPaid')}</dt>
-              <dd>{format.price(data.totalPaid, currency)}</dd>
-            </div>
-          </dl>
-          <div className="m-table-wrap m-credit-schedule">
-            <table className="m-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('credit.schedule.period')}</th>
-                  <th scope="col">{t('credit.schedule.payment')}</th>
-                  <th scope="col">{t('credit.schedule.interest')}</th>
-                  <th scope="col">{t('credit.schedule.principal')}</th>
-                  <th scope="col">{t('credit.schedule.balance')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.map((row) => (
-                  <tr key={row.period}>
-                    <td>{row.period}</td>
-                    <td>{format.price(row.payment, currency)}</td>
-                    <td>{format.price(row.interest, currency)}</td>
-                    <td>{format.price(row.principal, currency)}</td>
-                    <td>{format.price(row.balance, currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{t('credit.schedule.totals')}</th>
-                  <td>{format.price(sum(data.rows.map((row) => row.payment)), currency)}</td>
-                  <td>{format.price(sum(data.rows.map((row) => row.interest)), currency)}</td>
-                  <td>{format.price(sum(data.rows.map((row) => row.principal)), currency)}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="m-text-muted">{t('credit.schedule.note')}</p>
-        </>
-      ) : null}
-    </Dialog>
+    <nav className="m-cmp-steps" aria-label={t('creditCompare.steps.label')}>
+      <ol>
+        {steps.map((step, index) => {
+          const label = t('creditCompare.steps.' + step.key);
+          const marker = step.state === 'done' ? '✓' : String(index + 1);
+          const content = (
+            <>
+              <span className="m-cmp-steps__dot" aria-hidden="true">
+                {marker}
+              </span>
+              <span className="m-cmp-steps__text">{label}</span>
+              {step.state !== 'next' ? (
+                <span className="m-visually-hidden"> ({t('creditCompare.steps.' + (step.state === 'done' ? 'done' : 'current'))})</span>
+              ) : null}
+            </>
+          );
+          return (
+            <li key={step.key} className={'m-cmp-steps__step m-cmp-steps__step--' + step.state} aria-current={step.state === 'current' ? 'step' : undefined}>
+              {step.to && step.state !== 'current' ? <Link to={step.to}>{content}</Link> : content}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
-/** Confirmacion de la solicitud de precalificacion: explica que datos recibe ese banco y solo ese. */
+function CarSummary({ listing }: { listing: ListingDetail }) {
+  const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const name = [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || listing.title || t('listing.untitled');
+  const photo = listing.photos.find((item) => item.publicUrl)?.publicUrl;
+  const details = [
+    listing.mileage !== null ? t('creditCompare.car.km', { km: format.number(listing.mileage) }) : null,
+    listing.trustSeal?.status === 'ACTIVE' ? t('creditCompare.car.seal') : null,
+    listing.province ? t('province.' + listing.province) : null,
+  ].filter(Boolean);
+  return (
+    <div className="m-cmp-car">
+      {photo ? <img src={photo} alt="" /> : <span className="m-cmp-car__placeholder" aria-hidden="true" />}
+      <div>
+        <Link to={'/listings/' + encodeURIComponent(listing.id)} className="m-cmp-car__name">
+          {name}
+        </Link>
+        <span>{details.join(' · ')}</span>
+      </div>
+    </div>
+  );
+}
+
+function Summary({ comparison, className }: { comparison: CreditComparison; className?: string }) {
+  const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const money = (value: number) => format.price(value, comparison.currency);
+  return (
+    <div className={['m-cmp-summary', className].filter(Boolean).join(' ')} aria-live="polite">
+      {comparison.lowestMonthlyPayment !== null ? (
+        <>
+          <p className="m-cmp-summary__label">{t('creditCompare.summary.lowestFrom')}</p>
+          <p className="m-cmp-summary__big">
+            {money(comparison.lowestMonthlyPayment)} <small>{t('creditCompare.summary.perMonth')}</small>
+          </p>
+        </>
+      ) : (
+        <p className="m-cmp-summary__none">{t('creditCompare.summary.noneQualifies')}</p>
+      )}
+      <dl>
+        <div>
+          <dt>{t('creditCompare.summary.loanAmount')}</dt>
+          <dd>{money(comparison.loanAmount)}</dd>
+        </div>
+        <div>
+          <dt>{t('creditCompare.summary.qualifying')}</dt>
+          <dd>
+            {t('creditCompare.summary.qualifyingValue', {
+              count: comparison.qualifyingCount,
+              total: comparison.offerCount,
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt>{t('creditCompare.summary.transferIncluded')}</dt>
+          <dd>{t('creditCompare.summary.transferIncludedValue', { count: comparison.transferIncludedCount })}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/** Grupo de botones excluyentes (atajos de prima, plazo, moneda y orden). */
+function Chips<T extends string | number>({
+  label,
+  options,
+  value,
+  render,
+  onChange,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  render: (option: T) => string;
+  onChange: (option: T) => void;
+}) {
+  return (
+    <div className="m-cmp-chips" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={String(option)}
+          type="button"
+          className={'m-cmp-chip' + (option === value ? ' m-cmp-chip--on' : '')}
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+        >
+          {render(option)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Confirmacion de la solicitud a UN banco: el comprador eligio este producto (add-comparador-credito). */
 function ApplyDialog({
-  option,
-  simulation,
+  offer,
+  comparison,
   onClose,
 }: {
-  option: CreditSimulationOption | null;
-  simulation: CreditSimulation;
+  offer: ComparisonOffer;
+  comparison: CreditComparison;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -167,10 +193,10 @@ function ApplyDialog({
   const navigate = useNavigate();
   const create = useCreateCreditApplication();
   const fixPath = create.error ? creditErrorFixPath(errorCode(create.error)) : null;
-  const bank = option?.bankName ?? '';
+  const bank = offer.bankName;
   return (
     <Dialog
-      open={option !== null}
+      open
       title={t('credit.apply.title', { bank })}
       onClose={onClose}
       footer={
@@ -181,13 +207,14 @@ function ApplyDialog({
           <Button
             loading={create.isPending}
             onClick={() =>
-              option &&
+              comparison.listingId &&
+              comparison.listingDownPayment !== null &&
               create.mutate(
                 {
-                  listingId: simulation.listingId,
-                  productId: option.productId,
-                  downPayment: simulation.downPayment,
-                  termMonths: simulation.termMonths,
+                  listingId: comparison.listingId,
+                  productId: offer.productId,
+                  downPayment: comparison.listingDownPayment,
+                  termMonths: comparison.termMonths,
                 },
                 { onSuccess: () => navigate('/credit/applications') },
               )
@@ -199,12 +226,11 @@ function ApplyDialog({
       }
     >
       <p>{t('credit.apply.intro', { bank })}</p>
-      {/* Se envian exactamente la prima y el plazo de las opciones que la persona tiene a la vista. */}
       <p>
         <strong>
           {t('credit.apply.conditions', {
-            downPayment: format.price(simulation.downPayment, simulation.currency),
-            count: simulation.termMonths,
+            downPayment: format.price(comparison.downPayment, comparison.currency),
+            count: comparison.termMonths,
           })}
         </strong>
       </p>
@@ -226,180 +252,155 @@ function ApplyDialog({
   );
 }
 
-function OptionCard({
-  option,
-  listingCurrency,
+function DetailDialog({
+  offer,
+  comparison,
+  current,
   signedIn,
-  outdated,
-  onSchedule,
-  onApply,
+  onClose,
 }: {
-  option: CreditSimulationOption;
-  listingCurrency: string;
+  offer: ComparisonOffer;
+  comparison: CreditComparison;
+  /** Los resultados corresponden a los valores del formulario: se puede solicitar. */
+  current: boolean;
   signedIn: boolean;
-  /** Los valores del formulario ya no son los de esta opcion: no se puede solicitar hasta recalcular. */
-  outdated: boolean;
-  onSchedule: () => void;
-  onApply: () => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const signIn = useSignIn();
   const format = useFormat(appConfig.currency);
-  const issueText = useIssueText();
-  const price = (value: number) => format.price(value, option.currency);
-  const capacity = option.capacity;
-  const applicable = canApplyOption(option);
-  const outdatedId = 'm-credit-outdated-' + option.productId;
+  const [applying, setApplying] = useState(false);
+  const canApply = offer.qualifies && current && signedIn && comparison.listingId !== null;
+  let blocked: string | null = null;
+  if (!offer.qualifies) blocked = t('creditCompare.detail.applyNotQualifies');
+  else if (comparison.listingId === null) blocked = t('creditCompare.detail.applyNeedsCar');
+  else if (!signedIn) blocked = t('creditCompare.detail.applySignIn');
   return (
-    <li>
-      <Card
-        title={option.bankName + ' · ' + option.productName}
-        actions={
-          <div className="m-actions">
-            <Button variant="secondary" aria-haspopup="dialog" onClick={onSchedule}>
-              {t('credit.option.viewSchedule')}
+    <>
+      <Dialog
+        open={!applying}
+        size="wide"
+        title={t('creditCompare.detail.title', { bank: offer.bankName, product: offer.productName })}
+        onClose={onClose}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              {t('creditCompare.detail.close')}
             </Button>
-            {signedIn && applicable ? (
-              <Button
-                aria-haspopup="dialog"
-                disabled={outdated}
-                aria-describedby={outdated ? outdatedId : undefined}
-                onClick={onApply}
-              >
-                {t('credit.option.apply')}
+            {canApply ? (
+              <Button aria-haspopup="dialog" onClick={() => setApplying(true)}>
+                {t('creditCompare.detail.apply', { bank: offer.bankName })}
               </Button>
             ) : null}
-          </div>
+            {!signedIn && offer.qualifies && comparison.listingId !== null ? (
+              <Button onClick={signIn}>{t('creditCompare.profilePrompt.signIn')}</Button>
+            ) : null}
+          </>
         }
       >
-        <p className="m-text-muted">
-          {t('credit.rateValue', { rate: format.rate(option.annualRate) })} · {t('credit.rateType.' + option.rateType)}
-          {option.currency !== listingCurrency ? ' · ' + t('currency.' + option.currency) : null}
-        </p>
-        <p className="m-credit-option__payment">
-          <span className="m-credit-option__payment-label">{t('credit.option.monthlyPayment')}</span>
-          <strong>{price(option.monthlyPayment)}</strong>
-        </p>
-        <dl className="m-dl">
-          <div className="m-dl__row">
-            <dt>{t('credit.option.loanAmount')}</dt>
-            <dd>{price(option.loanAmount)}</dd>
-          </div>
-          <div className="m-dl__row">
-            <dt>{t('credit.option.downPayment')}</dt>
-            <dd>{price(option.downPayment)}</dd>
-          </div>
-          <div className="m-dl__row">
-            <dt>{t('credit.option.term')}</dt>
-            <dd>{t('credit.months', { count: option.termMonths })}</dd>
-          </div>
-          <div className="m-dl__row">
-            <dt>{t('credit.option.originationFee')}</dt>
-            <dd>{price(option.originationFee)}</dd>
-          </div>
-          <div className="m-dl__row">
-            <dt>{t('credit.option.totalInterest')}</dt>
-            <dd>{price(option.totalInterest)}</dd>
-          </div>
-          <div className="m-dl__row">
-            <dt>{t('credit.option.totalPaid')}</dt>
-            <dd>{price(option.totalPaid)}</dd>
-          </div>
-        </dl>
-        {option.issues.length > 0 ? (
-          <Alert tone="warning" title={t('credit.option.issuesTitle')}>
-            <ul>
-              {option.issues.map((issue) => (
-                <li key={issue}>{issueText(issue, option)}</li>
-              ))}
-            </ul>
-          </Alert>
-        ) : null}
-        {capacity ? (
-          <div className="m-credit-capacity">
+        <OfferDetail offer={offer} comparison={comparison} />
+        {offer.capacity ? (
+          <section className="m-cmp-detail__capacity" aria-labelledby="m-cmp-capacity">
+            <h3 id="m-cmp-capacity" className="m-cmp-detail__title">
+              {t('creditCompare.detail.capacityTitle')}
+            </h3>
             <p>
-              <CapacityBadge result={capacity.result} />
-            </p>
-            <p>
+              <CapacityBadge result={offer.capacity.result} />{' '}
               {t('credit.option.capacityRatio', {
-                ratio: format.rate(capacity.debtRatioPct),
-                max: format.rate(capacity.maxDebtRatioPct),
+                ratio: format.rate(offer.capacity.debtRatioPct),
+                max: format.rate(offer.capacity.maxDebtRatioPct),
               })}
             </p>
-            <p>{t('credit.option.maxPayment', { amount: price(capacity.maxPayment) })}</p>
-            {capacity.result !== 'EXCEEDS' ? (
-              <p>{t('credit.option.freeAfter', { pct: format.rate(capacity.freeAfterPct) })}</p>
-            ) : null}
-            {capacity.suggestedDownPayment !== null && capacity.suggestedDownPayment !== undefined ? (
-              <p>
-                <strong>{t('credit.option.suggestedDownPayment', { amount: price(capacity.suggestedDownPayment) })}</strong>
-              </p>
-            ) : null}
-          </div>
+          </section>
         ) : null}
-        {!signedIn ? <p className="m-text-muted">{t('credit.option.applySignIn')}</p> : null}
-        {signedIn && !applicable ? <p className="m-text-muted">{t('credit.option.applyBlocked')}</p> : null}
-        {signedIn && applicable && outdated ? (
-          <p id={outdatedId} className="m-text-muted">
-            {t('credit.option.applyOutdated')}
+        {canApply ? <p className="m-field__hint">{t('creditCompare.detail.applyOnce', { bank: offer.bankName })}</p> : null}
+        {blocked ? <p className="m-cmp-detail__blocked">{blocked}</p> : null}
+        {offer.qualifies && comparison.listingId === null ? (
+          <p>
+            <Link className="m-btn m-btn--secondary" to="/search">
+              {t('creditCompare.car.choose')}
+            </Link>
           </p>
         ) : null}
-      </Card>
-    </li>
+      </Dialog>
+      {applying ? <ApplyDialog offer={offer} comparison={comparison} onClose={() => setApplying(false)} /> : null}
+    </>
   );
 }
 
-/** Simulador de credito de un anuncio (add-estudio-crediticio): una tarjeta por banco con cuota y capacidad de pago. */
+/**
+ * Comparador de credito (add-comparador-credito): las condiciones que publica cada banco en Motoria aplicadas al mismo
+ * precio, prima, plazo y moneda. Desde la ficha (/listings/:id/financing) trae el carro; en /financiamiento se escribe
+ * el precio. Todo el estado vive en la URL. Ningun banco paga por su posicion.
+ */
 export function CreditSimulatorPage() {
-  const { id } = useParams();
+  const { id: routeId } = useParams();
   const { t } = useTranslation();
   const auth = useAuth();
   const signIn = useSignIn();
   const format = useFormat(appConfig.currency);
-  const listing = useListing(id);
+  const [params, setParams] = useSearchParams();
+  const listingId = routeId ?? params.get('anuncio') ?? undefined;
+  const listing = useListing(listingId);
+  const listingCurrency: LoanCurrency = listing.data?.currency === 'USD' ? 'USD' : 'CRC';
+  const state = useMemo(() => readComparisonState(params, listingCurrency), [params, listingCurrency]);
   const signedIn = auth.isAuthenticated;
 
-  const [downText, setDownText] = useState<string | null>(null);
-  const [term, setTerm] = useState<number>(DEFAULT_CREDIT_TERM);
-  const [request, setRequest] = useState<CreditSimulationRequest | null>(null);
-  const [scheduleFor, setScheduleFor] = useState<CreditSimulationOption | null>(null);
-  const [applyFor, setApplyFor] = useState<CreditSimulationOption | null>(null);
+  // Valores en edicion (slider y precio): se llevan a la URL con una pausa corta.
+  const [downDraft, setDownDraft] = useState<number | null>(null);
+  const [priceText, setPriceText] = useState<string | null>(null);
+  const downPct = downDraft ?? state.downPct;
+  const priceValue = priceText === null ? state.price : parseAmount(priceText);
 
-  const price = listing.data?.price;
-  const currency = listing.data?.currency ?? appConfig.currency;
-  const downValue = downText ?? (price !== undefined ? String(defaultDownPayment(price, currency)) : '');
-  const downPayment = parseAmount(downValue);
-  const valid = downPayment !== null && price !== undefined && downPayment < price;
+  const update = (patch: Partial<ComparisonState>, replace = true) => {
+    const next = writeComparisonState({ ...state, ...patch }, listingCurrency);
+    const anuncio = params.get('anuncio');
+    if (anuncio) next.set('anuncio', anuncio);
+    setParams(next, { replace });
+  };
 
-  const candidate = useMemo<CreditSimulationRequest | null>(
-    () => (id && valid && downPayment !== null ? { listingId: id, downPayment, termMonths: term } : null),
-    [id, valid, downPayment, term],
-  );
-
-  // La primera simulacion sale de una vez; las siguientes esperan a que la persona deje de escribir.
-  const hasRequest = request !== null;
   useEffect(() => {
-    if (!candidate) return undefined;
-    const timer = window.setTimeout(() => setRequest(candidate), hasRequest ? SIMULATION_DEBOUNCE_MS : 0);
+    if (downDraft === null && priceText === null) return undefined;
+    const timer = window.setTimeout(() => {
+      const patch: Partial<ComparisonState> = {};
+      if (downDraft !== null) patch.downPct = downDraft;
+      if (priceText !== null && priceValue !== null && priceValue > 0) patch.price = priceValue;
+      update(patch);
+      setDownDraft(null);
+      if (priceValue !== null && priceValue > 0) setPriceText(null);
+    }, COMPARE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [candidate, hasRequest]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downDraft, priceText]);
 
-  const simulation = useCreditSimulation(auth.isLoading ? null : request, signedIn);
-  // Las opciones solo valen para la prima y el plazo que estan escritos: si cambian (o se esta recalculando),
-  // los resultados se marcan como desactualizados y no se puede solicitar con ellos.
-  const resultsCurrent =
-    candidate !== null &&
-    request !== null &&
-    candidate.listingId === request.listingId &&
-    candidate.downPayment === request.downPayment &&
-    candidate.termMonths === request.termMonths &&
-    !simulation.isPlaceholderData &&
-    !simulation.isError;
+  const request = useMemo<CreditComparisonRequest | null>(() => {
+    if (listingId) {
+      if (!listing.data) return null;
+      return { listingId, currency: state.currency, downPaymentPct: state.downPct, termMonths: state.term, sort: state.sort };
+    }
+    if (!state.price) return null;
+    return { price: state.price, currency: state.currency, downPaymentPct: state.downPct, termMonths: state.term, sort: state.sort };
+  }, [listingId, listing.data, state.currency, state.downPct, state.term, state.sort, state.price]);
+
+  const comparison = useCreditComparison(auth.isLoading ? null : request, signedIn);
+  const data = comparison.data;
+  const current =
+    data !== undefined &&
+    !comparison.isPlaceholderData &&
+    downDraft === null &&
+    priceText === null &&
+    Math.round(data.downPaymentPct) === Math.round(state.downPct) &&
+    data.termMonths === state.term &&
+    data.currency === state.currency;
+  const detailOffer = data?.offers.find((offer) => offer.productId === state.product) ?? null;
+
   useEffect(() => {
-    if (!resultsCurrent) setApplyFor(null);
-  }, [resultsCurrent]);
+    const title = t('creditCompare.metaTitle');
+    document.title = title + ' · Motoria';
+  }, [t]);
 
-  if (listing.isLoading) return <Loading />;
-  if (listing.error || !listing.data) {
+  if (listingId && listing.isLoading) return <Loading />;
+  if (listingId && (listing.error || !listing.data)) {
     return (
       <>
         <ErrorAlert error={listing.error} />
@@ -408,124 +409,212 @@ export function CreditSimulatorPage() {
     );
   }
 
-  const data = listing.data;
-  const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
-  // Con una prima invalida no se muestran resultados de una simulacion anterior.
-  const result = candidate ? simulation.data : undefined;
-  const options = result?.options ?? [];
-  const otherCurrency = result ? options.some((option) => option.currency !== result.currency) : false;
-  const termOptions = CREDIT_TERM_OPTIONS.map((value) => ({
-    value: String(value),
-    label: t('credit.months', { count: value }),
-  }));
+  const currency = state.currency;
+  const money = (value: number) => format.price(value, currency);
+  const price = data?.price ?? priceValue ?? null;
+  const downAmount = price !== null ? Math.round((price * downPct) / 100) : null;
+  const qualifying = data?.offers.filter((offer) => offer.qualifies) ?? [];
+  const others = data?.offers.filter((offer) => !offer.qualifies) ?? [];
+  const recalculate = (suggestion: ComparisonSuggestion) =>
+    update(
+      {
+        downPct: Math.min(COMPARE_DOWN_MAX, Math.max(0, Math.round(suggestion.downPaymentPct))),
+        term: suggestion.termMonths,
+        currency: suggestion.currency,
+        product: null,
+      },
+      false,
+    );
+  const disclaimer = data?.conditionsUpdatedAt
+    ? t('creditCompare.disclaimer', { date: format.date(data.conditionsUpdatedAt) })
+    : t('creditCompare.disclaimerNoDate');
+  const termOptions = (COMPARE_TERM_SHORTCUTS as readonly number[]).includes(state.term)
+    ? COMPARE_TERM_SHORTCUTS
+    : [...COMPARE_TERM_SHORTCUTS, state.term].sort((a, b) => a - b);
 
   return (
-    <article className="m-credit">
-      <p>
-        <Link to={'/listings/' + encodeURIComponent(data.id)}>{t('credit.simulator.back')}</Link>
-      </p>
-      <PageTitle subtitle={name + ' · ' + format.price(data.price, data.currency)}>{t('credit.simulator.title')}</PageTitle>
-
-      <Alert tone="info" title={t('credit.simulator.disclaimerTitle')}>
-        <p>{t('credit.simulator.disclaimer')}</p>
-        <p>{t('credit.notCic')}</p>
-      </Alert>
-
-      <Card title={t('credit.simulator.formTitle')}>
-        <form
-          className="m-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!candidate) return;
-            setRequest(candidate);
-            if (request && JSON.stringify(request) === JSON.stringify(candidate)) void simulation.refetch();
-          }}
-        >
-          <div className="m-form-grid">
-            <TextField
-              label={t('credit.simulator.downPayment', { currency: data.currency })}
-              hint={t('credit.simulator.downPaymentHint', { price: format.price(data.price, data.currency) })}
-              inputMode="decimal"
-              autoComplete="off"
-              required
-              error={downValue !== '' && !valid ? t('credit.simulator.invalidDownPayment') : undefined}
-              value={downValue}
-              onChange={(event) => setDownText(event.target.value)}
-            />
-            <SelectField
-              label={t('credit.simulator.term')}
-              options={termOptions}
-              value={String(term)}
-              onChange={(event) => setTerm(Number(event.target.value))}
-            />
-          </div>
-          <div className="m-actions">
-            <Button type="submit" disabled={!candidate} loading={simulation.isFetching}>
-              {simulation.isFetching ? t('credit.simulator.calculating') : t('credit.simulator.calculate')}
-            </Button>
-          </div>
-        </form>
-      </Card>
-
-      {!auth.isLoading && !signedIn ? (
-        <Alert tone="info" title={t('credit.simulator.signInTitle')}>
-          <p>{t('credit.simulator.signInBody')}</p>
-          <p>
-            <Button onClick={signIn}>{t('credit.simulator.signIn')}</Button>
-          </p>
-        </Alert>
-      ) : null}
-      {result && result.signedIn && !result.hasProfile ? (
-        <Alert tone="info" title={t('credit.simulator.profileTitle')}>
-          <p>{t('credit.simulator.profileBody')}</p>
-          <p>
-            <Link className="m-btn m-btn--primary" to="/credit/profile">
-              {t('credit.simulator.profileCta')}
-            </Link>
-          </p>
-        </Alert>
-      ) : null}
-
-      <ErrorAlert error={simulation.error} />
-      {simulation.isLoading ? <Loading label={t('credit.simulator.calculating')} /> : null}
-      {!candidate && simulation.data ? <p className="m-text-muted">{t('credit.simulator.resultsHidden')}</p> : null}
-      {result ? (
-        <section aria-labelledby="credit-results-title" aria-busy={simulation.isFetching || undefined}>
-          <h2 id="credit-results-title" className="m-credit__section-title">
-            {t('credit.simulator.resultsTitle')}
-          </h2>
-          {!resultsCurrent ? (
-            <Alert tone="warning" title={t('credit.simulator.outdatedTitle')}>
-              <p>{t('credit.simulator.outdatedBody')}</p>
-            </Alert>
-          ) : null}
-          {otherCurrency ? (
-            <p className="m-text-muted">
-              {t('credit.simulator.exchangeNote', { rate: format.price(result.exchangeRate, 'CRC') })}
+    <article className="m-cmp">
+      <Steps comparison={data} signedIn={signedIn} />
+      {data ? <Summary comparison={data} className="m-cmp-summary--mobile" /> : null}
+      <div className="m-cmp__grid">
+        <aside className="m-cmp-panel" aria-label={t('creditCompare.steps.simulation')}>
+          {listing.data ? (
+            <CarSummary listing={listing.data} />
+          ) : (
+            <p className="m-cmp-panel__nocar">
+              {t('creditCompare.car.noCar')} <Link to="/search">{t('creditCompare.car.choose')}</Link>
             </p>
-          ) : null}
-          {options.length === 0 ? <EmptyState>{t('credit.simulator.empty')}</EmptyState> : null}
-          <CreditComparison options={options} listingCurrency={result.currency} exchangeRate={result.exchangeRate} />
-          <ul className="m-credit-options">
-            {options.map((option) => (
-              <OptionCard
-                key={option.productId}
-                option={option}
-                listingCurrency={result.currency}
-                signedIn={signedIn}
-                outdated={!resultsCurrent}
-                onSchedule={() => setScheduleFor(option)}
-                onApply={() => setApplyFor(option)}
+          )}
+          {listing.data ? (
+            <p className="m-cmp-label">
+              <span>{t('creditCompare.form.price')}</span>
+              <strong>{price !== null ? money(price) : ''}</strong>
+            </p>
+          ) : (
+            <label className="m-cmp-label m-cmp-label--input">
+              <span>{t('creditCompare.form.price')}</span>
+              <input
+                className="m-cmp-price"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label={t('creditCompare.form.priceInput', { currency })}
+                aria-invalid={priceText !== null && !(priceValue !== null && priceValue > 0) ? true : undefined}
+                value={priceText ?? (state.price !== null ? format.number(state.price) : '')}
+                placeholder={currency === 'USD' ? '$' : '₡'}
+                onChange={(event) => setPriceText(event.target.value)}
               />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+            </label>
+          )}
+          <p className="m-cmp-label">
+            <span id="m-cmp-down-label">{t('creditCompare.form.downPayment')}</span>
+            <strong>
+              {t('creditCompare.form.downPaymentValue', {
+                pct: format.rate(downPct),
+                amount: downAmount !== null ? money(downAmount) : '',
+              })}
+            </strong>
+          </p>
+          <input
+            type="range"
+            className="m-cmp-slider"
+            min={0}
+            max={COMPARE_DOWN_MAX}
+            step={1}
+            value={downPct}
+            aria-label={t('creditCompare.form.downPaymentSlider')}
+            aria-valuetext={format.rate(downPct)}
+            style={{ ['--m-cmp-fill' as string]: (downPct / COMPARE_DOWN_MAX) * 100 + '%' }}
+            onChange={(event) => setDownDraft(Number(event.target.value))}
+          />
+          <Chips
+            label={t('creditCompare.form.downPaymentShortcuts')}
+            options={COMPARE_DOWN_SHORTCUTS}
+            value={downPct}
+            render={(value) => format.rate(value)}
+            onChange={(value) => {
+              setDownDraft(null);
+              update({ downPct: value });
+            }}
+          />
+          <p className="m-cmp-label">
+            <span>{t('creditCompare.form.term')}</span>
+            <strong>{t('creditCompare.form.termValue', { count: state.term })}</strong>
+          </p>
+          <Chips
+            label={t('creditCompare.form.termShortcuts')}
+            options={termOptions}
+            value={state.term}
+            render={(value) => String(value)}
+            onChange={(value) => update({ term: value })}
+          />
+          <p className="m-cmp-label">
+            <span>{t('creditCompare.form.currency')}</span>
+          </p>
+          <Chips
+            label={t('creditCompare.form.currency')}
+            options={['CRC', 'USD'] as const}
+            value={currency}
+            render={(value) => t('creditCompare.form.' + value)}
+            onChange={(value) => {
+              setPriceText(null);
+              const converted =
+                state.price !== null && value !== currency
+                  ? Math.round(toCurrency(state.price, currency, value, data?.exchangeRate ?? 0))
+                  : state.price;
+              update({ currency: value, price: converted });
+            }}
+          />
+          {data ? <Summary comparison={data} className="m-cmp-summary--desktop" /> : null}
+          <p className="m-cmp-note">{disclaimer}</p>
+        </aside>
 
-      {scheduleFor ? <ScheduleDialog option={scheduleFor} onClose={() => setScheduleFor(null)} /> : null}
-      {applyFor && result && resultsCurrent ? (
-        <ApplyDialog key={applyFor.productId} option={applyFor} simulation={result} onClose={() => setApplyFor(null)} />
+        <section className="m-cmp-results" aria-labelledby="m-cmp-title" aria-busy={comparison.isFetching || undefined}>
+          <header className="m-cmp-top">
+            <div>
+              <h1 id="m-cmp-title">{t('creditCompare.title')}</h1>
+              <p>{t('creditCompare.subtitle.' + state.sort)}</p>
+            </div>
+            <Chips
+              label={t('creditCompare.sortLabel')}
+              options={COMPARISON_SORTS}
+              value={state.sort}
+              render={(value) => t('creditCompare.sort.' + value)}
+              onChange={(value) => update({ sort: value })}
+            />
+          </header>
+          {!request && !listingId ? <p className="m-cmp-empty">{t('creditCompare.priceNeeded')}</p> : null}
+          <ErrorAlert error={comparison.error} />
+          {comparison.isLoading ? <Loading label={t('creditCompare.updating')} /> : null}
+          {data && data.savings > 0 ? (
+            <div className="m-cmp-save">
+              <span className="m-cmp-save__icon" aria-hidden="true">
+                {currency === 'USD' ? '$' : '₡'}
+              </span>
+              <div>
+                <strong>{t('creditCompare.savings.title', { amount: money(data.savings) })}</strong>
+                <span>{t('creditCompare.savings.body')}</span>
+              </div>
+            </div>
+          ) : null}
+          {data && data.offers.length === 0 ? <p className="m-cmp-empty">{t('creditCompare.empty')}</p> : null}
+          {data ? (
+            <ul className={'m-cmp-offers' + (current ? '' : ' m-cmp-offers--stale')}>
+              {qualifying.map((offer) => (
+                <OfferCard
+                  key={offer.productId}
+                  offer={offer}
+                  comparison={data}
+                  onDetail={() => update({ product: offer.productId }, false)}
+                  onRecalculate={recalculate}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {others.length > 0 && data ? (
+            <>
+              <h2 className="m-cmp-subtitle">{t('creditCompare.notQualifyingTitle')}</h2>
+              <ul className="m-cmp-offers">
+                {others.map((offer) => (
+                  <OfferCard
+                    key={offer.productId}
+                    offer={offer}
+                    comparison={data}
+                    onDetail={() => update({ product: offer.productId }, false)}
+                    onRecalculate={recalculate}
+                  />
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {data && !data.hasProfile ? (
+            <div className="m-cmp-profile">
+              <div>
+                <strong>{t('creditCompare.profilePrompt.title')}</strong>
+                <p>{signedIn ? t('creditCompare.profilePrompt.noProfile') : t('creditCompare.profilePrompt.signedOut')}</p>
+              </div>
+              {signedIn ? (
+                <Link className="m-btn m-btn--secondary" to="/credit/profile">
+                  {t('creditCompare.profilePrompt.profile')}
+                </Link>
+              ) : (
+                <Button variant="secondary" onClick={signIn}>
+                  {t('creditCompare.profilePrompt.signIn')}
+                </Button>
+              )}
+            </div>
+          ) : null}
+          <p className="m-cmp-neutral">{t('creditCompare.neutral')}</p>
+        </section>
+      </div>
+      {detailOffer && data ? (
+        <DetailDialog
+          key={detailOffer.productId}
+          offer={detailOffer}
+          comparison={data}
+          current={current}
+          signedIn={signedIn}
+          onClose={() => update({ product: null }, false)}
+        />
       ) : null}
     </article>
   );

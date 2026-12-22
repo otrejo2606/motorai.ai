@@ -1,8 +1,10 @@
 // Textos en espanol. Es la forma de referencia: en.ts se tipa con LocaleShape<typeof es>,
 // asi que una clave que falte o sobre en ingles es un error de compilacion.
 
+import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
 export const es = {
+  creditCompare: creditCompareEs,
   location: locationEs,
   app: {
     portalName: 'Motoria',
@@ -927,6 +929,7 @@ export const es = {
     },
   },
   errors: {
+    ...creditCompareErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
     LISTING_NO_WHATSAPP: 'Este anuncio no recibe mensajes por WhatsApp.',

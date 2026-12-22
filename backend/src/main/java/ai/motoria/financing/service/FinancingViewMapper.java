@@ -5,6 +5,7 @@ import ai.motoria.financing.domain.BuyerProfile;
 import ai.motoria.financing.domain.CreditApplication;
 import ai.motoria.financing.domain.LoanProduct;
 import ai.motoria.financing.domain.LoanTerms;
+import ai.motoria.financing.domain.ProductConditions;
 import ai.motoria.financing.domain.ProductKind;
 import ai.motoria.financing.dto.RemunerationViews.LeadView;
 import ai.motoria.financing.dto.FinancingViews.ApplicationView;
@@ -27,7 +28,11 @@ final class FinancingViewMapper {
                 request.originationFeePct() == null ? BigDecimal.ZERO : request.originationFeePct(),
                 request.minAmount(), request.maxAmount(), request.maxVehicleAgeYears(),
                 request.minEmploymentMonths(), request.active() == null || request.active(),
-                blankToNull(request.notes()), request.kind() == null ? ProductKind.LOAN : request.kind());
+                blankToNull(request.notes()), request.kind() == null ? ProductKind.LOAN : request.kind(),
+                new ProductConditions(request.fixedRateYears(), request.referenceRate(), request.referenceMargin(),
+                        Boolean.TRUE.equals(request.transferIncluded()), request.insurance(),
+                        request.prepaymentPenaltyPct(), request.prepaymentPenaltyYears(), request.purchaseOptionPct(),
+                        request.validUntil()));
     }
 
     static ProductView product(LoanProduct p, Bank bank) {
@@ -35,7 +40,9 @@ final class FinancingViewMapper {
                 p.getCurrency(), p.getAnnualRate(), p.getRateType(), p.getMinDownPaymentPct(), p.getMinTermMonths(),
                 p.getMaxTermMonths(), p.getMaxDebtRatioPct(), p.getOriginationFeePct(), p.getMinAmount(),
                 p.getMaxAmount(), p.getMaxVehicleAgeYears(), p.getMinEmploymentMonths(), p.isActive(), p.getNotes(),
-                p.getKind());
+                p.getKind(), p.getFixedRateYears(), p.getReferenceRate(), p.getReferenceMargin(),
+                p.isTransferIncluded(), p.getInsurance(), p.getPrepaymentPenaltyPct(), p.getPrepaymentPenaltyYears(),
+                p.getPurchaseOptionPct(), p.getConditionsUpdatedAt(), p.getValidUntil());
     }
 
     static ProfileView profile(BuyerProfile p) {

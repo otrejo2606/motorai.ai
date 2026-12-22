@@ -1995,6 +1995,190 @@ export type LoanCurrency = 'CRC' | 'USD';
 export const LOAN_PRODUCT_KINDS = ['LOAN', 'LEASING'] as const;
 export type LoanProductKind = (typeof LOAN_PRODUCT_KINDS)[number];
 
+// ---------- Comparador de credito (add-comparador-credito) ----------
+
+/** Referencia de la tasa despues del periodo fijo. */
+export const REFERENCE_RATE_CODES = ['TBP', 'PRIME', 'SOFR', 'OTHER'] as const;
+export type ReferenceRateCode = (typeof REFERENCE_RATE_CODES)[number];
+
+export const INSURANCE_MODES = ['INSURANCE_FREE_CHOICE', 'BANK_INSURER'] as const;
+export type InsuranceMode = (typeof INSURANCE_MODES)[number];
+
+export const COMPARISON_SORTS = ['TOTAL_COST', 'MONTHLY_PAYMENT', 'RATE', 'MIN_DOWN_PAYMENT'] as const;
+export type ComparisonSort = (typeof COMPARISON_SORTS)[number];
+
+export const COMPARISON_REASONS = [
+  'DOWN_PAYMENT_TOO_LOW',
+  'TERM_OUT_OF_RANGE',
+  'AMOUNT_TOO_LOW',
+  'AMOUNT_TOO_HIGH',
+  'VEHICLE_TOO_OLD',
+  'CURRENCY_MISMATCH',
+] as const;
+export type ComparisonReason = (typeof COMPARISON_REASONS)[number];
+
+/** POST /financing/comparisons: con listingId el precio y el año salen del anuncio. */
+export interface CreditComparisonRequest {
+  listingId?: Uuid | null;
+  price?: number | null;
+  currency: LoanCurrency;
+  downPaymentPct?: number | null;
+  downPayment?: number | null;
+  termMonths: number;
+  vehicleYear?: number | null;
+  sort?: ComparisonSort;
+}
+
+export interface ComparisonSuggestion {
+  downPaymentPct: number;
+  downPayment: number;
+  termMonths: number;
+  currency: LoanCurrency;
+  monthlyPayment: number;
+}
+
+export interface ComparisonYear {
+  year: number;
+  annualRate: number;
+  monthlyPayment: number;
+  paid: number;
+  interest: number;
+  principal: number;
+  balance: number;
+  /** La tasa de ese año es una estimacion (referencia + margen, o tasa variable). */
+  estimated: boolean;
+}
+
+/** Un producto aplicado al escenario. Montos en la moneda del producto. */
+export interface ComparisonOffer {
+  productId: Uuid;
+  bankId: Uuid;
+  bankName: string;
+  productName: string;
+  kind: LoanProductKind;
+  currency: LoanCurrency;
+  annualRate: number;
+  rateType: RateType;
+  fixedRateYears: number | null;
+  referenceRate: ReferenceRateCode | null;
+  referenceMargin: number | null;
+  referenceValue: number | null;
+  laterRate: number | null;
+  minDownPaymentPct: number;
+  minTermMonths: number;
+  maxTermMonths: number;
+  minAmount: number | null;
+  maxAmount: number | null;
+  maxVehicleAgeYears: number | null;
+  minEmploymentMonths: number | null;
+  originationFeePct: number;
+  transferIncluded: boolean;
+  insurance: InsuranceMode | null;
+  prepaymentPenaltyPct: number | null;
+  prepaymentPenaltyYears: number | null;
+  purchaseOptionPct: number | null;
+  notes: string | null;
+  conditionsUpdatedAt: IsoDateTime;
+  validUntil: string | null;
+  price: number;
+  downPayment: number;
+  loanAmount: number;
+  termMonths: number;
+  monthlyPayment: number;
+  laterMonthlyPayment: number | null;
+  installmentsTotal: number;
+  totalInterest: number;
+  originationFee: number;
+  transferAdded: number;
+  purchaseOption: number;
+  /** Cuotas + comision + traspaso estimado (si no esta incluido) + opcion de compra. */
+  totalCost: number;
+  qualifies: boolean;
+  reasons: ComparisonReason[];
+  suggestion: ComparisonSuggestion | null;
+  lowestTotalCost: boolean;
+  years: ComparisonYear[];
+  capacity: CreditCapacity | null;
+}
+
+/** Traspaso estimado en colones con su desglose. */
+export interface TransferEstimate {
+  base: number;
+  notaryFees: number;
+  notaryVat: number;
+  transferTax: number;
+  registryAndStamps: number;
+  total: number;
+  tariffValidFrom: string;
+  tariffSource: string;
+}
+
+export interface CreditComparison {
+  listingId: Uuid | null;
+  vehicleTitle: string | null;
+  vehicleYear: number | null;
+  listingCurrency: LoanCurrency | null;
+  /** La prima en la moneda del anuncio, para enviar la solicitud. */
+  listingDownPayment: number | null;
+  currency: LoanCurrency;
+  price: number;
+  downPayment: number;
+  downPaymentPct: number;
+  loanAmount: number;
+  termMonths: number;
+  sort: ComparisonSort;
+  exchangeRate: number;
+  transfer: TransferEstimate | null;
+  qualifyingCount: number;
+  offerCount: number;
+  transferIncludedCount: number;
+  lowestMonthlyPayment: number | null;
+  savings: number;
+  conditionsUpdatedAt: IsoDateTime | null;
+  signedIn: boolean;
+  hasProfile: boolean;
+  offers: ComparisonOffer[];
+}
+
+export interface ReferenceRate {
+  code: ReferenceRateCode;
+  rate: number;
+  asOf: string;
+  source: string | null;
+  updatedAt: IsoDateTime;
+}
+
+export interface ReferenceRateRequest {
+  rate: number;
+  asOf: string;
+  source?: string | null;
+}
+
+export interface TransferTariffBracket {
+  /** null en el ultimo tramo (sin limite). */
+  upTo: number | null;
+  pct: number;
+}
+
+export interface TransferTariffRequest {
+  validFrom: string;
+  source: string;
+  brackets: TransferTariffBracket[];
+  minFee: number;
+  vatPct: number;
+  transferTaxPct: number;
+  registryPct?: number | null;
+  registryFixed?: number | null;
+  stampsFixed?: number | null;
+  notes?: string | null;
+}
+
+export interface TransferTariff extends Required<TransferTariffRequest> {
+  id: Uuid;
+  current: boolean;
+  updatedAt: IsoDateTime;
+}
+
 export interface LoanProduct {
   id: Uuid;
   bankId: Uuid;
@@ -2015,6 +2199,17 @@ export interface LoanProduct {
   active: boolean;
   notes: string | null;
   kind: LoanProductKind;
+  /** add-comparador-credito: lo que la comparacion muestra. */
+  fixedRateYears: number | null;
+  referenceRate: ReferenceRateCode | null;
+  referenceMargin: number | null;
+  transferIncluded: boolean;
+  insurance: InsuranceMode | null;
+  prepaymentPenaltyPct: number | null;
+  prepaymentPenaltyYears: number | null;
+  purchaseOptionPct: number | null;
+  conditionsUpdatedAt: IsoDateTime;
+  validUntil: string | null;
 }
 
 export interface LoanProductRequest {
@@ -2034,6 +2229,16 @@ export interface LoanProductRequest {
   active?: boolean;
   notes?: string | null;
   kind?: LoanProductKind;
+  fixedRateYears?: number | null;
+  referenceRate?: ReferenceRateCode | null;
+  referenceMargin?: number | null;
+  transferIncluded?: boolean;
+  insurance?: InsuranceMode | null;
+  prepaymentPenaltyPct?: number | null;
+  prepaymentPenaltyYears?: number | null;
+  purchaseOptionPct?: number | null;
+  /** AAAA-MM-DD */
+  validUntil?: string | null;
 }
 
 export interface BankOperator {

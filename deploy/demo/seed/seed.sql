@@ -226,6 +226,30 @@ DELETE FROM coverage.remuneration_rule WHERE id IN ('77777777-7777-4777-8777-000
 INSERT INTO financing.loan_product (id, bank_id, name, currency, annual_rate, rate_type, min_down_payment_pct, min_term_months, max_term_months, max_debt_ratio_pct, origination_fee_pct, min_amount, max_amount, max_vehicle_age_years, min_employment_months, active, notes, kind, created_at, created_by, updated_at, updated_by) VALUES
     ('44444444-4444-4444-8444-000000000005', '33333333-3333-4333-8333-000000000003', 'Leasing vehicular', 'CRC', 10.500, 'FIXED', 15, 24, 72, 40, 0, 2000000, 30000000, 15, 12, true, 'Arrendamiento con opción de compra (demo).', 'LEASING', now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+-- add-comparador-credito: condiciones que cada banco ficticio publica para el comparador, con variedad: traspaso
+-- incluido o no, seguro libre o del banco, multa por pago anticipado, tasa fija unos años y luego referencia + margen,
+-- tasa variable desde el inicio, leasing con opción de compra y un producto que exige 30 % de prima.
+INSERT INTO financing.loan_product (id, bank_id, name, currency, annual_rate, rate_type, min_down_payment_pct, min_term_months, max_term_months, max_debt_ratio_pct, origination_fee_pct, min_amount, max_amount, max_vehicle_age_years, min_employment_months, active, notes, kind, created_at, created_by, updated_at, updated_by) VALUES
+    ('44444444-4444-4444-8444-000000000006', '33333333-3333-4333-8333-000000000001', 'Auto Express', 'CRC', 8.900, 'FIXED', 30, 12, 96, 40, 2.00, 1000000, 40000000, 20, 6, true, 'Tasa promocional fija los primeros 2 años (demo).', 'LOAN', now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+UPDATE financing.loan_product SET max_vehicle_age_years = 18, reference_rate = 'TBP', reference_margin = 5.900, transfer_included = false,
+    insurance_mode = 'BANK_INSURER', prepayment_penalty_pct = 3, prepayment_penalty_years = 2, conditions_updated_at = now() - interval '4 days'
+WHERE id = '44444444-4444-4444-8444-000000000001';
+UPDATE financing.loan_product SET fixed_rate_years = 3, reference_rate = 'SOFR', reference_margin = 3.500, transfer_included = true,
+    insurance_mode = 'INSURANCE_FREE_CHOICE', prepayment_penalty_pct = 0, conditions_updated_at = now() - interval '4 days'
+WHERE id = '44444444-4444-4444-8444-000000000002';
+UPDATE financing.loan_product SET transfer_included = true, insurance_mode = 'BANK_INSURER', prepayment_penalty_pct = 3,
+    conditions_updated_at = now() - interval '6 days'
+WHERE id = '44444444-4444-4444-8444-000000000003';
+UPDATE financing.loan_product SET reference_rate = 'TBP', reference_margin = 7.000, transfer_included = false,
+    insurance_mode = 'INSURANCE_FREE_CHOICE', prepayment_penalty_pct = 0, conditions_updated_at = now() - interval '5 days'
+WHERE id = '44444444-4444-4444-8444-000000000004';
+UPDATE financing.loan_product SET purchase_option_pct = 1, transfer_included = false, insurance_mode = 'BANK_INSURER',
+    prepayment_penalty_pct = 0, conditions_updated_at = now() - interval '5 days'
+WHERE id = '44444444-4444-4444-8444-000000000005';
+UPDATE financing.loan_product SET fixed_rate_years = 2, reference_rate = 'TBP', reference_margin = 4.250, transfer_included = false,
+    insurance_mode = 'INSURANCE_FREE_CHOICE', prepayment_penalty_pct = 0, conditions_updated_at = now() - interval '4 days'
+WHERE id = '44444444-4444-4444-8444-000000000006';
 INSERT INTO financing.bank_agreement (id, bank_id, reference, mode, request_fee, disbursement_pct, leasing_pct, min_fee, max_fee, attribution_days, prior_contact_days, signed_at, valid_from, valid_until, active, notes, created_at, created_by, updated_at, updated_by) VALUES
     ('aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '33333333-3333-4333-8333-000000000001', 'DEMO-FIN-AUR', 'PER_DISBURSEMENT', 25, 0.85, 1.00, 100, 500, 30, 7, now() - interval '60 days', current_date - 60, NULL, true, 'Convenio ficticio del demo: 0,85 % del desembolso, mínimo USD 100 y máximo USD 500.', now(), 'demo-seed', now(), 'demo-seed'),
     ('aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '33333333-3333-4333-8333-000000000002', 'DEMO-FIN-CRD', 'PER_REQUEST', 25, 0.85, 1.00, 100, 500, 30, 7, now() - interval '60 days', current_date - 60, NULL, true, 'Convenio ficticio del demo: USD 25 por solicitud calificada aceptada.', now(), 'demo-seed', now(), 'demo-seed'),

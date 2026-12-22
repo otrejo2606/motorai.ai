@@ -15,6 +15,7 @@ export function SiteFooter() {
         { to: '/search?certified=true', label: t('site.certified') },
         { to: '/verificar', label: t('site.verify') },
         { to: '/compare', label: t('site.compare') },
+        { to: '/financiamiento', label: t('creditCompare.nav') },
         { to: '/assistant', label: t('site.assistant') },
       ],
     },

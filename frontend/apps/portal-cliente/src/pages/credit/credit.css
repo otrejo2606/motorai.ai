@@ -6,49 +6,12 @@
   font-size: 1.25rem;
 }
 
-.m-credit-options,
 .m-credit-list {
   display: grid;
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-@media (min-width: 900px) {
-  .m-credit-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.m-credit-option__payment {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 8px 0 12px;
-}
-
-.m-credit-option__payment-label {
-  color: var(--m-color-muted);
-  font-size: 0.875rem;
-}
-
-.m-credit-option__payment strong {
-  font-size: 2rem;
-  line-height: 1.1;
-  color: var(--m-color-primary);
-}
-
-.m-credit-capacity {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--m-color-border);
-  border-radius: var(--m-radius);
-  background: var(--m-color-bg);
-}
-
-.m-credit-capacity p {
-  margin: 4px 0;
 }
 
 .m-credit-schedule {
@@ -105,31 +68,4 @@
 
 .m-credit-tabs {
   margin: 16px 0;
-}
-
-/* Comparativa de financiamientos */
-.m-credit-compare {
-  margin: 24px 0 32px;
-}
-
-.m-credit-compare__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.m-credit-compare__header .m-field {
-  min-width: 240px;
-}
-
-.m-credit-compare__table td,
-.m-credit-compare__table th {
-  vertical-align: top;
-  white-space: nowrap;
-}
-
-.m-credit-compare__row--muted {
-  opacity: 0.6;
 }

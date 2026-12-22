@@ -9,9 +9,13 @@ import type {
   BankAgreementRequest,
   BankCreditApplication,
   BankRequest,
+  ComparisonOffer,
+  ComparisonSort,
   CreditApplication,
   CreditApplicationRequest,
   CreditApplicationStatus,
+  CreditComparison,
+  CreditComparisonRequest,
   CreditDecisionRequest,
   CreditOversightItem,
   CreditSimulation,
@@ -22,12 +26,19 @@ import type {
   FormalizationRequest,
   LeadDecisionRequest,
   LoanProduct,
+  LoanCurrency,
   LoanProductRequest,
   MyFinancialProfile,
   Page,
   PriorContactRequest,
+  ReferenceRate,
+  ReferenceRateCode,
+  ReferenceRateRequest,
+  TransferTariff,
+  TransferTariffRequest,
   Uuid,
 } from './types';
+import { COMPARISON_SORTS } from './types';
 
 // Estudio crediticio (add-estudio-crediticio): simulador publico por banco, perfil financiero del comprador,
 // solicitudes de precalificacion, portal del banco y supervision del backoffice. Motoria no consulta el CIC de la
@@ -37,6 +48,9 @@ export const financingKeys = {
   products: () => ['financing', 'products'] as const,
   simulation: (request: CreditSimulationRequest, signedIn: boolean) =>
     ['financing', 'simulation', request.listingId, request.downPayment, request.termMonths, signedIn] as const,
+  comparison: (request: CreditComparisonRequest, signedIn: boolean) => ['financing', 'comparison', request, signedIn] as const,
+  referenceRates: () => ['backoffice', 'financing', 'reference-rates'] as const,
+  transferTariffs: () => ['backoffice', 'financing', 'transfer-tariffs'] as const,
   schedule: (productId: Uuid, loanAmount: number, termMonths: number) =>
     ['financing', 'schedule', productId, loanAmount, termMonths] as const,
   myProfile: () => ['me', 'financial-profile'] as const,
@@ -89,28 +103,6 @@ export function canApplyOption(option: Pick<CreditSimulationOption, 'issues'>): 
   return option.issues.length === 0;
 }
 
-/** Criterios para ordenar la comparativa entre bancos. */
-export const CREDIT_COMPARE_SORTS = ['monthlyPayment', 'creditCost', 'annualRate'] as const;
-export type CreditCompareSort = (typeof CREDIT_COMPARE_SORTS)[number];
-
-/**
- * Una fila de la comparativa: los montos de la opcion llevados a la moneda del anuncio (con el tipo de cambio de
- * referencia cuando el banco presta en otra moneda), para poder compararlos entre si.
- */
-export interface CreditComparisonRow {
-  option: CreditSimulationOption;
-  converted: boolean;
-  monthlyPayment: number;
-  originationFee: number;
-  totalInterest: number;
-  /** Lo que cuesta el credito: intereses mas comision de formalizacion. */
-  creditCost: number;
-  totalPaid: number;
-  eligible: boolean;
-  lowestPayment: boolean;
-  lowestCost: boolean;
-}
-
 export function toCurrency(amount: number, from: string, to: string, colonesPerDollar: number): number {
   if (from === to || !colonesPerDollar) return amount;
   if (from === 'USD' && to === 'CRC') return Math.round(amount * colonesPerDollar * 100) / 100;
@@ -118,45 +110,117 @@ export function toCurrency(amount: number, from: string, to: string, colonesPerD
   return amount;
 }
 
+// ---------- Comparador de credito (add-comparador-credito) ----------
+
+/** Atajos de prima (%) y de plazo (meses) del comparador. */
+export const COMPARE_DOWN_SHORTCUTS = [10, 15, 20, 30, 40] as const;
+export const COMPARE_TERM_SHORTCUTS = [36, 48, 60, 72, 84, 96] as const;
+export const COMPARE_DOWN_MAX = 80;
+
+/** Estado del comparador que vive en la URL (?precio, prima en %, plazo, moneda, orden y producto abierto). */
+export interface ComparisonState {
+  price: number | null;
+  downPct: number;
+  term: number;
+  currency: LoanCurrency;
+  sort: ComparisonSort;
+  /** Producto con el detalle abierto. */
+  product: string | null;
+}
+
+function intParam(value: string | null, min: number, max: number): number | null {
+  if (value === null || value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+
+export function readComparisonState(params: URLSearchParams, fallbackCurrency: LoanCurrency = 'CRC'): ComparisonState {
+  const currency = params.get('moneda');
+  const sort = params.get('orden');
+  return {
+    price: intParam(params.get('precio'), 1, 999_999_999_999),
+    downPct: intParam(params.get('prima'), 0, COMPARE_DOWN_MAX) ?? DEFAULT_DOWN_PAYMENT_PCT,
+    term: Math.round(intParam(params.get('plazo'), 12, 120) ?? 72),
+    currency: currency === 'USD' || currency === 'CRC' ? currency : fallbackCurrency,
+    sort: (COMPARISON_SORTS as readonly string[]).includes(sort ?? '') ? (sort as ComparisonSort) : 'TOTAL_COST',
+    product: params.get('producto'),
+  };
+}
+
+/** Parametros de la URL; omite los valores por defecto para que el enlace sea corto. */
+export function writeComparisonState(state: ComparisonState, fallbackCurrency: LoanCurrency = 'CRC'): URLSearchParams {
+  const params = new URLSearchParams();
+  if (state.price !== null) params.set('precio', String(state.price));
+  if (state.downPct !== DEFAULT_DOWN_PAYMENT_PCT) params.set('prima', String(state.downPct));
+  if (state.term !== 72) params.set('plazo', String(state.term));
+  if (state.currency !== fallbackCurrency) params.set('moneda', state.currency);
+  if (state.sort !== 'TOTAL_COST') params.set('orden', state.sort);
+  if (state.product) params.set('producto', state.product);
+  return params;
+}
+
+export type OfferFlagTone = 'ok' | 'warn' | 'info';
+
+/** Una etiqueta de la tarjeta: clave de traduccion (credit.compare.flag.*), tono y valores para interpolar. */
+export interface OfferFlag {
+  key: string;
+  tone: OfferFlagTone;
+  values?: Record<string, number | string>;
+}
+
 /**
- * Comparativa de financiamientos (add-estudio-crediticio): ordena las opciones por el criterio elegido, primero las
- * que cumplen las condiciones del banco, y marca la menor cuota y el menor costo total entre las que cumplen.
+ * Etiquetas de una oferta, en el orden de la tarjeta: lo que no cumple (con lo que pide el banco), traspaso, prima y
+ * plazo, seguro, multa por pago anticipado, tasa variable desde el inicio, opcion de compra y requisitos.
  */
-export function compareCreditOptions(
-  options: CreditSimulationOption[],
-  listingCurrency: string,
-  colonesPerDollar: number,
-  sort: CreditCompareSort = 'monthlyPayment',
-): CreditComparisonRow[] {
-  const rows = options.map((option) => {
-    const to = (amount: number) => toCurrency(amount, option.currency, listingCurrency, colonesPerDollar);
-    const totalInterest = to(option.totalInterest);
-    const originationFee = to(option.originationFee);
-    return {
-      option,
-      converted: option.currency !== listingCurrency,
-      monthlyPayment: to(option.monthlyPayment),
-      originationFee,
-      totalInterest,
-      creditCost: Math.round((totalInterest + originationFee) * 100) / 100,
-      totalPaid: to(option.totalPaid),
-      eligible: canApplyOption(option),
-      lowestPayment: false,
-      lowestCost: false,
-    };
-  });
-  const eligible = rows.filter((row) => row.eligible);
-  if (eligible.length > 1) {
-    const minPayment = Math.min(...eligible.map((row) => row.monthlyPayment));
-    const minCost = Math.min(...eligible.map((row) => row.creditCost));
-    for (const row of eligible) {
-      row.lowestPayment = row.monthlyPayment === minPayment;
-      row.lowestCost = row.creditCost === minCost;
-    }
+export function offerFlags(offer: ComparisonOffer): OfferFlag[] {
+  const flags: OfferFlag[] = [];
+  for (const reason of offer.reasons) {
+    flags.push({
+      key: 'reason.' + reason,
+      tone: 'warn',
+      values: {
+        pct: offer.minDownPaymentPct,
+        amount: Math.ceil((offer.price * offer.minDownPaymentPct) / 100),
+        min: offer.minTermMonths,
+        max: offer.maxTermMonths,
+        years: offer.maxVehicleAgeYears ?? 0,
+        minAmount: offer.minAmount ?? 0,
+        maxAmount: offer.maxAmount ?? 0,
+        currency: offer.currency,
+      },
+    });
   }
-  const key = (row: CreditComparisonRow) =>
-    sort === 'annualRate' ? row.option.annualRate : sort === 'creditCost' ? row.creditCost : row.monthlyPayment;
-  return rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || key(a) - key(b));
+  if (offer.transferIncluded) flags.push({ key: 'transferIncluded', tone: 'ok' });
+  else if (offer.transferAdded > 0) flags.push({ key: 'transferAdded', tone: 'warn', values: { amount: offer.transferAdded } });
+  else flags.push({ key: 'transferNotIncluded', tone: 'warn' });
+  if (offer.qualifies) flags.push({ key: 'meets', tone: 'ok' });
+  if (offer.insurance) flags.push({ key: 'insurance.' + offer.insurance, tone: 'info' });
+  if (offer.prepaymentPenaltyPct && offer.prepaymentPenaltyPct > 0) {
+    flags.push({
+      key: offer.prepaymentPenaltyYears ? 'penaltyYears' : 'penalty',
+      tone: 'warn',
+      values: { pct: offer.prepaymentPenaltyPct, years: offer.prepaymentPenaltyYears ?? 0 },
+    });
+  } else if (offer.prepaymentPenaltyPct !== null) {
+    flags.push({ key: 'noPenalty', tone: 'info' });
+  }
+  if (offer.rateType === 'VARIABLE') flags.push({ key: 'variableFromStart', tone: 'warn' });
+  if (offer.kind === 'LEASING' && offer.purchaseOptionPct !== null) {
+    flags.push({ key: 'purchaseOption', tone: 'info', values: { pct: offer.purchaseOptionPct } });
+  }
+  if (!offer.qualifies && offer.maxVehicleAgeYears !== null && !offer.reasons.includes('VEHICLE_TOO_OLD')) {
+    flags.push({ key: 'maxAge', tone: 'info', values: { years: offer.maxVehicleAgeYears } });
+  }
+  if (offer.minEmploymentMonths) flags.push({ key: 'employment', tone: 'info', values: { months: offer.minEmploymentMonths } });
+  return flags;
+}
+
+/** Ancho de la barra de costo total: el costo de la oferta frente al mas alto de las que califican (en %). */
+export function costBarPct(offer: ComparisonOffer, offers: ComparisonOffer[]): number {
+  const comparable = offers.filter((other) => other.qualifies && other.currency === offer.currency);
+  const max = Math.max(offer.totalCost, ...comparable.map((other) => other.totalCost));
+  if (!(max > 0)) return 0;
+  return Math.round((offer.totalCost / max) * 1000) / 10;
 }
 
 export function canWithdrawCredit(status: CreditApplicationStatus): boolean {
@@ -295,6 +359,53 @@ export function useCreditSimulation(request: CreditSimulationRequest | null, sig
     enabled: request !== null,
     placeholderData: (previous) => previous,
     retry: false,
+  });
+}
+
+/** Comparador de credito: publico; con sesion y perfil financiero trae la capacidad de cada oferta. */
+export function useCreditComparison(request: CreditComparisonRequest | null, signedIn: boolean) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: request ? financingKeys.comparison(request, signedIn) : (['financing', 'comparison', 'none'] as const),
+    queryFn: () => client.post<CreditComparison>('/financing/comparisons', request),
+    enabled: request !== null,
+    placeholderData: (previous) => previous,
+    retry: false,
+  });
+}
+
+export function useReferenceRates() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.referenceRates(),
+    queryFn: () => client.get<ReferenceRate[]>('/admin/financing/reference-rates'),
+  });
+}
+
+export function useSaveReferenceRate() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, body }: { code: ReferenceRateCode; body: ReferenceRateRequest }) =>
+      client.put<ReferenceRate>('/admin/financing/reference-rates/' + seg(code), body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: financingKeys.referenceRates() }),
+  });
+}
+
+export function useTransferTariffs() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: financingKeys.transferTariffs(),
+    queryFn: () => client.get<TransferTariff[]>('/admin/financing/transfer-tariffs'),
+  });
+}
+
+export function useSaveTransferTariff() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TransferTariffRequest) => client.post<TransferTariff>('/admin/financing/transfer-tariffs', body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: financingKeys.transferTariffs() }),
   });
 }
 

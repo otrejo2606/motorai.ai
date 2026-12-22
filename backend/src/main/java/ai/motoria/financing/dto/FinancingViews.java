@@ -3,11 +3,13 @@ package ai.motoria.financing.dto;
 import ai.motoria.financing.domain.CapacityResult;
 import ai.motoria.financing.domain.CreditApplicationStatus;
 import ai.motoria.financing.domain.EmploymentType;
+import ai.motoria.financing.domain.InsuranceMode;
 import ai.motoria.financing.domain.LeadStatus;
 import ai.motoria.financing.domain.LoanProduct.Issue;
 import ai.motoria.financing.domain.ProductKind;
 import ai.motoria.financing.domain.QualificationReason;
 import ai.motoria.financing.domain.RateType;
+import ai.motoria.financing.domain.ReferenceRateCode;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -60,7 +62,38 @@ public final class FinancingViews {
             @Min(0) @Max(240) Integer minEmploymentMonths,
             Boolean active,
             @Size(max = 500) String notes,
-            ProductKind kind) {
+            ProductKind kind,
+            // add-comparador-credito D1: what the comparison shows.
+            @Min(1) @Max(30) Integer fixedRateYears,
+            ReferenceRateCode referenceRate,
+            @DecimalMin("0") @DecimalMax("30") @Digits(integer = 2, fraction = 3) BigDecimal referenceMargin,
+            Boolean transferIncluded,
+            InsuranceMode insurance,
+            @DecimalMin("0") @DecimalMax("20") @Digits(integer = 2, fraction = 2) BigDecimal prepaymentPenaltyPct,
+            @Min(1) @Max(30) Integer prepaymentPenaltyYears,
+            @DecimalMin("0") @DecimalMax("50") @Digits(integer = 2, fraction = 2) BigDecimal purchaseOptionPct,
+            LocalDate validUntil) {
+
+        @AssertTrue(message = "fixedRateYears applies to a FIXED rate and needs referenceRate and referenceMargin")
+        public boolean isFixedPeriodValid() {
+            return fixedRateYears == null
+                    || (rateType == RateType.FIXED && referenceRate != null && referenceMargin != null);
+        }
+
+        @AssertTrue(message = "referenceMargin needs referenceRate")
+        public boolean isMarginValid() {
+            return referenceMargin == null || referenceRate != null;
+        }
+
+        @AssertTrue(message = "prepaymentPenaltyYears needs a prepaymentPenaltyPct above zero")
+        public boolean isPenaltyValid() {
+            return prepaymentPenaltyYears == null || (prepaymentPenaltyPct != null && prepaymentPenaltyPct.signum() > 0);
+        }
+
+        @AssertTrue(message = "purchaseOptionPct applies only to a LEASING")
+        public boolean isPurchaseOptionValid() {
+            return purchaseOptionPct == null || kind == ProductKind.LEASING;
+        }
 
         @AssertTrue(message = "maxTermMonths must not be less than minTermMonths")
         public boolean isTermRangeValid() {
@@ -78,7 +111,10 @@ public final class FinancingViews {
                               int minTermMonths, int maxTermMonths, BigDecimal maxDebtRatioPct,
                               BigDecimal originationFeePct, BigDecimal minAmount, BigDecimal maxAmount,
                               Integer maxVehicleAgeYears, Integer minEmploymentMonths, boolean active, String notes,
-                              ProductKind kind) {
+                              ProductKind kind, Integer fixedRateYears, ReferenceRateCode referenceRate,
+                              BigDecimal referenceMargin, boolean transferIncluded, InsuranceMode insurance,
+                              BigDecimal prepaymentPenaltyPct, Integer prepaymentPenaltyYears,
+                              BigDecimal purchaseOptionPct, Instant conditionsUpdatedAt, LocalDate validUntil) {
     }
 
     public record OperatorView(UUID userId, String email, Instant addedAt) {
