@@ -271,7 +271,7 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: motoria-demo
-    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql"]
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/servicios.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
       # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
@@ -286,6 +286,9 @@ services:
       - ./seed/comerciales.sql:/seed/comerciales.sql:ro
       # add-tipo-cambio-bccr: 90 días de tipo de cambio de EJEMPLO (fuente DEMO; el demo no llama al BCCR).
       - ./seed/tipo-cambio.sql:/seed/tipo-cambio.sql:ro
+      # add-servicios-carro: aliados FICTICIOS de servicios (detailing, latonería, wrap, polarizado/PPF), una
+      # solicitud de latonería con 3 cotizaciones y los 3 packs mixtos. Va después del marketplace (packs = kits).
+      - ./seed/servicios.sql:/seed/servicios.sql:ro
 
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
   # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:
