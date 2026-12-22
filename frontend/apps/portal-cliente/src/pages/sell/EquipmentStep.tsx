@@ -870,7 +870,7 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
         <Button type="button" loading={save.isPending} disabled={save.isPending} onClick={() => void leaveTo('sale')}>
           {editable && !missingData ? t('sell.sale.saveAndContinue') : t('common.continue')}
         </Button>
-        <Button type="button" variant="secondary" disabled={save.isPending} onClick={() => void leaveTo('data')}>
+        <Button type="button" variant="secondary" disabled={save.isPending} onClick={() => void leaveTo('photos')}>
           {t('common.back')}
         </Button>
       </div>

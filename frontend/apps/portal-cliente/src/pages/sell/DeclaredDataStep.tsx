@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import {
+  useSaveListingCatalog,
   CURRENCIES,
   FUELS,
   PROVINCES,
@@ -33,7 +34,7 @@ import {
   useRoles,
 } from '@motoria/ui';
 import { DEALER_ROLES, appConfig, oidcSettings } from '../../config';
-import { CatalogChoiceCard } from './CatalogChoiceCard';
+import { CatalogChoiceCard, CatalogIdentityFields, EMPTY_CHOICE, catalogBody, type Choice } from './CatalogChoiceCard';
 import type { LeaveGuard, WizardProps } from './wizard';
 import { takeImportPrefill } from './importPrefill';
 import { PlaceSelects } from '../../components/location/PlaceSelects';
@@ -110,6 +111,9 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   const save = useSaveListing();
   const copy = useCopySuggestion();
   const declare = useDeclareListingVehicle();
+  const saveCatalog = useSaveListingCatalog();
+  // Marca, modelo y version se eligen una sola vez (catalogo); de ahi salen el texto declarado y los codigos.
+  const [choice, setChoice] = useState<Choice>(EMPTY_CHOICE);
   const [saved, setSaved] = useState(false);
   const [suggested, setSuggested] = useState(false);
   const [invalidOnLeave, setInvalidOnLeave] = useState(false);
@@ -183,6 +187,13 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   useEffect(() => {
     if (loaded) reset(toFormValues(loaded));
   }, [loaded, reset]);
+  const loadedId = loaded?.id;
+  const loadedMake = loaded?.catalog?.makeCode ?? '';
+  const loadedModel = loaded?.catalog?.modelCode ?? '';
+  const loadedVersion = loaded?.catalog?.versionCode ?? '';
+  useEffect(() => {
+    setChoice({ ...EMPTY_CHOICE, make: loadedMake, model: loadedModel, version: loadedVersion });
+  }, [loadedId, loadedMake, loadedModel, loadedVersion]);
 
   const dirty = formState.isDirty;
   const editableNow = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
@@ -210,6 +221,9 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   // Sin datos registrales propios (registryDataVisible false) el vendedor declara marca, modelo y ano.
   const vehicleVerified =
     loaded?.vehicle?.status === 'REGISTRY_VERIFIED' && loaded.vehicle.registryDataVisible !== false;
+  // Un solo lugar para marca y modelo mientras el borrador se puede editar y el registro aun no manda: el selector del
+  // catalogo. Un anuncio rechazado conserva los campos de texto (su eleccion del catalogo ya no se puede cambiar).
+  const unifiedIdentity = !vehicleVerified && (!loaded || loaded.status === 'DRAFT');
 
   // Sin el bloque equipment: el backend conserva el equipamiento declarado en el paso siguiente (add-caracteristicas-vehiculo).
   // acceptsTradeIn y condition viajan siempre: el PUT las reemplaza (null = no declarado).
@@ -246,6 +260,10 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
             fuel: fuel === '' ? null : fuel,
           },
         });
+        // La misma eleccion guarda los codigos del catalogo (o el texto pendiente si no estaba en la lista).
+        if (unifiedIdentity && choice.make !== '') {
+          await saveCatalog.mutateAsync({ listingId: id, body: catalogBody(choice) });
+        }
       }
       // Lo guardado pasa a ser el estado limpio del formulario: la guarda ya no vuelve a guardar.
       reset(values);
@@ -260,7 +278,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
 
   const persist = async (values: DataValues, next: boolean) => {
     const id = await saveValues(values);
-    if (id) go(next ? 'equipment' : 'data', { listingId: id });
+    if (id) go(next ? 'photos' : 'data', { listingId: id });
   };
 
   // Guarda de salida (igual que equipamiento y condiciones de venta): sin cambios, o si el anuncio no se puede editar,
@@ -304,18 +322,37 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
         <Card title={t('sell.data.vehicleTitle')}>
           <p>{t('sell.data.vehicleBody')}</p>
           <div className="m-form-grid">
-            <TextField
-              label={t('fields.brand')}
-              required
-              error={fieldError(formState.errors.brand)}
-              {...register('brand')}
-            />
-            <TextField
-              label={t('fields.model')}
-              required
-              error={fieldError(formState.errors.model)}
-              {...register('model')}
-            />
+            {unifiedIdentity ? (
+              <CatalogIdentityFields
+                choice={choice}
+                brand={watch('brand')}
+                model={watch('model')}
+                year={Number.isNaN(watch('modelYear')) ? null : watch('modelYear')}
+                brandError={fieldError(formState.errors.brand)}
+                modelError={fieldError(formState.errors.model)}
+                onChange={(next, names, auto) => {
+                  setChoice(next);
+                  if (!auto) setSaved(false);
+                  setValue('brand', names.brand, { shouldDirty: !auto });
+                  setValue('model', names.model, { shouldDirty: !auto });
+                }}
+              />
+            ) : (
+              <>
+                <TextField
+                  label={t('fields.brand')}
+                  required
+                  error={fieldError(formState.errors.brand)}
+                  {...register('brand')}
+                />
+                <TextField
+                  label={t('fields.model')}
+                  required
+                  error={fieldError(formState.errors.model)}
+                  {...register('model')}
+                />
+              </>
+            )}
             <TextField
               label={t('fields.year')}
               type="number"
@@ -429,11 +466,11 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
         ) : null}
       </Card>
 
-      {loaded ? (
+      {/* Con el selector unico arriba no se repite la tarjeta del catalogo; queda para cuando mandan los datos del
+          registro (afinar la version) y para el anuncio rechazado (solo lectura). */}
+      {loaded && !unifiedIdentity ? (
         <CatalogChoiceCard listing={loaded} editable={editable && loaded.status === 'DRAFT'} />
-      ) : (
-        <p className="m-field__hint">{t('catalog.sell.saveFirst')}</p>
-      )}
+      ) : null}
 
       <Card title={t('sell.data.maintenanceTitle')}>
         <p className="m-field__hint">{t('sell.data.equipmentNext')}</p>
@@ -479,7 +516,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
       {invalidOnLeave && Object.keys(formState.errors).length > 0 ? (
         <Alert tone="error" title={t('sell.equipment.invalidBeforeLeave')} />
       ) : null}
-      <ErrorAlert error={save.error ?? declare.error} />
+      <ErrorAlert error={save.error ?? declare.error ?? saveCatalog.error} />
       {saved ? <Alert tone="success" title={t('sell.data.saved')} /> : null}
       <div className="m-actions">
         <Button

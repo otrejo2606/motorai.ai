@@ -165,7 +165,7 @@ function SaleForm({
       onSubmit={(event) => {
         event.preventDefault();
         void persist().then((ok) => {
-          if (ok) go('photos');
+          if (ok) go('lookup');
         });
       }}
     >

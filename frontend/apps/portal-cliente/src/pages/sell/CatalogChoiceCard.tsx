@@ -17,9 +17,9 @@ import { Alert, Button, Card, ErrorAlert, SelectField, TextField } from '@motori
 // se escribe como texto y queda pendiente para el ADMIN: nunca impide publicar.
 
 /** Valor de la opcion «No esta en la lista». */
-const OTHER = '__other__';
+export const OTHER = '__other__';
 
-interface Choice {
+export interface Choice {
   make: string;
   model: string;
   version: string;
@@ -37,6 +37,177 @@ function initialChoice(listing: ListingDetail): Choice {
     modelText: '',
     versionText: '',
   };
+}
+
+export const EMPTY_CHOICE: Choice = { make: '', model: '', version: '', makeText: '', modelText: '', versionText: '' };
+
+/** Cuerpo de PUT /listings/{id}/catalog para una eleccion. */
+export function catalogBody(choice: Choice): ListingCatalogRequest {
+  const makeCode = code(choice.make);
+  const modelCode = code(choice.model);
+  return {
+    makeCode: makeCode,
+    modelCode: makeCode ? modelCode : undefined,
+    versionCode: makeCode && modelCode ? code(choice.version) : undefined,
+    makeText: text(choice.make, choice.makeText),
+    modelText: text(choice.model, choice.modelText),
+    versionText: text(choice.version, choice.versionText),
+  };
+}
+
+/** Compara nombres de marca o modelo sin tildes, mayusculas, espacios ni guiones. */
+export function sameName(a: string, b: string): boolean {
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase();
+  return normalize(a) !== '' && normalize(a) === normalize(b);
+}
+
+/**
+ * Marca, modelo y version en un solo lugar para el borrador que todavia no tiene datos del registro: el vendedor los
+ * elige una vez del catalogo (o «No esta en la lista» y lo escribe) y de ahi salen tanto el texto declarado como los
+ * codigos del catalogo. `brand` y `model` son el texto ya guardado o importado, para proponer la opcion que coincide.
+ */
+export function CatalogIdentityFields({
+  choice,
+  onChange,
+  brand,
+  model,
+  year,
+  disabled,
+  brandError,
+  modelError,
+}: {
+  choice: Choice;
+  /**
+   * Recibe la eleccion nueva y los nombres de marca y modelo que le corresponden (texto declarado). `auto` indica que
+   * no la hizo el vendedor: es la propuesta a partir del texto ya guardado, y no cuenta como cambio sin guardar.
+   */
+  onChange: (choice: Choice, names: { brand: string; model: string }, auto?: boolean) => void;
+  brand: string;
+  model: string;
+  year: number | null;
+  disabled?: boolean;
+  brandError?: string;
+  modelError?: string;
+}) {
+  const { t } = useTranslation();
+  const makes = useCatalogMakes();
+  const makeCode = code(choice.make);
+  const modelCode = code(choice.model);
+  const models = useCatalogModels(makeCode);
+  const versions = useCatalogVersions(modelCode, year);
+  const other = { value: OTHER, label: t('catalog.sell.notInList') };
+  const makeOptions = [...(makes.data ?? []).map((make) => ({ value: make.code, label: make.name })), other];
+  const modelOptions = [...(models.data ?? []).map((item) => ({ value: item.code, label: item.name })), other];
+  const versionOptions = [...(versions.data ?? []).map((version) => ({ value: version.code, label: version.name })), other];
+
+  const names = (next: Choice) => ({
+    brand: next.make === OTHER ? next.makeText.trim() : ((makes.data ?? []).find((make) => make.code === next.make)?.name ?? ''),
+    model: next.model === OTHER ? next.modelText.trim() : ((models.data ?? []).find((item) => item.code === next.model)?.name ?? ''),
+  });
+  const change = (patch: Partial<Choice>) => {
+    const next = { ...choice, ...patch };
+    onChange(next, names(next));
+  };
+
+  // Texto ya guardado o importado sin codigo del catalogo: se propone la marca (y luego el modelo) que coincide; si no
+  // hay coincidencia queda como «No esta en la lista» con ese texto. No pisa una eleccion ya hecha.
+  const makesData = makes.data;
+  const modelsData = models.data;
+  useEffect(() => {
+    if (choice.make !== '' || brand === '' || !makesData) return;
+    const match = makesData.find((make) => sameName(make.name, brand));
+    const next: Choice = match
+      ? { ...choice, make: match.code }
+      : { ...choice, make: OTHER, makeText: brand, model: model ? OTHER : '', modelText: model };
+    onChange(next, { brand: match?.name ?? brand, model }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [makesData, brand, choice.make]);
+  useEffect(() => {
+    if (choice.model !== '' || model === '' || !makeCode || !modelsData) return;
+    const match = modelsData.find((item) => sameName(item.name, model));
+    const next: Choice = match ? { ...choice, model: match.code } : { ...choice, model: OTHER, modelText: model };
+    onChange(next, { brand, model: match?.name ?? model }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelsData, model, choice.model, makeCode]);
+
+  return (
+    <>
+      <ErrorAlert error={makes.error} />
+      <SelectField
+        label={t('catalog.fields.make')}
+        placeholder={t('common.select')}
+        options={makeOptions}
+        value={choice.make}
+        required
+        disabled={disabled}
+        error={choice.make === OTHER ? undefined : brandError}
+        onChange={(event) =>
+          change({ make: event.target.value, makeText: '', model: '', version: '', modelText: '', versionText: '' })
+        }
+      />
+      {choice.make === OTHER ? (
+        <TextField
+          label={t('catalog.sell.makeText')}
+          hint={t('catalog.sell.pendingHint')}
+          maxLength={80}
+          required
+          value={choice.makeText}
+          disabled={disabled}
+          error={brandError}
+          onChange={(event) => change({ makeText: event.target.value })}
+        />
+      ) : null}
+      <SelectField
+        label={t('catalog.fields.model')}
+        placeholder={t('common.select')}
+        options={choice.make === OTHER ? [other] : modelOptions}
+        value={choice.model}
+        required
+        disabled={disabled || choice.make === ''}
+        hint={choice.make === '' ? t('catalog.sell.makeFirst') : undefined}
+        error={choice.model === OTHER ? undefined : modelError}
+        onChange={(event) => change({ model: event.target.value, modelText: '', version: '', versionText: '' })}
+      />
+      {choice.model === OTHER ? (
+        <TextField
+          label={t('catalog.sell.modelText')}
+          hint={t('catalog.sell.pendingHint')}
+          maxLength={80}
+          required
+          value={choice.modelText}
+          disabled={disabled}
+          error={modelError}
+          onChange={(event) => change({ modelText: event.target.value })}
+        />
+      ) : null}
+      {choice.model !== '' ? (
+        <SelectField
+          label={t('catalog.fields.versionOptional')}
+          placeholder={t('catalog.sell.noVersion')}
+          hint={year ? t('catalog.sell.versionYearHint', { year }) : undefined}
+          options={choice.model === OTHER ? [other] : versionOptions}
+          value={choice.version}
+          disabled={disabled}
+          onChange={(event) => change({ version: event.target.value, versionText: '' })}
+        />
+      ) : null}
+      {choice.version === OTHER ? (
+        <TextField
+          label={t('catalog.sell.versionText')}
+          hint={t('catalog.sell.pendingHint')}
+          maxLength={120}
+          value={choice.versionText}
+          disabled={disabled}
+          onChange={(event) => change({ versionText: event.target.value })}
+        />
+      ) : null}
+    </>
+  );
 }
 
 function code(value: string): string | undefined {

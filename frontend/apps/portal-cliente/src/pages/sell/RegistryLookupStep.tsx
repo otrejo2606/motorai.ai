@@ -36,7 +36,7 @@ export function RegistryLookupStep(props: WizardProps) {
 
   const back = (
     <div className="m-actions">
-      <Button variant="secondary" onClick={() => go('photos')}>
+      <Button variant="secondary" onClick={() => go('sale')}>
         {t('common.back')}
       </Button>
     </div>
@@ -97,7 +97,7 @@ export function RegistryLookupStep(props: WizardProps) {
         </Alert>
         <div className="m-actions">
           <Button onClick={() => go('submit')}>{t('common.continue')}</Button>
-          <Button variant="secondary" onClick={() => go('photos')}>
+          <Button variant="secondary" onClick={() => go('sale')}>
             {t('common.back')}
           </Button>
         </div>
@@ -138,7 +138,7 @@ export function RegistryLookupStep(props: WizardProps) {
         ) : (
           <Button onClick={() => go('status')}>{t('sell.vehicle.goToStatus')}</Button>
         )}
-        <Button variant="secondary" onClick={() => go('photos')}>
+        <Button variant="secondary" onClick={() => go('sale')}>
           {t('common.back')}
         </Button>
       </div>
