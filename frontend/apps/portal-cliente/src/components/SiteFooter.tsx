@@ -17,6 +17,7 @@ export function SiteFooter() {
         { to: '/gama-alta', label: t('highEnd.nav') },
         { to: '/verificar', label: t('site.verify') },
         { to: '/compare', label: t('site.compare') },
+        { to: '/guia-de-precios', label: t('bluebook.footer') },
         { to: '/financiamiento', label: t('creditCompare.nav') },
         { to: '/assistant', label: t('site.assistant') },
       ],

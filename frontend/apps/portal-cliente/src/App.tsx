@@ -28,6 +28,7 @@ import { LocationButton } from './components/location/LocationButton';
 
 // Cada pantalla se descarga al visitar su ruta (React.lazy): el paquete inicial solo trae el armazón y el inicio.
 const VehicleReportPage = lazyNamed(() => import('./pages/report/VehicleReportPage'), 'VehicleReportPage');
+const BluebookPage = lazyNamed(() => import('./pages/bluebook/BluebookPage'), 'BluebookPage');
 const SearchPage = lazyNamed(() => import('./pages/search/SearchPage'), 'SearchPage');
 const PaymentPage = lazyNamed(() => import('./pages/payments/PaymentPage'), 'PaymentPage');
 const MyPaymentsPage = lazyNamed(() => import('./pages/payments/MyPaymentsPage'), 'MyPaymentsPage');
@@ -136,6 +137,8 @@ export function App() {
         ...LANDING_SLUGS.map((slug) => ({ to: '/' + slug, label: t('landing.' + slug + '.name') })),
         { to: '/assistant', label: t('nav.assistant') },
         { to: '/compare', label: t('nav.compare') },
+        // add-bluebook: «¿Cuánto vale su carro?».
+        { to: '/guia-de-precios', label: t('bluebook.nav') },
       ],
     },
     { to: '/sell', label: t('nav.sell') },
@@ -382,6 +385,10 @@ export function App() {
         <Route path="/informe/:token" element={<SharedReportPage />} />
         {/* add-informe-vehiculo: «Informe Motoria». Por anuncio es público (solo anuncios publicados); los otros dos, del usuario. */}
         <Route path="/informe-motoria/anuncio/:id" element={<VehicleReportPage door="listing" />} />
+        {/* add-bluebook: «¿Cuánto vale su carro?». Pública; por modelo y por año es indexable cuando hay muestra suficiente. */}
+        <Route path="/guia-de-precios" element={<BluebookPage />} />
+        <Route path="/guia-de-precios/:marca/:modelo" element={<BluebookPage />} />
+        <Route path="/guia-de-precios/:marca/:modelo/:anio" element={<BluebookPage />} />
         <Route
           path="/informe-motoria/verificacion/:id"
           element={

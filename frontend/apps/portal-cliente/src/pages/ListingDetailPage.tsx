@@ -36,6 +36,7 @@ import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
+import { BluebookListingLink } from './bluebook/BluebookListingLink';
 import { HealthyMileageChip } from './report/HealthyMileage';
 import { FinancingCard } from './credit/FinancingCard';
 import { ListingAccessories } from './accesorios/ListingAccessories';
@@ -289,6 +290,7 @@ export function ListingDetailPage() {
         </div>
       ) : null}
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} price={data.price} /> : null}
+      {data.status === 'PUBLISHED' ? <BluebookListingLink brand={data.brand} model={data.model} modelYear={data.modelYear} /> : null}
       {data.status === 'PUBLISHED' ? (
         <Card title={t('vehicleReport.title')}>
           <p>{t('vehicleReport.link.listingHint')}</p>
