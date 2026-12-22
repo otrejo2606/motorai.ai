@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, matchPath, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@motoria/i18n';
+import { BreadcrumbProvider, ScrollToTopOnNavigate } from './navigation';
 
 /**
  * Selector de idioma. `compact` (cabecera del portal) muestra el código (ES, EN) para que el menú quepa en una línea;
@@ -325,62 +326,65 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   return (
-    <div className="m-app">
-      <a className="m-skip" href="#main">
-        {t('common.skipToContent')}
-      </a>
-      <header className={'m-header' + (tone === 'dark' ? ' m-header--dark' : '')}>
-        <div className="m-header__inner">
-          <div className="m-header__bar">
-            <NavLink to="/" className="m-header__brand" onClick={close}>
-              <BrandMark />
-              <span>{brand}</span>
-              {brandSuffix ? <span className="m-header__brand-suffix">{brandSuffix}</span> : null}
-            </NavLink>
-            <button
-              ref={toggleRef}
-              type="button"
-              className="m-header__toggle"
-              aria-expanded={open}
-              aria-controls="m-main-nav"
-              aria-label={t('common.menu')}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <MenuIcon open={open} />
-            </button>
-          </div>
-          <nav id="m-main-nav" className={'m-nav' + (open ? ' m-nav--open' : '')} aria-label={t('common.mainNav')}>
-            <ul className="m-nav__list">
-              {nav.map((item) =>
-                item.children && item.children.length > 0 ? (
-                  <NavDropdown key={item.to} item={item} onNavigate={close} />
-                ) : (
-                  <li key={item.to}>
-                    <MenuLink item={item} onNavigate={close} />
-                  </li>
-                ),
-              )}
-            </ul>
-            <div className="m-nav__actions">
-              {cta}
-              <LanguageSwitcher compact />
-              {actions}
-              {accountNav && accountNav.length > 0 ? (
-                <AccountMenu items={accountNav} label={accountLabel} footer={accountFooter} onNavigate={close} />
-              ) : null}
+    <BreadcrumbProvider>
+      <div className="m-app">
+        <a className="m-skip" href="#main">
+          {t('common.skipToContent')}
+        </a>
+        <header className={'m-header' + (tone === 'dark' ? ' m-header--dark' : '')}>
+          <div className="m-header__inner">
+            <div className="m-header__bar">
+              <NavLink to="/" className="m-header__brand" onClick={close}>
+                <BrandMark />
+                <span>{brand}</span>
+                {brandSuffix ? <span className="m-header__brand-suffix">{brandSuffix}</span> : null}
+              </NavLink>
+              <button
+                ref={toggleRef}
+                type="button"
+                className="m-header__toggle"
+                aria-expanded={open}
+                aria-controls="m-main-nav"
+                aria-label={t('common.menu')}
+                onClick={() => setOpen((value) => !value)}
+              >
+                <MenuIcon open={open} />
+              </button>
             </div>
-          </nav>
-        </div>
-      </header>
-      <main id="main" className="m-main" tabIndex={-1}>
-        {children}
-      </main>
-      {footer ?? (
-        <footer className="m-footer">
-          <p>{t('common.footer')}</p>
-        </footer>
-      )}
-    </div>
+            <nav id="m-main-nav" className={'m-nav' + (open ? ' m-nav--open' : '')} aria-label={t('common.mainNav')}>
+              <ul className="m-nav__list">
+                {nav.map((item) =>
+                  item.children && item.children.length > 0 ? (
+                    <NavDropdown key={item.to} item={item} onNavigate={close} />
+                  ) : (
+                    <li key={item.to}>
+                      <MenuLink item={item} onNavigate={close} />
+                    </li>
+                  ),
+                )}
+              </ul>
+              <div className="m-nav__actions">
+                {cta}
+                <LanguageSwitcher compact />
+                {actions}
+                {accountNav && accountNav.length > 0 ? (
+                  <AccountMenu items={accountNav} label={accountLabel} footer={accountFooter} onNavigate={close} />
+                ) : null}
+              </div>
+            </nav>
+          </div>
+        </header>
+        <main id="main" className="m-main" tabIndex={-1}>
+          <ScrollToTopOnNavigate />
+          {children}
+        </main>
+        {footer ?? (
+          <footer className="m-footer">
+            <p>{t('common.footer')}</p>
+          </footer>
+        )}
+      </div>
+    </BreadcrumbProvider>
   );
 }
 

@@ -2,6 +2,7 @@ import type { Messages } from './es';
 import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
 import { partsErrorsEn, partsEn } from './parts.en';
 import { locationEn } from './location.en';
+import { crumbsEn } from './crumbs.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
@@ -11,6 +12,7 @@ export const en: Messages = {
   notaryCase: notaryCaseEn,
   creditCompare: creditCompareEn,
   location: locationEn,
+  crumbs: crumbsEn,
   app: {
     portalName: 'Motoria',
     backofficeName: 'Motoria Backoffice',
@@ -39,6 +41,8 @@ export const en: Messages = {
     account: 'My account',
     mainNav: 'Main navigation',
     skipToContent: 'Skip to content',
+    breadcrumb: 'Breadcrumb',
+    breadcrumbDetail: 'Detail',
     close: 'Close',
     cancel: 'Cancel',
     footer: 'Motoria: vehicles with official registry data.',
