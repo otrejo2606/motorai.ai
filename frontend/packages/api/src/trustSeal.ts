@@ -34,6 +34,8 @@ export function trustSealCodeKey(code: string): string {
   }
   if (code.startsWith('CHECKLIST_')) return 'trustSeal.code.CHECKLIST_FAILED';
   if (code.startsWith('OBD_')) return 'trustSeal.code.OBD_CODE';
+  // add-lectura-tive-dekra: defecto muy grave de la tarjeta TIVE confirmada (MECHANICAL_TIVE_6.2).
+  if (code.startsWith('TIVE_')) return 'trustSeal.code.TIVE_DEFECT';
   if (code === 'LISTING_VIN_MISMATCH' || code === 'REGISTRY_OWNER_MISMATCH') return 'trustSeal.code.' + code;
   const [prefix, ...rest] = code.split('_');
   const value = rest.join('_');

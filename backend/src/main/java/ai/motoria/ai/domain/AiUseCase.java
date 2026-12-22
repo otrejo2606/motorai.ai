@@ -12,5 +12,7 @@ public enum AiUseCase {
     PRICE_ESTIMATE,
     BUYER_RECOMMENDATION,
     /** add-lectura-obd: reading of a scanner report the rules could not read (photo, scanned PDF, odd text). */
-    OBD_REPORT_READING
+    OBD_REPORT_READING,
+    /** add-lectura-tive-dekra: reading of a TIVE card of DEKRA from a photo or a scanned PDF. */
+    TIVE_READING
 }

@@ -14,6 +14,8 @@ import { ListingReviewPage } from './pages/ListingReviewPage';
 import { PhotoProtocolPage } from './pages/PhotoProtocolPage';
 import { PhotoReviewsPage } from './pages/PhotoReviewsPage';
 import { SuspendedTrustSealsPage } from './pages/SuspendedTrustSealsPage';
+import { TiveCardsPage } from './pages/TiveCardsPage';
+import { TiveReviewPage } from './pages/TiveReviewPage';
 import { NotariesPage } from './pages/NotariesPage';
 import { NotaryDetailPage } from './pages/NotaryDetailPage';
 import { SafePointsPage } from './pages/SafePointsPage';
@@ -98,6 +100,7 @@ export function App() {
           { to: '/photo-reviews', label: t('backoffice.nav.photoReviews'), icon: 'photo', hint: t('backoffice.navHints.photoReviews') },
           // add-sello-trust-verified D7: revision profesional de los sellos suspendidos.
           { to: '/trust-seals', label: t('trustSeal.suspendedTitle'), icon: 'pending', hint: t('trustSeal.suspendedSubtitle') },
+          { to: '/tive-cards', label: t('tive.bo.nav'), icon: 'inspection', hint: t('tive.bo.navHint') },
           { to: '/identity-verifications', label: t('backoffice.nav.identity'), icon: 'identity', hint: t('backoffice.navHints.identity') },
           { to: '/registry-reviews', label: t('backoffice.nav.registryReviews'), icon: 'registry', hint: t('backoffice.navHints.registryReviews') },
           { to: '/registry-requests', label: t('backoffice.nav.registryRequests'), icon: 'request', hint: t('backoffice.navHints.registryRequests') },
@@ -209,6 +212,8 @@ export function App() {
         <Route path="/listings/:listingId" element={<Staff><ListingReviewPage /></Staff>} />
         <Route path="/photo-reviews" element={<Staff><PhotoReviewsPage /></Staff>} />
         <Route path="/trust-seals" element={<Staff><SuspendedTrustSealsPage /></Staff>} />
+        <Route path="/tive-cards" element={<Staff><TiveCardsPage /></Staff>} />
+        <Route path="/tive-cards/:cardId" element={<Staff><TiveReviewPage /></Staff>} />
         <Route path="/appointments" element={<Staff><AppointmentsQueuePage /></Staff>} />
         <Route path="/transfers" element={<Staff><TransfersQueuePage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />

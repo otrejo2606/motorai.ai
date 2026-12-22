@@ -10,4 +10,11 @@ import java.util.UUID;
 public interface ListingInspectionPort {
 
     Optional<ListingInspectionSnapshot> findForInspection(UUID listingId);
+
+    /**
+     * add-lectura-tive-dekra: the backoffice confirmed a TIVE card of DEKRA; the RTV of the listing becomes the
+     * verified one ({@code current}: valid and favorable) and the seal is evaluated again.
+     */
+    default void recordVerifiedRtv(UUID listingId, boolean current) {
+    }
 }

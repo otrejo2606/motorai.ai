@@ -2,6 +2,7 @@ package ai.motoria.inspection.integration;
 
 import ai.motoria.common.exception.DependencyUnavailableException;
 import ai.motoria.inspection.dto.InspectionReport;
+import ai.motoria.inspection.dto.TiveViews;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,6 +54,14 @@ public class InspectionPdfRenderer {
     }
 
     public byte[] render(InspectionReport report, String language) {
+        return render(report, language, null);
+    }
+
+    /**
+     * @param tive confirmed TIVE card of the listing (add-lectura-tive-dekra), null when there is none. Only the name
+     *             of the source is printed, never a logo of DEKRA, MOPT or COSEVI.
+     */
+    public byte[] render(InspectionReport report, String language, TiveViews.Printout tive) {
         JsonNode text = labels.path("en".equals(language) ? "en" : "es");
         Formats formats = new Formats(localeOf(language));
         try (PDDocument document = new PDDocument()) {
@@ -127,6 +136,9 @@ public class InspectionPdfRenderer {
                     writer.paragraph("- " + obd.code() + (description == null ? "" : ": " + description));
                 }
             }
+            if (tive != null) {
+                tive(writer, text.path("tive"), formats, tive);
+            }
             writer.space();
             writer.paragraph(label(text, "disclaimer"));
             writer.close();
@@ -138,6 +150,46 @@ public class InspectionPdfRenderer {
             throw new DependencyUnavailableException(InspectionErrorCodes.INSPECTION_REPORT_FAILED,
                     "The report could not be generated", exception);
         }
+    }
+
+    /** add-lectura-tive-dekra: the confirmed TIVE card, without plate, VIN or card number. */
+    static void tive(PdfWriter writer, JsonNode text, Formats formats, TiveViews.Printout tive) throws IOException {
+        writer.heading(label(text, "title"));
+        writer.field(label(text, "result"), label(text.path("outcomes"), tive.outcome() == null ? null : tive.outcome().name())
+                + (tive.resultText() == null ? "" : " (" + tive.resultText() + ")"));
+        if (tive.serviceType() != null) {
+            writer.field(label(text, "service"), tive.serviceType());
+        }
+        writer.field(label(text, "inspectionDate"), formats.localDate(tive.inspectionDate()));
+        if (tive.validUntil() != null) {
+            writer.field(label(text, "validUntil"), formats.monthYear(tive.validUntil())
+                    + (tive.valid() ? "" : " (" + label(text, "expired") + ")"));
+        }
+        if (tive.outcome() != null && !tive.outcome().passed()) {
+            writer.paragraph(tive.reinspectionDeadline() == null ? label(text, "reinspectionNoDate")
+                    : label(text, "reinspection") + " " + formats.localDate(tive.reinspectionDeadline()));
+        }
+        if (tive.odometerKm() != null) {
+            writer.field(label(text, "odometer"), formats.number(tive.odometerKm()) + " km");
+        }
+        writer.paragraph(label(text, "defects") + ":");
+        if (tive.defects().isEmpty()) {
+            writer.paragraph(label(text, "noDefects"));
+        }
+        for (TiveViews.DefectView defect : tive.defects()) {
+            String rating = defect.rating() == null ? "-" : label(text.path("ratings"), defect.rating().name());
+            writer.paragraph("- [" + rating + "] " + join(defect.code(), defect.group(), defect.description()));
+        }
+        if (!tive.measurements().isEmpty()) {
+            writer.paragraph(label(text, "measurements") + ":");
+            for (var measurement : tive.measurements()) {
+                writer.paragraph("- " + label(text.path("measurementKinds"), measurement.kind()) + ": " + measurement.value());
+            }
+        }
+        if (tive.verifiedAt() != null) {
+            writer.paragraph(label(text, "verifiedAt") + " " + formats.date(tive.verifiedAt()));
+        }
+        writer.paragraph(label(text, "source"));
     }
 
     private static String label(JsonNode node, String key) {
@@ -173,6 +225,14 @@ public class InspectionPdfRenderer {
 
         String money(BigDecimal value) {
             return value == null ? "-" : NumberFormat.getIntegerInstance(locale).format(value);
+        }
+
+        String localDate(java.time.LocalDate value) {
+            return value == null ? "-" : DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(value);
+        }
+
+        String monthYear(java.time.YearMonth value) {
+            return value == null ? "-" : DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(value);
         }
 
         String number(Integer value) {

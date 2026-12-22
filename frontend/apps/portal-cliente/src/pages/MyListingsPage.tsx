@@ -19,6 +19,7 @@ import {
   Badge,
   Button,
   CertificationBadge,
+  Dialog,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -31,6 +32,7 @@ import {
 } from '@motoria/ui';
 import { DEALER_ROLES, appConfig, oidcSettings } from '../config';
 import { PriceDialog, SoldDialog } from './market/ListingDialogs';
+import { TiveUploadPanel } from '../components/TiveUploadPanel';
 import './market/market.css';
 import { resumePath } from './sell/wizard';
 
@@ -64,6 +66,8 @@ export function MyListingsPage() {
   const isDealer = DEALER_ROLES.some((role) => roles.includes(role));
   const [selling, setSelling] = useState<DialogTarget | null>(null);
   const [repricing, setRepricing] = useState<DialogTarget | null>(null);
+  // add-lectura-tive-dekra: la tarjeta TIVE la sube solo el vendedor, tambien despues de publicar.
+  const [tiveFor, setTiveFor] = useState<string | null>(null);
   const items = listings.data?.items ?? [];
   const nameOf = (listing: ListingSummary) =>
     listing.title || [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
@@ -242,6 +246,11 @@ export function MyListingsPage() {
                           {t('myListings.certify')}
                         </Link>
                       ) : null}
+                      {listing.status === 'DRAFT' || listing.status === 'PENDING_REVIEW' || listing.status === 'PUBLISHED' ? (
+                        <Button variant="secondary" aria-haspopup="dialog" onClick={() => setTiveFor(listing.id)}>
+                          {t('tive.upload.myListingsButton')}
+                        </Button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -255,6 +264,11 @@ export function MyListingsPage() {
       ) : null}
       {selling ? <SoldDialog key={selling.id} listing={selling} onClose={() => setSelling(null)} /> : null}
       {repricing ? <PriceDialog key={repricing.id} listing={repricing} onClose={() => setRepricing(null)} /> : null}
+      {tiveFor ? (
+        <Dialog open size="wide" title={t('tive.upload.title')} onClose={() => setTiveFor(null)}>
+          <TiveUploadPanel listingId={tiveFor} />
+        </Dialog>
+      ) : null}
     </>
   );
 }

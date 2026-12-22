@@ -38,6 +38,7 @@ import {
   type ObdLine,
 } from './checklistForm';
 import { ObdImportDialog } from './ObdImportDialog';
+import { InspectionTiveReference } from './InspectionTiveReference';
 
 interface Position {
   latitude: number;
@@ -239,6 +240,7 @@ export function PartnerCapturePage() {
               </div>
             ))}
           </div>
+          <InspectionTiveReference inspectionId={id} />
           <h3>{t('partnerPortal.obdTitle')}</h3>
           <p>{t('obd.import.intro')}</p>
           <div className="m-actions">

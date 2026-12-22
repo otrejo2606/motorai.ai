@@ -17,6 +17,7 @@ import ai.motoria.inspection.domain.InspectionAlert;
 import ai.motoria.inspection.domain.InspectionPhoto;
 import ai.motoria.inspection.domain.ObdCriticality;
 import ai.motoria.inspection.dto.InspectionReport;
+import ai.motoria.inspection.dto.TiveViews;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
 import ai.motoria.inspection.integration.InspectionPdfRenderer;
 import ai.motoria.inspection.repository.ChecklistItemRepository;
@@ -92,6 +93,9 @@ public class InspectionReportService {
     @Inject
     ObdSettings obdSettings;
 
+    @Inject
+    TiveCardService tiveCardService;
+
     @Transactional
     public InspectionReport report(UUID inspectionId) {
         Inspection inspection = inspectionAccess.find(inspectionId);
@@ -106,7 +110,10 @@ public class InspectionReportService {
 
     @Transactional
     public byte[] pdf(UUID inspectionId, String language) {
-        return pdfRenderer.render(report(inspectionId), "en".equalsIgnoreCase(language) ? "en" : "es");
+        InspectionReport report = report(inspectionId);
+        // add-lectura-tive-dekra: the confirmed TIVE card of the listing, if any («Fuente: tarjeta TIVE de DEKRA»).
+        TiveViews.Printout tive = tiveCardService.printout(inspectionAccess.find(inspectionId).getListingId()).orElse(null);
+        return pdfRenderer.render(report, "en".equalsIgnoreCase(language) ? "en" : "es", tive);
     }
 
     private InspectionReport build(Inspection inspection, CertificationSnapshot certification, boolean active) {

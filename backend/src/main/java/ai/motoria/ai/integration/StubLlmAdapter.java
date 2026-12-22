@@ -35,6 +35,8 @@ public class StubLlmAdapter implements LlmPort {
             content = listingCopy(request.userContent());
         } else if (request.useCase() == AiUseCase.OBD_REPORT_READING) {
             content = obdReading(request);
+        } else if (request.useCase() == AiUseCase.TIVE_READING) {
+            content = tiveReading(request);
         } else {
             content = emptyExtraction();
         }
@@ -61,6 +63,45 @@ public class StubLlmAdapter implements LlmPort {
         }
         root.putNull("vin");
         root.putNull("odometerKm");
+        return root.toString();
+    }
+
+    /**
+     * add-lectura-tive-dekra: with images (a photo of the card or a scanned PDF) a fixed, entirely fictitious card
+     * (favorable with one minor defect), so the photo path can be shown in the demo and tested; an analyst still
+     * confirms it. Without images, no fields.
+     */
+    private String tiveReading(LlmRequest request) {
+        ObjectNode root = objectMapper.createObjectNode();
+        ObjectNode fields = root.putObject("fields");
+        var defects = root.putArray("defects");
+        var measurements = root.putArray("measurements");
+        if (request.pngImagesBase64() == null || request.pngImagesBase64().isEmpty()) {
+            return root.toString();
+        }
+        fields.put("cardNumber", "900-15032026-0000042");
+        fields.put("plate", "TVE900");
+        fields.put("vin", "9ZZDEM0STUB000042");
+        fields.put("brand", "MARCA DEMO");
+        fields.put("style", "MODELO DEMO");
+        fields.put("model", "BASE");
+        fields.put("modelYear", "2019");
+        fields.put("previousOdometerKm", "58200 Km");
+        fields.put("odometerKm", "71450 Km");
+        fields.put("inspectionDate", "15/03/2026");
+        fields.putNull("reinspectionDeadline");
+        fields.put("validUntil", "marzo 2027");
+        fields.put("result", "Favorable con defectos leve");
+        fields.put("serviceType", "ITV Periódica");
+        fields.put("station", "DEMO01-ESTACION");
+        ObjectNode defect = defects.addObject();
+        defect.put("code", "1.2");
+        defect.put("group", "Luces (muestra stub)");
+        defect.put("description", "(1.2.1) Faro de niebla delantero derecho sin funcionar");
+        defect.put("rating", "LEVE");
+        ObjectNode opacity = measurements.addObject();
+        opacity.put("kind", "OPACITY");
+        opacity.put("value", "OPACIDAD=0,40k[m-1]");
         return root.toString();
     }
 

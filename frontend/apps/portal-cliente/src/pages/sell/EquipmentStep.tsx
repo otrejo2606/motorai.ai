@@ -66,6 +66,7 @@ import {
 import { appConfig } from '../../config';
 import type { LeaveGuard, SellStep, WizardProps } from './wizard';
 import { QUICK_PICKS, bodyTypeFromRegistry, featureMatches, foldText } from './equipmentPresets';
+import { TiveUploadPanel } from '../../components/TiveUploadPanel';
 
 // Paso «Equipamiento» del asistente de venta (add-caracteristicas-vehiculo, design D11 a D13 y D17 a D23): estado
 // declarado (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos en pestanas por categoria. Sin
@@ -484,6 +485,8 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
               disabled={disabled}
             />
           </section>
+
+          <TiveUploadPanel listingId={listingId} />
 
           <p className="m-equip__legal">{t('sell.equipment.legalNote')}</p>
         </aside>

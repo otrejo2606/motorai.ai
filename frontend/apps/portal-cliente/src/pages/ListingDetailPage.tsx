@@ -27,6 +27,7 @@ import { ShareButtons } from '../components/ShareButtons';
 import { ContactButtons } from '../components/ContactButtons';
 import { FavoriteButton } from '../components/FavoriteButton';
 import { ListingSealModules } from '../components/ListingSealModules';
+import { ListingTiveSection } from '../components/ListingTiveSection';
 import { MobileListingActions, ResultsNav } from '../components/ResultsNav';
 import { PriceDropBadge } from '../components/PriceDrop';
 import { BookingPanel } from './appointments/BookingPanel';
@@ -279,6 +280,8 @@ export function ListingDetailPage() {
           </Alert>
         ) : null}
       </Card>
+
+      <ListingTiveSection listingId={data.id} />
 
       {equipment ? (
         <>

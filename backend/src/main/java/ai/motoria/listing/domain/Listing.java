@@ -1131,6 +1131,14 @@ public class Listing {
         return taxPaid;
     }
 
+    /**
+     * add-lectura-tive-dekra: the backoffice confirmed the TIVE card of DEKRA; the RTV state it shows (valid and
+     * favorable) replaces the one the seller declared.
+     */
+    public void recordVerifiedInspection(boolean current) {
+        this.inspectionCurrent = current;
+    }
+
     public Boolean getInspectionCurrent() {
         return inspectionCurrent;
     }

@@ -44,6 +44,19 @@ public final class InspectionErrorCodes {
     public static final String INSPECTION_OBD_NO_CODES_UNCONFIRMED = "INSPECTION_OBD_NO_CODES_UNCONFIRMED";
     public static final String INSPECTION_OBD_REPORT_NOT_FOUND = "INSPECTION_OBD_REPORT_NOT_FOUND";
 
+    // add-lectura-tive-dekra: TIVE card of DEKRA uploaded by the seller.
+    public static final String TIVE_FILE_EMPTY = "TIVE_FILE_EMPTY";
+    public static final String TIVE_FILE_TOO_LARGE = "TIVE_FILE_TOO_LARGE";
+    public static final String TIVE_FILE_TOO_MANY_PAGES = "TIVE_FILE_TOO_MANY_PAGES";
+    public static final String TIVE_FILE_ENCRYPTED = "TIVE_FILE_ENCRYPTED";
+    public static final String TIVE_FILE_UNREADABLE = "TIVE_FILE_UNREADABLE";
+    public static final String TIVE_LISTING_NOT_FOUND = "TIVE_LISTING_NOT_FOUND";
+    public static final String TIVE_ACCESS_DENIED = "TIVE_ACCESS_DENIED";
+    public static final String TIVE_LISTING_CLOSED = "TIVE_LISTING_CLOSED";
+    public static final String TIVE_CARD_NOT_FOUND = "TIVE_CARD_NOT_FOUND";
+    public static final String TIVE_CARD_INVALID_STATE = "TIVE_CARD_INVALID_STATE";
+    public static final String TIVE_NOTE_REQUIRED = "TIVE_NOTE_REQUIRED";
+
     private InspectionErrorCodes() {
     }
 }

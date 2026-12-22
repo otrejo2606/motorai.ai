@@ -65,6 +65,9 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
     @Inject
     ObdSettings obdSettings;
 
+    @Inject
+    TiveSealSignals tiveSealSignals;
+
     /** Prefix of an OBD code of the partner inspection (add-lectura-obd): MECHANICAL_OBD_P0217 suspends the seal. */
     static final String OBD_PREFIX = "OBD_";
 
@@ -78,6 +81,22 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
     @Override
     @Transactional
     public SuspensionSignals suspensionSignals(UUID listingId) {
+        // add-lectura-tive-dekra: a defect of the confirmed TIVE card that suspends the seal (MUY GRAVE by default) is
+        // a mechanical risk, with or without a Motoria inspection.
+        return withTive(inspectionSignals(listingId), tiveSealSignals.criticalCodes(listingId));
+    }
+
+    static SuspensionSignals withTive(SuspensionSignals signals, List<String> tiveCodes) {
+        if (tiveCodes == null || tiveCodes.isEmpty()) {
+            return signals;
+        }
+        List<String> mechanical = new ArrayList<>(signals.mechanicalCritical());
+        tiveCodes.stream().filter(code -> !mechanical.contains(code)).forEach(mechanical::add);
+        return new SuspensionSignals(signals.vinMismatch(), mechanical, signals.otherCritical(), signals.newDamages(),
+                signals.latestInspectionAt());
+    }
+
+    private SuspensionSignals inspectionSignals(UUID listingId) {
         List<Inspection> completed = inspectionRepository.listCompletedByListing(listingId);
         if (completed.isEmpty()) {
             return SuspensionSignals.NONE;

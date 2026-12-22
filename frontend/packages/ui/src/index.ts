@@ -111,3 +111,4 @@ export {
 export { TrustSealBadge, TrustSealPanel, TrustSealStatusBadge, useTrustSealCodeLabel } from './components/trustSeal';
 export { ReviewModuleCard, ReviewModules } from './components/reviewModules';
 export { ObdCodesTable, ObdSeverityBadge, obdSeverityTone, useObdDescription } from './components/obd';
+export { TiveCardView, TiveChecks, TiveOutcomeBadge, TiveRatingBadge, TiveSummary, useTiveCheckText } from './components/tive';

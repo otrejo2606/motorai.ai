@@ -123,6 +123,40 @@
       "LIGHTS": "Luces",
       "AIR_CONDITIONING": "Aire acondicionado",
       "OBD_SCAN": "Escáner OBD"
+    },
+    "tive": {
+      "title": "Revisión técnica vehicular (tarjeta TIVE)",
+      "source": "Fuente: tarjeta TIVE de DEKRA, verificada por Motoria",
+      "result": "Resultado",
+      "service": "Tipo de servicio",
+      "inspectionDate": "Fecha de inspección",
+      "validUntil": "Válida hasta",
+      "expired": "vencida",
+      "reinspection": "Requiere nueva inspección DEKRA a más tardar el",
+      "reinspectionNoDate": "Requiere nueva inspección DEKRA",
+      "odometer": "Odómetro registrado",
+      "defects": "Defectos",
+      "noDefects": "Sin defectos",
+      "measurements": "Mediciones",
+      "verifiedAt": "Verificada por Motoria el",
+      "outcomes": {
+        "FAVORABLE": "Favorable",
+        "FAVORABLE_MINOR": "Favorable con defectos leves",
+        "UNFAVORABLE": "Desfavorable (requiere reinspección)",
+        "DANGEROUS": "Peligroso"
+      },
+      "ratings": {
+        "LEVE": "Leve",
+        "GRAVE": "Grave",
+        "MUY_GRAVE": "Muy grave"
+      },
+      "measurementKinds": {
+        "OPACITY": "Opacidad",
+        "SUSPENSION": "Suspensión",
+        "ALIGNMENT": "Alineación",
+        "BRAKES": "Frenos",
+        "OTHER": "Otra"
+      }
     }
   },
   "en": {
@@ -249,6 +283,40 @@
       "LIGHTS": "Lights",
       "AIR_CONDITIONING": "Air conditioning",
       "OBD_SCAN": "OBD scanner"
+    },
+    "tive": {
+      "title": "Vehicle technical inspection (TIVE card)",
+      "source": "Source: DEKRA TIVE card, verified by Motoria",
+      "result": "Result",
+      "service": "Service type",
+      "inspectionDate": "Inspection date",
+      "validUntil": "Valid until",
+      "expired": "expired",
+      "reinspection": "Requires a new DEKRA inspection no later than",
+      "reinspectionNoDate": "Requires a new DEKRA inspection",
+      "odometer": "Recorded odometer",
+      "defects": "Defects",
+      "noDefects": "No defects",
+      "measurements": "Measurements",
+      "verifiedAt": "Verified by Motoria on",
+      "outcomes": {
+        "FAVORABLE": "Pass",
+        "FAVORABLE_MINOR": "Pass with minor defects",
+        "UNFAVORABLE": "Fail (re-inspection required)",
+        "DANGEROUS": "Dangerous"
+      },
+      "ratings": {
+        "LEVE": "Minor",
+        "GRAVE": "Major",
+        "MUY_GRAVE": "Dangerous"
+      },
+      "measurementKinds": {
+        "OPACITY": "Opacity",
+        "SUSPENSION": "Suspension",
+        "ALIGNMENT": "Alignment",
+        "BRAKES": "Brakes",
+        "OTHER": "Other"
+      }
     }
   }
 }
