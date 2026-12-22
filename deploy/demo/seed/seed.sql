@@ -271,4 +271,21 @@ SELECT '88888888-8888-4888-8888-000000000003', owner_id, 'GARAGE_REMINDER', 'El 
     '/mi-garaje', now(), NULL
 FROM garage.car WHERE id = '88888888-8888-4888-8888-000000000001'
 ON CONFLICT (id) DO NOTHING;
+-- Lectura OBD en el demo: taller aliado FICTICIO aprobado (Taller Demo Motoria) con su operador taller@motoria.demo
+-- (rol PARTNER en el realm) y una inspección en taller del Honda Civic 2013 de vendedor@motoria.demo, agendada para hoy
+-- y con la llegada ya registrada, para probar «Importar reporte del escáner» (archivos en seed/obd) sin pasos previos.
+-- Cada vez que corre el seed, si la cita sigue abierta, se mueve a hoy para que aparezca en «Citas del día».
+INSERT INTO usr.user_profile (id, full_name, phone, email, country_code, identity_level, created_at, created_by, updated_at, updated_by) VALUES ('11111111-1111-4111-8111-000000000006', 'Taller Demo Motoria', '+50622223333', 'taller@motoria.demo', 'CR', 'LEVEL_1', now(), 'demo-seed', now(), 'demo-seed') ON CONFLICT (id) DO NOTHING;
+INSERT INTO partner.partner (id, legal_name, legal_id, kind, country_code, province, address, latitude, longitude, geofence_radius_m, phone, email, services, daily_capacity, bays, slot_minutes, opening_time, closing_time, working_days, status, documents_verified, protocol_trained_at, approved_by, approved_at, suspension_reason, quality_alert, quality_alert_at, applicant_id, created_at, created_by, updated_at, updated_by) VALUES
+    ('eeeeeeee-eeee-4eee-8eee-000000000001', 'Taller Demo Motoria (ficticio)', '3-101-000000', 'WORKSHOP', 'CR', 'SAN_JOSE', 'San José, Pavas, 200 m norte del parque (dirección ficticia)', 9.948000, -84.131000, 300, '+50622223333', 'taller@motoria.demo', '["PHOTO_SESSION", "MECHANICAL_CHECK"]'::jsonb, 12, 3, 60, '07:00', '18:00', '["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]'::jsonb, 'ACTIVE', true, now() - interval '30 days', 'demo-seed', now() - interval '30 days', NULL, false, NULL, '11111111-1111-4111-8111-000000000006', now() - interval '30 days', 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO partner.partner_operator (id, partner_id, user_id, active, created_at, created_by, updated_at, updated_by) VALUES
+    ('eeeeeeee-eeee-4eee-8eee-000000000002', 'eeeeeeee-eeee-4eee-8eee-000000000001', '11111111-1111-4111-8111-000000000006', true, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO inspection.inspection (id, listing_id, vehicle_id, seller_id, country_code, plate, mode, status, declared_mileage, partner_id, appointment_id, scheduled_at, checked_in_by, capture_started_at, partner_seal, review_reasons, created_at, created_by, updated_at, updated_by) VALUES
+    ('eeeeeeee-eeee-4eee-8eee-000000000003', '19214cf5-e06b-531a-9557-9c023cfad35b', '81a748b7-4ad1-5987-9fb0-cce6fab27928', '11111111-1111-4111-8111-000000000001', 'CR', 'DEMO006', 'PARTNER', 'CAPTURING', 88000, 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000004', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', '11111111-1111-4111-8111-000000000006', now(), false, '[]'::jsonb, now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO UPDATE SET scheduled_at = EXCLUDED.scheduled_at WHERE inspection.inspection.status = 'CAPTURING';
+INSERT INTO partner.appointment (id, partner_id, inspection_id, seller_id, vehicle_id, starts_at, ends_at, service, status, checked_in_at, checked_in_by, created_at, created_by, updated_at, updated_by) VALUES
+    ('eeeeeeee-eeee-4eee-8eee-000000000004', 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000003', '11111111-1111-4111-8111-000000000001', '81a748b7-4ad1-5987-9fb0-cce6fab27928', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '10:00') AT TIME ZONE 'America/Costa_Rica', 'MECHANICAL_CHECK', 'CHECKED_IN', now(), '11111111-1111-4111-8111-000000000006', now(), 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO UPDATE SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at WHERE partner.appointment.status = 'CHECKED_IN';
 COMMIT;

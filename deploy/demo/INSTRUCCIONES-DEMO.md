@@ -120,6 +120,7 @@ Usuarios (contraseña `Demo2026!` para todos):
 | `backoffice@motoria.demo` | Revisión y operación |
 | `admin@motoria.demo` | Todo, incluidos bancos y condiciones de crédito |
 | `agencia@motoria.demo` | Cuenta de agencia: puede marcar sus anuncios como **Nuevo** o **Usado** (para publicar debe verificar su identidad, como cualquier vendedor) |
+| `taller@motoria.demo` | Taller aliado ficticio (rol PARTNER): inspección en taller del Honda Civic 2013 lista para importar el reporte del escáner |
 
 ## Para probar el estudio crediticio
 
@@ -235,6 +236,12 @@ Migración V81. Como `comprador@motoria.demo`, en **Mi Garaje** o en la ficha de
 4. En el backoffice (http://localhost:5174) con `admin@motoria.demo`: «Liquidaciones de financiamiento» (detalle, CSV, marcar conciliada, generar un mes) y el convenio de cada banco en «Bancos».
 
 Los tres bancos son ficticios: Aurora cobra por desembolso, Cordillera por solicitud y Valle por desembolso con leasing.
+
+## Novedad: lectura OBD con el taller aliado del demo
+
+1. Entre al portal con `taller@motoria.demo` / `Demo2026!` y abra **Portal del aliado**. En **Citas del día** está la inspección del Honda Civic 2013 (placa DEMO006) del vendedor demo, con la llegada ya registrada. Pulse **Abrir la captura** (o abra directamente http://localhost:5173/partner/inspections/eeeeeeee-eeee-4eee-8eee-000000000003).
+2. En la revisión mecánica pulse **Importar reporte del escáner** y suba un archivo de `deploy/demo/seed/obd` (por ejemplo `06-multimodulo.txt`, que trae un código crítico). Un código crítico activo suspende el sello; uno alto queda en ámbar. El informe OBD público no muestra placa, VIN ni notas.
+3. Cada vez que corre el seed, si la cita sigue abierta se mueve a hoy. Para repetir la prueba desde cero: `docker compose down -v`.
 
 ## Videos con la marca nueva
 

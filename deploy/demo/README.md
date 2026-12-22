@@ -44,6 +44,7 @@ Todos usan la contraseña **`Demo2026!`**.
 | `backoffice@motoria.demo` | BACKOFFICE | Revisar solicitudes, anuncios, inspecciones |
 | `admin@motoria.demo` | ADMIN, BACKOFFICE | Todo lo anterior más reembolsar cobros |
 | `banco@motoria.demo` | BANK | Portal del banco (Banco Aurora, ficticio): condiciones de crédito y solicitudes de precalificación |
+| `taller@motoria.demo` | PARTNER | Portal del taller aliado (Taller Demo Motoria, ficticio): una inspección del Honda Civic 2013 ya en captura para **Importar reporte del escáner** |
 
 También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de inicio de sesión.
 Las cuentas nuevas reciben los roles BUYER y SELLER.
