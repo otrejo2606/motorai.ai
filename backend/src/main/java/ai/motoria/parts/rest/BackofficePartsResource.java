@@ -1,11 +1,15 @@
 package ai.motoria.parts.rest;
 
 import ai.motoria.common.dto.PageResponse;
+import ai.motoria.common.exception.ForbiddenOperationException;
+import ai.motoria.common.security.CurrentUser;
+import ai.motoria.common.security.Roles;
 import ai.motoria.parts.domain.OfferStatus;
 import ai.motoria.parts.domain.OrderStatus;
 import ai.motoria.parts.domain.StoreStatus;
 import ai.motoria.parts.dto.PartsRequests;
 import ai.motoria.parts.dto.PartsViews;
+import ai.motoria.parts.exception.PartsErrorCodes;
 import ai.motoria.parts.service.BrandService;
 import ai.motoria.parts.service.OfferService;
 import ai.motoria.parts.service.PartsSettlementService;
@@ -46,6 +50,9 @@ public class BackofficePartsResource {
     StoreService storeService;
 
     @Inject
+    CurrentUser currentUser;
+
+    @Inject
     OfferService offerService;
 
     @Inject
@@ -84,6 +91,11 @@ public class BackofficePartsResource {
     @Path("/stores/{id}/approve")
     @Consumes(MediaType.APPLICATION_JSON)
     public PartsViews.Store approve(@PathParam("id") UUID id, @Valid PartsRequests.ApproveStore request) {
+        // The backoffice approves; only ADMIN sets a commission of its own for the store.
+        if (request != null && request.commissionPct() != null && !currentUser.hasRole(Roles.ADMIN)) {
+            throw new ForbiddenOperationException(PartsErrorCodes.PARTS_COMMISSION_ADMIN_ONLY,
+                    "Only an administrator sets a commission");
+        }
         return storeService.approve(id, request == null ? null : request.commissionPct());
     }
 
@@ -100,9 +112,11 @@ public class BackofficePartsResource {
         return storeService.reactivate(id);
     }
 
+    /** The commission is a money term of the contract with the store: ADMIN only. */
     @PUT
     @Path("/stores/{id}/commission")
     @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed("ADMIN")
     public PartsViews.Store commission(@PathParam("id") UUID id, @Valid @NotNull PartsRequests.Commission request) {
         return storeService.changeCommission(id, request);
     }
@@ -248,6 +262,7 @@ public class BackofficePartsResource {
     @POST
     @Path("/orders/{id}/refund")
     @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed("ADMIN")
     public PartsViews.Order refund(@PathParam("id") UUID id, @Valid @NotNull PartsRequests.Reason request) {
         return orderService.adminAction(id, "refund", request.reason(), null);
     }

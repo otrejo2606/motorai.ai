@@ -30,6 +30,12 @@ public final class PartsViews {
                            List<ProductCondition> conditions, BigDecimal commissionPct,
                            BigDecimal effectiveCommissionPct, List<AttributeDef> attributes, String tiveMatch,
                            long activeOffers) {
+
+        /** Public views (marketplace home and categories): the commission is a business term with the stores. */
+        public Category withoutCommission() {
+            return new Category(id, code, parentCode, nameEs, nameEn, icon, sortOrder, active, installable, tireSizing,
+                    conditions, null, null, attributes, tiveMatch, activeOffers);
+        }
     }
 
     public record Brand(UUID id, String name, String slug, String logoUrl, boolean hasLogo, boolean logoEnabled,

@@ -146,7 +146,7 @@ public class CatalogService {
         List<PartsViews.Brand> brandViews = brandById.values().stream().filter(PartBrand::isActive)
                 .sorted(Comparator.comparing(PartBrand::getSortOrder).thenComparing(PartBrand::getName))
                 .map(PartsViewMapper::brand).toList();
-        return new PartsViews.Home(categoryService.list(false), views, brandViews, total);
+        return new PartsViews.Home(categoryService.listPublic(), views, brandViews, total);
     }
 
     private static java.util.function.Predicate<PartOffer> distinctCategories() {

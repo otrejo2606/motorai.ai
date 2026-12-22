@@ -177,7 +177,7 @@ public class BankAdminResource {
     @POST
     @Path("/settlements/{id}/reconcile")
     @Consumes(MediaType.APPLICATION_JSON)
-    @RolesAllowed({"ADMIN", "BACKOFFICE"})
+    @RolesAllowed("ADMIN")
     public SettlementView reconcile(@PathParam("id") UUID id, @Valid ReconcileRequest request) {
         return settlementService.reconcile(id, request == null ? null : request.note());
     }

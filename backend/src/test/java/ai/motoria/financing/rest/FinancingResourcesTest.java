@@ -206,14 +206,24 @@ class FinancingResourcesTest {
     }
 
     @Test
+    @TestSecurity(user = "admin", roles = "ADMIN")
+    void theAdminReconcilesTheBankPayment() {
+        UUID id = UUID.randomUUID();
+        given().contentType("application/json").body("{\"note\":\"Confirmada\"}")
+                .when().post("/admin/financing/settlements/" + id + "/reconcile").then().statusCode(204);
+        verify(settlementService).reconcile(id, "Confirmada");
+    }
+
+    @Test
     @TestSecurity(user = "backoffice", roles = "BACKOFFICE")
     void theBackofficeWorksTheSettlementsButDoesNotSignAgreements() {
         given().when().get("/admin/financing/settlements?period=2026-11").then().statusCode(200);
         verify(settlementService).list(eq("2026-11"), isNull());
         UUID id = UUID.randomUUID();
+        // B2: reconciling the bank's payment is ADMIN only.
         given().contentType("application/json").body("{\"note\":\"Confirmada\"}")
-                .when().post("/admin/financing/settlements/" + id + "/reconcile").then().statusCode(204);
-        verify(settlementService).reconcile(id, "Confirmada");
+                .when().post("/admin/financing/settlements/" + id + "/reconcile").then().statusCode(403);
+        verify(settlementService, org.mockito.Mockito.never()).reconcile(any(), any());
         when(settlementService.csv(id)).thenReturn("codigo_mot\n");
         given().when().get("/admin/financing/settlements/" + id + "/csv").then().statusCode(200);
         given().contentType("application/json").body("{\"period\":\"2026-11\"}")

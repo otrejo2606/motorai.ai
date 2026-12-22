@@ -2,10 +2,13 @@ package ai.motoria.parts.service;
 
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.CatalogEntry;
 import ai.motoria.common.port.CatalogPort;
+import ai.motoria.common.security.CurrentUser;
+import ai.motoria.common.security.Roles;
 import ai.motoria.parts.domain.PartCategory;
 import ai.motoria.parts.domain.PartOffer;
 import ai.motoria.parts.domain.ProductCondition;
@@ -19,6 +22,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -47,6 +51,9 @@ public class CategoryService {
     @Inject
     PartsSettings settings;
 
+    @Inject
+    CurrentUser currentUser;
+
     public CategoryDirectory directory() {
         return new CategoryDirectory(categories.ordered());
     }
@@ -64,6 +71,12 @@ public class CategoryService {
                 .toList();
     }
 
+    /** Active categories for the public marketplace: without the commission of Motoria. */
+    @Transactional
+    public List<PartsViews.Category> listPublic() {
+        return list(false).stream().map(PartsViews.Category::withoutCommission).toList();
+    }
+
     @Transactional
     @Audited
     public PartsViews.Category create(PartsRequests.SaveCategory request) {
@@ -74,6 +87,7 @@ public class CategoryService {
             throw new BusinessRuleException(PartsErrorCodes.PARTS_CATEGORY_DUPLICATE, "The code is taken");
         }
         requireParent(request.parentCode(), request.code());
+        requireAdminForCommission(null, request.commissionPct());
         PartCategory category;
         try {
             category = PartCategory.create(request.code(), data(request));
@@ -92,12 +106,22 @@ public class CategoryService {
             throw new NotFoundException(PartsErrorCodes.PARTS_CATEGORY_NOT_FOUND, "Category not found");
         }
         requireParent(request.parentCode(), category.getCode());
+        requireAdminForCommission(category.getCommissionPct(), request.commissionPct());
         try {
             category.update(data(request));
         } catch (IllegalArgumentException exception) {
             throw invalid(exception);
         }
         return view(category.getCode());
+    }
+
+    /** A category commission is a money term with every store: only ADMIN sets or changes it. */
+    void requireAdminForCommission(BigDecimal current, BigDecimal requested) {
+        boolean same = current == null ? requested == null : requested != null && current.compareTo(requested) == 0;
+        if (!same && !currentUser.hasRole(Roles.ADMIN)) {
+            throw new ForbiddenOperationException(PartsErrorCodes.PARTS_COMMISSION_ADMIN_ONLY,
+                    "Only an administrator changes a commission");
+        }
     }
 
     private PartsViews.Category view(String code) {

@@ -64,7 +64,7 @@ public class MarketplaceResource {
     @Path("/categories")
     @PermitAll
     public List<PartsViews.Category> categories() {
-        return categoryService.list(false);
+        return categoryService.listPublic();
     }
 
     @GET

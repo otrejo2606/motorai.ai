@@ -4,6 +4,8 @@ package ai.motoria.parts.exception;
 public final class PartsErrorCodes {
 
     public static final String PARTS_STORE_NOT_FOUND = "PARTS_STORE_NOT_FOUND";
+    /** Commissions are money terms with the stores: only ADMIN sets them (HTTP 403). */
+    public static final String PARTS_COMMISSION_ADMIN_ONLY = "PARTS_COMMISSION_ADMIN_ONLY";
     public static final String PARTS_NOT_STORE_OPERATOR = "PARTS_NOT_STORE_OPERATOR";
     public static final String PARTS_STORE_STATE = "PARTS_STORE_STATE";
     public static final String PARTS_STORE_INVALID = "PARTS_STORE_INVALID";

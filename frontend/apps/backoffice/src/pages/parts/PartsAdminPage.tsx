@@ -121,7 +121,17 @@ function emptyCategory(): SaveCategoryRequest {
   };
 }
 
-function CategoryDialog({ category, all, onClose }: { category: PartsCategory | null; all: PartsCategory[]; onClose: () => void }) {
+function CategoryDialog({
+  category,
+  all,
+  isAdmin,
+  onClose,
+}: {
+  category: PartsCategory | null;
+  all: PartsCategory[];
+  isAdmin: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const name = useName();
   const save = useSavePartsCategory();
@@ -187,6 +197,7 @@ function CategoryDialog({ category, all, onClose }: { category: PartsCategory | 
             hint={t('parts.admin.categories.commissionHint', { pct: 10 })}
             inputMode="decimal"
             value={draft.commissionPct === null ? '' : String(draft.commissionPct)}
+            disabled={!isAdmin}
             onChange={(event) => set({ commissionPct: event.target.value.trim() === '' ? null : Number(event.target.value.replace(',', '.')) })}
           />
           <TextField
@@ -273,7 +284,7 @@ function CategoryDialog({ category, all, onClose }: { category: PartsCategory | 
   );
 }
 
-function Categories() {
+function Categories({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const name = useName();
   const categories = useAdminPartsCategories();
@@ -310,7 +321,7 @@ function Categories() {
                 </td>
                 <td>{category.code}</td>
                 <td>{category.conditions.map((condition) => t('parts.condition.' + condition)).join(', ')}</td>
-                <td>{category.effectiveCommissionPct} %</td>
+                <td>{category.effectiveCommissionPct ?? '—'} %</td>
                 <td>{category.attributes.map((attr) => attr.labelEs).join(', ')}</td>
                 <td>{category.activeOffers}</td>
                 <td>
@@ -323,12 +334,12 @@ function Categories() {
           </tbody>
         </table>
       </div>
-      {editing !== undefined ? <CategoryDialog category={editing} all={all} onClose={() => setEditing(undefined)} /> : null}
+      {editing !== undefined ? <CategoryDialog category={editing} all={all} isAdmin={isAdmin} onClose={() => setEditing(undefined)} /> : null}
     </>
   );
 }
 
-function StoreCard({ store, categories }: { store: PartsStore; categories: PartsCategory[] }) {
+function StoreCard({ store, categories, isAdmin }: { store: PartsStore; categories: PartsCategory[]; isAdmin: boolean }) {
   const { t } = useTranslation();
   const name = useName();
   const action = useAdminStoreAction();
@@ -363,6 +374,8 @@ function StoreCard({ store, categories }: { store: PartsStore; categories: Parts
           </>
         ) : null}
       </div>
+      {/* Comisiones: solo ADMIN (el backend responde 403 al BACKOFFICE). */}
+      {isAdmin ? (
       <details>
         <summary>{t('parts.admin.stores.commission')}</summary>
         <div className="m-form-grid">
@@ -370,7 +383,7 @@ function StoreCard({ store, categories }: { store: PartsStore; categories: Parts
           {roots.map((category) => (
             <TextField
               key={category.code}
-              label={name(category) + ' (' + category.effectiveCommissionPct + ' %)'}
+              label={name(category) + ' (' + (category.effectiveCommissionPct ?? '—') + ' %)'}
               inputMode="decimal"
               value={perCategory[category.code] ?? ''}
               onChange={(event) => setPerCategory({ ...perCategory, [category.code]: event.target.value })}
@@ -394,6 +407,7 @@ function StoreCard({ store, categories }: { store: PartsStore; categories: Parts
           {t('parts.admin.stores.save')}
         </Button>
       </details>
+      ) : null}
       <details>
         <summary>{t('parts.admin.stores.operators')}</summary>
         <ul>
@@ -413,7 +427,7 @@ function StoreCard({ store, categories }: { store: PartsStore; categories: Parts
   );
 }
 
-function Stores() {
+function Stores({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<StoreStatus | ''>('');
   const stores = useAdminPartsStores(status);
@@ -429,7 +443,7 @@ function Stores() {
       {stores.isLoading ? <Loading /> : <ErrorAlert error={stores.error} />}
       {stores.data?.length === 0 ? <EmptyState>{t('parts.admin.stores.empty')}</EmptyState> : null}
       {(stores.data ?? []).map((store) => (
-        <StoreCard key={store.id} store={store} categories={categories.data ?? []} />
+        <StoreCard key={store.id} store={store} categories={categories.data ?? []} isAdmin={isAdmin} />
       ))}
     </>
   );
@@ -588,7 +602,7 @@ function Brands() {
   );
 }
 
-function Orders() {
+function Orders({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const format = useFormat('CRC');
   const [filters, setFilters] = useState({ storeId: '', status: '' as OrderStatus | '', page: 0 });
@@ -602,7 +616,7 @@ function Orders() {
         options={[{ value: '', label: t('parts.store.orders.all') }, ...ORDER_STATUSES.map((value) => ({ value, label: t('parts.orderStatus.' + value) }))]}
         onChange={(event) => setFilters({ ...filters, status: event.target.value as OrderStatus | '', page: 0 })}
       />
-      <p className="m-text-muted">{t('parts.admin.orders.refundHint')}</p>
+      {isAdmin ? <p className="m-text-muted">{t('parts.admin.orders.refundHint')}</p> : null}
       {orders.isLoading ? <Loading /> : <ErrorAlert error={orders.error ?? action.error} />}
       {orders.data?.items.length === 0 ? <EmptyState>{t('parts.admin.orders.empty')}</EmptyState> : null}
       <div className="m-table-wrap">
@@ -634,7 +648,7 @@ function Orders() {
                       </Button>
                     </>
                   ) : null}
-                  {order.status === 'COMPLETED' && order.paymentMode === 'ONLINE' ? (
+                  {isAdmin && order.status === 'COMPLETED' && order.paymentMode === 'ONLINE' ? (
                     <Button
                       variant="link"
                       onClick={() => {
@@ -823,7 +837,8 @@ function Settlements() {
   );
 }
 
-export function PartsAdminPage() {
+/** Reembolsos y comisiones son decisiones de dinero: solo ADMIN (el backend responde 403 al BACKOFFICE). */
+export function PartsAdminPage({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'summary';
@@ -839,11 +854,11 @@ export function PartsAdminPage() {
       </nav>
       <div className="m-bo-parts">
         {tab === 'summary' ? <Summary /> : null}
-        {tab === 'categories' ? <Categories /> : null}
-        {tab === 'stores' ? <Stores /> : null}
+        {tab === 'categories' ? <Categories isAdmin={isAdmin} /> : null}
+        {tab === 'stores' ? <Stores isAdmin={isAdmin} /> : null}
         {tab === 'offers' ? <Offers /> : null}
         {tab === 'brands' ? <Brands /> : null}
-        {tab === 'orders' ? <Orders /> : null}
+        {tab === 'orders' ? <Orders isAdmin={isAdmin} /> : null}
         {tab === 'settlements' ? <Settlements /> : null}
       </div>
     </>

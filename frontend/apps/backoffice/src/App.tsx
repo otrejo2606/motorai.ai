@@ -231,7 +231,7 @@ export function App() {
         <Route path="/notary-settings" element={<Staff><NotarySettingsPage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
-        <Route path="/accesorios" element={<Staff><PartsAdminPage /></Staff>} />
+        <Route path="/accesorios" element={<Staff><PartsAdminPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
         <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />

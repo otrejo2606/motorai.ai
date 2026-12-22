@@ -82,6 +82,8 @@ class PartsResourcesTest {
         given().when().get("/parts/products?category=llantas&size=225/57R18").then().statusCode(400);
         given().when().get("/parts/brands").then().statusCode(200);
         given().when().get("/parts/categories").then().statusCode(200);
+        verify(categoryService).listPublic();
+        verify(categoryService, never()).list(false);
     }
 
     @Test
@@ -119,5 +121,33 @@ class PartsResourcesTest {
         given().contentType("application/json").body("{\"transferReference\":\"TRF-1\",\"transferDate\":\"2026-12-17\"}")
                 .when().post("/backoffice/parts/settlements/" + UUID.randomUUID() + "/paid").then().statusCode(204);
         given().when().get("/backoffice/parts/categories").then().statusCode(200);
+    }
+
+    /** B2: refunds and commissions are money decisions of ADMIN. */
+    @Test
+    @TestSecurity(user = "analyst-1", roles = "BACKOFFICE")
+    void theBackofficeNeitherRefundsNorSetsCommissions() {
+        UUID id = UUID.randomUUID();
+        given().contentType("application/json").body("{\"reason\":\"Reclamo aceptado\"}")
+                .when().post("/backoffice/parts/orders/" + id + "/refund").then().statusCode(403);
+        given().contentType("application/json").body("{\"commissionPct\":5}")
+                .when().put("/backoffice/parts/stores/" + id + "/commission").then().statusCode(403);
+        given().contentType("application/json").body("{\"commissionPct\":5}")
+                .when().post("/backoffice/parts/stores/" + id + "/approve").then().statusCode(403);
+        verify(orderService, never()).adminAction(any(), anyString(), any(), any());
+        verify(storeService, never()).changeCommission(any(), any());
+        verify(storeService, never()).approve(any(), any());
+        given().contentType("application/json").body("{\"commissionPct\":null}")
+                .when().post("/backoffice/parts/stores/" + id + "/approve").then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = "admin-1", roles = "ADMIN")
+    void theAdminRefundsAndSetsCommissions() {
+        UUID id = UUID.randomUUID();
+        given().contentType("application/json").body("{\"reason\":\"Reclamo aceptado\"}")
+                .when().post("/backoffice/parts/orders/" + id + "/refund").then().statusCode(204);
+        given().contentType("application/json").body("{\"commissionPct\":5}")
+                .when().put("/backoffice/parts/stores/" + id + "/commission").then().statusCode(204);
     }
 }

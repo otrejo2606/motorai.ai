@@ -31,7 +31,8 @@ import {
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-function SettlementDetail({ id }: { id: string }) {
+/** Conciliar el pago del banco es una decision de dinero: solo ADMIN (el backend responde 403 al BACKOFFICE). */
+function SettlementDetail({ id, isAdmin }: { id: string; isAdmin: boolean }) {
   const { t } = useTranslation();
   const format = useFormat('USD');
   const detail = useAdminSettlement(id);
@@ -77,7 +78,7 @@ function SettlementDetail({ id }: { id: string }) {
           ) : null}
           {settlement.reconcileNote ? <p className="m-pre">{settlement.reconcileNote}</p> : null}
           <SettlementLines settlement={settlement} />
-          {settlement.status === 'ISSUED' ? (
+          {settlement.status === 'ISSUED' && isAdmin ? (
             <form
               className="m-form"
               noValidate
@@ -207,7 +208,7 @@ export function FinancingSettlementsPage({ isAdmin }: { isAdmin: boolean }) {
           onSelect={(settlement) => setSelected(selected === settlement.id ? null : settlement.id)}
         />
       ) : null}
-      {selected ? <SettlementDetail key={selected} id={selected} /> : null}
+      {selected ? <SettlementDetail key={selected} id={selected} isAdmin={isAdmin} /> : null}
       {isAdmin ? <GenerateForm /> : null}
     </>
   );

@@ -72,8 +72,9 @@ export interface PartsCategory {
   installable: boolean;
   tireSizing: boolean;
   conditions: ProductCondition[];
+  /** Solo en el backoffice y el portal de tiendas; las vistas publicas no la traen. */
   commissionPct: number | null;
-  effectiveCommissionPct: number;
+  effectiveCommissionPct: number | null;
   attributes: AttributeDef[];
   tiveMatch: string | null;
   activeOffers: number;
