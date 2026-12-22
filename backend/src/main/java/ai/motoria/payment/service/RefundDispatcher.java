@@ -22,7 +22,8 @@ import java.util.UUID;
  * </ol>
  * The first attempt runs right after the transaction that decided the refund commits; the maintenance job repeats it
  * while the provider does not accept, up to a number of attempts. After the last one the charge stays REFUND_PENDING
- * and an error is logged: it needs a person (an ADMIN can ask for the refund again from the charges list).
+ * and an error is logged: it needs a person (an ADMIN can ask for the refund again from the charges list), and the
+ * configured staff get a notice in their inbox ({@link RefundAlerts}).
  */
 @ApplicationScoped
 public class RefundDispatcher {
@@ -36,6 +37,9 @@ public class RefundDispatcher {
     @Inject
     PaymentGateways gateways;
 
+    @Inject
+    RefundAlerts alerts;
+
     public RefundDispatcher() {
     }
 
@@ -43,6 +47,12 @@ public class RefundDispatcher {
     public RefundDispatcher(ChargeService chargeService, PaymentGateways gateways) {
         this.chargeService = chargeService;
         this.gateways = gateways;
+    }
+
+    /** For tests: explicit collaborators. */
+    public RefundDispatcher(ChargeService chargeService, PaymentGateways gateways, RefundAlerts alerts) {
+        this(chargeService, gateways);
+        this.alerts = alerts;
     }
 
     /** The first attempt, once the decision to refund is committed. A failure here is retried by the job. */
@@ -108,7 +118,21 @@ public class RefundDispatcher {
             Log.errorv("payment.refund.exhausted charge={0} attempts={1} amount={2} {3}: the provider did not accept"
                             + " the refund; it is no longer retried automatically and needs manual action", chargeId,
                     attempt.number(), attempt.request().amount(), attempt.request().currency());
+            alertExhausted(chargeId, attempt);
         }
         return accepted;
+    }
+
+    /** The notice is a courtesy on top of the log: its failure never interrupts the refunds. */
+    private void alertExhausted(UUID chargeId, ChargeService.RefundAttempt attempt) {
+        if (alerts == null) {
+            return;
+        }
+        try {
+            alerts.exhausted(chargeId, attempt.number(), attempt.request().amount(), attempt.request().currency());
+        } catch (RuntimeException exception) {
+            Log.warnv("payment.refund.alert_failed charge={0} error={1}", chargeId,
+                    exception.getClass().getSimpleName());
+        }
     }
 }

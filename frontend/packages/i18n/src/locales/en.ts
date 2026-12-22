@@ -4864,6 +4864,7 @@ export const en: Messages = {
     HIGH_END_RESERVATION: 'Reservation with deposit',
     HIGH_END_DEPOSIT_DECISION: 'Reservation deposit',
     HIGH_END_ADVISOR_REQUEST: 'High-end advisor',
+    PAYMENT_REFUND_ALERT: 'Refund needing attention',
     ...servicesNotificationTypeEn,
   },
   socialPostKind: {

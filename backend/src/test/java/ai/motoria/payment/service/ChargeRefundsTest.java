@@ -326,6 +326,62 @@ class ChargeRefundsTest {
         assertEquals(charge.getId() + "-r1", sent().get(3).key(), "still the same refund before the provider");
     }
 
+    /** Extra B: the staff is told in their inbox when a refund runs out of attempts, once. */
+    @Test
+    void theStaffIsToldWhenARefundRunsOutOfAttempts() {
+        RefundAlerts alerts = new RefundAlerts();
+        alerts.notifications = mock(ai.motoria.common.port.NotificationPort.class);
+        UUID admin = UUID.randomUUID();
+        UUID backoffice = UUID.randomUUID();
+        alerts.notifyUserIds = Optional.of(List.of(admin.toString(), " " + backoffice + " ", "no-es-un-id",
+                admin.toString()));
+        refunds = new RefundDispatcher(chargeService, chargeService.gateways, alerts);
+        chargeService.refundMaxAttempts = 2;
+        pay(FEE, "CRC");
+        when(gateway.refund(any())).thenReturn(new RefundResult(false, "rejected"));
+        chargeService.refundPaid(charge.getId(), "Servicio no prestado");
+
+        refunds.send(charge.getId(), NOW);
+        verify(alerts.notifications, org.mockito.Mockito.never()).notify(any(), any(), any(), any(), any());
+
+        Instant later = NOW.plus(Duration.ofHours(7));
+        refunds.send(charge.getId(), later);
+        refunds.send(charge.getId(), later.plus(Duration.ofHours(7)));
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        for (UUID user : List.of(admin, backoffice)) {
+            verify(alerts.notifications, times(1)).notify(org.mockito.ArgumentMatchers.eq(user),
+                    org.mockito.ArgumentMatchers.eq(
+                            ai.motoria.common.port.NotificationPort.NotificationType.PAYMENT_REFUND_ALERT),
+                    any(), body.capture(), org.mockito.ArgumentMatchers.eq("/payments"));
+        }
+        assertTrue(body.getValue().contains(charge.getId().toString()) && body.getValue().contains("15000.00 CRC")
+                && body.getValue().contains("2 intentos"), body.getValue());
+        assertEquals(ChargeStatus.REFUND_PENDING, charge.getStatus());
+    }
+
+    @Test
+    void aNoticeThatFailsOrHasNoRecipientsNeverInterruptsTheRefunds() {
+        RefundAlerts none = new RefundAlerts();
+        none.notifications = mock(ai.motoria.common.port.NotificationPort.class);
+        none.notifyUserIds = Optional.empty();
+        none.exhausted(charge.getId(), 2, FEE, "CRC");
+        verify(none.notifications, org.mockito.Mockito.never()).notify(any(), any(), any(), any(), any());
+
+        RefundAlerts broken = mock(RefundAlerts.class);
+        org.mockito.Mockito.doThrow(new IllegalStateException("inbox down")).when(broken)
+                .exhausted(any(), org.mockito.ArgumentMatchers.anyInt(), any(), any());
+        refunds = new RefundDispatcher(chargeService, chargeService.gateways, broken);
+        chargeService.refundMaxAttempts = 1;
+        pay(FEE, "CRC");
+        when(gateway.refund(any())).thenReturn(new RefundResult(false, "rejected"));
+        chargeService.refundPaid(charge.getId(), "Servicio no prestado");
+
+        assertFalse(refunds.send(charge.getId(), NOW));
+
+        verify(broken).exhausted(any(), org.mockito.ArgumentMatchers.anyInt(), any(), any());
+    }
+
     @Test
     void theLastAttemptIsMarkedSoItCanBeReported() {
         chargeService.refundMaxAttempts = 2;

@@ -60,6 +60,8 @@ public interface NotificationPort {
         /** «Gama alta y colección»: a buyer asked an advisor (to the advisors) and its acknowledgement (to the buyer). */
         HIGH_END_ADVISOR_REQUEST,
         /** «Servicios para su carro» (add-servicios-carro): bookings, quote requests and answers. */
-        CAR_SERVICE
+        CAR_SERVICE,
+        /** Payments: a refund ran out of automatic attempts and needs a person (only to the configured staff). */
+        PAYMENT_REFUND_ALERT
     }
 }
