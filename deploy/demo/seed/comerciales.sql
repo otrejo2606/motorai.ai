@@ -1,0 +1,39 @@
+-- Comerciales y de trabajo: un camión y un microbús publicados para la tarjeta «Comerciales y de trabajo» del inicio
+-- (carrocerías TRUCK, MICROBUS, VAN y PICKUP). Todo es ficticio: placas DEMO201/DEMO202, vendedores del demo y sin
+-- datos registrales reales. Igual que en el vender del portal, la categoría es CAR y la carrocería distingue el tipo.
+-- Sin fotos: la tarjeta y la ficha muestran la ilustración propia de la carrocería. Idempotente.
+
+INSERT INTO vehicle.vehicle (id, country_code, plate, status, transfer_blocked, registry_checked_at, requested_by, created_at, created_by, updated_at, updated_by, registry_source) VALUES
+  ('c0000000-0000-4000-8000-000000000011', 'CR', 'DEMO201', 'REGISTRY_VERIFIED', false, now() - interval '4 days', '22222222-2222-4222-8222-000000000003', now() - interval '4 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT'),
+  ('c0000000-0000-4000-8000-000000000012', 'CR', 'DEMO202', 'REGISTRY_VERIFIED', false, now() - interval '7 days', '22222222-2222-4222-8222-000000000002', now() - interval '7 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO listing.listing (id, title, description, status, category, seller_id, price, price_min, price_max, model_year, mileage, created_at, updated_at, vehicle_id, brand, model, fuel, country_code, currency, province, transmission, trust_level, negotiable, published_at, created_by, updated_by, vehicle_features, tax_paid, inspection_current, body_type, drivetrain, vehicle_usage, cargo_body_type, cargo_capacity_kg, axles, cab_type, doors, seats, exterior_color, interior_color, engine_displacement_cc, cylinders, vehicle_origin, accepts_trade_in, vehicle_condition, plate_last_digit) VALUES
+  ('c0000000-0000-4000-8000-000000000001', 'Isuzu NPR 2017 con furgón de carga',
+   'Isuzu NPR 2017, diésel 5,2 L, furgón cerrado de aluminio de 4,3 m con capacidad de carga de 4 500 kg y plataforma hidráulica. Mantenimiento al día, listo para trabajar. Anuncio de demostración: los datos y el vendedor son ficticios.',
+   'PUBLISHED', 'CAR', '22222222-2222-4222-8222-000000000003', 24500000, 24500000, 24500000, 2017, 186000, now() - interval '2 days', now(),
+   'c0000000-0000-4000-8000-000000000011', 'Isuzu', 'NPR', 'DIESEL', 'CR', 'CRC', 'CARTAGO', 'MANUAL', 'REGISTRY_VERIFIED', true, now() - interval '2 days', 'demo-seed', 'demo-seed',
+   '["AIR_CONDITIONING", "RADIO", "ABS_BRAKES", "POWER_STEERING", "SPARE_TIRE", "HYDRAULIC_LIFTGATE"]'::jsonb, true, true,
+   'TRUCK', 'RWD', 'COMMERCIAL_LIGHT_CARGO', 'CLOSED_BOX', 4500, 2, 'SINGLE', 2, 3, 'WHITE', 'GRAY', 5193, 4, 'AGENCY', true, 'GOOD', 1),
+  ('c0000000-0000-4000-8000-000000000002', 'Toyota Hiace Commuter 2015, 15 pasajeros',
+   'Toyota Hiace Commuter 2015, diésel 3,0 L, techo alto, 15 asientos con cinturón y aire acondicionado de pasajeros. Ideal para turismo o transporte de personal. Anuncio de demostración: los datos y el vendedor son ficticios.',
+   'PUBLISHED', 'CAR', '22222222-2222-4222-8222-000000000002', 21900000, 21900000, 21900000, 2015, 214000, now() - interval '5 days', now(),
+   'c0000000-0000-4000-8000-000000000012', 'Toyota', 'Hiace', 'DIESEL', 'CR', 'CRC', 'ALAJUELA', 'MANUAL', 'REGISTRY_VERIFIED', true, now() - interval '5 days', 'demo-seed', 'demo-seed',
+   '["AIR_CONDITIONING", "RADIO", "FRONT_AIRBAGS", "ABS_BRAKES", "POWER_STEERING", "SPARE_TIRE"]'::jsonb, true, true,
+   'MICROBUS', 'RWD', 'PASSENGER_TRANSPORT', 'NONE', NULL, 2, NULL, 4, 15, 'SILVER', 'GRAY', 2982, 4, 'AGENCY', false, 'GOOD', 2)
+ON CONFLICT (id) DO NOTHING;
+
+-- Cantón con su punto aproximado (geo.canton), nunca una dirección: Cartago centro y Alajuela centro.
+UPDATE listing.listing l
+   SET canton_code = c.code, canton_name = c.name, district_code = NULL, district_name = NULL,
+       approx_latitude = c.latitude, approx_longitude = c.longitude
+  FROM (VALUES ('c0000000-0000-4000-8000-000000000001'::uuid, '301'), ('c0000000-0000-4000-8000-000000000002'::uuid, '201')) AS v (id, code)
+  JOIN geo.canton c ON c.code = v.code
+ WHERE l.id = v.id AND l.canton_code IS NULL;
+
+-- V107 (reclamos por placa): quien registró el vehículo conserva su reclamo y la autoría de sus datos.
+INSERT INTO vehicle.vehicle_claim (vehicle_id, user_id, created_at)
+SELECT id, requested_by, created_at FROM vehicle.vehicle WHERE id IN ('c0000000-0000-4000-8000-000000000011', 'c0000000-0000-4000-8000-000000000012')
+ON CONFLICT DO NOTHING;
+UPDATE vehicle.vehicle SET registry_data_by = requested_by
+ WHERE registry_data_by IS NULL AND id IN ('c0000000-0000-4000-8000-000000000011', 'c0000000-0000-4000-8000-000000000012');

@@ -383,3 +383,10 @@ services:
 y recree Keycloak con `docker compose up -d --force-recreate keycloak` (vuelve a importar el realm: se pierden las
 cuentas creadas a mano en el demo). La página `http://localhost:5173/eliminar-mis-datos` es la que Meta pide como
 «instrucciones de eliminación de datos».
+
+## Novedad: camión y microbús
+
+En el inicio, la tarjeta **«Comerciales y de trabajo»** (camiones, microbuses, furgonetas y pickups) lleva a dos
+anuncios ficticios: un **Isuzu NPR 2017** con furgón cerrado de 4 500 kg (placa DEMO201, Cartago) y un **Toyota Hiace
+Commuter 2015** de 15 asientos (placa DEMO202, Alajuela). Su ficha muestra el bloque comercial (uso, carrocería de
+carga, capacidad, ejes, cabina y asientos). No tienen fotos: se ve la ilustración de la carrocería.
