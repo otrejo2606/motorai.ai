@@ -13,13 +13,29 @@ public final class CatalogViews {
     private CatalogViews() {
     }
 
+    /**
+     * A make of the catalog.
+     *
+     * @param logoUrl     add-logos-marcas: public URL of the logo. The public reads carry it only while the logo is
+     *                    enabled; the ADMIN list carries it whenever there is a file
+     * @param logoType    SVG, PNG or WEBP; null when {@code logoUrl} is null
+     * @param logoEnabled whether the portal shows the logo; only in the ADMIN list (null in the public reads)
+     */
     public record MakeView(
             String code,
             String name,
             String manufacturerCode,
             List<String> vehicleTypes,
             String source,
-            boolean active) {
+            boolean active,
+            String logoUrl,
+            String logoType,
+            Boolean logoEnabled) {
+
+        public MakeView(String code, String name, String manufacturerCode, List<String> vehicleTypes, String source,
+                        boolean active) {
+            this(code, name, manufacturerCode, vehicleTypes, source, active, null, null, null);
+        }
     }
 
     public record ModelView(

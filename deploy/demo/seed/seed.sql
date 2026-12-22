@@ -288,4 +288,38 @@ ON CONFLICT (id) DO UPDATE SET scheduled_at = EXCLUDED.scheduled_at WHERE inspec
 INSERT INTO partner.appointment (id, partner_id, inspection_id, seller_id, vehicle_id, starts_at, ends_at, service, status, checked_in_at, checked_in_by, created_at, created_by, updated_at, updated_by) VALUES
     ('eeeeeeee-eeee-4eee-8eee-000000000004', 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000003', '11111111-1111-4111-8111-000000000001', '81a748b7-4ad1-5987-9fb0-cce6fab27928', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '10:00') AT TIME ZONE 'America/Costa_Rica', 'MECHANICAL_CHECK', 'CHECKED_IN', now(), '11111111-1111-4111-8111-000000000006', now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO UPDATE SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at WHERE partner.appointment.status = 'CHECKED_IN';
+-- add-logos-marcas: logos de las marcas comunes en Costa Rica (Wikimedia Commons, dominio publico; ver
+-- logos/ATTRIBUTION.csv). Solo si el ADMIN nunca toco el logo de esa marca, y solo si la base ya tiene V89.
+DO $logos$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'catalog' AND table_name = 'make' AND column_name = 'logo_key') THEN
+    UPDATE catalog.make m
+       SET logo_key = v.logo_key, logo_content_type = 'image/svg+xml', logo_enabled = true,
+           logo_updated_at = now(), updated_at = now(), updated_by = 'demo-seed'
+      FROM (VALUES
+      ('TOYOTA', 'demo/logos/toyota.svg'),
+      ('HYUNDAI', 'demo/logos/hyundai.svg'),
+      ('NISSAN', 'demo/logos/nissan.svg'),
+      ('KIA', 'demo/logos/kia.svg'),
+      ('SUZUKI', 'demo/logos/suzuki.svg'),
+      ('MITSUBISHI', 'demo/logos/mitsubishi.svg'),
+      ('HONDA', 'demo/logos/honda.svg'),
+      ('CHEVROLET', 'demo/logos/chevrolet.svg'),
+      ('MAZDA', 'demo/logos/mazda.svg'),
+      ('FORD', 'demo/logos/ford.svg'),
+      ('VOLKSWAGEN', 'demo/logos/volkswagen.svg'),
+      ('BMW', 'demo/logos/bmw.svg'),
+      ('MERCEDES-BENZ', 'demo/logos/mercedes-benz.svg'),
+      ('JEEP', 'demo/logos/jeep.svg'),
+      ('LAND-ROVER', 'demo/logos/land-rover.svg'),
+      ('SUBARU', 'demo/logos/subaru.svg'),
+      ('ISUZU', 'demo/logos/isuzu.svg'),
+      ('LEXUS', 'demo/logos/lexus.svg'),
+      ('AUDI', 'demo/logos/audi.svg'),
+      ('PEUGEOT', 'demo/logos/peugeot.svg')) AS v (code, logo_key)
+     WHERE m.code = v.code AND m.logo_updated_at IS NULL;
+  END IF;
+END
+$logos$;
 COMMIT;

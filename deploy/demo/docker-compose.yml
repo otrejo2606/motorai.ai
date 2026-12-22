@@ -121,7 +121,8 @@ services:
           s3 mb s3://motoria-private 2>&1 | grep -v -E "BucketAlready(OwnedByYou|Exists)" || true
           s3 mb s3://motoria-public 2>&1 | grep -v -E "BucketAlready(OwnedByYou|Exists)" || true
           if s3 cp --only-show-errors --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-public/demo/ \
-            && s3 cp --only-show-errors --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/; then
+            && s3 cp --only-show-errors --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/ \
+            && s3 cp --only-show-errors --recursive --exclude "*" --include "*.svg" --content-type image/svg+xml /seed/logos s3://motoria-public/demo/logos/; then
             echo "Buckets y fotos del demo listos"
             exit 0
           fi
@@ -132,6 +133,8 @@ services:
         exit 0
     volumes:
       - ./seed/photos:/seed/photos:ro
+      # add-logos-marcas: logos de las marcas (Wikimedia Commons, ver seed/logos/ATTRIBUTION.csv).
+      - ./seed/logos:/seed/logos:ro
 
   # Mismo URL dentro y fuera de Docker (localhost:8180), para que el emisor de los tokens coincida.
   keycloak:

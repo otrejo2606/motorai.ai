@@ -46,9 +46,13 @@ public class CatalogAdminService {
     @Inject
     CatalogVersionRepository versionRepository;
 
+    @Inject
+    CatalogMakeLogoService logoService;
+
     @Transactional
     public List<CatalogViews.MakeView> listMakes(boolean activeOnly) {
-        return makeRepository.listMakes(activeOnly).stream().map(CatalogViewMapper::make).toList();
+        return makeRepository.listMakes(activeOnly).stream()
+                .map(make -> CatalogViewMapper.make(make, logoService::publicUrl, true)).toList();
     }
 
     @Transactional
@@ -76,7 +80,7 @@ public class CatalogAdminService {
         }
         CatalogMake make = CatalogMake.create(code, request.name().trim(), vehicleTypes(request.vehicleTypes()));
         makeRepository.persist(make);
-        return CatalogViewMapper.make(make);
+        return CatalogViewMapper.make(make, logoService::publicUrl, true);
     }
 
     @Transactional
@@ -88,7 +92,7 @@ public class CatalogAdminService {
             throw invalid("The make name has at most 80 characters");
         }
         make.rename(request.name().trim());
-        return CatalogViewMapper.make(make);
+        return CatalogViewMapper.make(make, logoService::publicUrl, true);
     }
 
     @Transactional
@@ -97,7 +101,7 @@ public class CatalogAdminService {
         auditTrail.record(Boolean.TRUE.equals(request.active()) ? "ACTIVATE_MAKE" : "DEACTIVATE_MAKE", code);
         CatalogMake make = findMake(code);
         make.setActive(request.active());
-        return CatalogViewMapper.make(make);
+        return CatalogViewMapper.make(make, logoService::publicUrl, true);
     }
 
     @Transactional

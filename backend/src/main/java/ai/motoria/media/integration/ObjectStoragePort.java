@@ -30,5 +30,10 @@ public interface ObjectStoragePort {
 
     void delete(String key);
 
+    /** Deletes an object of the public bucket (add-logos-marcas: a logo replaced or removed by an ADMIN). */
+    default void deletePublic(String key) {
+        throw new UnsupportedOperationException("deletePublic");
+    }
+
     String publicUrl(String publicKey);
 }

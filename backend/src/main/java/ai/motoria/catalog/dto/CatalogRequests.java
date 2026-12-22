@@ -75,4 +75,15 @@ public final class CatalogRequests {
             @Min(1900) @Max(2100) Integer yearFrom,
             @Size(max = 500) String note) {
     }
+
+    /**
+     * add-logos-marcas: a make logo (SVG, PNG or WEBP of at most 200 KB) in base64, with or without the data: prefix.
+     * 200 KB in base64 are about 273 000 characters.
+     */
+    public record UploadLogo(@Size(max = 200) String fileName, @NotBlank @Size(max = 300_000) String contentBase64) {
+    }
+
+    /** add-logos-marcas: shows or withdraws the logo of a make in the portal. */
+    public record SetLogoEnabled(@NotNull Boolean enabled) {
+    }
 }

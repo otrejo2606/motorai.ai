@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.util.Objects;
 
 /**
@@ -41,6 +42,21 @@ public class CatalogMake extends AuditableEntity {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    /** add-logos-marcas: key of the logo in the public media bucket; null when the make has no logo. */
+    @Column(name = "logo_key", length = 200)
+    private String logoKey;
+
+    /** image/svg+xml, image/png or image/webp; null when there is no logo. */
+    @Column(name = "logo_content_type", length = 40)
+    private String logoContentType;
+
+    /** Whether the portal shows the logo; the ADMIN can withdraw it without deleting the file. */
+    @Column(name = "logo_enabled", nullable = false)
+    private boolean logoEnabled;
+
+    @Column(name = "logo_updated_at")
+    private Instant logoUpdatedAt;
+
     protected CatalogMake() {
     }
 
@@ -61,6 +77,34 @@ public class CatalogMake extends AuditableEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    /** Replaces the logo and shows it (an ADMIN uploads a logo to use it). */
+    public void replaceLogo(String key, String contentType, Instant now) {
+        this.logoKey = Objects.requireNonNull(key);
+        this.logoContentType = Objects.requireNonNull(contentType);
+        this.logoEnabled = true;
+        this.logoUpdatedAt = now;
+    }
+
+    public void removeLogo(Instant now) {
+        this.logoKey = null;
+        this.logoContentType = null;
+        this.logoEnabled = false;
+        this.logoUpdatedAt = now;
+    }
+
+    /** Shows or withdraws the logo; a make without a logo cannot show one. */
+    public void setLogoEnabled(boolean enabled, Instant now) {
+        if (enabled && logoKey == null) {
+            throw new IllegalStateException("The make has no logo");
+        }
+        this.logoEnabled = enabled;
+        this.logoUpdatedAt = now;
+    }
+
+    public boolean hasLogo() {
+        return logoKey != null;
     }
 
     public String getCode() {
@@ -89,5 +133,21 @@ public class CatalogMake extends AuditableEntity {
 
     public boolean isActive() {
         return active;
+    }
+
+    public String getLogoKey() {
+        return logoKey;
+    }
+
+    public String getLogoContentType() {
+        return logoContentType;
+    }
+
+    public boolean isLogoEnabled() {
+        return logoEnabled;
+    }
+
+    public Instant getLogoUpdatedAt() {
+        return logoUpdatedAt;
     }
 }

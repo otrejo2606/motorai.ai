@@ -74,6 +74,8 @@ export function SiteFooter() {
         </nav>
       </div>
       <p className="m-site-footer__legal">{t('site.legal', { year: new Date().getFullYear() })}</p>
+      {/* add-logos-marcas: los logos solo identifican los vehiculos; no hay alianza ni respaldo de las marcas. */}
+      <p className="m-site-footer__trademarks">{t('site.trademarks')}</p>
     </footer>
   );
 }

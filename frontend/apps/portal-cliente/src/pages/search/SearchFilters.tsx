@@ -15,8 +15,10 @@ import {
   VEHICLE_CONDITIONS,
   VEHICLE_FEATURES,
   VEHICLE_USAGES,
+  makeLogoMap,
   makeOfCode,
   modelOfVersionCode,
+  useCatalogMakes,
   type CatalogFacetCount,
   type Currency,
   type Drivetrain,
@@ -175,7 +177,7 @@ function CheckList({
   onToggle,
   label,
 }: {
-  items: { value: string; label: string; count: number | null }[];
+  items: { value: string; label: string; count: number | null; logoUrl?: string }[];
   selected: (value: string) => boolean;
   onToggle: (value: string) => void;
   label: string;
@@ -198,7 +200,21 @@ function CheckList({
               onChange={() => onToggle(item.value)}
             />
             <label htmlFor={id + index} className={'m-search-checklist__label' + (empty ? ' m-search-empty' : '')}>
-              <span>{item.label}</span>
+              <span>
+                {/* add-logos-marcas: logo de 20 px junto al nombre (decorativo: el nombre ya lo dice). */}
+                {item.logoUrl ? (
+                  <img
+                    src={item.logoUrl}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectFit: 'contain', verticalAlign: 'middle', marginRight: 8, padding: 2, borderRadius: 4, background: '#fff' }}
+                  />
+                ) : null}
+                {item.label}
+              </span>
               {item.count !== null ? (
                 <>
                   <span className="m-search-count" aria-hidden="true">
@@ -229,17 +245,24 @@ function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const id = useId();
+  const catalogMakes = useCatalogMakes().data;
 
   const brands = useMemo(() => {
-    const list = [...(facets?.makes ?? [])]
+    const logos = makeLogoMap(catalogMakes);
+    const list: { value: string; label: string; count: number | null; logoUrl?: string }[] = [...(facets?.makes ?? [])]
       .sort((a, b) => b.count - a.count || catalogLabel(a).localeCompare(catalogLabel(b)))
-      .map((item) => ({ value: item.code, label: catalogLabel(item), count: item.count as number | null }));
+      .map((item) => ({
+        value: item.code,
+        label: catalogLabel(item),
+        count: item.count as number | null,
+        logoUrl: logos.get(item.code),
+      }));
     const chosen = [...state.makes, ...state.catalogModels.map(makeOfCode)];
     for (const make of chosen) {
       if (!list.some((item) => item.value === make)) list.unshift({ value: make, label: make, count: facets ? 0 : null });
     }
     return list;
-  }, [facets, state.makes, state.catalogModels]);
+  }, [facets, state.makes, state.catalogModels, catalogMakes]);
 
   const isSelected = (make: string) =>
     state.makes.includes(make) || state.catalogModels.some((model) => makeOfCode(model) === make);

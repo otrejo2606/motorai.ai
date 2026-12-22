@@ -74,13 +74,22 @@
   font-size: 0.8125rem;
 }
 
+/* add-logos-marcas: aviso de marcas y logotipos, bajo la nota legal. */
+.m-site-footer__trademarks {
+  max-width: var(--m-max-width);
+  margin: 8px auto 0;
+  color: #a9bcb8;
+  font-size: 0.8125rem;
+}
+
 @media (min-width: 1024px) {
   .m-site-footer {
     padding-inline: 24px;
   }
 
   .m-site-footer__inner,
-  .m-site-footer__legal {
+  .m-site-footer__legal,
+  .m-site-footer__trademarks {
     max-width: calc(var(--m-max-width) - 48px);
   }
 }

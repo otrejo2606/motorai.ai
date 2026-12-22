@@ -18,6 +18,7 @@ import {
   useSetCatalogEntryActive,
   type CatalogImportReport,
   type CatalogLevel,
+  type CatalogMake,
   type CatalogSource,
   type CatalogVehicleType,
 } from '@motoria/api';
@@ -35,6 +36,7 @@ import {
   TextField,
 } from '@motoria/ui';
 import { parseAmount } from '../forms/amounts';
+import { MakeLogoCell } from './MakeLogoCell';
 
 /**
  * Catalogo de marcas, modelos y versiones (add-catalogo-vehiculos, design D7). Solo ADMIN: crear, cambiar el nombre (el
@@ -48,6 +50,8 @@ interface Row {
   detail: string;
   source: CatalogSource;
   active: boolean;
+  /** add-logos-marcas: solo en las marcas, para la columna del logo. */
+  make?: CatalogMake;
 }
 
 /** Entero opcional leido sin quitar caracteres: undefined si esta vacio, null si no es un entero valido. */
@@ -73,6 +77,7 @@ export function CatalogPage() {
     detail: item.vehicleTypes.map((type) => t('catalog.vehicleType.' + type)).join(', '),
     source: item.source,
     active: item.active,
+    make: item,
   }));
   const modelRows: Row[] = (models.data ?? []).map((item) => ({
     code: item.code,
@@ -178,6 +183,7 @@ function EntryTable({
   return (
     <Card title={title}>
       <ErrorAlert error={rename.error ?? setActive.error} />
+      {level === 'makes' ? <p className="m-field__hint">{t('catalog.logo.hint')}</p> : null}
       {rows.length === 0 ? <EmptyState>{t('catalog.admin.empty')}</EmptyState> : null}
       {rows.length > 0 ? (
         <div className="m-table-wrap">
@@ -187,6 +193,7 @@ function EntryTable({
               <tr>
                 <th scope="col">{t('catalog.fields.code')}</th>
                 <th scope="col">{t('catalog.fields.name')}</th>
+                {level === 'makes' ? <th scope="col">{t('catalog.logo.column')}</th> : null}
                 <th scope="col">{t('catalog.fields.detail')}</th>
                 <th scope="col">{t('catalog.fields.source')}</th>
                 <th scope="col">{t('backoffice.columns.status')}</th>
@@ -211,6 +218,9 @@ function EntryTable({
                       row.name
                     )}
                   </td>
+                  {level === 'makes' ? (
+                    <td>{row.make ? <MakeLogoCell make={row.make} onNotice={onNotice} /> : null}</td>
+                  ) : null}
                   <td>{row.detail}</td>
                   <td>{t('catalog.source.' + row.source)}</td>
                   <td>

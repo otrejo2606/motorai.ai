@@ -21,6 +21,11 @@ public final class CatalogErrorCodes {
     public static final String CATALOG_DTC_NOT_FOUND = "CATALOG_DTC_NOT_FOUND";
     public static final String CATALOG_DTC_INVALID = "CATALOG_DTC_INVALID";
 
+    /** add-logos-marcas: the logo file is not an acceptable SVG, PNG or WEBP (type, size or active content). */
+    public static final String CATALOG_LOGO_INVALID = "CATALOG_LOGO_INVALID";
+    /** add-logos-marcas: the make has no logo to show. */
+    public static final String CATALOG_LOGO_MISSING = "CATALOG_LOGO_MISSING";
+
     private CatalogErrorCodes() {
     }
 }

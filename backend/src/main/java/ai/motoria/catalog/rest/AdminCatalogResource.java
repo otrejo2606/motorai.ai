@@ -4,6 +4,7 @@ import ai.motoria.catalog.dto.CatalogRequests;
 import ai.motoria.catalog.dto.CatalogViews;
 import ai.motoria.catalog.service.CatalogAdminService;
 import ai.motoria.catalog.service.CatalogCsvImportService;
+import ai.motoria.catalog.service.CatalogMakeLogoService;
 import ai.motoria.catalog.service.CatalogPendingService;
 import ai.motoria.common.dto.PageResponse;
 import jakarta.annotation.security.RolesAllowed;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -46,6 +48,9 @@ public class AdminCatalogResource {
     @Inject
     CatalogPendingService pendingService;
 
+    @Inject
+    CatalogMakeLogoService logoService;
+
     @GET
     @Path("/makes")
     public List<CatalogViews.MakeView> makes(@QueryParam("activeOnly") @DefaultValue("false") boolean activeOnly) {
@@ -70,6 +75,29 @@ public class AdminCatalogResource {
     public CatalogViews.MakeView setMakeActive(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
                                                @Valid @NotNull CatalogRequests.SetActive request) {
         return adminService.setMakeActive(code, request);
+    }
+
+    /** add-logos-marcas: uploads or replaces the logo of a make (SVG, PNG or WEBP of at most 200 KB) and shows it. */
+    @PUT
+    @Path("/makes/{code}/logo")
+    public CatalogViews.MakeView uploadLogo(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code,
+                                            @Valid @NotNull CatalogRequests.UploadLogo request) {
+        return logoService.upload(code, request);
+    }
+
+    /** add-logos-marcas: removes the logo of a make; the portal shows only its name. */
+    @DELETE
+    @Path("/makes/{code}/logo")
+    public CatalogViews.MakeView removeLogo(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code) {
+        return logoService.remove(code);
+    }
+
+    /** add-logos-marcas: shows or withdraws the logo of a make without deleting the file. */
+    @PUT
+    @Path("/makes/{code}/logo/enabled")
+    public CatalogViews.MakeView setLogoEnabled(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code,
+                                                @Valid @NotNull CatalogRequests.SetLogoEnabled request) {
+        return logoService.setEnabled(code, request);
     }
 
     @GET

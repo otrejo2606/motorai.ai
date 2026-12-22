@@ -60,7 +60,22 @@ export interface CatalogMake {
   vehicleTypes: CatalogVehicleType[];
   source: CatalogSource;
   active: boolean;
+  /**
+   * add-logos-marcas: URL publica del logo. Las lecturas publicas la traen solo si el logo esta activo; la lista del
+   * ADMIN la trae siempre que haya archivo.
+   */
+  logoUrl?: string | null;
+  logoType?: CatalogLogoType | null;
+  /** Solo en la lista del ADMIN: si el portal muestra el logo. */
+  logoEnabled?: boolean | null;
 }
+
+/** add-logos-marcas: formatos aceptados para el logo de una marca (CatalogMakeLogoService). */
+export const CATALOG_LOGO_TYPES = ['SVG', 'PNG', 'WEBP'] as const;
+export type CatalogLogoType = (typeof CATALOG_LOGO_TYPES)[number];
+/** Tamano maximo del archivo del logo (MakeLogoFiles.MAX_BYTES). */
+export const CATALOG_LOGO_MAX_BYTES = 200 * 1024;
+export const CATALOG_LOGO_ACCEPT = 'image/svg+xml,image/png,image/webp,.svg,.png,.webp';
 
 export interface CatalogModel {
   code: string;
@@ -461,4 +476,60 @@ export function useDecideCatalogPending() {
       client.post<CatalogPending>('/admin/catalog/pending/' + seg(id) + '/decision', body),
     onSuccess: invalidate,
   });
+}
+
+// ---------- add-logos-marcas: logo de cada marca (solo ADMIN) ----------
+
+/** Sube o reemplaza el logo de una marca (base64, sin el prefijo data:) y lo deja visible en el portal. */
+export function useUploadMakeLogo() {
+  const client = useApiClient();
+  const invalidate = useInvalidateCatalog();
+  return useMutation({
+    mutationFn: ({ code, fileName, contentBase64 }: { code: string; fileName: string; contentBase64: string }) =>
+      client.put<CatalogMake>('/admin/catalog/makes/' + seg(code) + '/logo', { fileName, contentBase64 }),
+    onSuccess: invalidate,
+  });
+}
+
+/** Quita el logo: el portal muestra solo el nombre de la marca. */
+export function useRemoveMakeLogo() {
+  const client = useApiClient();
+  const invalidate = useInvalidateCatalog();
+  return useMutation({
+    mutationFn: (code: string) => client.delete<CatalogMake>('/admin/catalog/makes/' + seg(code) + '/logo'),
+    onSuccess: invalidate,
+  });
+}
+
+/** Muestra o retira el logo del portal sin borrar el archivo. */
+export function useSetMakeLogoEnabled() {
+  const client = useApiClient();
+  const invalidate = useInvalidateCatalog();
+  return useMutation({
+    mutationFn: ({ code, enabled }: { code: string; enabled: boolean }) =>
+      client.put<CatalogMake>('/admin/catalog/makes/' + seg(code) + '/logo/enabled', { enabled }),
+    onSuccess: invalidate,
+  });
+}
+
+/** Mapa codigo de marca -> URL del logo activo (para la busqueda y el inicio). */
+export function makeLogoMap(makes: readonly CatalogMake[] | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const make of makes ?? []) {
+    if (make.logoUrl) map.set(make.code, make.logoUrl);
+  }
+  return map;
+}
+
+/**
+ * Revision en el navegador antes de subir un logo (el backend vuelve a revisar todo y sanea el SVG): null si se puede
+ * enviar, o 'wrongType' / 'tooLarge' (claves de catalog.logo en i18n).
+ */
+export function logoFileProblem(file: { name: string; type: string; size: number }): 'wrongType' | 'tooLarge' | null {
+  const name = file.name.toLowerCase();
+  const typeOk =
+    ['image/svg+xml', 'image/png', 'image/webp'].includes(file.type) || /\.(svg|png|webp)$/.test(name);
+  if (!typeOk) return 'wrongType';
+  if (file.size > CATALOG_LOGO_MAX_BYTES) return 'tooLarge';
+  return null;
 }

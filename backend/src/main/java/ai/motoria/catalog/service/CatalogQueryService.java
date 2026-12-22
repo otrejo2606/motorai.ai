@@ -33,9 +33,14 @@ public class CatalogQueryService {
     @Inject
     CatalogVersionRepository versionRepository;
 
+    @Inject
+    CatalogMakeLogoService logoService;
+
     @CacheResult(cacheName = MAKES_CACHE)
     public List<CatalogViews.MakeView> activeMakes() {
-        return makeRepository.listMakes(true).stream().map(CatalogViewMapper::make).toList();
+        // add-logos-marcas: each make carries its logo only while the ADMIN keeps it enabled.
+        return makeRepository.listMakes(true).stream()
+                .map(make -> CatalogViewMapper.make(make, logoService::publicUrl, false)).toList();
     }
 
     @CacheResult(cacheName = MODELS_CACHE)

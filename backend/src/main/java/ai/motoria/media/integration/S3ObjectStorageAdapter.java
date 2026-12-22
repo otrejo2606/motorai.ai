@@ -183,6 +183,18 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
     }
 
     @Override
+    public void deletePublic(String key) {
+        String target = publicBucket.filter(value -> !value.isBlank())
+                .orElseThrow(() -> new DependencyUnavailableException(MediaErrorCodes.STORAGE_NOT_CONFIGURED,
+                        "The public bucket is not configured"));
+        try {
+            client().deleteObject(DeleteObjectRequest.builder().bucket(target).key(key).build());
+        } catch (SdkException exception) {
+            throw unavailable(exception);
+        }
+    }
+
+    @Override
     public String publicUrl(String publicKey) {
         String base = publicBaseUrl.filter(value -> !value.isBlank())
                 .orElseThrow(() -> new DependencyUnavailableException(MediaErrorCodes.STORAGE_NOT_CONFIGURED,

@@ -124,6 +124,31 @@ public class MediaPortAdapter implements MediaPort {
     }
 
     @Override
+    public String publishPublicFile(String key, byte[] content, String contentType) {
+        checkPublicKey(key);
+        objectStorage.putPublic(key, Objects.requireNonNull(content), Objects.requireNonNull(contentType));
+        return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public String publicFileUrl(String key) {
+        checkPublicKey(key);
+        return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public void deletePublicFile(String key) {
+        checkPublicKey(key);
+        objectStorage.deletePublic(key);
+    }
+
+    private static void checkPublicKey(String key) {
+        if (key == null || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}") || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid public key");
+        }
+    }
+
+    @Override
     public void storeGeneratedFile(String key, byte[] content, String contentType) {
         objectStorage.putPrivate(generatedKey(key), Objects.requireNonNull(content), Objects.requireNonNull(contentType));
     }

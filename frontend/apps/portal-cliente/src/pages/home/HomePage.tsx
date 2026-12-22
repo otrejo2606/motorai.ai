@@ -7,6 +7,7 @@ import { BodyTypeIcon, BrandMark, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
+import { HomeBrands } from './HomeBrands';
 import { emptySearch, hasSearchParams, toQuery, type SearchState } from '../search/searchState';
 import { searchHref as toSearchHref } from './searchLinks';
 import './home.css';
@@ -349,7 +350,6 @@ export function HomePage() {
   const certifiedCount = facets.data?.certificationLevels?.find((item) => item.value === 'AI_INSPECTED')?.count ?? null;
   const brandCount = facets.data ? facets.data.brands.filter((item) => item.count > 0).length : null;
   const bodyCounts = new Map((facets.data?.bodyTypes ?? []).map((item) => [item.value, item.count]));
-  const topBrands = [...(facets.data?.brands ?? [])].filter((item) => item.count > 0).sort((a, b) => b.count - a.count).slice(0, 12);
 
   const useCertified = (certified.data?.items.length ?? 0) >= 4;
   const featured = (useCertified ? certified.data?.items : newest.data?.items) ?? [];
@@ -549,24 +549,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {topBrands.length > 0 ? (
-        <section className="m-home-section" aria-labelledby="home-brands-title">
-          <SectionHeader id="home-brands-title" title={t('home.brandsTitle')} />
-          <ul className="m-home-brands">
-            {topBrands.map((brand) => (
-              <li key={brand.value}>
-                <Link className="m-home-brand" to={searchHref({ brands: [brand.value] })}>
-                  <span className="m-home-brand__initial" aria-hidden="true">
-                    {brand.value.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="m-home-brand__name">{brand.value}</span>
-                  <span className="m-home-brand__count">{format.number(brand.count)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <HomeBrands facetMakes={facets.data?.makes} searchHref={(code) => searchHref({ makes: [code] })} />
 
       <section className="m-home-why" aria-labelledby="home-why-title">
         <div className="m-home-why__inner">

@@ -38,6 +38,18 @@ public interface MediaPort {
     String publishPublicImage(String key, byte[] jpeg);
 
     /**
+     * add-logos-marcas: stores a file already validated by the caller (a make logo: SVG, PNG or WEBP) in the public
+     * bucket and returns its public URL. The key is chosen by the caller from codes, never from user text.
+     */
+    String publishPublicFile(String key, byte[] content, String contentType);
+
+    /** Public URL of a key of the public bucket (add-logos-marcas). */
+    String publicFileUrl(String key);
+
+    /** Deletes a file published with {@link #publishPublicFile}; a missing file is not an error. */
+    void deletePublicFile(String key);
+
+    /**
      * Renders the pages of a confirmed PDF as private PNG media objects (idempotent) and returns their ids in page order.
      */
     List<UUID> ensurePdfPageImages(UUID pdfMediaId);

@@ -165,6 +165,17 @@ Las 26 fotos de `seed/photos/` vienen de [Open Images](https://storage.googleapi
 y tienen licencia **CC BY 2.0**. Los autores y las URLs originales están en `seed/photos/ATTRIBUTION.csv`.
 Las placas y las caras visibles se difuminaron.
 
+## Logos de las marcas
+
+Los logos de `seed/logos/` (Toyota, Hyundai, Nissan, Kia, Suzuki, Mitsubishi, Honda, Chevrolet, Mazda, Ford,
+Volkswagen, BMW, Mercedes-Benz, Jeep, Land Rover, Subaru, Isuzu, Lexus, Audi y Peugeot) son los archivos SVG
+originales de Wikimedia Commons, sin cambios, cuya página indica dominio público (PD-textlogo, o PD-shape en Land
+Rover; Jeep además CC0). Siguen siendo marcas registradas de sus dueños: se usan solo para identificar los vehículos,
+sin alianza ni respaldo, y el portal lo dice en el pie de página. El detalle (página de Commons, licencia y autor) está
+en `seed/logos/ATTRIBUTION.csv`. `s3-init` los sube a `motoria-public/demo/logos/` y el seed los asigna a cada marca
+solo si un ADMIN nunca tocó ese logo. Las 20 marcas tienen logo; una marca sin logo se muestra con su nombre.
+Desde el backoffice (Catálogo de vehículos, columna «Logo») un ADMIN puede reemplazar, quitar o retirar cualquiera.
+
 ## Grabar el video del recorrido
 
 `video/recorrido.cjs` recorre todo el portal y el backoffice con Playwright, con subtítulos, en 11
