@@ -20,4 +20,12 @@ public interface GeoPlacePort {
 
     /** The place whose reference point is nearest to {@code point} (districts when known, else cantons). */
     Optional<GeoPlace> nearest(GeoPoint point);
+
+    /**
+     * The canton of {@code province} whose name matches {@code name} ignoring case and accents («San José» = «san
+     * jose»), for inputs that carry names instead of codes (dealer CSV). Empty when unknown or ambiguous.
+     */
+    default Optional<GeoPlace> cantonByName(String province, String name) {
+        return Optional.empty();
+    }
 }

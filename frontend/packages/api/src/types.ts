@@ -1935,6 +1935,14 @@ export interface ImportReportRow {
   listingId: Uuid | null;
   errorCode: string | null;
   message: string | null;
+  /** Columna del CSV que hay que corregir (placa, precio, km, provincia, transmision…); null si no aplica. */
+  field?: string | null;
+  /** Motivo estable: REQUIRED, NOT_A_NUMBER, OUT_OF_RANGE, UNKNOWN_VALUE o TOO_LONG. */
+  reason?: string | null;
+  /** Lo que traía la celda, cuando ayuda a encontrar el error. */
+  value?: string | null;
+  /** Avisos que no impiden crear el borrador: CANTON_MISSING, CANTON_UNKNOWN. */
+  warnings?: string[];
 }
 
 export interface ImportReport {

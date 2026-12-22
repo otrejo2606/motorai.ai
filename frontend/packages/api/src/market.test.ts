@@ -91,7 +91,7 @@ describe('plantilla CSV de agencias', () => {
   it('encabezado exacto y una fila de ejemplo con el mismo numero de columnas', () => {
     const text = dealerCsvTemplate();
     const lines = text.split('\r\n').filter(Boolean);
-    expect(lines[0]).toBe('placa,precio,moneda,km,provincia,transmision,titulo,descripcion,negociable');
+    expect(lines[0]).toBe('placa,precio,moneda,km,provincia,canton,transmision,titulo,descripcion,negociable');
     expect(lines[0].split(',')).toEqual([...DEALER_CSV_COLUMNS]);
     expect(lines).toHaveLength(2);
     // La descripcion lleva coma: va entre comillas.
