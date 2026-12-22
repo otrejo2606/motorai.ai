@@ -236,6 +236,20 @@ class ChargeServiceTest {
                 () -> chargeService.refundPaid(charge.getId(), new BigDecimal("1.00"), "Nada más"));
     }
 
+    /** Audit #2: without the provider's answer an overdue charge waits; it is released only after the grace. */
+    @Test
+    void anOverdueChargeThatCouldNotBeVerifiedExpiresOnlyAfterTheGrace() {
+        java.time.Duration grace = java.time.Duration.ofHours(2);
+        Instant overdueByOneHour = charge.getExpiresAt().plusSeconds(3600);
+        assertFalse(chargeService.expireUnverified(charge.getId(), overdueByOneHour, grace));
+        assertEquals(ChargeStatus.PENDING, charge.getStatus());
+        verify(service, never()).onUnpaid(any(), any());
+
+        assertTrue(chargeService.expireUnverified(charge.getId(), charge.getExpiresAt().plusSeconds(3 * 3600), grace));
+        assertEquals(ChargeStatus.EXPIRED, charge.getStatus());
+        verify(service).onUnpaid(REFERENCE, charge.getId());
+    }
+
     @Test
     void closingAPendingChargeExpiresItWithoutCallingTheServiceBack() {
         chargeService.closePending(charge.getId());

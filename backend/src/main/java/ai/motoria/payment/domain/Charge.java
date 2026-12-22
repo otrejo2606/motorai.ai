@@ -94,6 +94,10 @@ public class Charge extends AuditableEntity {
     @Column(name = "refunded_total", precision = 12, scale = 2)
     private BigDecimal refundedTotal;
 
+    /** Last time the provider was asked about this charge and answered that there is no payment (V113). */
+    @Column(name = "reconciled_at")
+    private Instant reconciledAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -320,6 +324,10 @@ public class Charge extends AuditableEntity {
 
     public BigDecimal getRefundedTotal() {
         return refundedTotal;
+    }
+
+    public Instant getReconciledAt() {
+        return reconciledAt;
     }
 
     public Instant getRefundedAt() {

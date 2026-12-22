@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -70,5 +71,43 @@ class ChargeReconciliationTest {
         snapshot = Optional.empty();
         assertFalse(reconciliation.reconcile(chargeId));
         verify(chargeService, never()).process(any(), any());
+    }
+
+    // ---------- audit #2 ----------
+
+    @Test
+    void anAnswerWithoutPaymentIsToldApartFromAFailedLookup() {
+        when(gateway.lookup(any())).thenReturn(Optional.empty());
+        assertEquals(ChargeReconciliation.Result.NOT_PAID, reconciliation.check(chargeId, true));
+        verify(chargeService).markReconciled(org.mockito.ArgumentMatchers.eq(chargeId), any());
+
+        when(gateway.lookup(any())).thenThrow(new IllegalStateException("timeout"));
+        assertEquals(ChargeReconciliation.Result.UNKNOWN, reconciliation.check(chargeId, true));
+        verify(chargeService, org.mockito.Mockito.times(1)).markReconciled(any(), any());
+    }
+
+    @Test
+    void aProviderWithoutLookupIsNotAsked() {
+        when(gateway.reconcilable()).thenReturn(false);
+        assertEquals(ChargeReconciliation.Result.NOT_RECONCILABLE, reconciliation.check(chargeId, true));
+        verify(gateway, never()).lookup(any());
+    }
+
+    @Test
+    void theRemoteCallCanBeSkipped() {
+        assertEquals(ChargeReconciliation.Result.UNKNOWN, reconciliation.check(chargeId, false));
+        verify(gateway, never()).lookup(any());
+    }
+
+    @Test
+    void aPaymentFoundForAClosedChargeIsAppliedSoItIsRefunded() {
+        // The snapshot of a charge that already EXPIRED is offered too (see ChargeReconciliation#snapshot).
+        PaymentGateway.GatewayEvent paid = new PaymentGateway.GatewayEvent("txn:9", PaymentGateway.EventType.PAID,
+                chargeId, "crc:" + chargeId + ":9", new BigDecimal("15000.00"), "CRC");
+        when(gateway.lookup(any())).thenReturn(Optional.of(paid));
+        when(chargeService.process("cybersource", paid)).thenReturn(
+                Optional.of(ProviderEventOutcome.LATE_PAYMENT_REFUND));
+
+        assertEquals(ChargeReconciliation.Result.APPLIED, reconciliation.check(chargeId, true));
     }
 }

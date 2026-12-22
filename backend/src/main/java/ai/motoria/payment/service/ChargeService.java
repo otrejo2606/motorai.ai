@@ -229,6 +229,29 @@ public class ChargeService implements ChargePort {
         return true;
     }
 
+    /**
+     * Expires a PENDING charge past its deadline that the provider could not be asked about, but only once it has been
+     * overdue for {@code grace}: until then the next run asks again instead of expiring a charge that may be paid.
+     * After the grace the reference is released anyway; a payment found later is refunded as a late payment.
+     */
+    @Transactional
+    public boolean expireUnverified(UUID chargeId, Instant now, java.time.Duration grace) {
+        Charge charge = chargeRepository.lock(chargeId).orElse(null);
+        if (charge == null || !charge.isExpired(now) || !charge.getExpiresAt().plus(grace).isBefore(now)) {
+            return false;
+        }
+        charge.expire(now);
+        service(charge.getPurpose()).onUnpaid(charge.getReferenceId(), charge.getId());
+        Log.warnv("payment.charge.expired_unverified charge={0}: the provider could not be asked", charge.getId());
+        return true;
+    }
+
+    /** The provider was asked and reported no payment for the charge. */
+    @Transactional
+    public void markReconciled(UUID chargeId, Instant now) {
+        chargeRepository.markReconciled(chargeId, now);
+    }
+
     /** Retries the refund of one REFUND_PENDING charge. */
     @Transactional
     public boolean retryRefund(UUID chargeId, Instant now) {
