@@ -3,8 +3,17 @@
 #   https://admin.{$MOTORIA_DOMAIN}  backoffice, API en /api
 #   https://id.{$MOTORIA_DOMAIN}     Keycloak (inicio de sesión)
 # Las variables {$...} vienen del entorno del contenedor (docker-compose.yml / .env).
+#
+# IP del cliente: las restricciones por IP usan client_ip, que es la IP de la conexión salvo que llegue desde un
+# proxy de confianza (TRUSTED_PROXIES: balanceador o CDN delante de Caddy, CIDR separados por espacio; vacío por
+# defecto = ninguno), en cuyo caso se toma de X-Forwarded-For. Sin balanceador, déjela vacía: así nadie puede
+# hacerse pasar por una IP permitida con una cabecera inventada.
 {
 	email {$ACME_EMAIL}
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
 }
 
 # Cabeceras de seguridad. El nginx de cada SPA pone su propia CSP, X-Frame-Options, Permissions-Policy, etc.
@@ -57,8 +66,23 @@
 	}
 }
 
+# API solo de backoffice y administración (P5): en el dominio público solo desde BACKOFFICE_ALLOWED_CIDRS, igual
+# que en admin.{$MOTORIA_DOMAIN}. El backend exige además los roles BACKOFFICE o ADMIN (y MFA). Si se agrega una
+# ruta de API exclusiva del backoffice fuera de /backoffice o /admin, súmela aquí.
+(backoffice_api_only_from_office) {
+	@backoffice_api_outside {
+		path /api/backoffice /api/backoffice/* /api/admin /api/admin/*
+		path /api/listings/*/publish /api/listings/*/publish/* /api/listings/*/return-to-seller /api/listings/*/return-to-seller/*
+		not client_ip {$BACKOFFICE_ALLOWED_CIDRS}
+	}
+	handle @backoffice_api_outside {
+		respond "Acceso restringido" 403
+	}
+}
+
 {$MOTORIA_DOMAIN} {
 	import headers
+	import backoffice_api_only_from_office
 	import api
 	handle {
 		reverse_proxy portal:80
@@ -72,7 +96,7 @@ www.{$MOTORIA_DOMAIN} {
 admin.{$MOTORIA_DOMAIN} {
 	import headers
 	# Backoffice solo desde las IP de la oficina o la VPN (BACKOFFICE_ALLOWED_CIDRS en .env, obligatoria).
-	@outside not remote_ip {$BACKOFFICE_ALLOWED_CIDRS}
+	@outside not client_ip {$BACKOFFICE_ALLOWED_CIDRS}
 	handle @outside {
 		respond "Acceso restringido" 403
 	}
@@ -89,7 +113,7 @@ id.{$MOTORIA_DOMAIN} {
 	# (KEYCLOAK_ADMIN_ALLOWED_CIDRS, obligatoria). El realm "motoria" sigue público para iniciar sesión.
 	@admin_outside {
 		path /admin /admin/* /realms/master /realms/master/*
-		not remote_ip {$KEYCLOAK_ADMIN_ALLOWED_CIDRS}
+		not client_ip {$KEYCLOAK_ADMIN_ALLOWED_CIDRS}
 	}
 	handle @admin_outside {
 		respond "Acceso restringido" 403

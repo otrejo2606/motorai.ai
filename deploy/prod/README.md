@@ -419,6 +419,20 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
   `/q/health/ready` en ese puerto.)
 - Backoffice (`admin.DOMINIO`) y consola/realm `master` de Keycloak solo desde `BACKOFFICE_ALLOWED_CIDRS` y
   `KEYCLOAK_ADMIN_ALLOWED_CIDRS` (obligatorias; `check-env.sh` rechaza `0.0.0.0/0` y `::/0`).
+- **API de backoffice y administración también en el dominio público:** en `https://DOMINIO` Caddy responde 403 a
+  `/api/backoffice/*`, `/api/admin/*`, `/api/listings/*/publish` y `/api/listings/*/return-to-seller` (las únicas
+  rutas de la API exclusivas de `BACKOFFICE`/`ADMIN` fuera de esos prefijos) salvo desde `BACKOFFICE_ALLOWED_CIDRS`.
+  El backend exige además el rol y el OTP. Si agrega una ruta de API exclusiva del backoffice fuera de `/backoffice`
+  o `/admin`, súmela al snippet `backoffice_api_only_from_office` del Caddyfile.
+- **IP del cliente y balanceador (`TRUSTED_PROXIES`):** todas las restricciones por IP usan `client_ip`. Sin
+  balanceador, deje `TRUSTED_PROXIES` vacía (por defecto): la IP es la de la conexión y un `X-Forwarded-For`
+  inventado no sirve de nada. Si pone un balanceador o CDN delante de Caddy, liste **solo sus rangos** (separados por
+  espacio, p. ej. `TRUSTED_PROXIES=10.0.5.0/24`): Caddy tomará la IP del cliente de `X-Forwarded-For` únicamente cuando
+  la conexión venga de ellos (`trusted_proxies_strict`: se lee de derecha a izquierda). Sin esto, detrás de un
+  balanceador todas las peticiones tendrían la IP del balanceador (o todas pasarían, si su rango estuviera permitido).
+  `check-env.sh` rechaza `0.0.0.0/0`, `::/0` y `private_ranges`. Tras cambiarla: `docker compose up -d caddy`.
+- Prueba rápida desde fuera de la oficina: `curl -s -o /dev/null -w '%{http_code}' https://DOMINIO/api/backoffice/listings`
+  debe dar `403`, y `https://DOMINIO/api/catalog/makes`, `200`.
 
 ### 6.3 Identidad (Keycloak)
 

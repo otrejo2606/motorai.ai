@@ -45,6 +45,13 @@ for key in BACKOFFICE_ALLOWED_CIDRS KEYCLOAK_ADMIN_ALLOWED_CIDRS; do
   fi
 done
 
+v="$(value TRUSTED_PROXIES)"
+if [[ " $v " == *" 0.0.0.0/0 "* || " $v " == *" ::/0 "* || " $v " == *" private_ranges "* ]]; then
+  echo "ERROR: TRUSTED_PROXIES debe listar solo los rangos del balanceador (sin 0.0.0.0/0, ::/0 ni private_ranges):" \
+    "cualquiera podría falsear su IP con X-Forwarded-For." >&2
+  status=1
+fi
+
 v="$(value BACKUP_ENCRYPTION_PASSPHRASE)"
 if [[ ${#v} -lt 20 ]]; then
   echo "ERROR: BACKUP_ENCRYPTION_PASSPHRASE es obligatoria y debe tener 20 caracteres o más." >&2

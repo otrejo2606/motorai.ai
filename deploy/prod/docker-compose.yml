@@ -441,6 +441,9 @@ services:
       # Obligatorias y sin valor abierto por defecto: IPs/rangos de la oficina o VPN (separados por espacio).
       BACKOFFICE_ALLOWED_CIDRS: ${BACKOFFICE_ALLOWED_CIDRS:?Defina BACKOFFICE_ALLOWED_CIDRS (IPs de oficina/VPN)}
       KEYCLOAK_ADMIN_ALLOWED_CIDRS: ${KEYCLOAK_ADMIN_ALLOWED_CIDRS:?Defina KEYCLOAK_ADMIN_ALLOWED_CIDRS (IPs de oficina/VPN)}
+      # Balanceador o CDN delante de Caddy (CIDR separados por espacio): solo de ellos se acepta X-Forwarded-For para
+      # las restricciones por IP. Vacía (por defecto) si los clientes llegan directo a Caddy.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
