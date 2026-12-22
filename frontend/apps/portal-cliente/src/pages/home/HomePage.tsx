@@ -2,7 +2,7 @@ import { usePageMeta } from '../../seo';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCoverageSettings, useListingFacets, useListings, type BodyType, type ListingSummary } from '@motoria/api';
+import { useCoverageSettings, useListingFacets, useListings, type BodyType, type Fuel, type ListingSummary } from '@motoria/api';
 import { BodyTypeIcon, BrandMark, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
@@ -39,6 +39,23 @@ const HOME_SECTIONS: Partial<Record<BodyType, 'MOTORCYCLE' | 'ATV' | 'RV'>> = {
   QUAD: 'ATV',
   MOTORHOME: 'RV',
 };
+/** Tarjetas que agrupan varios valores: vehículos de trabajo (por carrocería) y eléctricos e híbridos (por combustible). */
+const WORK_BODY_TYPES: BodyType[] = ['TRUCK', 'MICROBUS', 'VAN', 'PICKUP'];
+const ELECTRIFIED_FUELS: Fuel[] = ['ELECTRIC', 'PLUG_IN_HYBRID', 'HYBRID'];
+
+function sumCounts(counts: Map<string, number>, values: readonly string[]): number | undefined {
+  if (counts.size === 0) return undefined;
+  return values.reduce((total, value) => total + (counts.get(value) ?? 0), 0);
+}
+
+function ElectricIcon() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M13 2 5 13.5h6L10 22l8-11.5h-6z" />
+    </svg>
+  );
+}
+
 const MAX_PRICES: Record<'CRC' | 'USD', number[]> = {
   CRC: [5_000_000, 8_000_000, 12_000_000, 18_000_000, 25_000_000, 40_000_000],
   USD: [10_000, 15_000, 20_000, 30_000, 45_000, 70_000],
@@ -351,6 +368,7 @@ export function HomePage() {
   const certifiedCount = facets.data?.certificationLevels?.find((item) => item.value === 'AI_INSPECTED')?.count ?? null;
   const brandCount = facets.data ? facets.data.brands.filter((item) => item.count > 0).length : null;
   const bodyCounts = new Map((facets.data?.bodyTypes ?? []).map((item) => [item.value, item.count]));
+  const fuelCounts = new Map((facets.data?.fuels ?? []).map((item) => [item.value, item.count]));
 
   const useCertified = (certified.data?.items.length ?? 0) >= 4;
   const featured = (useCertified ? certified.data?.items : newest.data?.items) ?? [];
@@ -495,6 +513,30 @@ export function HomePage() {
               </li>
             );
           })}
+          {[
+            {
+              key: 'electrified',
+              href: searchHref({ fuels: ELECTRIFIED_FUELS }),
+              icon: <ElectricIcon />,
+              count: sumCounts(fuelCounts, ELECTRIFIED_FUELS),
+            },
+            {
+              key: 'work',
+              href: searchHref({ bodyTypes: WORK_BODY_TYPES }),
+              icon: <BodyTypeIcon value="TRUCK" size={40} />,
+              count: sumCounts(bodyCounts, WORK_BODY_TYPES),
+            },
+          ].map((tile) => (
+            <li key={tile.key}>
+              <Link className="m-home-type" to={tile.href}>
+                <span className="m-home-type__icon">{tile.icon}</span>
+                <span className="m-home-type__label">{t('home.groupTile.' + tile.key)}</span>
+                {typeof tile.count === 'number' && tile.count > 0 ? (
+                  <span className="m-home-type__count">{t('home.bodyCount', { value: format.number(tile.count) })}</span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
 

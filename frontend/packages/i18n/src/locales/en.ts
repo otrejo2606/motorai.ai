@@ -205,6 +205,10 @@ export const en: Messages = {
     bodyTitle: 'Browse by vehicle type',
     bodySubtitle: 'Find the style that fits your life.',
     bodyCount: '{{value}} for sale',
+    groupTile: {
+      electrified: 'Electric and hybrid',
+      work: 'Commercial and work',
+    },
     featuredTitle: 'Just listed',
     featuredCertifiedTitle: 'Certified and just listed',
     featuredSubtitle: 'New listings with guided photos and registry data.',

@@ -206,6 +206,10 @@ export const es = {
     bodyTitle: 'Explore por tipo de vehículo',
     bodySubtitle: 'Encuentre el estilo que va con su vida.',
     bodyCount: '{{value}} en venta',
+    groupTile: {
+      electrified: 'Eléctricos e híbridos',
+      work: 'Comerciales y de trabajo',
+    },
     featuredTitle: 'Recién publicados',
     featuredCertifiedTitle: 'Certificados y recién publicados',
     featuredSubtitle: 'Anuncios nuevos, con fotos guiadas y datos del registro.',
