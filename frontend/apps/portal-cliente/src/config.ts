@@ -36,7 +36,12 @@ export const appConfig = {
   whatsappNumber: (env.VITE_MOTORIA_WHATSAPP ?? '').replace(/\D/g, ''),
   /** Espacios de patrocinantes en la busqueda (columna derecha y tarjetas intercaladas); apagado por defecto. */
   sponsorsEnabled: env.VITE_SPONSORS_ENABLED === 'true',
+  /** Correo para solicitudes de eliminacion de datos (pagina /eliminar-mis-datos); vacio = WhatsApp o texto general. */
+  privacyEmail: (env.VITE_MOTORIA_PRIVACY_EMAIL ?? '').trim(),
 } as const;
+
+/** Pagina publica de eliminacion de datos (URL que piden Meta y Google para el inicio de sesion con redes sociales). */
+export const DATA_DELETION_PATH = '/eliminar-mis-datos';
 
 export const SELLER_ROLES = ['SELLER', 'DEALER', 'ADMIN'];
 

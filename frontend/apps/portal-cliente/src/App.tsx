@@ -2,7 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, SignOutButton, initialsOf, useRoles, type NavItem } from '@motoria/ui';
-import { BANK_ROLES, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
+import { BANK_ROLES, DATA_DELETION_PATH, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
 import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
 import { PaymentPage } from './pages/payments/PaymentPage';
@@ -67,6 +67,7 @@ import { MyOrdersPage } from './pages/accesorios/MyOrdersPage';
 import { StoreApplyPage, StorePage } from './pages/accesorios/StorePage';
 import { LocationButton } from './components/location/LocationButton';
 import { LocationPrivacyPage } from './pages/LocationPrivacyPage';
+import { DataDeletionPage } from './pages/DataDeletionPage';
 
 /** /llantas (enlaces anteriores) lleva a la categoría Llantas con los mismos parámetros. */
 function LlantasRedirect() {
@@ -212,6 +213,7 @@ export function App() {
           }
         />
         <Route path="/ubicacion" element={<LocationPrivacyPage />} />
+        <Route path={DATA_DELETION_PATH} element={<DataDeletionPage />} />
         {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
         <Route path="/carros/*" element={<CarrosRedirect />} />
         <Route path="/carros" element={<CarrosRedirect />} />

@@ -74,6 +74,15 @@
   font-size: 0.8125rem;
 }
 
+.m-site-footer__legal a {
+  color: #c9d6d3;
+  text-decoration: underline;
+}
+
+.m-site-footer__legal a:hover {
+  color: #fff;
+}
+
 /* add-logos-marcas: aviso de marcas y logotipos, bajo la nota legal. */
 .m-site-footer__trademarks {
   max-width: var(--m-max-width);

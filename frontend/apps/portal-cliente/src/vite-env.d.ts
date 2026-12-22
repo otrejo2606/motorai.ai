@@ -18,6 +18,7 @@ interface ImportMetaEnv {
   readonly VITE_AR_ENABLED?: string;
   readonly VITE_MOTORIA_WHATSAPP?: string;
   readonly VITE_SPONSORS_ENABLED?: string;
+  readonly VITE_MOTORIA_PRIVACY_EMAIL?: string;
 }
 
 interface ImportMeta {
