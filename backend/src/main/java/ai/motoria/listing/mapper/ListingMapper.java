@@ -205,6 +205,10 @@ public interface ListingMapper {
                 photo.getUpdatedAt());
     }
 
+    /**
+     * @param privileged owner or backoffice. Anyone else gets no vehicle id (security audit S4): it is an internal
+     *                   identifier the public page does not use, the same rule as {@code vehicleId} of the listing.
+     */
     default ListingVehicleResponse toVehicleResponse(VehicleSnapshot vehicle, boolean privileged) {
         List<ListingVehicleAttributeResponse> attributes = vehicle.attributes().stream()
                 .filter(attribute -> privileged || PUBLIC_ATTRIBUTES.contains(attribute.key()))
@@ -212,7 +216,7 @@ public interface ListingMapper {
                         attribute.key(), attribute.value(), attribute.source(), attribute.verified()))
                 .toList();
         return new ListingVehicleResponse(
-                vehicle.id(),
+                privileged ? vehicle.id() : null,
                 vehicle.countryCode(),
                 vehicle.status(),
                 vehicle.transferBlocked(),

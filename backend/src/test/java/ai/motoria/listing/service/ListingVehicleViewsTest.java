@@ -66,6 +66,21 @@ class ListingVehicleViewsTest {
     }
 
     @Test
+    void thePublicViewCarriesNoVehicleId() {
+        // Security audit S4: the internal vehicle id is only for the owner and the backoffice.
+        VehicleSnapshot vehicle = new VehicleSnapshot(vehicleId, "CR", "BCD123", "REGISTRY_VERIFIED", false, null, null,
+                List.of(new VehicleAttributeSnapshot("BRAND", "Toyota", "REGISTRY_AGREEMENT", true),
+                        new VehicleAttributeSnapshot("VIN", "JTDBR32E720123456", "REGISTRY_AGREEMENT", true)));
+
+        ListingVehicleResponse publicView = new ListingMapperImpl().toVehicleResponse(vehicle, false);
+        ListingVehicleResponse ownerView = new ListingMapperImpl().toVehicleResponse(vehicle, true);
+
+        assertNull(publicView.id());
+        assertEquals("CR", publicView.countryCode());
+        assertEquals(vehicleId, ownerView.id());
+    }
+
+    @Test
     void theDraftOfASellerWhoseLookupProducedTheDataShowsIt() {
         when(port.ownsRegistryData(vehicleId, seller)).thenReturn(true);
 
