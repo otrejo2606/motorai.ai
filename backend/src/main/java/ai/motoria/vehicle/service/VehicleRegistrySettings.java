@@ -2,6 +2,8 @@ package ai.motoria.vehicle.service;
 
 import ai.motoria.vehicle.domain.RegistryReviewPolicy;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
+import io.quarkus.logging.Log;
+import io.quarkus.runtime.LaunchMode;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -35,6 +37,11 @@ public class VehicleRegistrySettings {
     @ConfigProperty(name = "motoria.vehicle.registry.auto-approve-enabled", defaultValue = "false")
     boolean autoApproveEnabled;
 
+    /** Production run (packaged application): documents read by the AI are never approved automatically. */
+    boolean production = LaunchMode.current() == LaunchMode.NORMAL;
+
+    private volatile boolean autoApproveIgnoredLogged;
+
     @ConfigProperty(name = "motoria.vehicle.registry.agreement-max-age", defaultValue = "P90D")
     Duration agreementMaxAge;
 
@@ -64,7 +71,28 @@ public class VehicleRegistrySettings {
     }
 
     public RegistryReviewPolicy reviewPolicy() {
-        return new RegistryReviewPolicy(requiredKeys(), minConfidence, documentMaxAge, autoApproveEnabled);
+        return new RegistryReviewPolicy(requiredKeys(), minConfidence, documentMaxAge, documentAutoApproveAllowed());
+    }
+
+    /**
+     * Automatic approval of a registry PDF read by the AI. In production it never applies, whatever
+     * motoria.vehicle.registry.auto-approve-enabled says: a document read by a model is only trusted without the
+     * analyst once it can be matched against the registry agreement (Credid), which this flow does not do yet. Data
+     * answered by the agreement itself keeps its own setting (agreement-auto-approve).
+     */
+    boolean documentAutoApproveAllowed() {
+        if (!autoApproveEnabled) {
+            return false;
+        }
+        if (production) {
+            if (!autoApproveIgnoredLogged) {
+                autoApproveIgnoredLogged = true;
+                Log.warn("motoria.vehicle.registry.auto-approve-enabled is ignored in production: registry documents "
+                        + "read by the AI always go to the analyst until they are matched with the registry agreement");
+            }
+            return false;
+        }
+        return true;
     }
 
     public Duration documentMaxAge() {
