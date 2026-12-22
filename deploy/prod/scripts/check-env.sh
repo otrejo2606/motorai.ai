@@ -70,6 +70,15 @@ for key in MOTORIA_PERSON_REGISTRY_PROVIDER MOTORIA_VEHICLE_REGISTRY_PROVIDER MO
   fi
 done
 
+# add-tipo-cambio-bccr: con el servicio del BCCR habilitado, el correo y el token de la suscripción son obligatorios.
+if [[ "$(value MOTORIA_BCCR_ENABLED)" != "false" ]]; then
+  if [[ "$(value MOTORIA_BCCR_EMAIL)" != *@* || -z "$(value MOTORIA_BCCR_TOKEN)" ]]; then
+    echo "ERROR: MOTORIA_BCCR_ENABLED no es false: defina MOTORIA_BCCR_EMAIL y MOTORIA_BCCR_TOKEN (suscripción gratuita" \
+      "a los indicadores económicos del BCCR) o ponga MOTORIA_BCCR_ENABLED=false." >&2
+    status=1
+  fi
+fi
+
 if [[ "$(value MOTORIA_MAILER_MOCK)" == "true" ]]; then
   echo "AVISO: MOTORIA_MAILER_MOCK=true: el backend no envía correos de verdad." >&2
 fi

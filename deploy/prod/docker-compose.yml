@@ -334,6 +334,11 @@ services:
       MOTORIA_PROMOTION_ROUNDUP_ENABLED: ${MOTORIA_PROMOTION_ROUNDUP_ENABLED:-true}
       MOTORIA_PROMOTION_ROUNDUP_BUDGET: ${MOTORIA_PROMOTION_ROUNDUP_BUDGET:-8000000}
       MOTORIA_FINANCING_USD_CRC_RATE: ${MOTORIA_FINANCING_USD_CRC_RATE:-505.00}
+      # add-tipo-cambio-bccr: tipo de cambio diario del BCCR (correo y token de la suscripción, solo por entorno).
+      MOTORIA_BCCR_ENABLED: ${MOTORIA_BCCR_ENABLED:-true}
+      MOTORIA_BCCR_EMAIL: ${MOTORIA_BCCR_EMAIL:-}
+      MOTORIA_BCCR_TOKEN: ${MOTORIA_BCCR_TOKEN:-}
+      MOTORIA_BCCR_URL: ${MOTORIA_BCCR_URL:-https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx}
     networks: [data, edge]
     healthcheck:
       # Interfaz de administración (puerto 9000, no publicado ni enrutado por Caddy).
