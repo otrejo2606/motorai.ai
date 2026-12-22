@@ -378,7 +378,7 @@ services:
         condition: service_started
     networks: [edge]
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -412,7 +412,7 @@ services:
         condition: service_started
     networks: [edge]
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -486,10 +486,12 @@ services:
       AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
       AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-us-east-1}
     volumes:
+      # Corre como postgres (uid 70): la carpeta del servidor debe ser de 70:70 (README, sección 5.1).
       - ${BACKUP_DIR:-./backups}:/backups
     networks: [data, edge]
     healthcheck:
-      test: ["CMD-SHELL", "pgrep crond >/dev/null"]
+      # entrypoint.sh actualiza este archivo cada minuto mientras el programador de respaldos está vivo.
+      test: ["CMD-SHELL", "find /tmp/backup-scheduler.alive -mmin -3 | grep -q ."]
       interval: 60s
       timeout: 5s
       retries: 3

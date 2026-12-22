@@ -320,8 +320,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    # nginx sin privilegios (nginxinc/nginx-unprivileged): escucha en 8080 dentro del contenedor.
     ports:
-      - "127.0.0.1:5173:80"
+      - "127.0.0.1:5173:8080"
 
   backoffice:
     build:
@@ -337,7 +338,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "127.0.0.1:5174:80"
+      - "127.0.0.1:5174:8080"
 
 volumes:
   secrets:

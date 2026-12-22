@@ -253,3 +253,14 @@ Los tres bancos son ficticios: Aurora cobra por desembolso, Cordillera por solic
 ## Videos con la marca nueva
 
 El generador ya usa la marca nueva (paleta, logo, Manrope e Inter, avatares Mora y fundador). Cargue la imagen con `docker load -i motoria-generador-videos-imagen.tar.gz`. Hay dos videos de muestra en la carpeta `videos-marca-nueva`.
+
+## Novedad: portal y backoffice sin root
+
+El portal y el backoffice usan ahora nginx sin privilegios (escucha en el puerto 8080 dentro del contenedor; en su
+equipo siguen en http://localhost:5173 y http://localhost:5174). Al actualizar, **vuelva a compilar** esas dos
+imágenes; con las anteriores el puerto no coincide y el navegador no abriría las páginas:
+
+```bash
+docker compose build portal backoffice
+docker compose up -d --no-build portal backoffice
+```

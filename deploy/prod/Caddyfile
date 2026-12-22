@@ -85,7 +85,7 @@
 	import backoffice_api_only_from_office
 	import api
 	handle {
-		reverse_proxy portal:80
+		reverse_proxy portal:8080
 	}
 }
 
@@ -103,7 +103,7 @@ admin.{$MOTORIA_DOMAIN} {
 	header X-Robots-Tag "noindex, nofollow"
 	import api
 	handle {
-		reverse_proxy backoffice:80
+		reverse_proxy backoffice:8080
 	}
 }
 

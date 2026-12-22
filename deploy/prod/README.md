@@ -226,6 +226,8 @@ docker compose pull
 ### 2.6 Arrancar
 
 ```bash
+# Carpeta de respaldos (BACKUP_DIR): el contenedor de respaldos corre como postgres (uid 70), sin root.
+sudo install -d -o 70 -g 70 -m 700 /var/backups/motoria
 docker compose up -d
 docker compose ps                      # todos deben llegar a "healthy" (el backend tarda 1-2 minutos)
 docker compose logs -f backend         # Flyway aplica todas las migraciones en el primer arranque
@@ -283,6 +285,10 @@ docker compose logs -f backend                # 4. Flyway aplica las migraciones
   al mes. Para subir de versión mayor de Keycloak lea antes sus notas de migración. Postgres 16 → 17 requiere
   `pg_dump`/restauración, no basta cambiar la etiqueta.
 - Cambios en `.env`: `docker compose up -d` recrea los servicios afectados.
+- **Al actualizar desde una versión anterior a diciembre de 2026** (contenedores sin root): el portal y el
+  backoffice escuchan en el puerto 8080 interno (Caddy ya apunta ahí) y el contenedor de respaldos corre como
+  postgres: antes del `up -d`, `sudo chown -R 70:70 "$BACKUP_DIR"` (los respaldos anteriores eran de root y la
+  rotación no podría borrarlos).
 
 ## 4. Realm de Keycloak
 
@@ -325,7 +331,11 @@ reinicie Keycloak (`docker compose restart keycloak`).
 
 ### 5.1 Qué se respalda
 
-El servicio `backup` corre `backup.sh` todos los días a las 02:30 (hora de Costa Rica; `BACKUP_CRON`):
+El servicio `backup` corre `backup.sh` todos los días a las 02:30 (hora de Costa Rica; `BACKUP_CRON`, formato cron
+de 5 campos con números, `*`, listas, rangos y pasos). Corre como el usuario **postgres (uid 70), sin root**: el
+horario lo evalúa `backup/entrypoint.sh` (el `crond` de busybox no ejecuta tareas sin root; prueba:
+`sh backup/test-cron.sh`) y `BACKUP_DIR` debe pertenecer a `70:70` (`sudo install -d -o 70 -g 70 -m 700 DIR`; si
+no, el contenedor no arranca y lo dice en `docker compose logs backup`):
 
 - `pg_dump` en formato custom de las bases **motoria** y **keycloak**, más `globals.sql` (roles, sin contraseñas)
   y `SHA256SUMS`.
@@ -535,7 +545,12 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 
 - Todas las imágenes de terceros tienen versión exacta: `postgres:16.16-alpine`, `redis:7.4.12-alpine`,
   `rabbitmq:3.13.7-alpine`, `keycloak/keycloak:26.7.2`, `caddy:2.11.5-alpine` (2.11.5 o posterior: las anteriores
-  tienen vulnerabilidades conocidas), `nginx:1.27.5-alpine` y `eclipse-temurin` en los Dockerfile.
+  tienen vulnerabilidades conocidas), `nginxinc/nginx-unprivileged:1.27.5-alpine` y `eclipse-temurin` en los
+  Dockerfile.
+- **Sin root en los contenedores propios:** el portal y el backoffice usan `nginxinc/nginx-unprivileged` (usuario
+  nginx, uid 101, puerto interno 8080); el backend ya corre sin root; el de respaldos, como postgres (uid 70).
+  Postgres, Redis, RabbitMQ y Keycloak bajan de privilegios por su cuenta; Caddy corre como root dentro de su
+  contenedor para abrir 80/443 (con `no-new-privileges`).
 - Para fijarlas además por **digest** (inmutable): `docker pull caddy:2.11.5-alpine` y
   `docker inspect --format '{{index .RepoDigests 0}}' caddy:2.11.5-alpine`, y use `caddy:2.11.5-alpine@sha256:…`
   en el compose. Repita al actualizar.
