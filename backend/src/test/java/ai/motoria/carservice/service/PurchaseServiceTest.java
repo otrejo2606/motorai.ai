@@ -106,13 +106,13 @@ class PurchaseServiceTest {
                 new ServiceRequests.Purchase(pack.id(), null, null, List.of(slot(tint, first)), null, null)));
         assertEquals(CarServiceErrorCodes.SERVICES_PACK_INCOMPLETE, error.getCode());
         verify(fixture.bookings.chargePort, never()).open(any());
-        verify(fixture.bookings.agenda, never()).reserve(any(), any());
+        verify(fixture.bookings.agenda, never()).reserve(any(), any(), any());
     }
 
     @Test
     void ifOneSlotIsGoneNothingIsCharged() {
         org.mockito.Mockito.doThrow(new InvalidStateException("PARTNER_SLOT_FULL", "full"))
-                .when(fixture.bookings.agenda).reserve(eq(ppfPartner), any());
+                .when(fixture.bookings.agenda).reserve(eq(ppfPartner), any(), any());
         assertThrows(MotoriaException.class, () -> purchases.purchase(new ServiceRequests.Purchase(pack.id(), null,
                 null, List.of(slot(tint, first), slot(ppf, second)), null, null)));
         verify(fixture.bookings.chargePort, never()).open(any());

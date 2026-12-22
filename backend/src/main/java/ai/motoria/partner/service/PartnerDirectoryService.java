@@ -87,11 +87,23 @@ public class PartnerDirectoryService {
     List<AvailabilityCalculator.Slot> slots(Partner partner, LocalDate date, ZoneId zone) {
         Instant dayStart = date.atStartOfDay(zone).toInstant();
         Instant dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
-        List<Instant> booked = new ArrayList<>(appointmentRepository.activeStarts(partner.getId(), dayStart, dayEnd));
+        return AvailabilityCalculator.slotsFor(schedule(partner), date, zone, busy(partner, dayStart, dayEnd),
+                Instant.now(), settings.minLead());
+    }
+
+    /**
+     * What holds a bay of the partner at some moment of [from, to): its active inspection sessions and the car service
+     * bookings, each from its start to its end.
+     */
+    List<AvailabilityCalculator.Busy> busy(Partner partner, Instant from, Instant to) {
+        List<AvailabilityCalculator.Busy> busy = new ArrayList<>();
+        appointmentRepository.activeOverlapping(partner.getId(), from, to).forEach(appointment -> busy.add(
+                new AvailabilityCalculator.Busy(appointment.getStartsAt(), appointment.getEndsAt())));
         if (serviceBookings != null) {
-            serviceBookings.forEach(load -> booked.addAll(load.activeStarts(partner.getId(), dayStart, dayEnd)));
+            serviceBookings.forEach(load -> load.activeIntervals(partner.getId(), from, to).forEach(interval ->
+                    busy.add(new AvailabilityCalculator.Busy(interval.startsAt(), interval.endsAt()))));
         }
-        return AvailabilityCalculator.slots(schedule(partner), date, zone, booked, Instant.now(), settings.minLead());
+        return busy;
     }
 
     static AvailabilityCalculator.Schedule schedule(Partner partner) {

@@ -20,7 +20,8 @@ public class ServiceBookingLoadPortAdapter implements ServiceBookingLoadPort {
     ServiceBookingRepository bookings;
 
     @Override
-    public List<Instant> activeStarts(UUID partnerId, Instant from, Instant to) {
-        return bookings.activeStarts(partnerId, from, to, Instant.now());
+    public List<Interval> activeIntervals(UUID partnerId, Instant from, Instant to) {
+        return bookings.activeOverlapping(partnerId, from, to, Instant.now()).stream()
+                .map(booking -> new Interval(booking.getStartsAt(), booking.getEndsAt())).toList();
     }
 }

@@ -51,7 +51,7 @@ final class CarServiceFixture {
         when(bookings.settingsRepository.current()).thenReturn(ServiceSettings.defaults());
         when(bookings.chargePort.available()).thenReturn(true);
         when(bookings.directory.partners(anyCollection())).thenReturn(Map.of());
-        when(bookings.agenda.reserve(any(), any())).thenAnswer(call -> {
+        when(bookings.agenda.reserve(any(), any(), any())).thenAnswer(call -> {
             Instant start = call.getArgument(1);
             return new PartnerAgendaPort.AgendaSlot(start, start.plus(Duration.ofHours(1)), 1);
         });

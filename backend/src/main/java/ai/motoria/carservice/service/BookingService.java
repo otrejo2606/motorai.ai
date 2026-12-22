@@ -260,7 +260,8 @@ public class BookingService {
         if (mobile && (address == null || address.isBlank())) {
             throw new InvalidRequestException(CarServiceErrorCodes.SERVICES_INVALID, "address", List.of("address"));
         }
-        PartnerAgendaPort.AgendaSlot slot = agenda.reserve(service.getPartnerId(), startsAt);
+        PartnerAgendaPort.AgendaSlot slot = agenda.reserve(service.getPartnerId(), startsAt,
+                Duration.ofMinutes(service.getDurationMinutes()));
         ServiceSettings settings = settingsRepository.current();
         PriceBreakdown amounts = PriceBreakdown.of(price, mobile ? service.getMobileSurcharge() : BigDecimal.ZERO,
                 discountPct, discountReason, settings.commissionFor(service.getCategory()));

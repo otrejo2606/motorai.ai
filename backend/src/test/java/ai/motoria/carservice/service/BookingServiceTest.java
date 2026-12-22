@@ -54,7 +54,8 @@ class BookingServiceTest {
         verify(service.chargePort).open(charge.capture());
         assertEquals(CarServiceFixture.crc(55000), charge.getValue().amount());
         assertEquals(fixture.customer, charge.getValue().payerId());
-        verify(service.agenda).reserve(partner, start);
+        // The agenda is asked for the whole service, not only for the slot where it starts (audit #3).
+        verify(service.agenda).reserve(partner, start, Duration.ofMinutes(detailing.getDurationMinutes()));
         verify(service.bookings).flush();
     }
 
@@ -123,7 +124,7 @@ class BookingServiceTest {
         when(service.services.findById(detailing.getId())).thenReturn(detailing);
         fixture.vehicle(VehicleSize.SUV);
         org.mockito.Mockito.doThrow(new InvalidStateException("PARTNER_SLOT_FULL", "full")).when(service.agenda)
-                .reserve(eq(partner), any());
+                .reserve(eq(partner), any(), any());
         assertThrows(MotoriaException.class, () -> service.book(new ServiceRequests.Book(detailing.getId(), start,
                 null, false, null)));
         verify(service.chargePort, never()).open(any());
@@ -149,7 +150,7 @@ class BookingServiceTest {
         InvalidStateException error = assertThrows(InvalidStateException.class, () -> service.book(
                 new ServiceRequests.Book(detailing.getId(), start, null, false, null)));
         assertEquals(CarServiceErrorCodes.SERVICES_PAYMENT_UNAVAILABLE, error.getCode());
-        verify(service.agenda, never()).reserve(any(), any());
+        verify(service.agenda, never()).reserve(any(), any(), any());
     }
 
     @Test

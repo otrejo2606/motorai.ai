@@ -14,6 +14,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -59,7 +60,7 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
 
     @Override
     @Transactional
-    public List<AgendaSlot> freeSlots(UUID partnerId, LocalDate date) {
+    public List<AgendaSlot> freeSlots(UUID partnerId, LocalDate date, Duration duration) {
         Partner partner = partnerRepository.findByIdOptional(partnerId).filter(Partner::isActive).orElse(null);
         ZoneId zone = settings.zone();
         LocalDate today = LocalDate.now(zone);
@@ -67,7 +68,14 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
                 || date.isAfter(today.plusDays(settings.maxDaysAhead()))) {
             return List.of();
         }
+        Duration length = positive(duration);
+        AvailabilityCalculator.Schedule schedule = PartnerDirectoryService.schedule(partner);
+        Instant dayStart = date.atStartOfDay(zone).toInstant();
+        List<AvailabilityCalculator.Busy> busy = directory.busy(partner, dayStart,
+                date.plusDays(1).atStartOfDay(zone).toInstant().plus(length));
         return directory.slots(partner, date, zone).stream().filter(slot -> slot.remaining() > 0)
+                .filter(slot -> AvailabilityCalculator.endsByClosing(schedule, zone, slot.startsAt(), length)
+                        && AvailabilityCalculator.bayFree(schedule, busy, slot.startsAt(), length))
                 .map(PartnerAgendaPortAdapter::slot).toList();
     }
 
@@ -92,7 +100,7 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
 
     @Override
     @Transactional
-    public AgendaSlot reserve(UUID partnerId, Instant startsAt) {
+    public AgendaSlot reserve(UUID partnerId, Instant startsAt, Duration duration) {
         Partner partner = partnerRepository.findForBooking(partnerId)
                 .orElseThrow(() -> new NotFoundException(PartnerErrorCodes.PARTNER_NOT_FOUND, "Partner not found"));
         if (!partner.isActive()) {
@@ -113,6 +121,18 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
         if (slot.remaining() <= 0) {
             throw new BusinessRuleException(PartnerErrorCodes.PARTNER_SLOT_FULL, "The slot is full");
         }
+        // The service holds a bay from its start to its end, not only the slot where it starts.
+        Duration length = positive(duration);
+        AvailabilityCalculator.Schedule schedule = PartnerDirectoryService.schedule(partner);
+        if (!AvailabilityCalculator.endsByClosing(schedule, zone, slot.startsAt(), length)) {
+            throw new BusinessRuleException(PartnerErrorCodes.PARTNER_SLOT_UNAVAILABLE,
+                    "The service would end after the partner closes");
+        }
+        if (!AvailabilityCalculator.bayFree(schedule,
+                directory.busy(partner, slot.startsAt(), slot.startsAt().plus(length)), slot.startsAt(), length)) {
+            throw new BusinessRuleException(PartnerErrorCodes.PARTNER_SLOT_FULL,
+                    "No bay is free for the whole service");
+        }
         return slot(slot);
     }
 
@@ -131,6 +151,10 @@ public class PartnerAgendaPortAdapter implements PartnerAgendaPort {
     public List<UUID> operatorsOf(UUID partnerId) {
         return operatorRepository.listByPartner(partnerId).stream().filter(PartnerOperator::isActive)
                 .map(PartnerOperator::getUserId).toList();
+    }
+
+    private static Duration positive(Duration duration) {
+        return duration == null || duration.isNegative() || duration.isZero() ? Duration.ofMinutes(1) : duration;
     }
 
     private PartnerCard card(Partner partner) {

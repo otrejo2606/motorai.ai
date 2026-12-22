@@ -20,16 +20,11 @@ public class AppointmentRepository implements PanacheRepositoryBase<Appointment,
 
     private static final List<AppointmentStatus> ACTIVE = List.of(AppointmentStatus.BOOKED, AppointmentStatus.CHECKED_IN);
 
-    /**
-     * Start times of the active appointments of a partner in [from, to).
-     */
-    public List<Instant> activeStarts(UUID partnerId, Instant from, Instant to) {
-        return find("partnerId = :partner and status in :statuses and startsAt >= :from and startsAt < :to",
+    /** Active appointments of a partner that overlap [from, to). */
+    public List<Appointment> activeOverlapping(UUID partnerId, Instant from, Instant to) {
+        return find("partnerId = :partner and status in :statuses and startsAt < :to and endsAt > :from",
                 Parameters.with("partner", partnerId).and("statuses", ACTIVE).and("from", from).and("to", to))
-                .list()
-                .stream()
-                .map(Appointment::getStartsAt)
-                .toList();
+                .list();
     }
 
     public PanacheQuery<Appointment> findByPartnersBetween(List<UUID> partnerIds, Instant from, Instant to, int page,

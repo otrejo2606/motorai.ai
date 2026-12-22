@@ -1,6 +1,7 @@
 package ai.motoria.common.port;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -19,20 +20,27 @@ public interface PartnerAgendaPort {
 
     List<PartnerCard> findAll(Collection<UUID> partnerIds);
 
-    /** Free slots (at least one bay left) of an ACTIVE partner on a date within the booking window; empty otherwise. */
-    List<AgendaSlot> freeSlots(UUID partnerId, LocalDate date);
+    /**
+     * Slots of an ACTIVE partner on a date within the booking window where a service of {@code duration} can start: a
+     * bay stays free from the start to the end of the service and, when the service fits in a working day, it ends by
+     * the closing time. Empty otherwise.
+     */
+    List<AgendaSlot> freeSlots(UUID partnerId, LocalDate date, Duration duration);
 
     /** The first free slot from today within the booking window. */
     Optional<AgendaSlot> nextFree(UUID partnerId);
 
     /**
      * Locks the partner (joins the caller's transaction) and checks that the slot that starts at {@code startsAt} is
-     * offered and has a bay left, so the caller can persist its booking without exceeding the capacity.
+     * offered and that a bay is free for the whole service ({@code startsAt} to {@code startsAt + duration}), so the
+     * caller can persist its booking without exceeding the capacity. A service that fits in a working day must end by
+     * the closing time of the partner.
      *
-     * @throws ai.motoria.common.exception.BusinessRuleException PARTNER_NOT_ACTIVE, PARTNER_SLOT_UNAVAILABLE or
-     *                                                           PARTNER_SLOT_FULL
+     * @throws ai.motoria.common.exception.BusinessRuleException PARTNER_NOT_ACTIVE, PARTNER_SLOT_UNAVAILABLE (no slot
+     *                                                           at that time, or the service would end after closing)
+     *                                                           or PARTNER_SLOT_FULL
      */
-    AgendaSlot reserve(UUID partnerId, Instant startsAt);
+    AgendaSlot reserve(UUID partnerId, Instant startsAt, Duration duration);
 
     /** Partners of which the user is an active operator. */
     List<UUID> partnersOfOperator(UUID userId);
