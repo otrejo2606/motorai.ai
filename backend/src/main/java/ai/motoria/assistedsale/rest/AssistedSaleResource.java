@@ -1,5 +1,6 @@
 package ai.motoria.assistedsale.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.assistedsale.dto.AssistedSaleRequests;
 import ai.motoria.assistedsale.dto.AssistedSaleViews;
 import ai.motoria.assistedsale.service.AssistedSaleService;
@@ -49,6 +50,7 @@ public class AssistedSaleResource {
         return service.mine(currentUser.id());
     }
 
+    @Audited
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
@@ -56,6 +58,7 @@ public class AssistedSaleResource {
         return Response.status(Response.Status.CREATED).entity(service.request(currentUser.id(), request)).build();
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/cancel")
     @Consumes(MediaType.APPLICATION_JSON)

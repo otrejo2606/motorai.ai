@@ -1,5 +1,6 @@
 package ai.motoria.garage.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.AuditSubject;
 import ai.motoria.garage.dto.GarageRequests;
@@ -47,6 +48,7 @@ public class BackofficeGarageResource {
         return service.list(filter, page, size);
     }
 
+    @Audited
     @POST
     @Path("/cars/{carId}/insurance/verify")
     @Consumes(MediaType.APPLICATION_JSON)

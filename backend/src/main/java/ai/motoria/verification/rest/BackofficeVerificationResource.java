@@ -1,5 +1,6 @@
 package ai.motoria.verification.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.AuditSubject;
 import ai.motoria.common.security.CurrentUser;
@@ -52,18 +53,21 @@ public class BackofficeVerificationResource {
         return service.get(orderId);
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/start")
     public VerificationViews.BackofficeOrder start(@PathParam("orderId") UUID orderId) {
         return service.start(orderId, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/registry-check")
     public VerificationViews.BackofficeOrder checkRegistry(@PathParam("orderId") UUID orderId) {
         return service.checkRegistry(orderId, currentUser.id());
     }
 
+    @Audited
     @PUT
     @Path("/{orderId}/partner")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -72,18 +76,21 @@ public class BackofficeVerificationResource {
         return service.assignPartner(orderId, request.partnerId());
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/waiting-owner")
     public VerificationViews.BackofficeOrder waitForOwner(@PathParam("orderId") UUID orderId) {
         return service.waitForOwner(orderId);
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/owner-ready")
     public VerificationViews.BackofficeOrder ownerReady(@PathParam("orderId") UUID orderId) {
         return service.ownerReady(orderId);
     }
 
+    @Audited
     @PUT
     @Path("/{orderId}/inspection")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -92,6 +99,7 @@ public class BackofficeVerificationResource {
         return service.linkInspection(orderId, request.inspectionId());
     }
 
+    @Audited
     @PUT
     @Path("/{orderId}/results")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -100,12 +108,14 @@ public class BackofficeVerificationResource {
         return service.saveResults(orderId, request);
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/deliver")
     public VerificationViews.BackofficeOrder deliver(@PathParam("orderId") UUID orderId) {
         return service.deliver(orderId);
     }
 
+    @Audited
     @POST
     @Path("/{orderId}/refund")
     @RolesAllowed("ADMIN")

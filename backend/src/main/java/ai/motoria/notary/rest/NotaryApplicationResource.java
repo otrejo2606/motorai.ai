@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.notary.domain.NotaryConsent;
 import ai.motoria.notary.domain.NotaryDocumentType;
 import ai.motoria.notary.dto.AttachNotaryDocumentRequest;
@@ -37,11 +38,13 @@ public class NotaryApplicationResource {
         return notaryApplicationService.getMine();
     }
 
+    @Audited
     @PUT
     public NotaryApplicationResponse save(@Valid @NotNull NotaryApplicationRequest request) {
         return notaryApplicationService.saveMine(request);
     }
 
+    @Audited
     @POST
     @Path("/submit")
     public NotaryApplicationResponse submit() {
@@ -49,12 +52,14 @@ public class NotaryApplicationResource {
     }
 
     /** Allowed in every status (Ley 8968); see design D13. */
+    @Audited
     @POST
     @Path("/consents/{consent}/withdraw")
     public NotaryApplicationResponse withdrawConsent(@PathParam("consent") NotaryConsent consent) {
         return notaryApplicationService.withdrawConsent(consent);
     }
 
+    @Audited
     @PUT
     @Path("/documents/{type}")
     public NotaryApplicationResponse attachDocument(@PathParam("type") NotaryDocumentType type,

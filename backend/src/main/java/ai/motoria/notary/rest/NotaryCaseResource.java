@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.domain.CaseStage;
 import ai.motoria.notary.domain.CheckKind;
@@ -64,12 +65,14 @@ public class NotaryCaseResource {
         return service.get(id);
     }
 
+    @Audited
     @PUT
     @Path("/{id}/terms")
     public CaseDetail terms(@PathParam("id") UUID id, @Valid @NotNull TermsRequest request) {
         return service.updateTerms(id, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/checks/{kind}")
     public CaseDetail check(@PathParam("id") UUID id, @PathParam("kind") CheckKind kind,
@@ -77,12 +80,14 @@ public class NotaryCaseResource {
         return service.check(id, kind, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/documents")
     public CaseDetail upload(@PathParam("id") UUID id, @Valid @NotNull DocumentRequest request) {
         return service.uploadDocument(id, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/documents/{documentId}/review")
     public CaseDetail review(@PathParam("id") UUID id, @PathParam("documentId") UUID documentId,
@@ -96,18 +101,21 @@ public class NotaryCaseResource {
         return service.documentUrl(id, documentId);
     }
 
+    @Audited
     @POST
     @Path("/{id}/drafts/generate")
     public Map<String, String> generate(@PathParam("id") UUID id, @Valid @NotNull GenerateDraftRequest request) {
         return Map.of("body", service.generate(id, request.templateId()));
     }
 
+    @Audited
     @POST
     @Path("/{id}/drafts")
     public CaseDetail saveDraft(@PathParam("id") UUID id, @Valid @NotNull DraftRequest request) {
         return service.saveDraft(id, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/drafts/{version}/send")
     public CaseDetail send(@PathParam("id") UUID id, @PathParam("version") int version) {
@@ -126,6 +134,7 @@ public class NotaryCaseResource {
         return service.draftPdf(id, version);
     }
 
+    @Audited
     @POST
     @Path("/{id}/change-requests/{requestId}/resolve")
     public CaseDetail resolve(@PathParam("id") UUID id, @PathParam("requestId") UUID requestId,
@@ -133,24 +142,28 @@ public class NotaryCaseResource {
         return service.resolveChange(id, requestId, request == null ? null : request.resolution());
     }
 
+    @Audited
     @POST
     @Path("/{id}/fees/offline")
     public CaseDetail offline(@PathParam("id") UUID id, @Valid @NotNull OfflinePaymentRequest request) {
         return service.recordOfflinePayment(id, request.reference());
     }
 
+    @Audited
     @PUT
     @Path("/{id}/invoice")
     public CaseDetail invoice(@PathParam("id") UUID id, @Valid @NotNull InvoiceRequest request) {
         return service.recordInvoice(id, request.invoiceNumber());
     }
 
+    @Audited
     @POST
     @Path("/{id}/signing")
     public CaseDetail schedule(@PathParam("id") UUID id, @Valid @NotNull ScheduleRequest request) {
         return service.schedule(id, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/signing/digital")
     public CaseDetail digital(@PathParam("id") UUID id) {
@@ -158,12 +171,14 @@ public class NotaryCaseResource {
         return null;
     }
 
+    @Audited
     @POST
     @Path("/{id}/deed")
     public CaseDetail sign(@PathParam("id") UUID id, @Valid @NotNull SignRequest request) {
         return service.sign(id, request);
     }
 
+    @Audited
     @POST
     @Path("/{id}/registry")
     public CaseDetail registry(@PathParam("id") UUID id, @Valid @NotNull RegistryRequest request) {

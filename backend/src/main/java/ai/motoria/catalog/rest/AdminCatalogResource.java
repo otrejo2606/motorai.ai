@@ -1,5 +1,6 @@
 package ai.motoria.catalog.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.catalog.dto.CatalogRequests;
 import ai.motoria.catalog.dto.CatalogViews;
 import ai.motoria.catalog.service.CatalogAdminService;
@@ -57,12 +58,14 @@ public class AdminCatalogResource {
         return adminService.listMakes(activeOnly);
     }
 
+    @Audited
     @POST
     @Path("/makes")
     public Response createMake(@Valid @NotNull CatalogRequests.CreateMake request) {
         return Response.status(Response.Status.CREATED).entity(adminService.createMake(request)).build();
     }
 
+    @Audited
     @PUT
     @Path("/makes/{code}/name")
     public CatalogViews.MakeView renameMake(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -70,6 +73,7 @@ public class AdminCatalogResource {
         return adminService.renameMake(code, request);
     }
 
+    @Audited
     @PUT
     @Path("/makes/{code}/active")
     public CatalogViews.MakeView setMakeActive(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -78,6 +82,7 @@ public class AdminCatalogResource {
     }
 
     /** add-logos-marcas: uploads or replaces the logo of a make (SVG, PNG or WEBP of at most 200 KB) and shows it. */
+    @Audited
     @PUT
     @Path("/makes/{code}/logo")
     public CatalogViews.MakeView uploadLogo(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code,
@@ -86,6 +91,7 @@ public class AdminCatalogResource {
     }
 
     /** add-logos-marcas: removes the logo of a make; the portal shows only its name. */
+    @Audited
     @DELETE
     @Path("/makes/{code}/logo")
     public CatalogViews.MakeView removeLogo(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code) {
@@ -93,6 +99,7 @@ public class AdminCatalogResource {
     }
 
     /** add-logos-marcas: shows or withdraws the logo of a make without deleting the file. */
+    @Audited
     @PUT
     @Path("/makes/{code}/logo/enabled")
     public CatalogViews.MakeView setLogoEnabled(@PathParam("code") @Pattern(regexp = CatalogCodeParam.MAKE) @Size(max = 40) String code,
@@ -107,12 +114,14 @@ public class AdminCatalogResource {
         return adminService.listModels(code, activeOnly);
     }
 
+    @Audited
     @POST
     @Path("/models")
     public Response createModel(@Valid @NotNull CatalogRequests.CreateModel request) {
         return Response.status(Response.Status.CREATED).entity(adminService.createModel(request)).build();
     }
 
+    @Audited
     @PUT
     @Path("/models/{code}/name")
     public CatalogViews.ModelView renameModel(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -120,6 +129,7 @@ public class AdminCatalogResource {
         return adminService.renameModel(code, request);
     }
 
+    @Audited
     @PUT
     @Path("/models/{code}/active")
     public CatalogViews.ModelView setModelActive(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -135,12 +145,14 @@ public class AdminCatalogResource {
         return adminService.listVersions(code, activeOnly);
     }
 
+    @Audited
     @POST
     @Path("/versions")
     public Response createVersion(@Valid @NotNull CatalogRequests.CreateVersion request) {
         return Response.status(Response.Status.CREATED).entity(adminService.createVersion(request)).build();
     }
 
+    @Audited
     @PUT
     @Path("/versions/{code}/name")
     public CatalogViews.VersionView renameVersion(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -148,6 +160,7 @@ public class AdminCatalogResource {
         return adminService.renameVersion(code, request);
     }
 
+    @Audited
     @PUT
     @Path("/versions/{code}/active")
     public CatalogViews.VersionView setVersionActive(@PathParam("code") @Pattern(regexp = CatalogCodeParam.CODE) @Size(max = 160) String code,
@@ -156,6 +169,7 @@ public class AdminCatalogResource {
     }
 
     /** CSV import of versions; the report lists every rejected line. */
+    @Audited
     @POST
     @Path("/versions/import")
     public CatalogViews.ImportReport importVersions(@Valid @NotNull CatalogRequests.ImportVersions request) {
@@ -176,6 +190,7 @@ public class AdminCatalogResource {
         return pendingService.listings(id);
     }
 
+    @Audited
     @POST
     @Path("/pending/{id}/decision")
     public CatalogViews.PendingView decide(@PathParam("id") UUID id,

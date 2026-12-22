@@ -26,6 +26,7 @@ import { NotaryCaseDetailPage, NotarySettingsPage } from './pages/notary-cases/N
 import { InspectionsPage } from './pages/InspectionsPage';
 import { InspectionReviewPage } from './pages/InspectionReviewPage';
 import { PartnersPage } from './pages/PartnersPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 import { PartnerDetailPage } from './pages/PartnerDetailPage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { PricingInferencesPage } from './pages/PricingInferencesPage';
@@ -185,6 +186,7 @@ export function App() {
         { to: '/catalog/obd-codes', label: t('obdCatalog.nav'), icon: 'checklist', hint: t('obdCatalog.navHint') },
         { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol'), icon: 'protocol', hint: t('backoffice.navHints.photoProtocol') },
         { to: '/checklist', label: t('backoffice.nav.checklist'), icon: 'checklist', hint: t('backoffice.navHints.checklist') },
+        { to: '/audit-log', label: t('backoffice.nav.auditLog'), icon: 'checklist', hint: t('backoffice.navHints.auditLog') },
       ],
     });
   }
@@ -270,6 +272,7 @@ export function App() {
         <Route path="/inspections" element={<Staff><InspectionsPage /></Staff>} />
         <Route path="/inspections/:inspectionId" element={<Staff><InspectionReviewPage /></Staff>} />
         <Route path="/partners" element={<Admin><PartnersPage /></Admin>} />
+        <Route path="/audit-log" element={<Admin><AuditLogPage /></Admin>} />
         <Route path="/partners/:partnerId" element={<Admin><PartnerDetailPage /></Admin>} />
         <Route path="/checklist" element={<Admin><ChecklistPage /></Admin>} />
         <Route path="/pricing/inferences" element={<Staff><PricingInferencesPage /></Staff>} />

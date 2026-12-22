@@ -1,5 +1,6 @@
 package ai.motoria.coverage.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.coverage.domain.ClaimStatus;
 import ai.motoria.coverage.domain.CoverageProduct;
@@ -90,6 +91,7 @@ public class BackofficeCoverageResource {
     }
 
     /** Manual adapter: the options the broker sent. */
+    @Audited
     @POST
     @Path("/insurance-quotes/{quoteId}/options")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -98,6 +100,7 @@ public class BackofficeCoverageResource {
         return quoteService.loadOptions(quoteId, data);
     }
 
+    @Audited
     @POST
     @Path("/insurance-quotes/{quoteId}/fail")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -114,6 +117,7 @@ public class BackofficeCoverageResource {
         return adminService.partners();
     }
 
+    @Audited
     @POST
     @Path("/partners")
     @RolesAllowed("ADMIN")
@@ -122,6 +126,7 @@ public class BackofficeCoverageResource {
         return adminService.createPartner(data);
     }
 
+    @Audited
     @PUT
     @Path("/partners/{partnerId}")
     @RolesAllowed("ADMIN")
@@ -137,6 +142,7 @@ public class BackofficeCoverageResource {
         return adminService.agreements(partnerId);
     }
 
+    @Audited
     @POST
     @Path("/agreements")
     @RolesAllowed("ADMIN")
@@ -145,6 +151,7 @@ public class BackofficeCoverageResource {
         return adminService.createAgreement(data);
     }
 
+    @Audited
     @PUT
     @Path("/agreements/{agreementId}")
     @RolesAllowed("ADMIN")
@@ -178,6 +185,7 @@ public class BackofficeCoverageResource {
         return requestService.detail(requestId);
     }
 
+    @Audited
     @POST
     @Path("/requests/{requestId}/transition")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -186,6 +194,7 @@ public class BackofficeCoverageResource {
         return requestService.transition(requestId, change);
     }
 
+    @Audited
     @POST
     @Path("/requests/{requestId}/offers")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -194,6 +203,7 @@ public class BackofficeCoverageResource {
         return requestService.addOffer(requestId, offer);
     }
 
+    @Audited
     @PUT
     @Path("/requests/{requestId}/partner-decision")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -202,6 +212,7 @@ public class BackofficeCoverageResource {
         return requestService.partnerDecision(requestId, decision.note());
     }
 
+    @Audited
     @PUT
     @Path("/requests/{requestId}/prior-customer")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -210,6 +221,7 @@ public class BackofficeCoverageResource {
         return requestService.priorCustomer(requestId, data.priorCustomer());
     }
 
+    @Audited
     @POST
     @Path("/requests/{requestId}/issue")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -218,6 +230,7 @@ public class BackofficeCoverageResource {
         return requestService.issue(requestId, data);
     }
 
+    @Audited
     @POST
     @Path("/requests/{requestId}/disburse")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -244,6 +257,7 @@ public class BackofficeCoverageResource {
         return claimService.detail(claimId);
     }
 
+    @Audited
     @POST
     @Path("/claims/{claimId}/move")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -261,6 +275,7 @@ public class BackofficeCoverageResource {
         return reconciliationService.list(period);
     }
 
+    @Audited
     @POST
     @Path("/reconciliations/generate")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -274,6 +289,7 @@ public class BackofficeCoverageResource {
         return reconciliationService.detail(id);
     }
 
+    @Audited
     @POST
     @Path("/reconciliations/{reconciliationId}/move")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -282,6 +298,7 @@ public class BackofficeCoverageResource {
         return reconciliationService.move(id, data.to(), data.note());
     }
 
+    @Audited
     @PUT
     @Path("/reconciliations/{reconciliationId}/lines/{lineId}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -301,6 +318,7 @@ public class BackofficeCoverageResource {
         return includedWarrantyService.tray(status, page, size);
     }
 
+    @Audited
     @POST
     @Path("/included-warranties/{warrantyId}/sale")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -309,6 +327,7 @@ public class BackofficeCoverageResource {
         return includedWarrantyService.registerSale(warrantyId, data);
     }
 
+    @Audited
     @POST
     @Path("/included-warranties/{warrantyId}/premium-paid")
     @Consumes(MediaType.WILDCARD)
@@ -316,6 +335,7 @@ public class BackofficeCoverageResource {
         return includedWarrantyService.markPremiumPaid(warrantyId);
     }
 
+    @Audited
     @POST
     @Path("/included-warranties/{warrantyId}/refresh")
     @Consumes(MediaType.WILDCARD)

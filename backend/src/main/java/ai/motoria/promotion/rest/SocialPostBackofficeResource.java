@@ -1,5 +1,6 @@
 package ai.motoria.promotion.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import ai.motoria.promotion.domain.SocialNetwork;
@@ -51,6 +52,7 @@ public class SocialPostBackofficeResource {
         return socialPostService.get(postId);
     }
 
+    @Audited
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response create(@Valid @NotNull PromotionRequests.CreateSocialPost request) {
@@ -58,6 +60,7 @@ public class SocialPostBackofficeResource {
                 .entity(socialPostService.create(request.listingId(), request.network())).build();
     }
 
+    @Audited
     @PUT
     @Path("/{postId}/caption")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -67,6 +70,7 @@ public class SocialPostBackofficeResource {
     }
 
     /** add-captacion-mercado D9: a roundup of up to five published listings of a theme. */
+    @Audited
     @POST
     @Path("/roundups")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -75,18 +79,21 @@ public class SocialPostBackofficeResource {
                 .entity(socialPostService.createRoundup(request.theme(), request.network())).build();
     }
 
+    @Audited
     @POST
     @Path("/{postId}/render")
     public PromotionViews.SocialPost render(@PathParam("postId") UUID postId) {
         return socialPostService.render(postId);
     }
 
+    @Audited
     @POST
     @Path("/{postId}/approve")
     public PromotionViews.SocialPost approve(@PathParam("postId") UUID postId) {
         return socialPostService.approve(postId);
     }
 
+    @Audited
     @POST
     @Path("/{postId}/reject")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -95,12 +102,14 @@ public class SocialPostBackofficeResource {
         return socialPostService.reject(postId, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/{postId}/publish")
     public PromotionViews.SocialPost publish(@PathParam("postId") UUID postId) {
         return socialPostService.publish(postId);
     }
 
+    @Audited
     @POST
     @Path("/{postId}/mark-published")
     @Consumes(MediaType.APPLICATION_JSON)

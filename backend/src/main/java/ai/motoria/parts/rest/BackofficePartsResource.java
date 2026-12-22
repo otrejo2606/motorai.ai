@@ -1,5 +1,6 @@
 package ai.motoria.parts.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.security.CurrentUser;
@@ -87,6 +88,7 @@ public class BackofficePartsResource {
         return storeService.detail(id);
     }
 
+    @Audited
     @POST
     @Path("/stores/{id}/approve")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -99,6 +101,7 @@ public class BackofficePartsResource {
         return storeService.approve(id, request == null ? null : request.commissionPct());
     }
 
+    @Audited
     @POST
     @Path("/stores/{id}/suspend")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -106,6 +109,7 @@ public class BackofficePartsResource {
         return storeService.suspend(id, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/stores/{id}/reactivate")
     public PartsViews.Store reactivate(@PathParam("id") UUID id) {
@@ -113,6 +117,7 @@ public class BackofficePartsResource {
     }
 
     /** The commission is a money term of the contract with the store: ADMIN only. */
+    @Audited
     @PUT
     @Path("/stores/{id}/commission")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -121,6 +126,7 @@ public class BackofficePartsResource {
         return storeService.changeCommission(id, request);
     }
 
+    @Audited
     @POST
     @Path("/stores/{id}/operators")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -128,6 +134,7 @@ public class BackofficePartsResource {
         return storeService.addOperator(id, request.email());
     }
 
+    @Audited
     @DELETE
     @Path("/stores/{id}/operators")
     public PartsViews.Store removeOperator(@PathParam("id") UUID id, @QueryParam("email") String email) {
@@ -154,6 +161,7 @@ public class BackofficePartsResource {
                 : category, page, size);
     }
 
+    @Audited
     @POST
     @Path("/offers/{id}/block")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -161,12 +169,14 @@ public class BackofficePartsResource {
         return offerService.block(id, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/offers/{id}/unblock")
     public PartsViews.Offer unblock(@PathParam("id") UUID id) {
         return offerService.unblock(id);
     }
 
+    @Audited
     @PUT
     @Path("/offers/{id}/sponsorship")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -174,6 +184,7 @@ public class BackofficePartsResource {
         return offerService.sponsor(id, request);
     }
 
+    @Audited
     @DELETE
     @Path("/offers/{id}/sponsorship")
     public PartsViews.Offer endSponsorship(@PathParam("id") UUID id) {
@@ -188,6 +199,7 @@ public class BackofficePartsResource {
         return brandService.all();
     }
 
+    @Audited
     @POST
     @Path("/brands")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -195,6 +207,7 @@ public class BackofficePartsResource {
         return brandService.create(request);
     }
 
+    @Audited
     @PUT
     @Path("/brands/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -202,6 +215,7 @@ public class BackofficePartsResource {
         return brandService.update(id, request);
     }
 
+    @Audited
     @POST
     @Path("/brands/{id}/logo")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -209,6 +223,7 @@ public class BackofficePartsResource {
         return brandService.uploadLogo(id, request);
     }
 
+    @Audited
     @PUT
     @Path("/brands/{id}/logo")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -224,6 +239,7 @@ public class BackofficePartsResource {
         return categoryService.list(true);
     }
 
+    @Audited
     @POST
     @Path("/categories")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -231,6 +247,7 @@ public class BackofficePartsResource {
         return categoryService.create(request);
     }
 
+    @Audited
     @PUT
     @Path("/categories/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -250,6 +267,7 @@ public class BackofficePartsResource {
         return orderService.search(storeId, status, page, size);
     }
 
+    @Audited
     @POST
     @Path("/orders/{id}/return")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -259,6 +277,7 @@ public class BackofficePartsResource {
     }
 
     /** Refund of a completed order (claim or warranty case): reversed in the store's next settlement. */
+    @Audited
     @POST
     @Path("/orders/{id}/refund")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -276,6 +295,7 @@ public class BackofficePartsResource {
         return settlementService.list(period == null || period.isBlank() ? null : period, storeId);
     }
 
+    @Audited
     @POST
     @Path("/settlements")
     @Consumes(MediaType.WILDCARD)
@@ -300,6 +320,7 @@ public class BackofficePartsResource {
      * Registers the bank transfer that pays the store, or, for a settlement with a negative net (RECEIVABLE), the
      * transfer by which the store paid what it owes (COLLECTED).
      */
+    @Audited
     @POST
     @Path("/settlements/{id}/paid")
     @Consumes(MediaType.APPLICATION_JSON)

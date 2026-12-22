@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.dto.NotaryCaseDtos.CaseDetail;
 import ai.motoria.notary.dto.NotaryCaseDtos.EventView;
@@ -43,6 +44,7 @@ public class BackofficeCaseResource {
         return service.events(id);
     }
 
+    @Audited
     @POST
     @Path("/{id}/fees/review")
     public CaseDetail reviewFees(@PathParam("id") UUID id, @Valid @NotNull FeeReviewRequest request) {
@@ -50,6 +52,7 @@ public class BackofficeCaseResource {
     }
 
     /** Moves money (refund) or releases it to the notary: an ADMIN decision, like the other refunds. */
+    @Audited
     @POST
     @Path("/{id}/fees/{feeChargeId}/held-decision")
     @RolesAllowed(Roles.ADMIN)

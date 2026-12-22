@@ -1,5 +1,6 @@
 package ai.motoria.inspection.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.inspection.domain.TiveCardStatus;
 import ai.motoria.inspection.dto.TiveViews;
@@ -54,18 +55,21 @@ public class BackofficeTiveResource {
     }
 
     /** Checks of the data as the analyst is correcting it; nothing is saved. */
+    @Audited
     @POST
     @Path("/{cardId}/check")
     public TiveViews.Preview check(@PathParam("cardId") UUID cardId, @Valid @NotNull TiveViews.DataRequest request) {
         return tiveCardService.check(cardId, request.data());
     }
 
+    @Audited
     @POST
     @Path("/{cardId}/confirm")
     public TiveViews.Review confirm(@PathParam("cardId") UUID cardId, @Valid @NotNull TiveViews.ConfirmRequest request) {
         return tiveCardService.confirm(cardId, request);
     }
 
+    @Audited
     @POST
     @Path("/{cardId}/reject")
     public TiveViews.Review reject(@PathParam("cardId") UUID cardId, @Valid @NotNull TiveViews.RejectRequest request) {

@@ -1,5 +1,6 @@
 package ai.motoria.financing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.security.DailyQuota;
 import ai.motoria.financing.dto.FinancingViews.ApplicationRequest;
 import ai.motoria.financing.dto.FinancingViews.ApplicationView;
@@ -42,6 +43,7 @@ public class MyCreditResource {
         return profileService.mine();
     }
 
+    @Audited
     @PUT
     @Path("/financial-profile")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -49,6 +51,7 @@ public class MyCreditResource {
         return profileService.save(request);
     }
 
+    @Audited
     @DELETE
     @Path("/financial-profile")
     public void delete() {
@@ -61,6 +64,7 @@ public class MyCreditResource {
         return creditStudyService.myApplications();
     }
 
+    @Audited
     @POST
     @DailyQuota(value = "credit-applications", defaultLimit = 10)
     @Path("/credit-applications")
@@ -69,6 +73,7 @@ public class MyCreditResource {
         return creditStudyService.apply(request);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/withdraw")
     @Consumes(MediaType.WILDCARD)

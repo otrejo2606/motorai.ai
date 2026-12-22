@@ -1,5 +1,6 @@
 package ai.motoria.financing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.financing.domain.ReferenceRateCode;
 import ai.motoria.financing.dto.ComparisonViews.ReferenceRateRequest;
 import ai.motoria.financing.dto.ComparisonViews.ReferenceRateView;
@@ -43,6 +44,7 @@ public class ComparisonAdminResource {
         return comparisonService.referenceRates();
     }
 
+    @Audited
     @PUT
     @Path("/reference-rates/{code}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -59,6 +61,7 @@ public class ComparisonAdminResource {
         return transferCostEstimator.versions();
     }
 
+    @Audited
     @POST
     @Path("/transfer-tariffs")
     @Consumes(MediaType.APPLICATION_JSON)

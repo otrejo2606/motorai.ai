@@ -1,5 +1,6 @@
 package ai.motoria.catalog.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.catalog.dto.DtcCatalogDtos;
 import ai.motoria.catalog.service.CatalogDtcService;
 import ai.motoria.common.dto.PageResponse;
@@ -58,12 +59,14 @@ public class AdminCatalogDtcResource {
     }
 
     /** Bulk load (CSV import of the backoffice): all rows or none. */
+    @Audited
     @POST
     @Path("/import")
     public DtcCatalogDtos.ImportResult importCodes(@Valid @NotNull DtcCatalogDtos.ImportDtcCodes request) {
         return dtcService.importAll(request);
     }
 
+    @Audited
     @PUT
     @Path("/{id}")
     public DtcCatalogDtos.DtcCodeView update(@PathParam("id") UUID id, @Valid @NotNull DtcCatalogDtos.UpdateDtcCode request) {

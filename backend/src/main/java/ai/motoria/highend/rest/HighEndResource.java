@@ -1,5 +1,6 @@
 package ai.motoria.highend.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.highend.dto.HighEndRequests;
@@ -69,6 +70,7 @@ public class HighEndResource {
         return listingService.detail(listingId, currentUser.optionalId(), currentUser.isBackoffice());
     }
 
+    @Audited
     @POST
     @Path("/listings/{listingId}/advisor")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -78,6 +80,7 @@ public class HighEndResource {
                 .entity(advisorService.ask(currentUser.id(), listingId, request)).build();
     }
 
+    @Audited
     @POST
     @Path("/listings/{listingId}/contact")
     @Authenticated
@@ -85,6 +88,7 @@ public class HighEndResource {
         return advisorService.contact(currentUser.id(), listingId);
     }
 
+    @Audited
     @POST
     @Path("/listings/{listingId}/reservation")
     @Authenticated

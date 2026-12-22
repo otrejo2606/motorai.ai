@@ -1,5 +1,6 @@
 package ai.motoria.appointment.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.appointment.dto.SafePointRequest;
 import ai.motoria.appointment.dto.SafePointResponse;
 import ai.motoria.appointment.service.SafePointService;
@@ -37,12 +38,14 @@ public class AdminSafePointResource {
         return safePointService.listAll();
     }
 
+    @Audited
     @POST
     @RolesAllowed(Roles.ADMIN)
     public SafePointResponse create(@Valid @NotNull SafePointRequest request) {
         return safePointService.create(request);
     }
 
+    @Audited
     @PUT
     @Path("/{safePointId}")
     @RolesAllowed(Roles.ADMIN)

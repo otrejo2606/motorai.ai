@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.notary.dto.CancelTransferRequest;
 import ai.motoria.notary.dto.CreateTransferRequest;
@@ -36,6 +37,7 @@ public class TransferResource {
     @Inject
     TransferService transferService;
 
+    @Audited
     @POST
     public TransferResponse request(@Valid @NotNull CreateTransferRequest request) {
         return transferService.request(request);
@@ -60,6 +62,7 @@ public class TransferResource {
         return transferService.get(transferId);
     }
 
+    @Audited
     @POST
     @Path("/{transferId}/consent")
     public TransferResponse consent(@PathParam("transferId") UUID transferId,
@@ -67,6 +70,7 @@ public class TransferResource {
         return transferService.consent(transferId, request.granted(), request.consentVersion());
     }
 
+    @Audited
     @POST
     @Path("/{transferId}/cancel")
     public TransferResponse cancel(@PathParam("transferId") UUID transferId,

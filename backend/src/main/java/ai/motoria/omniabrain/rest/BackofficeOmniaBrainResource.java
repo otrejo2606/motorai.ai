@@ -1,5 +1,6 @@
 package ai.motoria.omniabrain.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.omniabrain.domain.LogDirection;
@@ -68,12 +69,14 @@ public class BackofficeOmniaBrainResource {
         return service.outbox(parse(OutboundStatus.class, status), type, page, size);
     }
 
+    @Audited
     @POST
     @Path("/outbox/{id}/retry")
     public OmniaBrainViews.Outbound retry(@PathParam("id") UUID id) {
         return service.retry(id);
     }
 
+    @Audited
     @POST
     @Path("/outbox/{id}/handled")
     public OmniaBrainViews.Outbound handled(@PathParam("id") UUID id) {
@@ -94,18 +97,21 @@ public class BackofficeOmniaBrainResource {
         return service.alerts(open);
     }
 
+    @Audited
     @POST
     @Path("/alerts/{id}/resolve")
     public OmniaBrainViews.Alert resolve(@PathParam("id") UUID id) {
         return service.resolveAlert(id);
     }
 
+    @Audited
     @POST
     @Path("/reconciliation/run")
     public Map<String, Integer> reconcile() {
         return Map.of("alerts", service.reconcileNow());
     }
 
+    @Audited
     @POST
     @Path("/charges/{chargeId}/mark-paid")
     @RolesAllowed("ADMIN")
@@ -114,6 +120,7 @@ public class BackofficeOmniaBrainResource {
         return Map.of("outcome", service.markChargePaid(chargeId, request));
     }
 
+    @Audited
     @POST
     @Path("/charges/{chargeId}/mark-refunded")
     @RolesAllowed("ADMIN")
@@ -128,6 +135,7 @@ public class BackofficeOmniaBrainResource {
         return service.contracts();
     }
 
+    @Audited
     @PUT
     @Path("/contracts/{dealerId}")
     @RolesAllowed("ADMIN")
@@ -138,6 +146,7 @@ public class BackofficeOmniaBrainResource {
 
     // ---------- simulator (demo only) ----------
 
+    @Audited
     @POST
     @Path("/simulator/charge")
     public OmniaBrainViews.Simulation simulateCharge(@Valid @NotNull OmniaBrainRequests.SimulateCharge request) {
@@ -146,6 +155,7 @@ public class BackofficeOmniaBrainResource {
         return new OmniaBrainViews.Simulation("OK", request.paid() ? "PAID" : "FAILED");
     }
 
+    @Audited
     @POST
     @Path("/simulator/contracts/{dealerId}")
     public OmniaBrainViews.Simulation simulateContract(@PathParam("dealerId") UUID dealerId,
@@ -165,6 +175,7 @@ public class BackofficeOmniaBrainResource {
         return result(simulator.emit(OmniaBrainEventTypes.CONTRACT_STATUS_CHANGED, data));
     }
 
+    @Audited
     @POST
     @Path("/simulator/ticket")
     public OmniaBrainViews.Simulation simulateTicket(@Valid @NotNull OmniaBrainRequests.SimulateTicket request) {
@@ -181,6 +192,7 @@ public class BackofficeOmniaBrainResource {
         return result(simulator.emit(OmniaBrainEventTypes.TICKET_STATUS_CHANGED, data));
     }
 
+    @Audited
     @POST
     @Path("/simulator/reconciliation")
     public OmniaBrainViews.Simulation simulateReconciliation(

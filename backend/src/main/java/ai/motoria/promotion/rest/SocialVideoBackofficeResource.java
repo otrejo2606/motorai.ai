@@ -1,5 +1,6 @@
 package ai.motoria.promotion.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import ai.motoria.promotion.domain.SocialVideoStatus;
@@ -46,6 +47,7 @@ public class SocialVideoBackofficeResource {
         return service.list(status, page, size);
     }
 
+    @Audited
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     public Response create(@Valid @NotNull VideoRequests.Create request) {
@@ -58,6 +60,7 @@ public class SocialVideoBackofficeResource {
         return service.get(id);
     }
 
+    @Audited
     @PUT
     @Path("/{id}/scenes/{index}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -66,6 +69,7 @@ public class SocialVideoBackofficeResource {
         return service.editScene(id, index, request);
     }
 
+    @Audited
     @PUT
     @Path("/{id}/voice")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -74,6 +78,7 @@ public class SocialVideoBackofficeResource {
     }
 
     /** The body is the recording itself (audio/webm from the browser, or another audio type). */
+    @Audited
     @PUT
     @Path("/{id}/scenes/{index}/recording")
     @Consumes({"audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/aac",
@@ -90,6 +95,7 @@ public class SocialVideoBackofficeResource {
     }
 
     /** Voice recorded in one take while watching the finished video; the video is queued again with it. */
+    @Audited
     @PUT
     @Path("/{id}/overdub")
     @Consumes({"audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/aac",
@@ -99,6 +105,7 @@ public class SocialVideoBackofficeResource {
         return service.overdub(id, contentType, audio);
     }
 
+    @Audited
     @DELETE
     @Path("/{id}/overdub")
     public VideoViews.SocialVideo removeOverdub(@PathParam("id") UUID id) {
@@ -111,6 +118,7 @@ public class SocialVideoBackofficeResource {
         return service.overdubUrl(id);
     }
 
+    @Audited
     @POST
     @Path("/{id}/render")
     public VideoViews.SocialVideo render(@PathParam("id") UUID id) {

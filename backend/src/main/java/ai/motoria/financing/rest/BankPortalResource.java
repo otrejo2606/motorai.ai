@@ -1,5 +1,6 @@
 package ai.motoria.financing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.financing.domain.CreditApplicationStatus;
 import ai.motoria.financing.dto.FinancingViews.ApplicationView;
@@ -69,6 +70,7 @@ public class BankPortalResource {
         return catalogService.myBank();
     }
 
+    @Audited
     @POST
     @Path("/products")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -76,6 +78,7 @@ public class BankPortalResource {
         return catalogService.addMyProduct(request);
     }
 
+    @Audited
     @PUT
     @Path("/products/{productId}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -98,12 +101,14 @@ public class BankPortalResource {
     }
 
     /** Opening a sent request puts it in review (explicit action: the GET above has no side effects). */
+    @Audited
     @POST
     @Path("/credit-applications/{id}/review")
     public BankApplicationView review(@PathParam("id") UUID id) {
         return creditStudyService.startBankReview(id);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/decision")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -111,6 +116,7 @@ public class BankPortalResource {
         return creditStudyService.decide(id, request);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/lead")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -118,6 +124,7 @@ public class BankPortalResource {
         return creditLeadService.decideLead(id, request);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/prior-contact")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -125,6 +132,7 @@ public class BankPortalResource {
         return creditLeadService.priorContact(id, request);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/formalization")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -132,6 +140,7 @@ public class BankPortalResource {
         return creditLeadService.formalize(id, request);
     }
 
+    @Audited
     @POST
     @Path("/credit-applications/{id}/cancellation")
     @Consumes(MediaType.APPLICATION_JSON)

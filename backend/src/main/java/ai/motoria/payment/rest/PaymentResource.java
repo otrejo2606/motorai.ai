@@ -1,5 +1,6 @@
 package ai.motoria.payment.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.payment.dto.ChargeResponse;
@@ -79,6 +80,7 @@ public class PaymentResource {
      * Signed fields of a form-POST checkout (add-pagos-cybersource D2), built fresh for each attempt. POST because each
      * call creates a new transaction id; the payer's browser posts them to the provider (never through Motoria).
      */
+    @Audited
     @POST
     @Path("/charges/{chargeId}/checkout-form")
     @RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})
@@ -92,6 +94,7 @@ public class PaymentResource {
      * is verified, but it only chooses the result page: the charge changes only with the server-to-server notification
      * or the reconciliation lookup (add-pagos-cybersource D4). Always answers with a redirect to the portal.
      */
+    @Audited
     @POST
     @Path("/returns/{provider}")
     @PermitAll
@@ -118,6 +121,7 @@ public class PaymentResource {
     }
 
     /** Development only: simulates the provider's answer (succeed=false simulates a declined card). */
+    @Audited
     @POST
     @Path("/charges/{chargeId}/sandbox-complete")
     @RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})
@@ -130,6 +134,7 @@ public class PaymentResource {
      * Provider notifications. Public by necessity; trust comes only from the signature, which is checked before reading
      * anything. Answers 2xx once processed (also for a repeated event) so the provider stops retrying.
      */
+    @Audited
     @POST
     @Path("/webhooks/{provider}")
     @PermitAll

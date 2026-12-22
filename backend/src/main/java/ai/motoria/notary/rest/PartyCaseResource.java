@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.notary.dto.NotaryCaseDtos.AcceptRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.CaseDetail;
 import ai.motoria.notary.dto.NotaryCaseDtos.ChangeRequestRequest;
@@ -54,6 +55,7 @@ public class PartyCaseResource {
         return service.diff(transferId);
     }
 
+    @Audited
     @POST
     @Path("/change-requests")
     public CaseDetail changeRequest(@PathParam("transferId") UUID transferId,
@@ -61,18 +63,21 @@ public class PartyCaseResource {
         return service.requestChange(transferId, request.comment());
     }
 
+    @Audited
     @POST
     @Path("/code")
     public CaseDetail code(@PathParam("transferId") UUID transferId, @Valid @NotNull CodeRequest request) {
         return service.requestCode(transferId, request.channel(), request.version(), request.pdfSha256());
     }
 
+    @Audited
     @POST
     @Path("/accept")
     public CaseDetail accept(@PathParam("transferId") UUID transferId, @Valid @NotNull AcceptRequest request) {
         return service.accept(transferId, request.code(), request.version(), request.pdfSha256());
     }
 
+    @Audited
     @POST
     @Path("/documents")
     public CaseDetail upload(@PathParam("transferId") UUID transferId, @Valid @NotNull DocumentRequest request) {
@@ -86,6 +91,7 @@ public class PartyCaseResource {
         return service.documentUrl(transferId, documentId);
     }
 
+    @Audited
     @POST
     @Path("/fees/checkout")
     public CheckoutView checkout(@PathParam("transferId") UUID transferId) {

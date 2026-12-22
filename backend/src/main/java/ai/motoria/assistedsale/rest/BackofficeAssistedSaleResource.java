@@ -1,5 +1,6 @@
 package ai.motoria.assistedsale.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.assistedsale.domain.AssistedSaleStatus;
 import ai.motoria.assistedsale.dto.AssistedSaleRequests;
 import ai.motoria.assistedsale.dto.AssistedSaleViews;
@@ -48,12 +49,14 @@ public class BackofficeAssistedSaleResource {
         return service.get(saleId);
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/accept")
     public AssistedSaleViews.Sale accept(@PathParam("saleId") UUID saleId) {
         return service.accept(saleId, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/leads")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -62,6 +65,7 @@ public class BackofficeAssistedSaleResource {
         return service.addLead(saleId, request);
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/close")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -71,6 +75,7 @@ public class BackofficeAssistedSaleResource {
         return service.close(saleId, request, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/charge")
     @RolesAllowed("ADMIN")
@@ -78,6 +83,7 @@ public class BackofficeAssistedSaleResource {
         return service.retryCharge(saleId);
     }
 
+    @Audited
     @POST
     @Path("/{saleId}/cancel")
     @Consumes(MediaType.APPLICATION_JSON)

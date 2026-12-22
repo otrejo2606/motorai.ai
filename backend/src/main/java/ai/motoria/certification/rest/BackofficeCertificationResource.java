@@ -1,5 +1,6 @@
 package ai.motoria.certification.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.certification.dto.CertificationVerificationResponse;
 import ai.motoria.certification.dto.RevokeCertificationRequest;
 import ai.motoria.certification.service.CertificationService;
@@ -27,6 +28,7 @@ public class BackofficeCertificationResource {
     @Inject
     CertificationService certificationService;
 
+    @Audited
     @POST
     @Path("/{certificationId}/revoke")
     public CertificationVerificationResponse revoke(@PathParam("certificationId") UUID certificationId,

@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.domain.TransferStatus;
@@ -53,6 +54,7 @@ public class BackofficeTransferResource {
         return backofficeService.assignableNotaries(transferId);
     }
 
+    @Audited
     @POST
     @Path("/{transferId}/assign")
     public TransferResponse assign(@PathParam("transferId") UUID transferId,
@@ -60,6 +62,7 @@ public class BackofficeTransferResource {
         return backofficeService.assign(transferId, request.notaryApplicationId());
     }
 
+    @Audited
     @POST
     @Path("/{transferId}/cancel")
     public TransferResponse cancel(@PathParam("transferId") UUID transferId,

@@ -1,5 +1,6 @@
 package ai.motoria.messaging.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.AuditSubject;
 import ai.motoria.messaging.dto.WhatsAppRequests;
@@ -54,24 +55,28 @@ public class BackofficeWhatsAppResource {
         return service.get(id, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/conversations/{id}/take-over")
     public WhatsAppViews.ConversationDetail takeOver(@PathParam("id") UUID id) {
         return service.takeOver(id, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/conversations/{id}/return-to-bot")
     public WhatsAppViews.ConversationDetail returnToBot(@PathParam("id") UUID id) {
         return service.returnToBot(id, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/conversations/{id}/close")
     public WhatsAppViews.ConversationDetail close(@PathParam("id") UUID id) {
         return service.close(id, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/conversations/{id}/messages")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -80,12 +85,14 @@ public class BackofficeWhatsAppResource {
         return service.reply(id, request.text(), AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/conversations/{id}/reopen-template")
     public WhatsAppViews.ConversationDetail reopenTemplate(@PathParam("id") UUID id) {
         return service.sendReopenTemplate(id, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/simulator/messages")
     @Consumes(MediaType.APPLICATION_JSON)

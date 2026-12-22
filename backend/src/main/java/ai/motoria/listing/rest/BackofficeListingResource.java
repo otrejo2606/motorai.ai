@@ -1,5 +1,6 @@
 package ai.motoria.listing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
@@ -43,6 +44,7 @@ public class BackofficeListingResource {
     TrustSealService trustSealService;
 
     /** Re-reads the evidence of the «Motoria Trust Verified» seal now instead of waiting for the job. */
+    @Audited
     @POST
     @Path("/{listingId}/trust-seal/refresh")
     public ListingTrustSealResponse refreshTrustSeal(@PathParam("listingId") UUID listingId) {
@@ -58,6 +60,7 @@ public class BackofficeListingResource {
     }
 
     /** A damage appeared after the last review: the seal is suspended until a newer inspection. */
+    @Audited
     @POST
     @Path("/{listingId}/trust-seal/damage-report")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -67,6 +70,7 @@ public class BackofficeListingResource {
     }
 
     /** Lifts the suspension with a note after the professional review; the codes stay visible as observations. */
+    @Audited
     @POST
     @Path("/{listingId}/trust-seal/lift")
     @Consumes(MediaType.APPLICATION_JSON)

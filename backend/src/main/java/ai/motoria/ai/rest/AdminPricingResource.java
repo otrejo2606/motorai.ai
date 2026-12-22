@@ -1,5 +1,6 @@
 package ai.motoria.ai.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.ai.dto.PricingRequests;
 import ai.motoria.ai.dto.PricingViews;
 import ai.motoria.ai.service.ReferencePriceService;
@@ -48,6 +49,7 @@ public class AdminPricingResource {
         return referencePriceService.list(country, activeOnly, page, size);
     }
 
+    @Audited
     @POST
     @Path("/reference-prices")
     public Response createReferencePrice(@Valid @NotNull PricingRequests.CreateReferencePrice request) {
@@ -58,6 +60,7 @@ public class AdminPricingResource {
      * Bulk load (CSV import of the backoffice): all rows or none, see
      * {@link ReferencePriceService#importAll(PricingRequests.ImportReferencePrices)}.
      */
+    @Audited
     @POST
     @Path("/reference-prices/import")
     public PricingViews.ImportResult importReferencePrices(
@@ -65,6 +68,7 @@ public class AdminPricingResource {
         return referencePriceService.importAll(request);
     }
 
+    @Audited
     @POST
     @Path("/reference-prices/{id}/deactivate")
     public PricingViews.ReferencePriceView deactivateReferencePrice(@PathParam("id") UUID id) {
@@ -81,12 +85,14 @@ public class AdminPricingResource {
         return runningCostService.list(country, activeOnly, page, size);
     }
 
+    @Audited
     @POST
     @Path("/running-costs")
     public Response createRunningCost(@Valid @NotNull PricingRequests.CreateRunningCost request) {
         return Response.status(Response.Status.CREATED).entity(runningCostService.create(request)).build();
     }
 
+    @Audited
     @POST
     @Path("/running-costs/{id}/deactivate")
     public PricingViews.RunningCostView deactivateRunningCost(@PathParam("id") UUID id) {

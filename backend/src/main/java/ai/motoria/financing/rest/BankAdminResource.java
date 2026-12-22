@@ -1,5 +1,6 @@
 package ai.motoria.financing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.financing.domain.CreditApplicationStatus;
 import ai.motoria.financing.dto.FinancingViews.BankRequest;
@@ -66,6 +67,7 @@ public class BankAdminResource {
         return catalogService.list();
     }
 
+    @Audited
     @POST
     @Path("/banks")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -74,6 +76,7 @@ public class BankAdminResource {
         return catalogService.create(request);
     }
 
+    @Audited
     @PUT
     @Path("/banks/{bankId}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -82,6 +85,7 @@ public class BankAdminResource {
         return catalogService.update(bankId, request);
     }
 
+    @Audited
     @POST
     @Path("/banks/{bankId}/operators")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -90,6 +94,7 @@ public class BankAdminResource {
         return catalogService.addOperator(bankId, request);
     }
 
+    @Audited
     @DELETE
     @Path("/banks/{bankId}/operators/{userId}")
     @RolesAllowed("ADMIN")
@@ -97,6 +102,7 @@ public class BankAdminResource {
         return catalogService.removeOperator(bankId, userId);
     }
 
+    @Audited
     @POST
     @Path("/banks/{bankId}/products")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -105,6 +111,7 @@ public class BankAdminResource {
         return catalogService.addProduct(bankId, request);
     }
 
+    @Audited
     @PUT
     @Path("/loan-products/{productId}")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -136,6 +143,7 @@ public class BankAdminResource {
         return agreementService.of(bankId);
     }
 
+    @Audited
     @PUT
     @Path("/banks/{bankId}/agreement")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -151,6 +159,7 @@ public class BankAdminResource {
         return settlementService.list(period == null || period.isBlank() ? null : period, bankId);
     }
 
+    @Audited
     @POST
     @Path("/settlements/generate")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -174,6 +183,7 @@ public class BankAdminResource {
         return BankPortalResource.csv(settlementService.csv(id), id);
     }
 
+    @Audited
     @POST
     @Path("/settlements/{id}/reconcile")
     @Consumes(MediaType.APPLICATION_JSON)

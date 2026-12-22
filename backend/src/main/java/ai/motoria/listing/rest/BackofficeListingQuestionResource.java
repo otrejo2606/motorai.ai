@@ -1,5 +1,6 @@
 package ai.motoria.listing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.ListingQuestionViews;
 import ai.motoria.listing.service.ListingQuestionService;
@@ -31,12 +32,14 @@ public class BackofficeListingQuestionResource {
         return service.toReview(page, size);
     }
 
+    @Audited
     @POST
     @Path("/{questionId}/approve")
     public void approve(@PathParam("questionId") UUID questionId) {
         service.approve(questionId);
     }
 
+    @Audited
     @POST
     @Path("/{questionId}/remove")
     public void remove(@PathParam("questionId") UUID questionId,

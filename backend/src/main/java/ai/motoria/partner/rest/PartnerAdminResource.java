@@ -1,5 +1,6 @@
 package ai.motoria.partner.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.partner.domain.PartnerStatus;
 import ai.motoria.partner.dto.AddOperatorRequest;
@@ -51,36 +52,42 @@ public class PartnerAdminResource {
         return partnerAdminService.detail(partnerId);
     }
 
+    @Audited
     @PUT
     @Path("/{partnerId}")
     public PartnerDetailResponse update(@PathParam("partnerId") UUID partnerId, @Valid PartnerProfileRequest request) {
         return partnerAdminService.update(partnerId, request);
     }
 
+    @Audited
     @POST
     @Path("/{partnerId}/approve")
     public PartnerDetailResponse approve(@PathParam("partnerId") UUID partnerId, @Valid ApprovePartnerRequest request) {
         return partnerAdminService.approve(partnerId, request);
     }
 
+    @Audited
     @POST
     @Path("/{partnerId}/suspend")
     public PartnerDetailResponse suspend(@PathParam("partnerId") UUID partnerId, @Valid SuspendPartnerRequest request) {
         return partnerAdminService.suspend(partnerId, request.reason().trim());
     }
 
+    @Audited
     @POST
     @Path("/{partnerId}/reactivate")
     public PartnerDetailResponse reactivate(@PathParam("partnerId") UUID partnerId) {
         return partnerAdminService.reactivate(partnerId);
     }
 
+    @Audited
     @POST
     @Path("/{partnerId}/operators")
     public PartnerDetailResponse addOperator(@PathParam("partnerId") UUID partnerId, @Valid AddOperatorRequest request) {
         return partnerAdminService.addOperator(partnerId, request.userId());
     }
 
+    @Audited
     @DELETE
     @Path("/{partnerId}/operators/{userId}")
     public PartnerDetailResponse removeOperator(@PathParam("partnerId") UUID partnerId, @PathParam("userId") UUID userId) {

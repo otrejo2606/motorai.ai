@@ -1,5 +1,6 @@
 package ai.motoria.highend.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.persistence.AuditSubject;
 import ai.motoria.highend.domain.AdvisorRequestStatus;
@@ -61,6 +62,7 @@ public class BackofficeHighEndResource {
     }
 
     /** Saves the rules and evaluates every active listing again. */
+    @Audited
     @PUT
     @Path("/rules")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -71,6 +73,7 @@ public class BackofficeHighEndResource {
         return rules;
     }
 
+    @Audited
     @POST
     @Path("/evaluate")
     @RolesAllowed("ADMIN")
@@ -97,6 +100,7 @@ public class BackofficeHighEndResource {
         return listingService.backofficeDetail(listingId);
     }
 
+    @Audited
     @PUT
     @Path("/segments/{listingId}/override")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -106,6 +110,7 @@ public class BackofficeHighEndResource {
         return listingService.backofficeDetail(listingId);
     }
 
+    @Audited
     @POST
     @Path("/segments/{listingId}/collection-review")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -115,6 +120,7 @@ public class BackofficeHighEndResource {
         return listingService.backofficeDetail(listingId);
     }
 
+    @Audited
     @POST
     @Path("/segments/{listingId}/chassis-vin")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -123,6 +129,7 @@ public class BackofficeHighEndResource {
         return listingService.checkChassisVin(listingId, request, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/segments/{listingId}/appraisals")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -131,6 +138,7 @@ public class BackofficeHighEndResource {
         return listingService.recordAppraisal(listingId, request, AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/segments/{listingId}/inspections")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -145,6 +153,7 @@ public class BackofficeHighEndResource {
         return listingService.pendingDocuments();
     }
 
+    @Audited
     @POST
     @Path("/documents/{documentId}/review")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -163,6 +172,7 @@ public class BackofficeHighEndResource {
         return reservationService.search(status, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
+    @Audited
     @POST
     @Path("/reservations/{reservationId}/refund")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -172,6 +182,7 @@ public class BackofficeHighEndResource {
         return reservationService.refund(reservationId, request.reason(), AuditSubject.current());
     }
 
+    @Audited
     @POST
     @Path("/reservations/{reservationId}/apply")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -191,6 +202,7 @@ public class BackofficeHighEndResource {
         return advisorService.search(status, Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
+    @Audited
     @POST
     @Path("/advisor-requests/{requestId}/handle")
     @Consumes(MediaType.APPLICATION_JSON)

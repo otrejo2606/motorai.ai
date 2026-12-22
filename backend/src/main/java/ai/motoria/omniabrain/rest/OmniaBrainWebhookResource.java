@@ -1,5 +1,6 @@
 package ai.motoria.omniabrain.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.omniabrain.service.InboundWebhookService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -28,6 +29,7 @@ public class OmniaBrainWebhookResource {
     @Inject
     InboundWebhookService webhooks;
 
+    @Audited
     @POST
     @Consumes(MediaType.WILDCARD)
     @Produces(MediaType.APPLICATION_JSON)
