@@ -156,7 +156,7 @@ function CurrentCard({ current, colones }: { current: CurrentExchangeRate; colon
           .map((variation) =>
             t('exchangeRate.bo.variation', {
               days: variation.days,
-              change: (variation.change! > 0 ? '+' : '') + colones(variation.change),
+              change: (variation.change! > 0 ? '+' : variation.change! < 0 ? '−' : '') + colones(Math.abs(variation.change!)),
               percent: format.rate(variation.percent),
             }),
           )
