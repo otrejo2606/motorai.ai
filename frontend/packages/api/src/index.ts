@@ -45,3 +45,4 @@ export * from './partsFit';
 export * from './highEnd';
 export * from './csv';
 export * from './auditLog';
+export * from './fiscalStats';

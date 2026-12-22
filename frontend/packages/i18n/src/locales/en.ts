@@ -6,9 +6,11 @@ import { locationEn } from './location.en';
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
 import { notaryCaseErrorsEn, notaryCaseEn } from './notaryCase.en';
+import { fiscalStatsErrorsEn, fiscalStatsEn } from './fiscalStats.en';
 
 export const en: Messages = {
   notaryCase: notaryCaseEn,
+  fiscalStats: fiscalStatsEn,
   creditCompare: creditCompareEn,
   location: locationEn,
   app: {
@@ -948,6 +950,7 @@ export const en: Messages = {
   },
   errors: {
     ...notaryCaseErrorsEn,
+    ...fiscalStatsErrorsEn,
     ...creditCompareErrorsEn,
     ...partsErrorsEn,
     GARAGE_CAR_NOT_FOUND: 'We could not find that car in your garage.',

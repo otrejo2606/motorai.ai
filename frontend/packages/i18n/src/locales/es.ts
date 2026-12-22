@@ -7,9 +7,11 @@ import { locationEs } from './location.es';
 import { partsErrorsEs, partsEs } from './parts.es';
 
 import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
+import { fiscalStatsErrorsEs, fiscalStatsEs } from './fiscalStats.es';
 
 export const es = {
   notaryCase: notaryCaseEs,
+  fiscalStats: fiscalStatsEs,
   creditCompare: creditCompareEs,
   location: locationEs,
   app: {
@@ -949,6 +951,7 @@ export const es = {
   },
   errors: {
     ...notaryCaseErrorsEs,
+    ...fiscalStatsErrorsEs,
     ...creditCompareErrorsEs,
     ...partsErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
