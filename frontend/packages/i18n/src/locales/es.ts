@@ -1337,7 +1337,7 @@ export const es = {
     CREDIT_DECISION_INVALID: 'Esa decisión no es válida para el estado actual de la solicitud.',
     CREDIT_LEAD_INVALID_STATE: 'Esa solicitud ya no admite ese cambio.',
     CREDIT_PRIOR_CONTACT_LATE: 'Ya pasó el plazo para reportar un contacto previo.',
-    CREDIT_FORMALIZATION_INVALID: 'Revise el monto y la fecha: la fecha debe estar entre la solicitud y hoy.',
+    CREDIT_FORMALIZATION_INVALID: 'Revise el monto y la fecha: el monto desembolsado no puede alejarse mucho del monto solicitado y la fecha debe estar entre la solicitud y hoy.',
     BANK_AGREEMENT_NOT_FOUND: 'Este banco todavía no tiene convenio.',
     BANK_AGREEMENT_INVALID: 'Revise los valores del convenio.',
     SETTLEMENT_NOT_FOUND: 'No encontramos esa liquidación.',

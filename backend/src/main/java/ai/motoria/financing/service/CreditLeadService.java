@@ -20,6 +20,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -95,6 +96,34 @@ public class CreditLeadService {
         return creditStudyService.bankView(application);
     }
 
+    /** Disbursed amount the bank may report, as a percentage of the amount the buyer asked for (loanAmount). */
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "motoria.financing.formalization.min-disbursed-pct",
+            defaultValue = "50")
+    int minDisbursedPct = 50;
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "motoria.financing.formalization.max-disbursed-pct",
+            defaultValue = "110")
+    int maxDisbursedPct = 110;
+
+    /**
+     * The disbursed amount decides the commission: a figure far from the amount asked for (a typo, or inflating the
+     * commission) is refused. Without a loan amount the check is not possible and the amount is refused too.
+     */
+    static void requireDisbursedInRange(BigDecimal loanAmount, BigDecimal disbursed, int minPct, int maxPct) {
+        if (disbursed == null || loanAmount == null || loanAmount.signum() <= 0) {
+            throw new BusinessRuleException(FinancingErrorCodes.CREDIT_FORMALIZATION_INVALID,
+                    "The disbursed amount cannot be checked against the amount requested");
+        }
+        BigDecimal hundred = BigDecimal.valueOf(100);
+        BigDecimal min = loanAmount.multiply(BigDecimal.valueOf(minPct)).divide(hundred);
+        BigDecimal max = loanAmount.multiply(BigDecimal.valueOf(maxPct)).divide(hundred);
+        if (disbursed.compareTo(min) < 0 || disbursed.compareTo(max) > 0) {
+            throw new BusinessRuleException(FinancingErrorCodes.CREDIT_FORMALIZATION_INVALID,
+                    "The disbursed amount must be between " + minPct + "% and " + maxPct + "% of the amount requested",
+                    java.util.List.of(String.valueOf(minPct), String.valueOf(maxPct)));
+        }
+    }
+
     @Transactional
     @Audited
     public BankApplicationView formalize(UUID applicationId, FormalizationRequest request) {
@@ -107,6 +136,8 @@ public class CreditLeadService {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_FORMALIZATION_INVALID,
                     "The date of the formalization must be between the request and today");
         }
+        requireDisbursedInRange(application.getLoanAmount(), request.disbursedAmount(), minDisbursedPct,
+                maxDisbursedPct);
         boolean autoAccepted;
         try {
             autoAccepted = application.formalize(request.disbursedAmount(), request.formalizedOn(),

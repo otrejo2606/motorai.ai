@@ -1336,7 +1336,7 @@ export const en: Messages = {
     CREDIT_DECISION_INVALID: 'That decision is not valid for the current status of the application.',
     CREDIT_LEAD_INVALID_STATE: 'That application no longer allows this change.',
     CREDIT_PRIOR_CONTACT_LATE: 'The deadline to report a prior contact has passed.',
-    CREDIT_FORMALIZATION_INVALID: 'Check the amount and date: the date must be between the application and today.',
+    CREDIT_FORMALIZATION_INVALID: 'Check the amount and date: the disbursed amount cannot be far from the amount requested and the date must be between the application and today.',
     BANK_AGREEMENT_NOT_FOUND: 'This bank does not have an agreement yet.',
     BANK_AGREEMENT_INVALID: 'Check the agreement values.',
     SETTLEMENT_NOT_FOUND: 'We could not find that settlement.',
