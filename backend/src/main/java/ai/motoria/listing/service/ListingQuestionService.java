@@ -7,6 +7,7 @@ import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.exception.QuotaExceededException;
+import ai.motoria.common.port.ListingContactGates;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.port.NotificationPort.NotificationType;
 import ai.motoria.common.security.CurrentUser;
@@ -61,6 +62,10 @@ public class ListingQuestionService {
     @Inject
     CurrentUser currentUser;
 
+    /** add-gama-alta-coleccion: «Solo compradores verificados». */
+    @Inject
+    ListingContactGates contactGates;
+
     /** Null in unit tests: the notice is then sent at once. */
     @Inject
     TransactionSynchronizationRegistry transactions;
@@ -99,6 +104,9 @@ public class ListingQuestionService {
         if (listing.getSellerId().equals(askerId)) {
             throw new BusinessRuleException(ListingQuestionErrorCodes.QUESTION_OWN_LISTING,
                     "The seller cannot ask on their own listing");
+        }
+        if (contactGates != null) {
+            contactGates.requireBuyerAllowed(listingId, askerId);
         }
         Instant now = Instant.now();
         if (questions.countAskedSince(askerId, now.minus(Duration.ofDays(1))) >= dailyLimit) {

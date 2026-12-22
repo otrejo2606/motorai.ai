@@ -334,6 +334,8 @@ export function creditReadiness(data: MyFinancialProfile | null | undefined): Cr
 export function creditErrorFixPath(code: string): string | null {
   if (code === 'CREDIT_CONSENT_REQUIRED') return '/consents';
   if (code === 'CREDIT_IDENTITY_REQUIRED') return '/identity';
+  // «Solo compradores verificados» del anuncio.
+  if (code === 'HIGH_END_VERIFIED_BUYERS_ONLY') return '/identity';
   if (code === 'CREDIT_PROFILE_REQUIRED') return '/credit/profile';
   return null;
 }

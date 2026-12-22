@@ -86,6 +86,16 @@ class ListingQuestionServiceTest {
     }
 
     @Test
+    void aClosedListingOnlyTakesQuestionsFromVerifiedBuyers() {
+        service.contactGates = mock(ai.motoria.common.port.ListingContactGates.class);
+        org.mockito.Mockito.doThrow(new ForbiddenOperationException("HIGH_END_VERIFIED_BUYERS_ONLY", "verify"))
+                .when(service.contactGates).requireBuyerAllowed(listing.getId(), buyer);
+
+        assertThrows(ForbiddenOperationException.class, () -> service.ask(listing.getId(), "¿Precio final?"));
+        verify(questions, never()).persist(any(ListingQuestion.class));
+    }
+
+    @Test
     void thereIsADailyLimit() {
         when(questions.countAskedSince(eq(buyer), any(Instant.class))).thenReturn(10L);
         assertThrows(QuotaExceededException.class, () -> service.ask(listing.getId(), "¿Precio final?"));

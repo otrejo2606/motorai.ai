@@ -9,16 +9,28 @@ import jakarta.transaction.Transactional;
 
 import java.util.UUID;
 
-/** «Solo compradores verificados» closes the public WhatsApp exit of the listing (add-gama-alta-coleccion). */
+/**
+ * «Solo compradores verificados» closes the public WhatsApp exit of the listing and lets only verified buyers ask,
+ * book a visit, ask for credit or for the transfer (add-gama-alta-coleccion).
+ */
 @ApplicationScoped
 public class ListingContactGateAdapter implements ListingContactGatePort {
 
     @Inject
     ListingSegmentRepository segments;
 
+    @Inject
+    BuyerGuard buyerGuard;
+
     @Override
     @Transactional
     public boolean verifiedBuyersOnly(UUID listingId) {
         return segments.findByIdOptional(listingId).map(ListingSegment::effectiveVerifiedBuyersOnly).orElse(false);
+    }
+
+    @Override
+    @Transactional
+    public boolean allowsBuyer(UUID listingId, UUID userId) {
+        return !verifiedBuyersOnly(listingId) || (userId != null && buyerGuard.verified(userId));
     }
 }

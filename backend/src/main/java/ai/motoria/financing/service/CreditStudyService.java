@@ -7,6 +7,7 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.exception.QuotaExceededException;
+import ai.motoria.common.port.ListingContactGates;
 import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.ListingSaleSnapshot;
 import ai.motoria.common.port.NotificationPort;
@@ -100,6 +101,10 @@ public class CreditStudyService {
     @Inject
     CurrentUser currentUser;
 
+    /** add-gama-alta-coleccion: «Solo compradores verificados». */
+    @Inject
+    ListingContactGates contactGates;
+
     @Inject
     LeadQualifier leadQualifier;
 
@@ -161,6 +166,9 @@ public class CreditStudyService {
         ListingSaleSnapshot listing = publishedListing(request.listingId());
         if (listing.sellerId().equals(buyerId)) {
             throw new BusinessRuleException(FinancingErrorCodes.CREDIT_OWN_LISTING, "You cannot finance your own car");
+        }
+        if (contactGates != null) {
+            contactGates.requireBuyerAllowed(listing.listingId(), buyerId);
         }
         int identityRank = profileService.identityRank(buyerId);
         if (identityRank < REQUIRED_IDENTITY_RANK) {

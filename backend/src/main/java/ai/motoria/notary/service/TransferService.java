@@ -9,6 +9,7 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.AppointmentPort;
 import ai.motoria.common.port.AppointmentSnapshot;
+import ai.motoria.common.port.ListingContactGates;
 import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.ListingSaleSnapshot;
 import ai.motoria.common.security.CurrentUser;
@@ -60,6 +61,10 @@ public class TransferService {
     @Inject
     CaseFeesService caseFees;
 
+    /** add-gama-alta-coleccion: «Solo compradores verificados». */
+    @Inject
+    ListingContactGates contactGates;
+
     /**
      * Rules:
      * <ul>
@@ -88,6 +93,10 @@ public class TransferService {
             throw alreadyRequested();
         }
         TransferParty party = userId.equals(appointment.buyerId()) ? TransferParty.BUYER : TransferParty.SELLER;
+        if (contactGates != null) {
+            // «Solo compradores verificados»: the buyer of the transfer must be verified, whoever asks for it.
+            contactGates.requireBuyerAllowed(sale.listingId(), appointment.buyerId());
+        }
         TransferRequest transfer = TransferRequest.request(new TransferRequest.Sale(
                         sale.countryCode(), sale.listingId(), appointment.vehicleId(), appointment.appointmentId(),
                         appointment.sellerId(), appointment.buyerId(), sale.transferCostPayer(), sale.price(),

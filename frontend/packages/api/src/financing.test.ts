@@ -94,6 +94,7 @@ describe('reglas de la solicitud', () => {
   it('cada error de requisito lleva a la pagina donde se corrige', () => {
     expect(creditErrorFixPath('CREDIT_CONSENT_REQUIRED')).toBe('/consents');
     expect(creditErrorFixPath('CREDIT_IDENTITY_REQUIRED')).toBe('/identity');
+    expect(creditErrorFixPath('HIGH_END_VERIFIED_BUYERS_ONLY')).toBe('/identity');
     expect(creditErrorFixPath('CREDIT_PROFILE_REQUIRED')).toBe('/credit/profile');
     expect(creditErrorFixPath('CREDIT_TERMS_NOT_MET')).toBeNull();
   });

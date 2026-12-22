@@ -18,6 +18,7 @@ import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.MotoriaException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.UniqueViolations;
+import ai.motoria.common.port.ListingContactGates;
 import ai.motoria.common.port.ListingSaleSnapshot;
 import ai.motoria.common.security.CurrentUser;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
@@ -67,6 +68,10 @@ public class AppointmentService {
     @Inject
     CurrentUser currentUser;
 
+    /** add-gama-alta-coleccion: «Solo compradores verificados». */
+    @Inject
+    ListingContactGates contactGates;
+
     /**
      * Double booking (design D6): the slot must be offered by the availability and the safe point and free; a taken
      * slot answers APPOINTMENT_SLOT_TAKEN with other free slots in details. The unique indexes of V14 settle a race:
@@ -82,6 +87,9 @@ public class AppointmentService {
         if (buyerId.equals(sale.sellerId())) {
             throw new BusinessRuleException(AppointmentErrorCodes.APPOINTMENT_OWN_LISTING,
                     "The seller cannot book a visit to their own vehicle");
+        }
+        if (contactGates != null) {
+            contactGates.requireBuyerAllowed(sale.listingId(), buyerId);
         }
         if (appointmentRepository.buyerHasActive(sale.listingId(), buyerId)) {
             throw new InvalidStateException(AppointmentErrorCodes.APPOINTMENT_ALREADY_ACTIVE,
