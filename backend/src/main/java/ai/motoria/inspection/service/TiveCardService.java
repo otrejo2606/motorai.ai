@@ -126,7 +126,12 @@ public class TiveCardService {
         repository.flush();
         UUID id = UUID.randomUUID();
         String key = EVIDENCE_PREFIX + listingId + "/" + id + "." + extracted.extension();
-        mediaPort.storeGeneratedFile(key, extracted.content(), extracted.contentType());
+        // Text cards are stored re-encoded as UTF-8 with an explicit charset, so the analyst's preview shows accents
+        // correctly whether the seller's file was UTF-8 or Windows-1252.
+        boolean text = extracted.contentType().startsWith("text/") && extracted.text() != null;
+        mediaPort.storeGeneratedFile(key,
+                text ? extracted.text().getBytes(java.nio.charset.StandardCharsets.UTF_8) : extracted.content(),
+                text ? extracted.contentType() + "; charset=utf-8" : extracted.contentType());
         TiveCard card = TiveCard.upload(id, listingId, listing.vehicleId(), listing.sellerId(), key,
                 fileName(request.card()), extracted.contentType(), extracted.content().length,
                 sha256(extracted.content()), reading.source(), reading.inferenceId(), json(reading.data()));

@@ -18,7 +18,7 @@ import { Alert, Badge, Button, ErrorAlert, FileField, Loading, TiveCardView, Tiv
  * declarados y RTV) y despues desde «Mis anuncios». Motoria la lee y muestra la vista previa con las validaciones;
  * el vendedor la envia y un analista la confirma. Mientras tanto la RTV sigue como declarada.
  */
-export function TiveUploadPanel({ listingId }: { listingId: Uuid }) {
+export function TiveUploadPanel({ listingId, showTitle = true }: { listingId: Uuid; showTitle?: boolean }) {
   const { t } = useTranslation();
   const tive = useListingTive(listingId);
   const preview = usePreviewTive();
@@ -68,8 +68,12 @@ export function TiveUploadPanel({ listingId }: { listingId: Uuid }) {
   const rejected = current?.latest?.status === 'REJECTED' ? current.latest : null;
 
   return (
-    <section className="m-tive-upload" aria-labelledby="tive-upload-title">
-      <h3 id="tive-upload-title">{t('tive.upload.title')}</h3>
+    <section
+      className="m-tive-upload"
+      aria-labelledby={showTitle ? 'tive-upload-title' : undefined}
+      aria-label={showTitle ? undefined : t('tive.upload.title')}
+    >
+      {showTitle ? <h3 id="tive-upload-title">{t('tive.upload.title')}</h3> : null}
       <p>{t('tive.upload.intro')}</p>
       {tive.isLoading ? <Loading /> : null}
       {current?.verified ? (

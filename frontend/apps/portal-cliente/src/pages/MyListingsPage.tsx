@@ -266,7 +266,7 @@ export function MyListingsPage() {
       {repricing ? <PriceDialog key={repricing.id} listing={repricing} onClose={() => setRepricing(null)} /> : null}
       {tiveFor ? (
         <Dialog open size="wide" title={t('tive.upload.title')} onClose={() => setTiveFor(null)}>
-          <TiveUploadPanel listingId={tiveFor} />
+          <TiveUploadPanel listingId={tiveFor} showTitle={false} />
         </Dialog>
       ) : null}
     </>
