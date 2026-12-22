@@ -148,6 +148,7 @@ describe('formulario del carro', () => {
     year: '2019',
     nickname: '',
     mileage: '',
+    tireSize: '',
   };
 
   it('valida placa, marca, modelo, anio y kilometraje', () => {
@@ -160,6 +161,7 @@ describe('formulario del carro', () => {
       'mileage',
     ]);
     expect(validateGarageCar({ ...base, make: OTHER, makeText: ' ' }, 2027)).toEqual(['make']);
+    expect(validateGarageCar({ ...base, tireSize: '225/57 R18' }, 2027)).toEqual(['tireSize']);
   });
 
   it('envia codigos del catalogo o texto cuando no esta en la lista', () => {
@@ -172,7 +174,9 @@ describe('formulario del carro', () => {
       modelYear: 2019,
       nickname: null,
       mileage: null,
+      tireSize: null,
     });
+    expect(garageCarRequest({ ...base, tireSize: '225/55 r18' }).tireSize).toBe('225/55R18');
     expect(garageCarRequest({ ...base, make: OTHER, makeText: 'Lada', model: OTHER, modelText: 'Niva', mileage: '1200' })).toMatchObject({
       makeCode: null,
       modelCode: null,

@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import {
   isGaragePlate,
   normalizeGaragePlate,
+  parseTireSize,
+  tireSizeCode,
+  tireSizeLabel,
   useCatalogMakes,
   useCatalogModels,
   useCreateGarageCar,
@@ -27,12 +30,14 @@ export interface GarageCarDraft {
   year: string;
   nickname: string;
   mileage: string;
+  /** add-marketplace-accesorios: medida de la llanta, como en el costado (225/55 R18). */
+  tireSize: string;
 }
 
-export type GarageCarField = 'plate' | 'make' | 'model' | 'year' | 'mileage';
+export type GarageCarField = 'plate' | 'make' | 'model' | 'year' | 'mileage' | 'tireSize';
 
 export function draftOf(car: GarageCar | null): GarageCarDraft {
-  if (!car) return { plate: '', make: '', model: '', makeText: '', modelText: '', year: '', nickname: '', mileage: '' };
+  if (!car) return { plate: '', make: '', model: '', makeText: '', modelText: '', year: '', nickname: '', mileage: '', tireSize: '' };
   const make = car.makeCode ?? (car.brand ? OTHER : '');
   const model = car.modelCode ?? (car.model ? OTHER : '');
   return {
@@ -44,6 +49,7 @@ export function draftOf(car: GarageCar | null): GarageCarDraft {
     year: car.modelYear === null ? '' : String(car.modelYear),
     nickname: car.nickname ?? '',
     mileage: car.mileage === null ? '' : String(car.mileage),
+    tireSize: tireSizeLabel(car.tireSize ?? null),
   };
 }
 
@@ -59,6 +65,7 @@ export function validateGarageCar(draft: GarageCarDraft, maxYear: number): Garag
     const mileage = Number(draft.mileage);
     if (!/^\d+$/.test(draft.mileage.trim()) || mileage > 2_000_000) errors.push('mileage');
   }
+  if (draft.tireSize.trim() !== '' && !parseTireSize(draft.tireSize)) errors.push('tireSize');
   return errors;
 }
 
@@ -75,6 +82,10 @@ export function garageCarRequest(draft: GarageCarDraft): SaveGarageCarRequest {
     modelYear: Number(draft.year),
     nickname: draft.nickname.trim() || null,
     mileage: draft.mileage.trim() === '' ? null : Number(draft.mileage),
+    tireSize: (() => {
+      const size = parseTireSize(draft.tireSize);
+      return size ? tireSizeCode(size) : null;
+    })(),
   };
 }
 
@@ -212,6 +223,15 @@ export function GarageCarDialog({
           value={draft.mileage}
           error={fieldError('mileage')}
           onChange={(event) => change({ mileage: event.target.value })}
+        />
+        <TextField
+          label={t('garage.form.tireSize')}
+          hint={t('garage.form.tireSizeHint')}
+          maxLength={14}
+          placeholder="225/55 R18"
+          value={draft.tireSize}
+          error={fieldError('tireSize')}
+          onChange={(event) => change({ tireSize: event.target.value })}
         />
         <ErrorAlert error={mutation.error} />
       </form>

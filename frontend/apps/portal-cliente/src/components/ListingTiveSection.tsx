@@ -1,5 +1,6 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useListingTive, type Uuid } from '@motoria/api';
+import { isTireDefect, partsHref, useListingTive, type Uuid } from '@motoria/api';
 import { TiveCardView } from '@motoria/ui';
 
 /**
@@ -16,6 +17,12 @@ export function ListingTiveSection({ listingId }: { listingId: Uuid }) {
       <h2 id="listing-tive-title">{t('tive.listing.title')}</h2>
       <p>{t('tive.listing.verified')}</p>
       <TiveCardView card={card} />
+      {/* add-marketplace-accesorios: con el carro del anuncio; llantas si la tarjeta marcó desgaste. */}
+      <p className="m-listing-tive__parts">
+        <Link to={partsHref(card.data.defects.some(isTireDefect) ? 'llantas' : null, { listing: listingId })}>
+          {t('parts.forListing')} →
+        </Link>
+      </p>
     </section>
   );
 }

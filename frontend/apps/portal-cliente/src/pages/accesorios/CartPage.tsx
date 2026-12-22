@@ -1,0 +1,272 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from 'react-oidc-context';
+import {
+  PROVINCES,
+  cartByStore,
+  commonDeliveries,
+  orderTotals,
+  removeFromCart,
+  safeCheckoutUrl,
+  updateCartEntry,
+  useCart,
+  usePartners,
+  usePartsProducts,
+  usePlacePartsOrder,
+  type CartEntry,
+  type CartLine,
+  type DeliveryOption,
+  type PartsOffer,
+} from '@motoria/api';
+import { Alert, Button, ErrorAlert, Loading, PageTitle, SelectField, TextAreaField, TextField, useSignIn } from '@motoria/ui';
+import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
+import { ConditionBadge, LegalNote, usePartsFormat } from './partsUi';
+import './accesorios.css';
+
+const MINE = '/accesorios/pedidos';
+
+function tomorrow(): string {
+  const date = new Date(Date.now() + 24 * 3600 * 1000);
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+
+/** El pedido de una tienda: entrega, fecha, taller aliado, forma de pago, totales y «Pagar». */
+function StoreCheckout({ storeName, entries }: { storeName: string | null; entries: CartEntry[] }) {
+  const { t } = useTranslation();
+  const auth = useAuth();
+  const signIn = useSignIn();
+  const navigate = useNavigate();
+  const format = usePartsFormat();
+  const products = usePartsProducts(entries.map((entry) => entry.offerId));
+  const place = usePlacePartsOrder();
+  const [delivery, setDelivery] = useState<DeliveryOption | ''>('');
+  const [date, setDate] = useState(tomorrow());
+  const [province, setProvince] = useState('SAN_JOSE');
+  const [workshopId, setWorkshopId] = useState('');
+  const [payInStore, setPayInStore] = useState(false);
+  const [note, setNote] = useState('');
+  const [placedCode, setPlacedCode] = useState<string | null>(null);
+  const partners = usePartners(province, '');
+
+  if (products.some((query) => query.isLoading)) return <Loading />;
+  const offers = products.map((query) => query.data ?? null);
+  const lines: CartLine[] = entries.flatMap((entry, index) => {
+    const offer = offers[index];
+    return offer && offer.status === 'ACTIVE' ? [{ offer, quantity: entry.quantity, install: entry.install, alignment: entry.alignment }] : [];
+  });
+  const available = lines.map((line) => line.offer);
+  const deliveries = commonDeliveries(available);
+  const chosen: DeliveryOption | '' = delivery && deliveries.includes(delivery) ? delivery : deliveries[0] ?? '';
+  const totals = chosen ? orderTotals(lines, chosen) : null;
+  const storeAllowsInStore = available.some((offer) => offer.storePayInStore);
+  const blocked = lines.length !== entries.length || lines.some((line) => line.quantity > line.offer.stock);
+
+  const submit = () => {
+    if (!chosen) return;
+    place.mutate(
+      {
+        items: lines.map((line) => ({
+          offerId: line.offer.id,
+          quantity: line.quantity,
+          install: chosen === 'STORE_INSTALL' && line.install && line.offer.installAtStore,
+          alignment: chosen === 'STORE_INSTALL' && line.install && line.alignment && line.offer.tireSize !== null,
+        })),
+        delivery: chosen,
+        paymentMode: payInStore && storeAllowsInStore ? 'IN_STORE' : 'ONLINE',
+        workshopId: chosen === 'PARTNER_WORKSHOP' ? workshopId || null : null,
+        preferredDate: date,
+        note: note.trim() || null,
+      },
+      {
+        onSuccess: (order) => {
+          removeFromCart(entries.map((entry) => entry.offerId));
+          if (order.paymentMode === 'IN_STORE') {
+            setPlacedCode(order.code);
+            return;
+          }
+          if (order.chargeId) rememberPaymentReturn(order.chargeId, MINE);
+          const url = safeCheckoutUrl(order.checkoutUrl, window.location.origin);
+          if (url && url.startsWith('/')) navigate(withReturnTo(url, MINE));
+          else if (url) window.location.assign(url);
+          else navigate(MINE);
+        },
+      },
+    );
+  };
+
+  if (placedCode) {
+    return (
+      <Alert tone="success" title={t('parts.cart.placed', { code: placedCode })}>
+        <Link to={MINE}>{t('parts.navOrders')}</Link>
+      </Alert>
+    );
+  }
+
+  return (
+    <section className="m-parts-box m-parts-checkout" aria-label={storeName ?? ''}>
+      <h2>
+        {t('parts.cart.store')}: {storeName}
+      </h2>
+      <ul className="m-parts-lines">
+        {entries.map((entry, index) => {
+          const offer: PartsOffer | null = offers[index];
+          const ok = offer && offer.status === 'ACTIVE';
+          return (
+            <li key={entry.offerId} className="m-parts-line">
+              <div className="m-parts-line__main">
+                <Link to={'/accesorios/producto/' + entry.offerId}>{offer?.title ?? entry.title}</Link>
+                {offer ? <ConditionBadge condition={offer.condition} /> : null}
+                {!ok ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
+                {ok && offer.installAtStore && chosen === 'STORE_INSTALL' ? (
+                  <div className="m-parts-line__opts">
+                    <label className="m-parts-filter__check">
+                      <input type="checkbox" checked={entry.install} onChange={() => updateCartEntry(entry.offerId, { install: !entry.install })} />
+                      <span>
+                        {t('parts.cart.install')} (+{format.price(offer.installPrice)})
+                      </span>
+                    </label>
+                    {offer.tireSize && entry.install ? (
+                      <label className="m-parts-filter__check">
+                        <input type="checkbox" checked={entry.alignment} onChange={() => updateCartEntry(entry.offerId, { alignment: !entry.alignment })} />
+                        <span>
+                          {t('parts.cart.alignment')} (+{format.price(offer.alignmentPrice)})
+                        </span>
+                      </label>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+              <input
+                className="m-parts-line__qty"
+                type="number"
+                min={1}
+                max={20}
+                aria-label={t('parts.product.quantity')}
+                value={entry.quantity}
+                onChange={(event) => updateCartEntry(entry.offerId, { quantity: Number(event.target.value) || 1 })}
+              />
+              <span className="m-parts-line__price">{ok ? format.price(offer.price * entry.quantity) : ''}</span>
+              <button type="button" className="m-btn m-btn--link" onClick={() => removeFromCart([entry.offerId])}>
+                {t('parts.cart.remove')}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {deliveries.length === 0 ? (
+        <Alert tone="warning">{t('parts.cart.noDelivery')}</Alert>
+      ) : (
+        <div className="m-parts-checkout__form">
+          <fieldset className="m-parts-filter">
+            <legend>{t('parts.cart.delivery')}</legend>
+            {deliveries.map((option) => (
+              <label key={option} className="m-parts-filter__check">
+                <input type="radio" name={'delivery-' + storeName} checked={chosen === option} onChange={() => setDelivery(option)} />
+                <span>{t('parts.deliveryOption.' + option)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="m-parts-checkout__fields">
+            <TextField label={t('parts.cart.date')} type="date" min={tomorrow()} value={date} onChange={(event) => setDate(event.target.value)} />
+            {chosen === 'PARTNER_WORKSHOP' ? (
+              <>
+                <SelectField
+                  label={t('parts.cart.workshopProvince')}
+                  value={province}
+                  options={PROVINCES.map((value) => ({ value, label: t('province.' + value) }))}
+                  onChange={(event) => {
+                    setProvince(event.target.value);
+                    setWorkshopId('');
+                  }}
+                />
+                <SelectField
+                  label={t('parts.cart.workshop')}
+                  value={workshopId}
+                  hint={t('parts.cart.workshopHint')}
+                  placeholder={partners.data?.items.length ? '—' : t('parts.cart.workshopNone')}
+                  options={(partners.data?.items ?? []).map((partner) => ({ value: partner.id, label: partner.name + ' · ' + partner.address }))}
+                  onChange={(event) => setWorkshopId(event.target.value)}
+                />
+              </>
+            ) : null}
+            <TextAreaField label={t('parts.cart.note')} maxLength={500} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+          </div>
+          <fieldset className="m-parts-filter">
+            <legend>{t('parts.cart.payment')}</legend>
+            <label className="m-parts-filter__check">
+              <input type="radio" name={'pay-' + storeName} checked={!payInStore || !storeAllowsInStore} onChange={() => setPayInStore(false)} />
+              <span>{t('parts.cart.payOnline')}</span>
+            </label>
+            {storeAllowsInStore ? (
+              <label className="m-parts-filter__check">
+                <input type="radio" name={'pay-' + storeName} checked={payInStore} onChange={() => setPayInStore(true)} />
+                <span>{t('parts.cart.payInStore')}</span>
+              </label>
+            ) : null}
+            {!payInStore || !storeAllowsInStore ? <p className="m-parts__sub">{t('parts.cart.payOnlineHint')}</p> : null}
+          </fieldset>
+          {totals ? (
+            <dl className="m-parts-totals">
+              <dt>{t('parts.cart.products')}</dt>
+              <dd>{format.price(totals.products)}</dd>
+              {totals.services > 0 ? (
+                <>
+                  <dt>{t('parts.cart.services')}</dt>
+                  <dd>{format.price(totals.services)}</dd>
+                </>
+              ) : null}
+              {chosen === 'SHIPPING' ? (
+                <>
+                  <dt>{t('parts.cart.shipping')}</dt>
+                  <dd>{format.price(totals.shipping)}</dd>
+                </>
+              ) : null}
+              <dt className="m-parts-totals__total">{t('parts.cart.total')}</dt>
+              <dd className="m-parts-totals__total">{format.price(totals.total)}</dd>
+            </dl>
+          ) : null}
+          <p className="m-parts__sub">{t('parts.product.returnPolicy')}</p>
+          <ErrorAlert error={place.error} />
+          {auth.isAuthenticated ? (
+            <Button
+              className="m-btn--pill m-btn--lg m-btn--accent"
+              loading={place.isPending}
+              disabled={blocked || !chosen || (chosen === 'PARTNER_WORKSHOP' && !workshopId)}
+              onClick={submit}
+            >
+              {payInStore && storeAllowsInStore ? t('parts.cart.reserve') : t('parts.cart.pay', { total: totals ? format.price(totals.total) : '' })}
+            </Button>
+          ) : (
+            <Button className="m-btn--pill m-btn--lg" onClick={() => signIn()}>
+              {t('parts.cart.signIn')}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function CartPage() {
+  const { t } = useTranslation();
+  const cart = useCart();
+  const groups = cartByStore(cart);
+  return (
+    <div className="m-parts m-parts--narrow">
+      <PageTitle subtitle={groups.length > 1 ? t('parts.cart.perStore') : undefined}>{t('parts.cart.title')}</PageTitle>
+      {groups.length === 0 ? (
+        <div className="m-parts-box">
+          <p>{t('parts.cart.empty')}</p>
+          <Link className="m-btn m-btn--primary m-btn--pill" to="/accesorios">
+            {t('parts.cart.browse')}
+          </Link>
+        </div>
+      ) : (
+        groups.map((group) => <StoreCheckout key={group.storeId} storeName={group.storeName} entries={group.entries} />)
+      )}
+      <LegalNote />
+    </div>
+  );
+}

@@ -40,6 +40,19 @@ public class TiveCardRepository implements PanacheRepositoryBase<TiveCard, UUID>
         return find("status", Sort.ascending("createdAt"), status).page(Page.of(page, size)).list();
     }
 
+    /**
+     * add-marketplace-accesorios: the latest confirmed card whose confirmed plate is this one (plate without spaces or
+     * dashes, upper case), for the tire warning of a car of «Mi Garaje».
+     */
+    public Optional<TiveCard> findConfirmedByPlate(String plateKey) {
+        @SuppressWarnings("unchecked")
+        List<TiveCard> cards = getEntityManager().createNativeQuery("select * from inspection.tive_card "
+                        + "where status = 'CONFIRMED' and upper(replace(replace(confirmed::jsonb ->> 'plate', '-', ''), ' ', '')) = ?1 "
+                        + "order by inspection_date desc nulls last, reviewed_at desc limit 1", TiveCard.class)
+                .setParameter(1, plateKey).getResultList();
+        return cards.stream().findFirst();
+    }
+
     public long countByStatus(TiveCardStatus status) {
         return count("status", status);
     }

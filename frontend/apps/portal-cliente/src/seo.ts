@@ -41,6 +41,10 @@ export const PRIVATE_PREFIXES = [
   // add-orden-verificacion: la lista de ordenes y el informe compartido por enlace.
   '/mis-verificaciones',
   '/informe/',
+  // add-marketplace-accesorios: carrito, pedidos y panel de la tienda.
+  '/accesorios/carrito',
+  '/accesorios/pedidos',
+  '/tienda',
 ];
 
 export function isPrivatePath(pathname: string): boolean {

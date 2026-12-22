@@ -1652,6 +1652,7 @@ export const CHARGE_PURPOSES = [
   'INCLUDED_WARRANTY',
   'ASSISTED_SALE',
   'NOTARY_FEES',
+  'PARTS_ORDER',
 ] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
@@ -1800,7 +1801,7 @@ export const NOTIFICATION_TYPES = [
   'WHATSAPP_HANDOFF',
   'GARAGE_REMINDER',
   'NOTARY_CASE',
-  'PARTS_RESERVATION',
+  'PARTS_ORDER',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

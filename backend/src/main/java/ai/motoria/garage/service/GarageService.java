@@ -312,6 +312,7 @@ public class GarageService {
         try {
             car.describe(makeCode, modelCode, brand, model, request.modelYear(), request.nickname(), request.mileage(),
                     today().getYear() + 1);
+            car.changeTireSize(request.tireSize());
         } catch (IllegalArgumentException exception) {
             throw new InvalidRequestException(GarageErrorCodes.GARAGE_INVALID_DATA, exception.getMessage());
         }

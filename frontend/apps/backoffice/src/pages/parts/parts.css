@@ -1,0 +1,60 @@
+/* Backoffice de Accesorios y repuestos (add-marketplace-accesorios). */
+.m-bo-parts {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.m-bo-parts-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.m-bo-parts-stat {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 14px;
+  background: var(--m-color-surface);
+  color: var(--m-color-muted);
+}
+
+.m-bo-parts-stat b {
+  color: var(--m-color-text);
+  font-size: 1.5rem;
+}
+
+.m-bo-parts-fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 12px;
+}
+
+.m-bo-parts-attr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--m-color-border);
+}
+
+.m-bo-parts-actions {
+  white-space: nowrap;
+}
+
+.m-bo-parts-actions > * + * {
+  margin-left: 8px;
+}
+
+.m-bo-parts-logo {
+  max-width: 120px;
+  max-height: 36px;
+  object-fit: contain;
+  background: #fff;
+}

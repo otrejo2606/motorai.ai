@@ -48,6 +48,8 @@ export interface GarageCar {
   insurance: GarageInsurance | null;
   reports: GarageReport[];
   createdAt: string;
+  /** add-marketplace-accesorios: medida canónica de la llanta (225/55R18) o null. */
+  tireSize?: string | null;
 }
 
 export interface GarageConsent {
@@ -74,6 +76,8 @@ export interface SaveGarageCarRequest {
   modelYear: number | null;
   nickname?: string | null;
   mileage?: number | null;
+  /** add-marketplace-accesorios: sin medida (null) la borra. */
+  tireSize?: string | null;
 }
 
 export interface SaveGarageInsuranceRequest {

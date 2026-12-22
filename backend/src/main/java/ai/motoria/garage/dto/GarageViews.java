@@ -31,7 +31,15 @@ public final class GarageViews {
 
     public record Car(UUID id, String plate, String makeCode, String modelCode, String brand, String model,
                       Integer modelYear, String nickname, Integer mileage, Insurance insurance, List<Report> reports,
-                      Instant createdAt) {
+                      Instant createdAt, String tireSize) {
+
+        /** Without the tire size (add-marketplace-accesorios added it at the end). */
+        public Car(UUID id, String plate, String makeCode, String modelCode, String brand, String model,
+                   Integer modelYear, String nickname, Integer mileage, Insurance insurance, List<Report> reports,
+                   Instant createdAt) {
+            this(id, plate, makeCode, modelCode, brand, model, modelYear, nickname, mileage, insurance, reports,
+                    createdAt, null);
+        }
     }
 
     /**

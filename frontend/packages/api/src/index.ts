@@ -40,3 +40,4 @@ export * from './garage';
 export * from './commercial';
 export * from './insuranceQuote';
 export * from './geo';
+export * from './parts';

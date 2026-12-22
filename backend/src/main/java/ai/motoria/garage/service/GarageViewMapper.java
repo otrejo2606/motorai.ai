@@ -23,7 +23,7 @@ final class GarageViewMapper {
                 car.getModel(), car.getModelYear(), car.getNickname(), car.getMileage(),
                 insurance(car, reminder, today, daysBefore),
                 reports.stream().filter(report -> !report.isRemoved()).map(GarageViewMapper::report).toList(),
-                car.getCreatedAt());
+                car.getCreatedAt(), car.getTireSize());
     }
 
     static GarageViews.Insurance insurance(GarageCar car, GarageReminder reminder, LocalDate today, int daysBefore) {

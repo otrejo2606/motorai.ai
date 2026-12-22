@@ -25,7 +25,14 @@ public final class GarageRequests {
             @Size(max = 120) String model,
             @Min(1950) @Max(2100) Integer modelYear,
             @Size(max = 40) String nickname,
-            @Min(0) @Max(2_000_000) Integer mileage) {
+            @Min(0) @Max(2_000_000) Integer mileage,
+            @Size(max = 20) String tireSize) {
+
+        /** Without the tire size (add-marketplace-accesorios added it at the end). */
+        public SaveCar(String plate, String makeCode, String modelCode, String brand, String model, Integer modelYear,
+                       String nickname, Integer mileage) {
+            this(plate, makeCode, modelCode, brand, model, modelYear, nickname, mileage, null);
+        }
     }
 
     /** The expiry date of the policy as the owner declares it, and the insurer (free text, optional). */

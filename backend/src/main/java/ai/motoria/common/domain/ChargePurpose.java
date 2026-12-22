@@ -20,5 +20,7 @@ public enum ChargePurpose {
     /** Commission of a closed assisted sale (add-plan-maestro-comercial D6): charged only after the confirmed closing. */
     ASSISTED_SALE,
     /** Expenses of a notarial transfer: fees, VAT, transfer tax, registry and stamps (add-modulo-notarios). */
-    NOTARY_FEES
+    NOTARY_FEES,
+    /** Order of the marketplace «Accesorios y repuestos» (add-marketplace-accesorios): Motoria collects as the merchant. */
+    PARTS_ORDER
 }

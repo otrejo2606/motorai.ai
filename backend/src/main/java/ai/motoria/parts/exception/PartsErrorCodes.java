@@ -1,0 +1,42 @@
+package ai.motoria.parts.exception;
+
+/** Stable error codes of the marketplace «Accesorios y repuestos» (add-marketplace-accesorios). */
+public final class PartsErrorCodes {
+
+    public static final String PARTS_STORE_NOT_FOUND = "PARTS_STORE_NOT_FOUND";
+    public static final String PARTS_NOT_STORE_OPERATOR = "PARTS_NOT_STORE_OPERATOR";
+    public static final String PARTS_STORE_STATE = "PARTS_STORE_STATE";
+    public static final String PARTS_STORE_INVALID = "PARTS_STORE_INVALID";
+    public static final String PARTS_OPERATOR_TAKEN = "PARTS_OPERATOR_TAKEN";
+    public static final String PARTS_USER_NOT_FOUND = "PARTS_USER_NOT_FOUND";
+    public static final String PARTS_CATEGORY_NOT_FOUND = "PARTS_CATEGORY_NOT_FOUND";
+    public static final String PARTS_CATEGORY_INVALID = "PARTS_CATEGORY_INVALID";
+    public static final String PARTS_CATEGORY_DUPLICATE = "PARTS_CATEGORY_DUPLICATE";
+    public static final String PARTS_CONDITION_NOT_ALLOWED = "PARTS_CONDITION_NOT_ALLOWED";
+    public static final String PARTS_OFFER_NOT_FOUND = "PARTS_OFFER_NOT_FOUND";
+    public static final String PARTS_OFFER_INVALID = "PARTS_OFFER_INVALID";
+    public static final String PARTS_OFFER_STATE = "PARTS_OFFER_STATE";
+    public static final String PARTS_OFFER_UNAVAILABLE = "PARTS_OFFER_UNAVAILABLE";
+    public static final String PARTS_OUT_OF_STOCK = "PARTS_OUT_OF_STOCK";
+    public static final String PARTS_BRAND_NOT_FOUND = "PARTS_BRAND_NOT_FOUND";
+    public static final String PARTS_BRAND_DUPLICATE = "PARTS_BRAND_DUPLICATE";
+    public static final String PARTS_LOGO_INVALID = "PARTS_LOGO_INVALID";
+    public static final String PARTS_LOGO_TOO_LARGE = "PARTS_LOGO_TOO_LARGE";
+    public static final String PARTS_PHOTO_INVALID = "PARTS_PHOTO_INVALID";
+    public static final String PARTS_SIZE_INVALID = "PARTS_SIZE_INVALID";
+    public static final String PARTS_COMPAT_INVALID = "PARTS_COMPAT_INVALID";
+    public static final String PARTS_ORDER_NOT_FOUND = "PARTS_ORDER_NOT_FOUND";
+    public static final String PARTS_ORDER_INVALID = "PARTS_ORDER_INVALID";
+    public static final String PARTS_ORDER_STATE = "PARTS_ORDER_STATE";
+    public static final String PARTS_ORDER_MIXED_STORES = "PARTS_ORDER_MIXED_STORES";
+    public static final String PARTS_PAY_IN_STORE_DISABLED = "PARTS_PAY_IN_STORE_DISABLED";
+    public static final String PARTS_PAYMENT_UNAVAILABLE = "PARTS_PAYMENT_UNAVAILABLE";
+    public static final String PARTS_WORKSHOP_NOT_FOUND = "PARTS_WORKSHOP_NOT_FOUND";
+    public static final String PARTS_CSV_INVALID = "PARTS_CSV_INVALID";
+    public static final String PARTS_SETTLEMENT_NOT_FOUND = "PARTS_SETTLEMENT_NOT_FOUND";
+    public static final String PARTS_SETTLEMENT_PERIOD_INVALID = "PARTS_SETTLEMENT_PERIOD_INVALID";
+    public static final String PARTS_SETTLEMENT_PAID = "PARTS_SETTLEMENT_PAID";
+
+    private PartsErrorCodes() {
+    }
+}

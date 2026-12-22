@@ -93,4 +93,14 @@ class GarageCarTest {
         assertFalse(consent.isGranted());
         assertEquals(accepted.plusSeconds(60), consent.getWithdrawnAt());
     }
+
+    @Test
+    void theTireSizeIsKeptInItsCanonicalForm() {
+        GarageCar car = GarageCar.register(UUID.randomUUID(), "CR", "BKL482");
+        car.changeTireSize("225/55 r18");
+        assertEquals("225/55R18", car.getTireSize());
+        assertThrows(IllegalArgumentException.class, () -> car.changeTireSize("225/57R18"));
+        car.changeTireSize(" ");
+        assertNull(car.getTireSize());
+    }
 }

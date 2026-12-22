@@ -86,6 +86,10 @@ public class GarageCar extends AuditableEntity {
     @Column(name = "insurance_verified_by", length = 255)
     private String insuranceVerifiedBy;
 
+    /** add-marketplace-accesorios: tire size the owner keeps for the car, canonical (225/55R18). */
+    @Column(name = "tire_size", length = 12)
+    private String tireSize;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -133,6 +137,20 @@ public class GarageCar extends AuditableEntity {
         this.modelYear = modelYear;
         this.nickname = blankToNull(nickname);
         this.mileage = mileage;
+    }
+
+    /** add-marketplace-accesorios: the tire size of the car (or none); an invalid size throws. */
+    public void changeTireSize(String value) {
+        if (value == null || value.isBlank()) {
+            this.tireSize = null;
+            return;
+        }
+        this.tireSize = ai.motoria.common.domain.TireSize.parse(value)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid tire size")).code();
+    }
+
+    public String getTireSize() {
+        return tireSize;
     }
 
     /** What the owner declares. Any change goes back to DECLARED: only the backoffice verifies a policy. */

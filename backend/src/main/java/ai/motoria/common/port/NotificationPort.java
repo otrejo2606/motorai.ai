@@ -50,6 +50,8 @@ public interface NotificationPort {
         /** «Mi Garaje»: a reminder the owner authorized (for example, the insurance expires soon) (add-mi-garaje). */
         GARAGE_REMINDER,
         /** The notarial file of a transfer changed (draft to review, expenses, signing, Registro) (add-modulo-notarios). */
-        NOTARY_CASE
+        NOTARY_CASE,
+        /** An order of the marketplace was placed or changed status (add-marketplace-accesorios). */
+        PARTS_ORDER
     }
 }
