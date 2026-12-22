@@ -56,7 +56,7 @@ export function initI18n(defaultLanguage: string | undefined) {
       fallbackLng: fallback,
       supportedLngs: [...SUPPORTED_LANGUAGES],
       interpolation: { escapeValue: false },
-      initImmediate: false,
+      initAsync: false,
     });
     document.documentElement.lang = language;
     i18n.on('languageChanged', (next) => {

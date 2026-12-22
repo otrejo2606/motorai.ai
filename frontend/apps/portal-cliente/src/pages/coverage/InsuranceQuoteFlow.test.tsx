@@ -112,7 +112,7 @@ function show() {
   render(
     <ApiProvider baseUrl="/api" accessToken="token">
       <QueryClientProvider client={client}>
-        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter>
           <InsuranceContactButton origin="LISTING" target={{ listingId: LISTING }} />
         </MemoryRouter>
       </QueryClientProvider>

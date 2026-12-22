@@ -67,7 +67,7 @@ function ReasonForm({
   onSubmit: (reason: string) => void;
 }) {
   const fieldError = useFieldError();
-  const schema: z.ZodType<{ reason: string }> = optional ? optionalReasonSchema : reasonSchema;
+  const schema: z.ZodType<{ reason: string }, { reason: string }> = optional ? optionalReasonSchema : reasonSchema;
   const { register, handleSubmit, formState } = useForm<{ reason: string }>({
     resolver: zodResolver(schema),
     defaultValues: { reason: '' },

@@ -143,7 +143,7 @@ function show(path = '/listings/l-1/financing') {
   render(
     <ApiProvider baseUrl="/api" accessToken={undefined}>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/listings/:id/financing" element={<><CreditSimulatorPage /><LocationProbe /></>} />
             <Route path="/financiamiento" element={<><CreditSimulatorPage /><LocationProbe /></>} />

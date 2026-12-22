@@ -96,7 +96,7 @@ function show(signedIn: boolean, children: React.ReactNode = <Probe />) {
     <ApiProvider baseUrl="/api" accessToken={signedIn ? 'token' : undefined}>
       <QueryClientProvider client={client}>
         <BuyerLocationProvider signedIn={signedIn}>
-          <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter>
+          <MemoryRouter>{children}</MemoryRouter>
         </BuyerLocationProvider>
       </QueryClientProvider>
     </ApiProvider>,

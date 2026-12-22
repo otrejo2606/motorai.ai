@@ -81,7 +81,7 @@ function show() {
   render(
     <ApiProvider baseUrl="/api" accessToken={undefined}>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/mi-garaje']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter initialEntries={['/mi-garaje']}>
           <Routes>
             <Route path="/mi-garaje" element={<MyGaragePage />} />
           </Routes>

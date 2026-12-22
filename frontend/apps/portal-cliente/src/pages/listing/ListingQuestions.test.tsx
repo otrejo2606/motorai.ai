@@ -67,7 +67,7 @@ function show(items: unknown[], onPost?: (url: string, body: unknown) => Respons
   render(
     <ApiProvider baseUrl="/api" accessToken="token">
       <QueryClientProvider client={client}>
-        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter>
           <ListingQuestions listingId={LISTING} published />
         </MemoryRouter>
       </QueryClientProvider>
@@ -135,7 +135,7 @@ describe('Preguntas públicas de la ficha', () => {
 describe('Consejos de seguridad', () => {
   it('el aviso corto enlaza a la página de consejos', () => {
     render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <SafetyTipsNote />
       </MemoryRouter>,
     );

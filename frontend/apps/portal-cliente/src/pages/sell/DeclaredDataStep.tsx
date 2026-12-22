@@ -38,16 +38,19 @@ import type { LeaveGuard, WizardProps } from './wizard';
 import { takeImportPrefill } from './importPrefill';
 import { PlaceSelects } from '../../components/location/PlaceSelects';
 
-const requiredNumber = { invalid_type_error: 'validation.number', required_error: 'validation.required' };
+// zod 4: un solo «error» que distingue el campo vacio (undefined) del valor que no es numero.
+const requiredNumber = {
+  error: (issue: { input?: unknown }) => (issue.input === undefined ? 'validation.required' : 'validation.number'),
+};
 
 // Titulo y descripcion pueden ir vacios mientras el anuncio es borrador (D9.1 punto 6);
 // se exigen al enviarlo a revision (el backend responde LISTING_CONTENT_INCOMPLETE).
 const dataSchema = z.object({
   price: z.number(requiredNumber).positive('validation.positive').max(10000000000, 'validation.tooLarge'),
-  currency: z.enum(CURRENCIES, { errorMap: () => ({ message: 'validation.required' }) }),
+  currency: z.enum(CURRENCIES, { error: () => 'validation.required' }),
   mileage: z.number(requiredNumber).int('validation.integer').min(0, 'validation.min0').max(2000000, 'validation.tooLarge'),
-  province: z.enum(PROVINCES, { errorMap: () => ({ message: 'validation.required' }) }),
-  transmission: z.enum(TRANSMISSIONS, { errorMap: () => ({ message: 'validation.required' }) }),
+  province: z.enum(PROVINCES, { error: () => 'validation.required' }),
+  transmission: z.enum(TRANSMISSIONS, { error: () => 'validation.required' }),
   maintenanceHistory: z.string().trim().max(2000, 'validation.tooLong'),
   negotiable: z.boolean(),
   // Condiciones de venta declaradas (add-busqueda-dinamica): vacio = no declarado.

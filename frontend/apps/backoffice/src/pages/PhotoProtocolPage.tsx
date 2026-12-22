@@ -27,7 +27,7 @@ import { appConfig } from '../config';
 const slotSchema = z.object({
   required: z.boolean(),
   order: z
-    .number({ invalid_type_error: 'validation.number', required_error: 'validation.required' })
+    .number({ error: (issue) => (issue.input === undefined ? 'validation.required' : 'validation.number') })
     .int('validation.integer')
     .min(1, 'validation.orderRange')
     .max(99, 'validation.orderRange'),

@@ -27,7 +27,7 @@ function show(token = 'tok-1') {
   render(
     <ApiProvider baseUrl="/api" accessToken={undefined}>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/availability/' + token]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <MemoryRouter initialEntries={['/availability/' + token]}>
           <Routes>
             <Route path="/availability/:token" element={<AvailabilityPage />} />
           </Routes>
