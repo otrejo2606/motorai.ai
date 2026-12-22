@@ -30,6 +30,16 @@ Motoria **no ha confirmado** que Credid entregue traspasos, fecha de inscripció
 ## D6. Historial e inconsistencia de kilometraje
 Entran los anuncios que alguna vez fueron públicos más el actual; el público solo ve inspecciones que terminaron en certificado. Puntos de kilometraje: declarado en cada anuncio (fecha de publicación), odómetro confirmado de inspecciones (IA o analista) y tarjeta TIVE confirmada. Un punto menor que el máximo anterior menos `mileage-tolerance-km` (1000) es una inconsistencia; se muestra con sus dos lecturas y un consejo, sin acusar. No existe tabla de historial de precios: solo `previous_price`/`price_dropped_at` del anuncio.
 
+## D6b. Kilometraje declarado frente a la tarjeta de revisión técnica
+Motoria pide al vendedor la tarjeta de revisión técnica (DEKRA, «TIVE»). Es un documento que sube el vendedor: no hay consulta en línea a DEKRA ni a COSEVI. Se reutiliza lo que ya guarda `inspection` (`tive_card`: `odometer_km`, `inspection_date` y, en el JSON confirmado, `previousOdometerKm`); sin tabla ni migración nueva. El lector de la tarjeta ya entrega kilómetros (convierte millas).
+- **Qué cuenta**: solo la tarjeta CONFIRMADA por un analista es una lectura de la trayectoria (fuente `TECHNICAL_REVIEW`, rombo en la gráfica) y puede dejar el kilometraje «por verificar». Una tarjeta pendiente (leída por reglas, por IA o digitada) se muestra solo al vendedor y al backoffice, marcada «leída automáticamente, sin confirmar», y nunca cuenta como hecho.
+- **Evaluación** (`ReviewMileageCheck`, pura): (a) declarado menor que la tarjeta más allá de `mileage-tolerance-km` → `DECLARED_BELOW_REVIEW`; (b) declarado igual o mayor dentro de lo que el vehículo pudo recorrer desde la fecha de la revisión hasta hoy → `CONSISTENT`; (c) por encima de tolerancia + `mileage-max-km-per-year` × años transcurridos → `UNUSUAL_INCREASE`, aviso suave «revise el dato» que no deja el kilometraje por verificar; (d) odómetro actual menor que el anterior en la misma tarjeta → `previousHigher`; (e) sin tarjeta → `NO_CARD`, `SIN_DATOS` con fuente `TARJETA_REVISION_TECNICA`.
+- **SUPUESTO**: `motoria.vehicle-report.mileage-max-km-per-year=40000` es una referencia general por calibrar con datos reales; 0 lo apaga. El tiempo se cuenta hasta hoy (lo más favorable al vendedor), porque el anuncio no guarda cuándo se declaró el kilometraje.
+- **Odómetro anterior**: la tarjeta no imprime su fecha, así que se muestra como dato y no se dibuja en la gráfica (no se inventa una fecha).
+- **Dónde se ve**: `HealthyMileageView.review` y `verify` (`REVIEW_DECLARED_BELOW`, `REVIEW_ODOMETER_ORDER`, `HISTORY_INCONSISTENCY`). Con `verify` el chip del anuncio y el informe dicen «Kilometraje por verificar» en lugar de la clasificación; el backoffice ve la alerta en la revisión del anuncio; el vendedor ve el aviso en su informe y en los avisos de la tarjeta (`ODOMETER_DECLARED`), que le piden corregir o explicar.
+- **Efecto**: la inconsistencia NO bloquea la publicación ni suspende el sello de confianza: el sello no tiene hoy una señal de odómetro de la tarjeta (`TiveSealSignals` solo lleva defectos MUY GRAVE) y no se inventa una; queda como alerta para el analista, que decide. Ver Pendientes.
+- **Redacción**: siempre «dato por verificar»; nunca «odómetro alterado». Se corrigieron los avisos de `TivePolicy` que decían «posible alteración del odómetro».
+
 ## D7. Kilometraje saludable
 Tasa km/año de cada anuncio publicado o vendido (`edad = año de publicación − año modelo + 0,5`), percentiles p10/p50/p90. Orden: (1) misma marca + modelo + año; (2) misma carrocería y año modelo ±1; (3) todo el segmento (auto, moto, comercial); (4) promedio configurable. Se usa el primer grupo con `min-sample` (30) anuncios, sin contar el anuncio propio. Los precios de referencia de `ai.reference_price` no tienen kilometraje, así que no entran. Solo datos propios de Motoria.
 
@@ -53,3 +63,6 @@ Solo `RunningCost` (rendimiento y mantenimiento con su fuente) y el precio justo
 - Usar el kilometraje que el dueño anota en Mi garaje como punto del historial.
 - Páginas SEO por marca/modelo/año.
 - Calibrar los promedios de D7 con datos reales.
+- Decidir con negocio si una inconsistencia de kilometraje abierta (tarjeta confirmada frente al declarado) debe impedir el sello de confianza: hoy no hay señal para ello y queda como alerta al analista.
+- Guardar la explicación del vendedor sobre una diferencia de kilometraje (hoy la da por los canales existentes con el analista) y la fecha en que declaró el kilometraje.
+- Calibrar `mileage-max-km-per-year` con datos reales.

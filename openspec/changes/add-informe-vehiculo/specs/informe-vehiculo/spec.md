@@ -56,6 +56,41 @@ El sistema DEBE (SHALL) marcar una inconsistencia cuando un kilometraje registra
 - **WHEN** un vehículo se publicó con 148 000 km y después con 96 000 km
 - **THEN** el informe muestra la inconsistencia con ambas lecturas, sus fechas y la diferencia
 
+### Requirement: Kilometraje declarado frente a la tarjeta de revisión técnica
+El sistema DEBE (SHALL) comparar el kilometraje declarado en el anuncio con el odómetro de la tarjeta de revisión técnica (DEKRA) que entregó el vendedor, considerando el tiempo transcurrido desde la fecha de la revisión, y mostrar el resultado con su fuente como un dato por verificar. NO DEBE (MUST NOT) afirmar que el odómetro fue alterado, ni tratar como hecho una tarjeta que un analista no ha confirmado, ni consultar a DEKRA o COSEVI.
+
+#### Scenario: Declarado menor que la tarjeta
+- **WHEN** el kilometraje declarado es menor que el de la tarjeta confirmada por más de la tolerancia configurada
+- **THEN** el informe dice «Inconsistencia: el kilometraje declarado es menor que el registrado en la revisión técnica del dd/mm/aaaa» y el chip del anuncio dice «Kilometraje por verificar» en lugar de la clasificación
+
+#### Scenario: Declarado coherente
+- **WHEN** el declarado es igual o mayor que el de la tarjeta y la diferencia cabe en lo que el vehículo pudo recorrer desde la revisión
+- **THEN** el informe dice «Coherente con la revisión técnica»
+
+#### Scenario: Aumento inusual
+- **WHEN** el declarado supera al de la tarjeta en más de la tolerancia más `mileage-max-km-per-year` por los años transcurridos
+- **THEN** el informe muestra el aviso «Revise el dato», dice que el máximo anual es una referencia general, y el chip conserva su clasificación
+
+#### Scenario: Odómetro actual menor que el anterior
+- **WHEN** la tarjeta confirmada trae un odómetro actual menor que el anterior
+- **THEN** el informe lo marca como inconsistencia por verificar y el chip dice «Kilometraje por verificar»
+
+#### Scenario: Sin tarjeta
+- **WHEN** no hay una tarjeta confirmada con odómetro
+- **THEN** la comparación llega `SIN_DATOS` y el portal muestra «Sin datos disponibles de esta fuente»
+
+#### Scenario: Tarjeta sin confirmar
+- **WHEN** la tarjeta del anuncio todavía espera al analista
+- **THEN** solo el vendedor y el backoffice ven la comparación, marcada «leída automáticamente, sin confirmar», y no cambia el chip ni la gráfica
+
+#### Scenario: Inconsistencia del historial
+- **WHEN** el historial en Motoria tiene un kilometraje posterior menor que uno anterior
+- **THEN** el chip del anuncio también dice «Kilometraje por verificar»
+
+#### Scenario: Sin bloqueo automático
+- **WHEN** hay una inconsistencia de kilometraje
+- **THEN** el anuncio no se bloquea ni se suspende el sello por ello; el analista ve la alerta al revisar el anuncio y decide
+
 ### Requirement: Kilometraje saludable
 El sistema DEBE (SHALL) ubicar el kilometraje frente al rango esperado para la edad (`SUSPICIOUSLY_LOW`, `LOW`, `EXPECTED`, `HIGH`) usando solo datos de Motoria, del grupo más específico al más general, y decir con qué se comparó, con cuántos vehículos, el kilometraje típico y los km por año.
 

@@ -7,6 +7,10 @@
 --   · DEMO302 Hyundai Tucson 2019: se vendió en Motoria con 148 000 km (inspección: 148 300 km) y hoy se publica con
 --     96 000 km: el informe marca la inconsistencia de kilometraje. Sin datos opcionales del Registro («Sin datos»).
 --   · DEMO310 a DEMO323: 14 Hyundai Tucson ficticios (9 del 2019; dos en dólares) como comparables.
+--   · Tarjeta de revisión técnica (DEKRA) FICTICIA y confirmada en dos de esos comparables, para ver el kilometraje
+--     declarado frente a la tarjeta: DEMO311 (declara 104 000 km; la tarjeta de hace seis meses registró 98 500 km:
+--     coherente) y DEMO313 (declara 92 000 km; la tarjeta de hace tres meses registró 127 400 km: «Kilometraje por
+--     verificar»). No hay archivo de tarjeta: solo los datos, inventados; ninguna tarjeta real entra al repositorio.
 BEGIN;
 
 -- ---------- Vehículos ----------
@@ -95,6 +99,25 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO inspection.odometer_reading (id, country_code, plate, vehicle_id, inspection_id, reading_km, source, confirmed, observed_at, created_at, created_by, updated_at, updated_by) VALUES
   ('d3010000-0000-4000-8000-000000000312', 'CR', 'DEMO302', 'a3010000-0000-4000-8000-000000000302', 'c3010000-0000-4000-8000-000000000312', 148300, 'ANALYST', true, now() - interval '745 days', now() - interval '745 days', 'demo-seed', now() - interval '745 days', 'demo-seed')
 ON CONFLICT DO NOTHING;
+
+-- ---------- Tarjetas de revisión técnica FICTICIAS (confirmadas): kilometraje declarado frente a la tarjeta ----------
+-- Solo datos sintéticos, sin archivo (la clave de almacenamiento no apunta a nada) y sin placa, VIN ni número de tarjeta.
+INSERT INTO inspection.tive_card (id, listing_id, vehicle_id, seller_id, status, storage_key, file_name, content_type, size_bytes, sha256, source, extracted, confirmed, outcome, inspection_date, valid_until, odometer_km, reviewed_by, reviewed_at, review_note, created_at, created_by, updated_at, updated_by)
+SELECT md5('informe-demo-tive-' || c.n)::uuid, l.id, l.vehicle_id, l.seller_id, 'CONFIRMED',
+       'demo/tive/informe-demo-' || c.n || '.txt', 'tarjeta-ficticia-demo.txt', 'text/plain', 1, md5('informe-demo-tive-sha-' || c.n) || md5('informe-demo-tive-sha2-' || c.n),
+       'RULES', d.data::text, d.data::text, 'FAVORABLE', current_date - c.days_ago,
+       (date_trunc('month', current_date - c.days_ago + interval '1 year') + interval '1 month - 1 day')::date, c.km,
+       'demo-seed', now() - (c.days_ago - 2) * interval '1 day', 'Tarjeta ficticia del demo', now() - (c.days_ago - 1) * interval '1 day', 'demo-seed', now(), 'demo-seed'
+FROM (VALUES (2, 180, 98500, 86200), (4, 90, 127400, 113900)) AS c(n, days_ago, km, previous_km)
+JOIN listing.listing l ON l.id = md5('informe-demo-listing-' || c.n)::uuid
+CROSS JOIN LATERAL (SELECT jsonb_build_object(
+         'brand', 'HYUNDAI', 'style', 'TUCSON', 'modelYear', 2019,
+         'previousOdometerKm', c.previous_km, 'odometerKm', c.km,
+         'inspectionDate', to_char(current_date - c.days_ago, 'YYYY-MM-DD'),
+         'validUntil', to_char(current_date - c.days_ago + interval '1 year', 'YYYY-MM'),
+         'defects', '[]'::jsonb, 'measurements', '[]'::jsonb,
+         'resultText', 'Favorable', 'serviceType', 'ITV Periódica', 'station', 'DEMO') AS data) d
+ON CONFLICT (id) DO NOTHING;
 
 -- ---------- VIN de EJEMPLO en la caché, con proveedor DEMO (el demo no consulta la NHTSA) ----------
 INSERT INTO vehiclereport.vin_lookup (vin, provider, decode_outcome, decoded, recalls_outcome, recalls, fetched_at, expires_at, created_at, created_by, updated_at, updated_by) VALUES
