@@ -18,7 +18,13 @@ import ai.motoria.inspection.domain.ChecklistResult;
 import ai.motoria.inspection.domain.Inspection;
 import ai.motoria.inspection.domain.InspectionPhoto;
 import ai.motoria.inspection.domain.InspectionStatus;
+import ai.motoria.common.port.DtcCatalogHit;
+import ai.motoria.inspection.domain.DtcCode;
+import ai.motoria.inspection.domain.DtcResolution;
 import ai.motoria.inspection.domain.ObdCode;
+import ai.motoria.inspection.domain.ObdCodeOrigin;
+import ai.motoria.inspection.domain.ObdCodeStatus;
+import ai.motoria.inspection.domain.ObdReport;
 import ai.motoria.inspection.dto.InspectionRequests;
 import ai.motoria.inspection.dto.InspectionViews;
 import ai.motoria.inspection.event.InspectionEventProducer;
@@ -28,6 +34,7 @@ import ai.motoria.inspection.repository.ChecklistItemRepository;
 import ai.motoria.inspection.repository.ChecklistResultRepository;
 import ai.motoria.inspection.repository.InspectionPhotoRepository;
 import ai.motoria.inspection.repository.ObdCodeRepository;
+import ai.motoria.inspection.repository.ObdReportRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
@@ -89,6 +96,15 @@ public class InspectionCaptureService {
     @Inject
     InspectionRequestService inspectionRequestService;
 
+    @Inject
+    ObdReportRepository obdReportRepository;
+
+    @Inject
+    DtcResolver dtcResolver;
+
+    @Inject
+    ObdReportService obdReportService;
+
     @Audited
     @Transactional
     public InspectionViews.Inspection checkIn(UUID inspectionId) {
@@ -138,7 +154,14 @@ public class InspectionCaptureService {
                 photoRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toCaptured).toList(),
                 checklistItemRepository.listActive(inspection.getCountryCode()).stream().map(inspectionMapper::toView).toList(),
                 checklistResultRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toView).toList(),
-                obdCodeRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toView).toList());
+                obdCodeRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toView).toList(),
+                obdReportRepository.findLatest(inspection.getId()).map(InspectionCaptureService::summary).orElse(null));
+    }
+
+    static InspectionViews.ObdReportSummary summary(ObdReport report) {
+        return new InspectionViews.ObdReportSummary(report.getId(), report.getFileName(), report.getContentType(),
+                report.getSizeBytes(), report.getProtocol(), report.getDetectedVin(), report.getDetectedKm(),
+                report.getCodeCount(), report.isNoCodes(), report.isAiUsed(), report.getCreatedAt());
     }
 
     @Audited
@@ -218,14 +241,7 @@ public class InspectionCaptureService {
                 result.update(line.result(), notes);
             }
         }
-        obdCodeRepository.deleteByInspection(inspection.getId());
-        Set<String> seen = new java.util.HashSet<>();
-        for (InspectionRequests.ObdLine line : request.obdCodes()) {
-            String code = line.code().trim().toUpperCase(Locale.ROOT);
-            if (seen.add(code)) {
-                obdCodeRepository.persist(ObdCode.record(inspection.getId(), code, clean(line.description())));
-            }
-        }
+        saveObdLines(inspection, request.obdCodes());
         return session(inspectionId);
     }
 
@@ -263,7 +279,41 @@ public class InspectionCaptureService {
         }
     }
 
-    private static String clean(String value) {
+    /**
+     * add-lectura-obd: the list of the screen replaces the stored one. Each code is resolved against the catalog of the
+     * vehicle's make; a code kept from an imported report keeps its origin, report and failure byte.
+     */
+    private void saveObdLines(Inspection inspection, List<InspectionRequests.ObdLine> obdLines) {
+        Map<String, ObdCode> previous = obdCodeRepository.listByInspection(inspection.getId()).stream()
+                .collect(Collectors.toMap(ObdCode::getCode, Function.identity(), (first, second) -> first));
+        Map<String, InspectionRequests.ObdLine> lines = new java.util.LinkedHashMap<>();
+        for (InspectionRequests.ObdLine line : obdLines) {
+            String code = DtcCode.normalize(DtcCode.protocolOf(line.code().trim()), line.code()).orElseThrow(() ->
+                    new InvalidRequestException(InspectionErrorCodes.INSPECTION_CHECKLIST_INVALID, "Invalid OBD code"));
+            lines.putIfAbsent(code, line);
+        }
+        obdCodeRepository.deleteByInspection(inspection.getId());
+        if (lines.isEmpty()) {
+            return;
+        }
+        ObdVehicle vehicle = obdReportService.vehicle(inspection);
+        Map<String, DtcCatalogHit> hits = dtcResolver.lookup(lines.keySet(), vehicle);
+        for (Map.Entry<String, InspectionRequests.ObdLine> entry : lines.entrySet()) {
+            InspectionRequests.ObdLine line = entry.getValue();
+            ObdCode before = previous.get(entry.getKey());
+            ObdCodeStatus status = line.status() != null ? line.status()
+                    : before != null ? before.getStatus() : ObdCodeStatus.ACTIVE;
+            String faultByte = line.faultByte() != null ? line.faultByte().toUpperCase(Locale.ROOT)
+                    : before != null ? before.getFaultByte() : null;
+            DtcResolution resolution = dtcResolver.resolve(entry.getKey(), status, hits.get(entry.getKey()));
+            obdCodeRepository.persist(ObdCode.record(inspection.getId(), resolution.protocol(), entry.getKey(),
+                    clean(line.description()), status, faultByte,
+                    before != null ? before.getOrigin() : ObdCodeOrigin.MANUAL,
+                    before != null ? before.getReportId() : null, resolution));
+        }
+    }
+
+    static String clean(String value) {
         if (value == null) {
             return null;
         }

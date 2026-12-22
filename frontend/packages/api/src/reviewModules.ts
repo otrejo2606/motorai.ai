@@ -1,3 +1,4 @@
+import { obdCodeTone } from './obd';
 import { newDamageParts, trustSealReviewState } from './trustSeal';
 import type {
   InspectionReport,
@@ -143,8 +144,18 @@ export function mechanicalModuleFromInspection(report: InspectionReport): Review
       items.push({ tone: 'observation', checklistKey: line.labelKey, checklistCode: line.code, text: line.notes ?? undefined, source: 'WORKSHOP' });
     }
   }
+  // add-lectura-obd: critico en rojo (suspende el sello), observaciones en ambar; pendientes, historial e
+  // informativos no cambian el tono (se ven en la tabla de codigos del informe).
   for (const obd of report.obdCodes) {
-    items.push({ tone: 'observation', obdCode: obd.code, text: obd.description ?? undefined, source: 'WORKSHOP' });
+    const tone = obdCodeTone(obd);
+    if (tone === 'info') continue;
+    items.push({
+      tone,
+      obdCode: obd.code,
+      severity: obd.severity ?? undefined,
+      text: obd.description ?? obd.scannerDescription ?? undefined,
+      source: 'WORKSHOP',
+    });
   }
   for (const finding of damageItems(report)) {
     if (finding.tone === 'critical') items.push({ ...finding, source: 'WORKSHOP' });
@@ -177,7 +188,7 @@ function fromReview(review: TrustSealReview | null | undefined, key: ReviewModul
 /** Modulo de cada codigo del sello: REGISTRY_* y el VIN van al Registro; MECHANICAL_* al taller; el resto a carroceria. */
 export function sealCodeModule(code: string): ReviewModuleKey {
   if (code.startsWith('REGISTRY_') || code === 'LISTING_VIN_MISMATCH' || code === 'ALERT_VIN_MISMATCH') return 'registry';
-  if (code.startsWith('MECHANICAL_')) return 'mechanical';
+  if (code.startsWith('MECHANICAL_') || code.startsWith('OBD_')) return 'mechanical';
   return 'body';
 }
 

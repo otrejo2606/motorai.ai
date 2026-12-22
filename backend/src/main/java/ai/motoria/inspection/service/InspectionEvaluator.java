@@ -242,7 +242,10 @@ public class InspectionEvaluator {
         // The mechanical check counts as performed when the partner operator recorded it (only partners that offer
         // the service can record it).
         boolean performed = !results.isEmpty();
-        int activeObd = (int) obdCodeRepository.listByInspection(inspection.getId()).size();
+        // add-lectura-obd: pending and history codes do not count; an unknown state counts as active.
+        int activeObd = (int) obdCodeRepository.listByInspection(inspection.getId()).stream()
+                .filter(code -> code.getStatus().countsAsActive())
+                .count();
         return new CertificationLevelPolicy.Input(
                 inspection.getMode(),
                 inspection.getMode() == InspectionMode.PARTNER && !photos.isEmpty(),

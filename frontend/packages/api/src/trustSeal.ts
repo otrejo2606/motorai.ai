@@ -33,6 +33,7 @@ export function trustSealCodeKey(code: string): string {
     return code === 'NEW_DAMAGE_REPORTED' ? 'trustSeal.code.NEW_DAMAGE_REPORTED' : 'trustSeal.code.NEW_DAMAGE';
   }
   if (code.startsWith('CHECKLIST_')) return 'trustSeal.code.CHECKLIST_FAILED';
+  if (code.startsWith('OBD_')) return 'trustSeal.code.OBD_CODE';
   if (code === 'LISTING_VIN_MISMATCH' || code === 'REGISTRY_OWNER_MISMATCH') return 'trustSeal.code.' + code;
   const [prefix, ...rest] = code.split('_');
   const value = rest.join('_');

@@ -1,0 +1,11 @@
+Full system scan
+[ECM] Engine control module ......... 2 fault(s)
+   P0217 Engine coolant over temperature condition    Current
+   P0102 Mass air flow circuit low                    History
+[TCM] Transmission control module ... 1 fault(s)
+   P0741 Torque converter clutch performance          Stored
+[ABS] Anti-lock brakes .............. 1 fault(s)
+   C0110 Pump motor circuit                           Stored
+[SRS] Airbag ........................ 1 fault(s)
+   B0001 Driver frontal stage 1 deployment control    Confirmed
+[BCM] Body control .................. 0 fault(s)

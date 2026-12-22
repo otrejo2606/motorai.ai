@@ -1,0 +1,4 @@
+Lectura de destellos (vehiculo 1992)
+Codigo 12 - senal de RPM
+Codigo 21 - sensor de oxigeno
+Voltaje 12 v ; 55 kpa

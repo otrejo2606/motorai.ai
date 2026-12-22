@@ -34,6 +34,15 @@ public final class InspectionErrorCodes {
     public static final String INSPECTION_DECISION_INVALID = "INSPECTION_DECISION_INVALID";
     public static final String INSPECTION_REPORT_NOT_AVAILABLE = "INSPECTION_REPORT_NOT_AVAILABLE";
     public static final String INSPECTION_REPORT_FAILED = "INSPECTION_REPORT_FAILED";
+    // add-lectura-obd: import of the scanner report.
+    public static final String INSPECTION_OBD_REPORT_EMPTY = "INSPECTION_OBD_REPORT_EMPTY";
+    public static final String INSPECTION_OBD_REPORT_TOO_LARGE = "INSPECTION_OBD_REPORT_TOO_LARGE";
+    public static final String INSPECTION_OBD_REPORT_TOO_MANY_PAGES = "INSPECTION_OBD_REPORT_TOO_MANY_PAGES";
+    public static final String INSPECTION_OBD_REPORT_ENCRYPTED = "INSPECTION_OBD_REPORT_ENCRYPTED";
+    public static final String INSPECTION_OBD_REPORT_UNREADABLE = "INSPECTION_OBD_REPORT_UNREADABLE";
+    public static final String INSPECTION_OBD_REPORT_NO_TEXT = "INSPECTION_OBD_REPORT_NO_TEXT";
+    public static final String INSPECTION_OBD_NO_CODES_UNCONFIRMED = "INSPECTION_OBD_NO_CODES_UNCONFIRMED";
+    public static final String INSPECTION_OBD_REPORT_NOT_FOUND = "INSPECTION_OBD_REPORT_NOT_FOUND";
 
     private InspectionErrorCodes() {
     }

@@ -10,6 +10,8 @@ import {
   useAddFinding,
   useApproveInspection,
   useCorrectReadings,
+  useDownloadObdReportPdf,
+  useObdReportFile,
   useInspectionReview,
   useReanalyzeInspection,
   useRejectInspection,
@@ -29,6 +31,7 @@ import {
   Card,
   ErrorAlert,
   Loading,
+  ObdCodesTable,
   PageTitle,
   SelectField,
   TextAreaField,
@@ -73,6 +76,8 @@ export function InspectionReviewPage() {
   const reject = useRejectInspection();
   const reanalyze = useReanalyzeInspection();
   const revoke = useRevokeCertification();
+  const obdPdf = useDownloadObdReportPdf();
+  const obdFile = useObdReportFile();
   const panelOptions = useEnumOptions(VEHICLE_PANELS, 'panel');
   const typeOptions = useEnumOptions(DAMAGE_TYPES, 'damageType');
   const severityOptions = useEnumOptions(DAMAGE_SEVERITIES, 'damageSeverity');
@@ -405,7 +410,7 @@ export function InspectionReviewPage() {
         </ul>
       </Card>
 
-      {data.checklistResults.length > 0 || data.obdCodes.length > 0 ? (
+      {data.checklistResults.length > 0 || data.obdCodes.length > 0 || data.obdReport ? (
         <Card title={t('backoffice.inspectionReview.checklistTitle')}>
           <ul>
             {data.checklistResults.map((line) => (
@@ -416,14 +421,47 @@ export function InspectionReviewPage() {
             ))}
           </ul>
           <h3>{t('backoffice.inspectionReview.obdTitle')}</h3>
-          <ul>
-            {data.obdCodes.map((code) => (
-              <li key={code.code}>
-                {code.code}
-                {code.description ? ': ' + code.description : ''}
-              </li>
-            ))}
-          </ul>
+          {data.obdReport ? (
+            <p>
+              {data.obdReport.noCodes
+                ? t('obd.import.lastReportNoCodes', { file: data.obdReport.fileName ?? t('obd.import.pastedText') })
+                : t('obd.import.lastReport', { file: data.obdReport.fileName ?? t('obd.import.pastedText'), count: data.obdReport.codeCount })}
+              {data.obdReport.aiUsed ? <> · <Badge tone="info">{t('obd.origin.AI')}</Badge></> : null}
+              {data.obdReport.detectedVin ? ' · VIN ' + data.obdReport.detectedVin : ''}
+              {data.obdReport.detectedKm !== null ? ' · ' + format.number(data.obdReport.detectedKm) + ' km' : ''}
+            </p>
+          ) : null}
+          <ObdCodesTable codes={data.obdCodes} showOrigin />
+          <ErrorAlert error={obdPdf.error ?? obdFile.error} />
+          <div className="m-actions">
+            <Button
+              variant="secondary"
+              loading={obdPdf.isPending}
+              onClick={() =>
+                obdPdf.mutate(
+                  { inspectionId: id, language: i18n.language },
+                  {
+                    onSuccess: (blob) => {
+                      const url = URL.createObjectURL(blob);
+                      window.open(url, '_blank', 'noopener');
+                      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    },
+                  },
+                )
+              }
+            >
+              {t('obd.print')}
+            </Button>
+            {data.obdReport ? (
+              <Button
+                variant="secondary"
+                loading={obdFile.isPending}
+                onClick={() => obdFile.mutate(id, { onSuccess: (file) => window.open(file.url, '_blank', 'noopener') })}
+              >
+                {t('obd.originalFile')}
+              </Button>
+            ) : null}
+          </div>
         </Card>
       ) : null}
 

@@ -16,6 +16,10 @@ public final class CatalogErrorCodes {
     public static final String CATALOG_PENDING_DECIDED = "CATALOG_PENDING_DECIDED";
     public static final String CATALOG_DECISION_INVALID = "CATALOG_DECISION_INVALID";
     public static final String CATALOG_VIN_INVALID = "CATALOG_VIN_INVALID";
+    /** add-lectura-obd: a row of the trouble code import is invalid (details "row N: problem"). */
+    public static final String CATALOG_DTC_IMPORT_INVALID = "CATALOG_DTC_IMPORT_INVALID";
+    public static final String CATALOG_DTC_NOT_FOUND = "CATALOG_DTC_NOT_FOUND";
+    public static final String CATALOG_DTC_INVALID = "CATALOG_DTC_INVALID";
 
     private CatalogErrorCodes() {
     }

@@ -1,0 +1,4 @@
+Modulo;Codigo;Descripcion;Estado
+ECM;P0301;Falla de encendido cilindro 1;Activo
+ECM;P0420;Eficiencia del catalizador baja;Pendiente
+ABS;C0035;Sensor de velocidad rueda delantera izquierda;Confirmado

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CHECKLIST_OUTCOMES,
+  OBD_CODE_STATUSES,
   acceptFor,
   useCapturePhoto,
   useCaptureSession,
@@ -11,6 +12,7 @@ import {
   useUploadFile,
   useUploadLimits,
   type ChecklistOutcome,
+  type ObdCodeStatus,
   type PhotoSlotCode,
 } from '@motoria/api';
 import {
@@ -21,20 +23,27 @@ import {
   ErrorAlert,
   FileField,
   Loading,
+  ObdSeverityBadge,
   PageTitle,
   SelectField,
   TextField,
   useEnumOptions,
 } from '@motoria/ui';
-import { mergeChecklistResults, mergeObdLines, type ChecklistEntry, type ObdLine } from './checklistForm';
+import {
+  isValidObdCode,
+  mergeChecklistResults,
+  mergeObdLines,
+  obdLinesToSave,
+  type ChecklistEntry,
+  type ObdLine,
+} from './checklistForm';
+import { ObdImportDialog } from './ObdImportDialog';
 
 interface Position {
   latitude: number;
   longitude: number;
   accuracyMeters: number;
 }
-
-const OBD_CODE = /^[A-Za-z0-9]{4,10}$/;
 
 /** Ubicacion del dispositivo; null si el navegador no la da (la foto se guarda sin sello de aliado). */
 function currentPosition(): Promise<Position | null> {
@@ -70,6 +79,9 @@ export function PartnerCapturePage() {
   const saveChecklist = useSaveChecklist();
   const complete = useCompleteCapture();
   const outcomeOptions = useEnumOptions(CHECKLIST_OUTCOMES, 'checklistOutcome');
+  const obdStatusOptions = useEnumOptions(OBD_CODE_STATUSES, 'obd.status');
+  const [importOpen, setImportOpen] = useState(false);
+  const [imported, setImported] = useState(false);
   const [busySlot, setBusySlot] = useState<PhotoSlotCode | null>(null);
   const [locationMissing, setLocationMissing] = useState(false);
   const [results, setResults] = useState<Record<string, ChecklistEntry>>({});
@@ -133,7 +145,7 @@ export function PartnerCapturePage() {
     }
   };
 
-  const obdValid = obd.every((line) => OBD_CODE.test(line.code.trim()));
+  const obdValid = obd.every((line) => line.code.trim() === '' || isValidObdCode(line.code));
 
   const submitChecklist = () => {
     const items = Object.entries(results)
@@ -147,9 +159,7 @@ export function PartnerCapturePage() {
       inspectionId: id,
       body: {
         items,
-        obdCodes: obd
-          .filter((line) => line.code.trim() !== '')
-          .map((line) => ({ code: line.code.trim().toUpperCase(), description: line.description.trim() || undefined })),
+        obdCodes: obdLinesToSave(obd),
       },
     });
   };
@@ -230,13 +240,33 @@ export function PartnerCapturePage() {
             ))}
           </div>
           <h3>{t('partnerPortal.obdTitle')}</h3>
+          <p>{t('obd.import.intro')}</p>
+          <div className="m-actions">
+            <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              {t('obd.import.open')}
+            </Button>
+          </div>
+          {data.obdReport ? (
+            <p className="m-field__hint">
+              {data.obdReport.noCodes
+                ? t('obd.import.lastReportNoCodes', { file: data.obdReport.fileName ?? t('obd.import.pastedText') })
+                : t('obd.import.lastReport', { file: data.obdReport.fileName ?? t('obd.import.pastedText'), count: data.obdReport.codeCount })}
+            </p>
+          ) : null}
+          {imported ? <Alert tone="success" title={t('obd.import.done')} /> : null}
           {obd.map((line, index) => (
             <div key={index} className="m-form-grid">
               <TextField
                 label={t('partnerPortal.obdCode')}
                 value={line.code}
                 maxLength={10}
-                error={line.code.trim() !== '' && !OBD_CODE.test(line.code.trim()) ? t('validation.obdCode') : undefined}
+                error={line.code.trim() !== '' && !isValidObdCode(line.code) ? t('validation.obdCode') : undefined}
+                hint={
+                  line.stored && line.stored.code === line.code
+                    ? (line.stored.description ?? t('obd.table.noDescription')) +
+                      (line.stored.origin && line.stored.origin !== 'MANUAL' ? ' · ' + t('obd.origin.' + line.stored.origin) : '')
+                    : undefined
+                }
                 onChange={(event) =>
                   updateObd((lines) =>
                     lines.map((current, position) => (position === index ? { ...current, code: event.target.value } : current)),
@@ -253,13 +283,26 @@ export function PartnerCapturePage() {
                   )
                 }
               />
+              <SelectField
+                label={t('obd.table.status')}
+                options={obdStatusOptions}
+                value={line.status}
+                onChange={(event) =>
+                  updateObd((lines) =>
+                    lines.map((current, position) =>
+                      position === index ? { ...current, status: event.target.value as ObdCodeStatus } : current,
+                    ),
+                  )
+                }
+              />
+              {line.stored && line.stored.code === line.code ? <ObdSeverityBadge severity={line.stored.severity} /> : null}
               <Button variant="link" onClick={() => updateObd((lines) => lines.filter((_, position) => position !== index))}>
                 {t('partnerPortal.removeObd')}
               </Button>
             </div>
           ))}
           <div className="m-actions">
-            <Button variant="secondary" onClick={() => updateObd((lines) => [...lines, { code: '', description: '' }])}>
+            <Button variant="secondary" onClick={() => updateObd((lines) => [...lines, { code: '', description: '', status: 'ACTIVE' }])}>
               {t('partnerPortal.addObd')}
             </Button>
             <Button disabled={!obdValid} loading={saveChecklist.isPending} onClick={submitChecklist}>
@@ -267,6 +310,18 @@ export function PartnerCapturePage() {
             </Button>
           </div>
           {saveChecklist.isSuccess ? <Alert tone="success" title={t('partnerPortal.checklistSaved')} /> : null}
+          <ObdImportDialog
+            inspectionId={id}
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            onDone={(saved) => {
+              // La sesion que devuelve el servidor ya trae los codigos confirmados: se muestran tal cual.
+              obdDirty.current = false;
+              setObd(mergeObdLines(saved.obdCodes, [], false));
+              setImportOpen(false);
+              setImported(true);
+            }}
+          />
         </Card>
       ) : null}
 

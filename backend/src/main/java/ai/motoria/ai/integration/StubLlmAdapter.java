@@ -30,10 +30,38 @@ public class StubLlmAdapter implements LlmPort {
 
     @Override
     public LlmResponse complete(LlmRequest request) {
-        String content = request.useCase() == AiUseCase.LISTING_COPY
-                ? listingCopy(request.userContent())
-                : emptyExtraction();
+        String content;
+        if (request.useCase() == AiUseCase.LISTING_COPY) {
+            content = listingCopy(request.userContent());
+        } else if (request.useCase() == AiUseCase.OBD_REPORT_READING) {
+            content = obdReading(request);
+        } else {
+            content = emptyExtraction();
+        }
         return new LlmResponse(content, PROVIDER, "stub-model", 0, 0, 0L);
+    }
+
+    /**
+     * add-lectura-obd: with images (a photo of the scanner or a scanned PDF) a fixed sample reading, so the photo path
+     * can be shown in the demo and tested (the workshop still confirms it); with text, no codes (the stub never
+     * invents codes for a text the rules could not read).
+     */
+    private String obdReading(LlmRequest request) {
+        ObjectNode root = objectMapper.createObjectNode();
+        var codes = root.putArray("codes");
+        if (request.pngImagesBase64() != null && !request.pngImagesBase64().isEmpty()) {
+            ObjectNode first = codes.addObject();
+            first.put("code", "P0301");
+            first.put("status", "ACTIVE");
+            first.put("scannerDescription", "Cylinder 1 misfire detected (stub sample)");
+            ObjectNode second = codes.addObject();
+            second.put("code", "P0420");
+            second.put("status", "PENDING");
+            second.put("scannerDescription", "Catalyst efficiency below threshold (stub sample)");
+        }
+        root.putNull("vin");
+        root.putNull("odometerKm");
+        return root.toString();
     }
 
     private String emptyExtraction() {

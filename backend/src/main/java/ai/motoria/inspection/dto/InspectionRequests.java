@@ -1,5 +1,6 @@
 package ai.motoria.inspection.dto;
 
+import ai.motoria.common.port.ObdProtocol;
 import ai.motoria.inspection.domain.AlertStatus;
 import ai.motoria.inspection.domain.ChecklistCategory;
 import ai.motoria.inspection.domain.ChecklistOutcome;
@@ -9,6 +10,8 @@ import ai.motoria.inspection.domain.FailEffect;
 import ai.motoria.inspection.domain.FindingStatus;
 import ai.motoria.inspection.domain.InspectionLevel;
 import ai.motoria.inspection.domain.InspectionMode;
+import ai.motoria.inspection.domain.ObdCodeOrigin;
+import ai.motoria.inspection.domain.ObdCodeStatus;
 import ai.motoria.inspection.domain.VehiclePanel;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -68,9 +71,53 @@ public final class InspectionRequests {
             @Size(max = 500) String notes) {
     }
 
+    /**
+     * A code typed by the workshop (or kept from an imported report): OBD-II (P, B, C or U, a digit 0-3 and three hex
+     * digits) or OBD-I (two to four digits). The status defaults to ACTIVE.
+     */
     public record ObdLine(
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9]{4,10}") String code,
-            @Size(max = 300) String description) {
+            @NotBlank @Pattern(regexp = DTC_PATTERN) String code,
+            @Size(max = 300) String description,
+            ObdCodeStatus status,
+            @Pattern(regexp = "[0-9A-Fa-f]{2}") String faultByte) {
+
+        public ObdLine(String code, String description) {
+            this(code, description, null, null);
+        }
+    }
+
+    /** Trouble code accepted from the workshop, in any letter case: OBD-II or OBD-I. */
+    public static final String DTC_PATTERN = "[PBCUpbcu][0-3][0-9A-Fa-f]{3}|[0-9]{2,4}";
+
+    /**
+     * The scanner report of any scanner: a file in base64 (CSV, TXT, PDF with or without text, or a photo JPG, PNG,
+     * WEBP or HEIC of the scanner screen or of a printed report) or pasted text, one of both. {@code protocol}
+     * corrects the protocol of the vehicle (null: by its make and year).
+     */
+    public record ObdReportInput(
+            @Size(max = 200) String fileName,
+            @Size(max = 7_200_000) String contentBase64,
+            @Size(max = 200_000) String text,
+            ObdProtocol protocol) {
+    }
+
+    /** A code of the report as the workshop confirmed it in the preview. */
+    public record ObdImportLine(
+            @NotBlank @Pattern(regexp = DTC_PATTERN) String code,
+            @NotNull ObdCodeStatus status,
+            @Pattern(regexp = "[0-9A-Fa-f]{2}") String faultByte,
+            @Size(max = 300) String scannerDescription,
+            ObdCodeOrigin origin) {
+    }
+
+    /**
+     * Confirmation of an imported report: the same file or text of the preview and the codes as confirmed. An empty
+     * list needs {@code noCodes = true} (the report shows a clean vehicle). The codes replace the inspection's list.
+     */
+    public record ConfirmObdReport(
+            @NotNull @Valid ObdReportInput report,
+            @NotNull @Size(max = 60) List<@Valid @NotNull ObdImportLine> codes,
+            boolean noCodes) {
     }
 
     public record SaveChecklist(

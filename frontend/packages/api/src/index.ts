@@ -19,6 +19,7 @@ export * from './appointments';
 export * from './inspectionHooks';
 export * from './pricing';
 export * from './catalog';
+export * from './obd';
 export * from './payments';
 export * from './promotion';
 export * from './videos';

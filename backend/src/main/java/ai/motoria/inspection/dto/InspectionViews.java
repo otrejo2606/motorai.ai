@@ -1,5 +1,10 @@
 package ai.motoria.inspection.dto;
 
+import ai.motoria.common.port.ObdProtocol;
+import ai.motoria.inspection.domain.DtcSeverity;
+import ai.motoria.inspection.domain.DtcSystem;
+import ai.motoria.inspection.domain.ObdCodeOrigin;
+import ai.motoria.inspection.domain.ObdCodeStatus;
 import ai.motoria.inspection.domain.AlertCode;
 import ai.motoria.inspection.domain.AlertSeverity;
 import ai.motoria.inspection.domain.AlertStatus;
@@ -151,9 +156,91 @@ public final class InspectionViews {
             String notes) {
     }
 
+    /**
+     * A code of the inspection (add-lectura-obd). {@code description} is the catalog one (null when the catalog does not
+     * have it); {@code scannerDescription} is the text the scanner report or the workshop gave, kept as written.
+     * {@code critical} says it suspends the seal (active code at or above the configured severity).
+     */
     public record Obd(
             String code,
-            String description) {
+            ObdProtocol protocol,
+            String description,
+            String scannerDescription,
+            ObdCodeStatus status,
+            String faultByte,
+            DtcSeverity severity,
+            DtcSystem system,
+            String catalogSource,
+            boolean catalogued,
+            boolean manufacturerSpecific,
+            ObdCodeOrigin origin,
+            boolean critical) {
+    }
+
+    /** Summary of the scanner report imported into the inspection. */
+    public record ObdReportSummary(
+            UUID id,
+            String fileName,
+            String contentType,
+            int sizeBytes,
+            ObdProtocol protocol,
+            String detectedVin,
+            Integer detectedKm,
+            int codeCount,
+            boolean noCodes,
+            boolean aiUsed,
+            Instant uploadedAt) {
+    }
+
+    /** A code of the preview, resolved against the catalog. */
+    public record ObdPreviewCode(
+            String code,
+            ObdCodeOrigin origin,
+            String faultByte,
+            ObdCodeStatus status,
+            String scannerDescription,
+            String description,
+            DtcSeverity severity,
+            DtcSystem system,
+            String source,
+            boolean catalogued,
+            boolean manufacturerSpecific,
+            String severityRule,
+            boolean critical) {
+    }
+
+    /**
+     * What the system read in the scanner report, before the workshop confirms it.
+     *
+     * @param protocol          protocol used to read the report (the vehicle's, or the one the workshop chose)
+     * @param suggestedProtocol protocol of the vehicle by its make and year
+     * @param vinMatch          MATCH, MISMATCH or null when the report has no VIN or Motoria has none to compare
+     * @param kmMatch           MATCH, MISMATCH or null when the report has no odometer or there is no reference
+     * @param aiUsed            the AI reading was asked (photo, scanned PDF or a text without codes for the rules)
+     * @param aiError           stable error code when the AI reading failed; the workshop can still type the codes
+     */
+    public record ObdPreview(
+            String fileName,
+            String contentType,
+            int sizeBytes,
+            ObdProtocol protocol,
+            ObdProtocol suggestedProtocol,
+            String makeCode,
+            Integer modelYear,
+            List<ObdPreviewCode> codes,
+            boolean noCodes,
+            String detectedVin,
+            String expectedVin,
+            MatchResult vinMatch,
+            Integer detectedKm,
+            Integer expectedKm,
+            MatchResult kmMatch,
+            boolean aiUsed,
+            String aiError) {
+    }
+
+    /** Short-lived URL of the original scanner report (backoffice). */
+    public record ObdReportFile(String url, Instant expiresAt, String fileName, String contentType) {
     }
 
     /**
@@ -173,7 +260,8 @@ public final class InspectionViews {
             List<CapturedPhoto> photos,
             List<ChecklistItem> checklistItems,
             List<ChecklistResult> checklistResults,
-            List<Obd> obdCodes) {
+            List<Obd> obdCodes,
+            ObdReportSummary obdReport) {
     }
 
     public record ReviewPhoto(
@@ -267,6 +355,7 @@ public final class InspectionViews {
             Readings readings,
             List<ChecklistResult> checklistResults,
             List<Obd> obdCodes,
+            ObdReportSummary obdReport,
             AiView ai,
             InspectionLevel proposedLevel,
             InspectionLevel maxLevel,

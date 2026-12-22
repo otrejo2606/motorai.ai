@@ -15,6 +15,7 @@ import ai.motoria.inspection.domain.DamageFinding;
 import ai.motoria.inspection.domain.Inspection;
 import ai.motoria.inspection.domain.InspectionAlert;
 import ai.motoria.inspection.domain.InspectionPhoto;
+import ai.motoria.inspection.domain.ObdCriticality;
 import ai.motoria.inspection.dto.InspectionReport;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
 import ai.motoria.inspection.integration.InspectionPdfRenderer;
@@ -87,6 +88,9 @@ public class InspectionReportService {
 
     @Inject
     InspectionPdfRenderer pdfRenderer;
+
+    @Inject
+    ObdSettings obdSettings;
 
     @Transactional
     public InspectionReport report(UUID inspectionId) {
@@ -175,7 +179,11 @@ public class InspectionReportService {
                         })
                         .toList(),
                 obdCodeRepository.listByInspection(id).stream()
-                        .map(code -> new InspectionReport.Obd(code.getCode(), code.getDescription()))
+                        .map(code -> new InspectionReport.Obd(code.getCode(), code.getCatalogDescription(),
+                                code.getDescription(), code.getProtocol(), code.getStatus(), code.getSeverity(),
+                                code.getSystem(), code.getCatalogSource(), code.getOrigin(),
+                                ObdCriticality.critical(code.getStatus(), code.getSeverity(),
+                                        obdSettings.sealCriticalMinSeverity())))
                         .toList());
     }
 

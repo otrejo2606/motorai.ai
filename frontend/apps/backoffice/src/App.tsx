@@ -28,6 +28,7 @@ import { PricingInferencesPage } from './pages/PricingInferencesPage';
 import { ReferencePricesPage } from './pages/ReferencePricesPage';
 import { RunningCostsPage } from './pages/RunningCostsPage';
 import { CatalogPage } from './pages/CatalogPage';
+import { DtcCodesPage } from './pages/DtcCodesPage';
 import { CatalogPendingPage } from './pages/CatalogPendingPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { VerificationOrderDetailPage } from './pages/VerificationOrderDetailPage';
@@ -168,6 +169,7 @@ export function App() {
         { to: '/pricing/running-costs', label: t('backoffice.nav.runningCosts'), icon: 'fuel', hint: t('backoffice.navHints.runningCosts') },
         { to: '/catalog', label: t('catalog.nav.catalog'), icon: 'catalog', hint: t('backoffice.navHints.catalog'), end: true },
         { to: '/catalog/pending', label: t('catalog.nav.pending'), icon: 'pending', hint: t('backoffice.navHints.catalogPending') },
+        { to: '/catalog/obd-codes', label: t('obdCatalog.nav'), icon: 'checklist', hint: t('obdCatalog.navHint') },
         { to: '/photo-protocol', label: t('backoffice.nav.photoProtocol'), icon: 'protocol', hint: t('backoffice.navHints.photoProtocol') },
         { to: '/checklist', label: t('backoffice.nav.checklist'), icon: 'checklist', hint: t('backoffice.navHints.checklist') },
       ],
@@ -255,6 +257,7 @@ export function App() {
         <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
         <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />
         <Route path="/catalog/pending" element={<Admin><CatalogPendingPage /></Admin>} />
+        <Route path="/catalog/obd-codes" element={<Admin><DtcCodesPage /></Admin>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </AdminShell>

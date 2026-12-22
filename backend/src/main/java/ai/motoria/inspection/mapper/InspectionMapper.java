@@ -8,9 +8,14 @@ import ai.motoria.inspection.domain.DamageFinding;
 import ai.motoria.inspection.domain.Inspection;
 import ai.motoria.inspection.domain.InspectionAlert;
 import ai.motoria.inspection.domain.InspectionPhoto;
+import ai.motoria.inspection.domain.DtcCode;
+import ai.motoria.inspection.domain.DtcSeverity;
 import ai.motoria.inspection.domain.ObdCode;
+import ai.motoria.inspection.domain.ObdCriticality;
+import ai.motoria.inspection.service.ObdSettings;
 import ai.motoria.inspection.dto.InspectionViews;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import java.time.Instant;
 
@@ -19,6 +24,9 @@ import java.time.Instant;
  */
 @ApplicationScoped
 public class InspectionMapper {
+
+    @Inject
+    ObdSettings obdSettings;
 
     public InspectionViews.Inspection toView(Inspection inspection, PartnerAppointmentSnapshot appointment,
                                              CertificationSnapshot certification) {
@@ -157,6 +165,10 @@ public class InspectionMapper {
     }
 
     public InspectionViews.Obd toView(ObdCode code) {
-        return new InspectionViews.Obd(code.getCode(), code.getDescription());
+        return new InspectionViews.Obd(code.getCode(), code.getProtocol(), code.getCatalogDescription(),
+                code.getDescription(), code.getStatus(), code.getFaultByte(), code.getSeverity(), code.getSystem(),
+                code.getCatalogSource(), code.getCatalogDescription() != null, DtcCode.isManufacturerSpecific(code.getCode()),
+                code.getOrigin(), ObdCriticality.critical(code.getStatus(), code.getSeverity(),
+                        obdSettings == null ? DtcSeverity.CRITICAL : obdSettings.sealCriticalMinSeverity()));
     }
 }

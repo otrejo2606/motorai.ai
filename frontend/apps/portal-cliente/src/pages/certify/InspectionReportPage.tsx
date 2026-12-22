@@ -1,8 +1,14 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { inspectionReportModules, useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
-import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, ReviewModules, useFormat } from '@motoria/ui';
+import {
+  inspectionReportModules,
+  useDownloadObdReportPdf,
+  useDownloadReportPdf,
+  useInspectionReport,
+  type InspectionReport,
+} from '@motoria/api';
+import { Alert, Badge, Button, Card, ErrorAlert, Loading, ObdCodesTable, PageTitle, ReviewModules, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { InsuranceContactCard } from '../coverage/InsuranceContactDialog';
 
@@ -71,6 +77,7 @@ export function InspectionReportPage() {
   const format = useFormat(appConfig.currency);
   const report = useInspectionReport(id);
   const download = useDownloadReportPdf();
+  const obdPdf = useDownloadObdReportPdf();
 
   if (report.isLoading) return <Loading />;
   if (!report.data) {
@@ -85,8 +92,8 @@ export function InspectionReportPage() {
   const money = (value: number | null) => format.price(value, data.currency);
   const vehicle = [data.vehicle.brand, data.vehicle.model, data.vehicle.year].filter(Boolean).join(' ');
 
-  const openPdf = () => {
-    download.mutate(
+  const openPdf = (kind: 'report' | 'obd' = 'report') => {
+    (kind === 'obd' ? obdPdf : download).mutate(
       { inspectionId: data.inspectionId, language: i18n.language },
       {
         onSuccess: (blob) => {
@@ -101,7 +108,7 @@ export function InspectionReportPage() {
   return (
     <article>
       <PageTitle subtitle={vehicle}>{t('report.title')}</PageTitle>
-      <ErrorAlert error={download.error} />
+      <ErrorAlert error={download.error ?? obdPdf.error} />
       <Card title={t('report.level')}>
         <p>
           {data.level ? (
@@ -131,7 +138,7 @@ export function InspectionReportPage() {
             value: [data.model.provider, data.model.model, data.model.promptVersion].filter(Boolean).join(' / ') || '-',
           })}
         </p>
-        <Button variant="secondary" loading={download.isPending} onClick={openPdf}>
+        <Button variant="secondary" loading={download.isPending} onClick={() => openPdf()}>
           {t('report.downloadPdf')}
         </Button>
       </Card>
@@ -195,15 +202,12 @@ export function InspectionReportPage() {
             ))}
           </ul>
           <h3>{t('report.obd')}</h3>
-          {data.obdCodes.length === 0 ? <p>{t('report.noObd')}</p> : null}
-          <ul>
-            {data.obdCodes.map((obd) => (
-              <li key={obd.code}>
-                {obd.code}
-                {obd.description ? ': ' + obd.description : ''}
-              </li>
-            ))}
-          </ul>
+          {data.obdCodes.length === 0 ? <p>{t('report.noObd')}</p> : <ObdCodesTable codes={data.obdCodes} />}
+          <div className="m-actions">
+            <Button variant="secondary" loading={obdPdf.isPending} onClick={() => openPdf('obd')}>
+              {t('obd.print')}
+            </Button>
+          </div>
         </Card>
       ) : null}
 

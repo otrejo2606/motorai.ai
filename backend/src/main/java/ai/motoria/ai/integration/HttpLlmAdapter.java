@@ -124,9 +124,30 @@ public class HttpLlmAdapter implements LlmPort {
             for (String image : request.pngImagesBase64()) {
                 ObjectNode part = parts.addObject();
                 part.put("type", "image_url");
-                part.putObject("image_url").put("url", "data:image/png;base64," + image);
+                part.putObject("image_url").put("url", "data:" + imageType(image) + ";base64," + image);
             }
         }
         return body;
+    }
+
+    /** Media type of a base64 image by its first bytes (PNG pages, or the JPEG/WEBP/HEIC photos of add-lectura-obd). */
+    static String imageType(String base64) {
+        if (base64.startsWith("/9j/")) {
+            return "image/jpeg";
+        }
+        if (base64.startsWith("UklGR")) {
+            return "image/webp";
+        }
+        if (base64.length() >= 16) {
+            try {
+                byte[] head = java.util.Base64.getDecoder().decode(base64.substring(0, 16));
+                if (head[4] == 'f' && head[5] == 't' && head[6] == 'y' && head[7] == 'p') {
+                    return "image/heic";
+                }
+            } catch (IllegalArgumentException exception) {
+                return "image/png";
+            }
+        }
+        return "image/png";
     }
 }

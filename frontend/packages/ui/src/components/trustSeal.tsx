@@ -21,7 +21,9 @@ export function useTrustSealCodeLabel() {
   const { t, i18n } = useTranslation();
   return (code: string): string => {
     const key = trustSealCodeKey(code);
-    return i18n.exists(key) ? t(key) : t('trustSeal.code.OTHER');
+    // add-lectura-obd: OBD_P0217 y MECHANICAL_OBD_P0217 muestran el codigo leido por el taller.
+    const obd = /^(?:MECHANICAL_)?OBD_(.+)$/.exec(code);
+    return i18n.exists(key) ? t(key, { code: obd ? obd[1] : code }) : t('trustSeal.code.OTHER');
   };
 }
 

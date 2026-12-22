@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CATALOG_CSV_HEADER,
@@ -268,6 +269,11 @@ function EntryTable({
                       >
                         {row.active ? t('catalog.admin.deactivate') : t('catalog.admin.reactivate')}
                       </Button>
+                      {level === 'makes' ? (
+                        <Link className="m-btn m-btn--secondary" to={'/catalog/obd-codes?make=' + encodeURIComponent(row.code)}>
+                          {t('obdCatalog.viewForMake')}
+                        </Link>
+                      ) : null}
                     </div>
                   </td>
                 </tr>

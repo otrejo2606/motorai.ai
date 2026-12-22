@@ -10,5 +10,7 @@ public enum AiUseCase {
     LISTING_COPY,
     INSPECTION_VISION,
     PRICE_ESTIMATE,
-    BUYER_RECOMMENDATION
+    BUYER_RECOMMENDATION,
+    /** add-lectura-obd: reading of a scanner report the rules could not read (photo, scanned PDF, odd text). */
+    OBD_REPORT_READING
 }

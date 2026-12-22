@@ -10,12 +10,15 @@ import ai.motoria.inspection.domain.Inspection;
 import ai.motoria.inspection.domain.InspectionAlert;
 import ai.motoria.inspection.domain.InspectionLevel;
 import ai.motoria.inspection.domain.InspectionMode;
+import ai.motoria.inspection.domain.ObdCode;
+import ai.motoria.inspection.domain.ObdCriticality;
 import ai.motoria.inspection.domain.SealFindingPolicy;
 import ai.motoria.inspection.repository.ChecklistItemRepository;
 import ai.motoria.inspection.repository.ChecklistResultRepository;
 import ai.motoria.inspection.repository.DamageFindingRepository;
 import ai.motoria.inspection.repository.InspectionAlertRepository;
 import ai.motoria.inspection.repository.InspectionRepository;
+import ai.motoria.inspection.repository.ObdCodeRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -56,6 +59,15 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
     @Inject
     ChecklistItemRepository checklistItemRepository;
 
+    @Inject
+    ObdCodeRepository obdCodeRepository;
+
+    @Inject
+    ObdSettings obdSettings;
+
+    /** Prefix of an OBD code of the partner inspection (add-lectura-obd): MECHANICAL_OBD_P0217 suspends the seal. */
+    static final String OBD_PREFIX = "OBD_";
+
     /** Prefix of a checklist item that failed and caps the level (brakes, steering...): a critical mechanical risk. */
     static final String CHECKLIST_PREFIX = "CHECKLIST_";
 
@@ -84,6 +96,7 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
         Map<UUID, List<DamageFinding>> findings = damageFindingRepository.listByInspections(relevant).stream()
                 .collect(Collectors.groupingBy(DamageFinding::getInspectionId));
         Set<String> cappingFailures = new LinkedHashSet<>();
+        Set<String> criticalObd = new LinkedHashSet<>();
         done.stream().filter(inspection -> inspection.mode() == InspectionMode.PARTNER).findFirst().ifPresent(partner -> {
             Inspection inspection = completed.stream().filter(value -> value.getId().equals(partner.id())).findFirst()
                     .orElseThrow();
@@ -94,8 +107,9 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
                     cappingFailures.add(line.getItemCode());
                 }
             }
+            obdCodes(partner.id(), true).forEach(code -> criticalObd.add(code));
         });
-        return signals(done, alerts, findings, cappingFailures);
+        return signals(done, alerts, findings, cappingFailures, criticalObd);
     }
 
     /**
@@ -107,6 +121,15 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
      */
     static SuspensionSignals signals(List<Done> completed, Map<UUID, List<InspectionAlert>> alerts,
                                      Map<UUID, List<DamageFinding>> findings, Set<String> cappingFailures) {
+        return signals(completed, alerts, findings, cappingFailures, Set.of());
+    }
+
+    /**
+     * @param criticalObd critical active OBD codes of the latest partner inspection (add-lectura-obd, design D6)
+     */
+    static SuspensionSignals signals(List<Done> completed, Map<UUID, List<InspectionAlert>> alerts,
+                                     Map<UUID, List<DamageFinding>> findings, Set<String> cappingFailures,
+                                     Set<String> criticalObd) {
         if (completed.isEmpty()) {
             return SuspensionSignals.NONE;
         }
@@ -130,6 +153,7 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
             if (mode == InspectionMode.PARTNER) {
                 mechanical.addAll(critical);
                 cappingFailures.forEach(code -> mechanical.add(CHECKLIST_PREFIX + code));
+                criticalObd.forEach(code -> mechanical.add(OBD_PREFIX + code));
             } else {
                 other.addAll(critical);
             }
@@ -177,8 +201,23 @@ public class InspectionTrustSealPortAdapter implements TrustSealEvidencePort {
         List<String> critical = new ArrayList<>();
         List<String> observations = new ArrayList<>();
         classify(alerts, damageFindingRepository.listByInspections(considered), critical, observations);
+        // add-lectura-obd: the active OBD codes of the mechanical review below the critical threshold are observations
+        // (amber); the critical ones suspend the seal through suspensionSignals.
+        mechanical.ifPresent(inspection -> obdCodes(inspection.getId(), false)
+                .forEach(code -> observations.add(OBD_PREFIX + code)));
         return new InspectionSealEvidence(ai.map(Inspection::getDecidedAt).orElse(null),
                 mechanical.map(Inspection::getDecidedAt).orElse(null), critical, observations);
+    }
+
+    /** Critical (or, with {@code critical} false, observation) active OBD codes of an inspection. */
+    private List<String> obdCodes(UUID inspectionId, boolean critical) {
+        return obdCodeRepository.listByInspection(inspectionId).stream()
+                .filter(code -> critical
+                        ? ObdCriticality.critical(code.getStatus(), code.getSeverity(), obdSettings.sealCriticalMinSeverity())
+                        : ObdCriticality.observation(code.getStatus(), code.getSeverity(), obdSettings.sealCriticalMinSeverity()))
+                .map(ObdCode::getCode)
+                .distinct()
+                .toList();
     }
 
     static void classify(List<InspectionAlert> alerts, List<DamageFinding> findings, List<String> critical,

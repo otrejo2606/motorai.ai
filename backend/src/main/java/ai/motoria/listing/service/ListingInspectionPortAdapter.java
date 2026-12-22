@@ -34,6 +34,9 @@ public class ListingInspectionPortAdapter implements ListingInspectionPort {
                         listing.getPhotos().stream()
                                 .map(photo -> new ListingPhotoRef(photo.getSlot(), photo.getMediaId()))
                                 .toList(),
-                        listing.getCategory().name()));
+                        listing.getCategory().name(),
+                        listing.getBrand(),
+                        listing.getCatalogMakeCode(),
+                        listing.getModelYear()));
     }
 }

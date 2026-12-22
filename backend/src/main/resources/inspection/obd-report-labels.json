@@ -1,0 +1,116 @@
+{
+  "es": {
+    "brand": "motoria",
+    "title": "Informe de lectura OBD",
+    "subtitle": "Códigos de falla leídos por el taller aliado",
+    "vehicle": "Vehículo",
+    "plate": "Placa",
+    "vin": "VIN",
+    "partner": "Taller",
+    "readAt": "Fecha de lectura",
+    "odometer": "Kilometraje leído",
+    "protocol": "Protocolo",
+    "inspection": "Inspección",
+    "codes": "Códigos de falla",
+    "noCodes": "El escáner no reportó códigos de falla.",
+    "colCode": "Código",
+    "colStatus": "Estado",
+    "colSystem": "Sistema",
+    "colDescription": "Descripción",
+    "colSeverity": "Gravedad",
+    "summary": "Resumen",
+    "summaryLine": "{critical} críticos, {high} altos, {medium} medios, {low} bajos y {info} informativos (solo códigos activos).",
+    "sealNote": "Un código crítico activo suspende el sello Motoria Trust Verified hasta que una nueva revisión lo descarte.",
+    "analystNotes": "Notas del analista",
+    "sources": "Fuente de las descripciones",
+    "sourcesNone": "Sin descripciones del catálogo de Motoria.",
+    "scannerMark": "(del escáner)",
+    "noDescription": "Sin descripción",
+    "manufacturerNoDescription": "Código del fabricante sin descripción",
+    "aiNote": "Parte de los códigos se leyó con inteligencia artificial y el taller los confirmó.",
+    "originAi": "leído con IA",
+    "disclaimer": "Las descripciones son orientativas; el diagnóstico final corresponde al taller.",
+    "reserved": "Reservado",
+    "statuses": {
+      "ACTIVE": "Activo",
+      "PERMANENT": "Permanente",
+      "PENDING": "Pendiente",
+      "HISTORY": "Historial",
+      "UNKNOWN": "Sin dato"
+    },
+    "systems": {
+      "POWERTRAIN": "Motor y transmisión",
+      "CHASSIS": "Chasis",
+      "BODY": "Carrocería",
+      "NETWORK": "Red de módulos"
+    },
+    "severities": {
+      "CRITICAL": "Crítica",
+      "HIGH": "Alta",
+      "MEDIUM": "Media",
+      "LOW": "Baja",
+      "INFO": "Informativa"
+    },
+    "protocols": {
+      "OBD_I": "OBD-I",
+      "OBD_II": "OBD-II"
+    }
+  },
+  "en": {
+    "brand": "motoria",
+    "title": "OBD reading report",
+    "subtitle": "Trouble codes read by the partner workshop",
+    "vehicle": "Vehicle",
+    "plate": "Plate",
+    "vin": "VIN",
+    "partner": "Workshop",
+    "readAt": "Read on",
+    "odometer": "Odometer read",
+    "protocol": "Protocol",
+    "inspection": "Inspection",
+    "codes": "Trouble codes",
+    "noCodes": "The scanner reported no trouble codes.",
+    "colCode": "Code",
+    "colStatus": "Status",
+    "colSystem": "System",
+    "colDescription": "Description",
+    "colSeverity": "Severity",
+    "summary": "Summary",
+    "summaryLine": "{critical} critical, {high} high, {medium} medium, {low} low and {info} informative (active codes only).",
+    "sealNote": "An active critical code suspends the Motoria Trust Verified seal until a new review clears it.",
+    "analystNotes": "Analyst notes",
+    "sources": "Source of the descriptions",
+    "sourcesNone": "No descriptions from Motoria's catalog.",
+    "scannerMark": "(from the scanner)",
+    "noDescription": "No description",
+    "manufacturerNoDescription": "Manufacturer code without description",
+    "aiNote": "Some codes were read with artificial intelligence and confirmed by the workshop.",
+    "originAi": "read with AI",
+    "disclaimer": "Descriptions are for guidance only; the final diagnosis belongs to the workshop.",
+    "reserved": "Reserved",
+    "statuses": {
+      "ACTIVE": "Active",
+      "PERMANENT": "Permanent",
+      "PENDING": "Pending",
+      "HISTORY": "History",
+      "UNKNOWN": "Not stated"
+    },
+    "systems": {
+      "POWERTRAIN": "Powertrain",
+      "CHASSIS": "Chassis",
+      "BODY": "Body",
+      "NETWORK": "Network"
+    },
+    "severities": {
+      "CRITICAL": "Critical",
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low",
+      "INFO": "Informative"
+    },
+    "protocols": {
+      "OBD_I": "OBD-I",
+      "OBD_II": "OBD-II"
+    }
+  }
+}

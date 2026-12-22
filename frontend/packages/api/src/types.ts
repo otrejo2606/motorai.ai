@@ -12,6 +12,7 @@ import type {
   VehicleUsage,
 } from './equipment';
 import type { WeekDay } from './notary';
+import type { ObdCodeStatus, ObdCodeView, ObdReportSummary } from './obd';
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -1248,10 +1249,8 @@ export interface ChecklistResultView {
   notes: string | null;
 }
 
-export interface ObdCodeView {
-  code: string;
-  description: string | null;
-}
+// add-lectura-obd: la vista del codigo OBD vive en obd.ts (descripcion del catalogo, del escaner, estado y gravedad).
+export type { ObdCodeView } from './obd';
 
 export interface CapturedPhoto {
   slot: PhotoSlotCode;
@@ -1277,6 +1276,8 @@ export interface CaptureSession {
   checklistItems: ChecklistItem[];
   checklistResults: ChecklistResultView[];
   obdCodes: ObdCodeView[];
+  /** Ultimo reporte del escaner importado (add-lectura-obd). */
+  obdReport?: ObdReportSummary | null;
 }
 
 export interface CapturePhotoRequest {
@@ -1289,7 +1290,8 @@ export interface CapturePhotoRequest {
 
 export interface SaveChecklistRequest {
   items: { code: string; result: ChecklistOutcome; notes?: string }[];
-  obdCodes: { code: string; description?: string }[];
+  /** Codigos escritos a mano; el estado se conserva si el codigo vino de un reporte importado. */
+  obdCodes: { code: string; description?: string; status?: ObdCodeStatus; faultByte?: string }[];
 }
 
 export interface ReviewPhotoView {
@@ -1371,6 +1373,7 @@ export interface InspectionReviewDetail {
   readings: InspectionReadings;
   checklistResults: ChecklistResultView[];
   obdCodes: ObdCodeView[];
+  obdReport?: ObdReportSummary | null;
   ai: {
     inferenceId: Uuid | null;
     provider: string | null;
