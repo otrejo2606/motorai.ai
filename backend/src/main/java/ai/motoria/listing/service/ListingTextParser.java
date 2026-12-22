@@ -34,16 +34,18 @@ public final class ListingTextParser {
     private static final PolicyFactory PLAIN_TEXT = new HtmlPolicyBuilder().toFactory();
     private static final Pattern URL = Pattern.compile("(?i)\\b(?:https?://|www\\.)\\S+");
     private static final Pattern YEAR = Pattern.compile("(?<!\\d)(?<!\\d[.,])(19[5-9]\\d|20[0-4]\\d)(?!\\d)(?![.,]\\d)");
+    // Every quantifier over the pasted text is bounded (audit B3): a long run of digits, separators or spaces costs
+    // a constant amount of work per position instead of backtracking over the whole run (ReDoS).
     private static final Pattern MILLIONS = Pattern.compile(
-            "(?i)(₡|\\$|usd|us\\$)?\\s*(\\d{1,3}(?:[.,]\\d{1,3})?)\\s*(millones|millon|millón|mill|m)\\b");
+            "(?i)(₡|\\$|usd|us\\$)?\\s{0,3}(\\d{1,3}(?:[.,]\\d{1,3})?)\\s{0,3}(millones|millon|millón|mill|m)\\b");
     private static final Pattern MONEY = Pattern.compile(
-            "(?i)(₡|¢|\\$|usd|us\\$|crc|colones|precio[:\\s]*)\\s*(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d{4,})(?:\\s*(colones|dólares|dolares|usd))?");
+            "(?i)(₡|¢|\\$|usd|us\\$|crc|colones|precio[:\\s]{0,3})\\s{0,3}(\\d{1,3}(?:[.,\\s]\\d{3}){1,5}|\\d{4,12})(?:\\s{0,3}(colones|dólares|dolares|usd))?");
     private static final Pattern MONEY_SUFFIX = Pattern.compile(
-            "(?i)(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d{4,})\\s*(colones|dólares|dolares|usd|crc)");
+            "(?i)(\\d{1,3}(?:[.,\\s]\\d{3}){1,5}|\\d{4,12})\\s{0,3}(colones|dólares|dolares|usd|crc)");
     private static final Pattern MILEAGE = Pattern.compile(
-            "(?i)(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d{1,7})\\s*(mil\\s+)?(km|kms|kilómetros|kilometros|kilometraje|millas|mi)\\b");
+            "(?i)(\\d{1,3}(?:[.,\\s]\\d{3}){1,3}|\\d{1,7})\\s{0,3}(mil\\s{1,3})?(km|kms|kilómetros|kilometros|kilometraje|millas|mi)\\b");
     private static final Pattern MILEAGE_LABEL = Pattern.compile(
-            "(?i)(kilometraje|km)[:\\s]+(\\d{1,3}(?:[.,\\s]\\d{3})+|\\d{1,7})");
+            "(?i)(kilometraje|km)[:\\s]{1,5}(\\d{1,3}(?:[.,\\s]\\d{3}){1,3}|\\d{1,7})");
 
     private ListingTextParser() {
     }
@@ -112,7 +114,7 @@ public final class ListingTextParser {
     static String model(String text, String brand) {
         String search = brand.equals("Mercedes-Benz") ? "Mercedes(?:[- ]Benz)?" : Pattern.quote(brand)
                 .replace("ë", "[eë]");
-        Matcher matcher = Pattern.compile("(?iu)" + search + "\\s+([\\p{L}\\d][\\p{L}\\d-]{0,20})(\\s+[\\p{L}\\d][\\p{L}\\d-]{0,12})?")
+        Matcher matcher = Pattern.compile("(?iu)" + search + "\\s{1,5}([\\p{L}\\d][\\p{L}\\d-]{0,20})(\\s{1,5}[\\p{L}\\d][\\p{L}\\d-]{0,12})?")
                 .matcher(text);
         if (!matcher.find()) {
             return null;

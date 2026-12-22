@@ -68,4 +68,23 @@ class ListingTextParserTest {
         assertFalse(parsed.description().contains("<script>"));
         assertFalse(parsed.negotiable());
     }
+
+    /** Audit B3: long runs of digits, separators or spaces are read in linear time (no ReDoS). */
+    @Test
+    void longRunsOfDigitsAndSpacesDoNotBacktrack() {
+        List<String> inputs = List.of("1".repeat(60_000), "1 000".repeat(12_000), "1 ".repeat(30_000),
+                "precio" + " ".repeat(60_000), "km" + " ".repeat(60_000), "Toyota" + " ".repeat(60_000) + "!");
+        for (String input : inputs) {
+            long start = System.nanoTime();
+            ListingTextParser.parse(input);
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            assertTrue(millis < 1500, input.substring(0, 8) + "... took " + millis + " ms");
+        }
+    }
+
+    @Test
+    void boundedPatternsStillReadUsualPrices() {
+        assertEquals(new BigDecimal("12500000"), ListingTextParser.parse("Toyota Hilux 2018, 12 500 000 colones").price());
+        assertEquals(new BigDecimal("18500"), ListingTextParser.parse("Honda Civic 2019 precio: $18,500").price());
+    }
 }
