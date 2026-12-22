@@ -5,6 +5,8 @@ import { DEFAULT_UPLOAD_LIMITS, type UploadLimits } from './upload';
 interface ApiContextValue {
   client: ApiClient;
   uploadLimits: UploadLimits;
+  /** Hay token: las consultas que dependen de la persona (p. ej. su carro de Mi Garaje) se repiten al tenerlo. */
+  signedIn: boolean;
 }
 
 const ApiContext = createContext<ApiContextValue | null>(null);
@@ -22,6 +24,7 @@ export interface ApiProviderProps {
 export function ApiProvider({ baseUrl, accessToken, uploadLimits, onUnauthorized, children }: ApiProviderProps) {
   const tokenRef = useRef<string | undefined>(accessToken);
   tokenRef.current = accessToken;
+  const signedIn = Boolean(accessToken);
   const unauthorizedRef = useRef(onUnauthorized);
   unauthorizedRef.current = onUnauthorized;
 
@@ -33,8 +36,9 @@ export function ApiProvider({ baseUrl, accessToken, uploadLimits, onUnauthorized
         onUnauthorized: () => unauthorizedRef.current?.(),
       }),
       uploadLimits: uploadLimits ?? DEFAULT_UPLOAD_LIMITS,
+      signedIn,
     }),
-    [baseUrl, uploadLimits],
+    [baseUrl, uploadLimits, signedIn],
   );
 
   return <ApiContext.Provider value={value}>{children}</ApiContext.Provider>;
@@ -54,4 +58,8 @@ export function useApiClient(): ApiClient {
 
 export function useUploadLimits(): UploadLimits {
   return useApiContext().uploadLimits;
+}
+
+export function useSignedIn(): boolean {
+  return useApiContext().signedIn;
 }

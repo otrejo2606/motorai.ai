@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
-import { useApiClient } from './context';
+import { useApiClient, useSignedIn } from './context';
 import type { Page, Uuid } from './types';
 
 // «Servicios para su carro» (add-servicios-carro): detailing, latonería y pintura, wrap y polarizado/PPF de aliados
@@ -415,16 +415,18 @@ function vehicleQuery(vehicle: VehicleRef | null | undefined) {
 }
 
 /** Clave estable del vehículo para la caché. */
-function vehicleKey(vehicle: VehicleRef | null | undefined) {
-  return [vehicle?.garageCarId ?? null, vehicle?.listingId ?? null, vehicle?.size ?? null];
+function vehicleKey(vehicle: VehicleRef | null | undefined, signedIn = false) {
+  // Un carro de Mi Garaje solo lo ve su dueño: la consulta se repite cuando llega el token de la sesión.
+  return [vehicle?.garageCarId ?? null, vehicle?.listingId ?? null, vehicle?.size ?? null, vehicle?.garageCarId ? signedIn : null];
 }
 
 // ---------- Público ----------
 
 export function useServiceListing(category: ServiceTab, vehicle: VehicleRef | null, near: string | null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'list', category, ...vehicleKey(vehicle), near],
+    queryKey: ['services', 'list', category, ...vehicleKey(vehicle, signedIn), near],
     queryFn: () =>
       client.get<ServiceListing>('/services', { category, ...vehicleQuery(vehicle), near: near ?? undefined }),
     placeholderData: (previous) => previous,
@@ -434,8 +436,9 @@ export function useServiceListing(category: ServiceTab, vehicle: VehicleRef | nu
 
 export function useServiceDetail(id: Uuid | undefined, vehicle: VehicleRef | null, near: string | null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'detail', id, ...vehicleKey(vehicle), near],
+    queryKey: ['services', 'detail', id, ...vehicleKey(vehicle, signedIn), near],
     queryFn: () => client.get<ServiceCard>('/services/' + seg(id!), { ...vehicleQuery(vehicle), near: near ?? undefined }),
     enabled: Boolean(id),
     retry: false,
@@ -459,8 +462,9 @@ export function useServiceInfo() {
 
 export function useServiceVehicle(vehicle: VehicleRef | null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'vehicle', ...vehicleKey(vehicle)],
+    queryKey: ['services', 'vehicle', ...vehicleKey(vehicle, signedIn)],
     queryFn: () => client.get<ServiceVehicle>('/services/vehicle', vehicleQuery(vehicle)),
     enabled: Boolean(vehicle?.garageCarId || vehicle?.listingId || vehicle?.size),
     retry: false,
@@ -469,8 +473,9 @@ export function useServiceVehicle(vehicle: VehicleRef | null) {
 
 export function useServicePacks(vehicle: VehicleRef | null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'packs', ...vehicleKey(vehicle)],
+    queryKey: ['services', 'packs', ...vehicleKey(vehicle, signedIn)],
     queryFn: () => client.get<ServicePack[]>('/services/packs', vehicleQuery(vehicle)),
     retry: false,
   });
@@ -478,8 +483,9 @@ export function useServicePacks(vehicle: VehicleRef | null) {
 
 export function useServicePack(id: Uuid | undefined, vehicle: VehicleRef | null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'pack', id, ...vehicleKey(vehicle)],
+    queryKey: ['services', 'pack', id, ...vehicleKey(vehicle, signedIn)],
     queryFn: () => client.get<ServicePack>('/services/packs/' + seg(id!), vehicleQuery(vehicle)),
     enabled: Boolean(id),
     retry: false,
@@ -488,8 +494,9 @@ export function useServicePack(id: Uuid | undefined, vehicle: VehicleRef | null)
 
 export function useInstallations(offerId: Uuid | null | undefined, vehicle: VehicleRef | null = null) {
   const client = useApiClient();
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: ['services', 'installations', offerId, ...vehicleKey(vehicle)],
+    queryKey: ['services', 'installations', offerId, ...vehicleKey(vehicle, signedIn)],
     queryFn: () =>
       client.get<Installation[]>('/services/installations', {
         offerId: offerId!,

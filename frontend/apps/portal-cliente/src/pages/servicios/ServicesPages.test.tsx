@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiProvider, type ServiceCard, type ServiceListing, type ServicePack } from '@motoria/api';
+import { ApiProvider, useSignedIn, type ServiceCard, type ServiceListing, type ServicePack } from '@motoria/api';
 import { initI18n } from '@motoria/i18n';
 import { ServicesPage } from './ServicesPage';
 import { PackPage } from './PackPage';
@@ -232,5 +232,31 @@ describe('Servicios para su carro', () => {
       finishes: ['GLOSS'],
       installCategories: [],
     });
+  });
+
+  it('repite la consulta del carro de Mi Garaje cuando llega el token', async () => {
+    const fetchMock = stub();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Probe() {
+      return <span>{useSignedIn() ? 'con sesión' : 'sin sesión'}</span>;
+    }
+    const tree = (token: string | undefined) => (
+      <ApiProvider baseUrl="/api" accessToken={token}>
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={['/servicios/pack/k1?carro=c1']}>
+            <Probe />
+            <Routes>
+              <Route path="/servicios/pack/:id" element={<PackPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ApiProvider>
+    );
+    const view = render(tree(undefined));
+    expect(await screen.findByText('sin sesión')).toBeTruthy();
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/services/packs/k1')).length).toBe(1));
+    view.rerender(tree('token'));
+    expect(await screen.findByText('con sesión')).toBeTruthy();
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/services/packs/k1')).length).toBe(2));
   });
 });
