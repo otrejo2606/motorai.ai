@@ -39,12 +39,12 @@ UPDATE vehicle.vehicle SET registry_data_by = requested_by
  WHERE registry_data_by IS NULL AND id IN ('c0000000-0000-4000-8000-000000000011', 'c0000000-0000-4000-8000-000000000012');
 
 -- Motos, cuadraciclos y casas rodantes: un anuncio publicado de cada tipo para que sus tarjetas del inicio y sus
--- portadas (/motos, /cuadraciclos, /casas-rodantes) no queden vacías. Todo es ficticio: placas DEMO301 a DEMO303,
+-- portadas (/motos, /cuadraciclos, /casas-rodantes) no queden vacías. Todo es ficticio: placas DEMO221 a DEMO223,
 -- vendedores del demo y sin datos registrales reales. Sin fotos: se muestra la ilustración de la carrocería. Idempotente.
 INSERT INTO vehicle.vehicle (id, country_code, plate, status, transfer_blocked, registry_checked_at, requested_by, created_at, created_by, updated_at, updated_by, registry_source) VALUES
-  ('c0000000-0000-4000-8000-000000000021', 'CR', 'DEMO301', 'REGISTRY_VERIFIED', false, now() - interval '3 days', '22222222-2222-4222-8222-000000000002', now() - interval '3 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT'),
-  ('c0000000-0000-4000-8000-000000000022', 'CR', 'DEMO302', 'REGISTRY_VERIFIED', false, now() - interval '6 days', '22222222-2222-4222-8222-000000000003', now() - interval '6 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT'),
-  ('c0000000-0000-4000-8000-000000000023', 'CR', 'DEMO303', 'REGISTRY_VERIFIED', false, now() - interval '8 days', '22222222-2222-4222-8222-000000000002', now() - interval '8 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT')
+  ('c0000000-0000-4000-8000-000000000021', 'CR', 'DEMO221', 'REGISTRY_VERIFIED', false, now() - interval '3 days', '22222222-2222-4222-8222-000000000002', now() - interval '3 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT'),
+  ('c0000000-0000-4000-8000-000000000022', 'CR', 'DEMO222', 'REGISTRY_VERIFIED', false, now() - interval '6 days', '22222222-2222-4222-8222-000000000003', now() - interval '6 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT'),
+  ('c0000000-0000-4000-8000-000000000023', 'CR', 'DEMO223', 'REGISTRY_VERIFIED', false, now() - interval '8 days', '22222222-2222-4222-8222-000000000002', now() - interval '8 days', 'demo-seed', now(), 'demo-seed', 'DOCUMENT')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO listing.listing (id, title, description, status, category, seller_id, price, price_min, price_max, model_year, mileage, created_at, updated_at, vehicle_id, brand, model, fuel, country_code, currency, province, transmission, trust_level, negotiable, published_at, created_by, updated_by, vehicle_features, tax_paid, inspection_current, body_type, seats, exterior_color, engine_displacement_cc, cylinders, vehicle_origin, accepts_trade_in, vehicle_condition, plate_last_digit) VALUES
