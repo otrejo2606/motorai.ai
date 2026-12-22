@@ -23,6 +23,7 @@ import ai.motoria.parts.domain.OrderStatus;
 import ai.motoria.parts.domain.PartBrand;
 import ai.motoria.parts.domain.PartOffer;
 import ai.motoria.parts.domain.PartsOrder;
+import ai.motoria.parts.domain.PartsKit;
 import ai.motoria.parts.domain.PartsOrderItem;
 import ai.motoria.parts.domain.PartsStore;
 import ai.motoria.parts.domain.PaymentMode;
@@ -32,6 +33,7 @@ import ai.motoria.parts.dto.PartsViews;
 import ai.motoria.parts.exception.PartsErrorCodes;
 import ai.motoria.parts.repository.PartBrandRepository;
 import ai.motoria.parts.repository.PartOfferRepository;
+import ai.motoria.parts.repository.PartsKitRepository;
 import ai.motoria.parts.repository.PartsOrderRepository;
 import ai.motoria.parts.repository.PartsStoreRepository;
 import ai.motoria.parts.repository.StoreLedgerRepository;
@@ -86,6 +88,9 @@ public class OrderService {
 
     @Inject
     StoreLedgerRepository ledger;
+
+    @Inject
+    PartsKitRepository kits;
 
     @Inject
     StoreService storeService;
@@ -171,6 +176,7 @@ public class OrderService {
         if (mode == PaymentMode.ONLINE && !chargePort.available()) {
             throw new InvalidStateException(PartsErrorCodes.PARTS_PAYMENT_UNAVAILABLE, "Online payment unavailable");
         }
+        Map<UUID, BigDecimal> discounts = kitDiscounts(request.items(), byId, store.getId());
         CategoryDirectory directory = categoryService.directory();
         Map<UUID, PartBrand> brandById = new LinkedHashMap<>();
         brands.all().forEach(brand -> brandById.put(brand.getId(), brand));
@@ -194,7 +200,8 @@ public class OrderService {
             PartBrand brand = brandById.get(offer.getBrandId());
             drafts.add(new PartsOrderItem.Draft(offer.getId(), offer.getCategory(),
                     offer.title(brand == null ? null : brand.getName()), offer.getCondition(), item.quantity(),
-                    offer.getPrice(), install, offer.getInstallPrice(), alignment, offer.getAlignmentPrice()));
+                    offer.getPrice(), install, offer.getInstallPrice(), alignment, offer.getAlignmentPrice(),
+                    item.kitId(), discounts.getOrDefault(offer.getId(), BigDecimal.ZERO)));
         }
         if (request.delivery() == DeliveryOption.STORE_INSTALL && !anyInstall) {
             throw invalid("delivery");
@@ -239,6 +246,56 @@ public class OrderService {
         Log.infov("parts.order.placed order={0} store={1} mode={2} total={3}", order.getId(), store.getId(), mode,
                 order.getTotal());
         return PartsViewMapper.order(order, store, null, chargeStatus, checkoutUrl, null, now);
+    }
+
+    /**
+     * Discount per offer of the lines bought in a kit curated by Motoria (add-accesorios-compatibles, design D5). The
+     * kit must be active and complete right now (every item active, store active, enough stock); every item of the
+     * kit sold by this store must be in the order, marked with the kit, with at least the kit's quantity. The discount
+     * is the kit percentage of the kit's units only (extra units at full price), on the product price (not on
+     * installation nor shipping). Items of the kit from other stores go in their own orders.
+     */
+    Map<UUID, BigDecimal> kitDiscounts(List<PartsRequests.CartItem> items, Map<UUID, PartOffer> byId, UUID storeId) {
+        Map<UUID, BigDecimal> discounts = new LinkedHashMap<>();
+        Map<UUID, List<PartsRequests.CartItem>> byKit = new LinkedHashMap<>();
+        for (PartsRequests.CartItem item : items) {
+            if (item.kitId() != null) {
+                byKit.computeIfAbsent(item.kitId(), id -> new ArrayList<>()).add(item);
+            }
+        }
+        for (Map.Entry<UUID, List<PartsRequests.CartItem>> entry : byKit.entrySet()) {
+            PartsKit kit = kits.findById(entry.getKey());
+            if (kit == null || !kit.isActive()) {
+                throw new NotFoundException(PartsErrorCodes.PARTS_KIT_NOT_FOUND, "Kit not found");
+            }
+            Map<UUID, Integer> ordered = new LinkedHashMap<>();
+            entry.getValue().forEach(item -> ordered.put(item.offerId(), item.quantity()));
+            for (PartsKit.Item kitItem : kit.getItems()) {
+                PartOffer offer = byId.containsKey(kitItem.offerId()) ? byId.get(kitItem.offerId())
+                        : offers.findById(kitItem.offerId());
+                PartsStore owner = offer == null ? null : offer.getStoreId().equals(storeId) ? null
+                        : stores.findById(offer.getStoreId());
+                if (offer == null || offer.getStatus() != OfferStatus.ACTIVE || offer.getStock() < kitItem.quantity()
+                        || !offer.getStoreId().equals(storeId) && (owner == null || !owner.isActive())) {
+                    throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_UNAVAILABLE,
+                            "An item of the kit is not available");
+                }
+                if (offer.getStoreId().equals(storeId)) {
+                    Integer quantity = ordered.remove(kitItem.offerId());
+                    if (quantity == null || quantity < kitItem.quantity()) {
+                        throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_INVALID,
+                                "Every item of the kit of this store goes in the order");
+                    }
+                    discounts.put(offer.getId(), kit.discountOf(offer.getPrice()
+                            .multiply(BigDecimal.valueOf(kitItem.quantity()))));
+                }
+            }
+            if (!ordered.isEmpty()) {
+                // A product marked with a kit it does not belong to.
+                throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_INVALID, "The product is not in the kit");
+            }
+        }
+        return discounts;
     }
 
     /** Whether a product can travel with this delivery (installation at the store is checked apart). */
@@ -340,7 +397,7 @@ public class OrderService {
                         store.getId());
                 // A store that confirms and then cancels may be closing the sale outside the platform: the fee it
                 // would have paid is charged anyway (P7), once per order.
-                bookCommission(order, store, categoryService.directory(), now);
+                bookCommission(order, store, categoryService.directory(), now, false);
                 release(order);
                 refund(order, "Cancelado por la tienda");
                 notifyBuyer(order, "Pedido " + order.getCode() + " cancelado", "Motivo: " + order.getReason()
@@ -474,7 +531,7 @@ public class OrderService {
         if (order.isPaidOnline() && ledger.findEntry(order.getId(), LedgerKind.SALE).isEmpty()) {
             ledger.persist(StoreLedgerEntry.sale(order, now));
         }
-        bookCommission(order, store, directory, now);
+        bookCommission(order, store, directory, now, true);
     }
 
     /**
@@ -482,6 +539,15 @@ public class OrderService {
      * a confirmed order the store cancelled.
      */
     void bookCommission(PartsOrder order, PartsStore store, CategoryDirectory directory, Instant now) {
+        bookCommission(order, store, directory, now, false);
+    }
+
+    /**
+     * @param sale true for a completed order: Motoria's fee is booked net of the kit discount it gave the buyer
+     *             (add-accesorios-compatibles D5), so the store receives the same as without the kit; a penalty for a
+     *             cancelled order is the full fee (there was no sale to discount).
+     */
+    void bookCommission(PartsOrder order, PartsStore store, CategoryDirectory directory, Instant now, boolean sale) {
         if (ledger.findEntry(order.getId(), LedgerKind.COMMISSION).isPresent()) {
             return;
         }
@@ -500,6 +566,10 @@ public class OrderService {
             fee = fee.add(StoreLedgerEntry.feeOf(itemBase, rate));
         }
         BigDecimal rate = rates.size() == 1 ? rates.iterator().next() : null;
+        if (sale && order.getDiscountTotal().signum() > 0) {
+            fee = fee.subtract(order.getDiscountTotal());
+            rate = null;
+        }
         ledger.persist(StoreLedgerEntry.commission(order, base, rate, fee, now));
     }
 
