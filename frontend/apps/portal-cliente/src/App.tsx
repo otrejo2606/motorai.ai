@@ -58,6 +58,8 @@ import { CarrosRedirect } from './pages/search/CarrosRedirect';
 import { RouteMetaDefaults } from './seo';
 import { PortalBreadcrumbs } from './breadcrumbs';
 import { HighEndPage } from './pages/highend/HighEndPage';
+import { CategoryLandingPage } from './pages/categorias/CategoryLandingPage';
+import { LANDING_SLUGS } from './pages/categorias/categoryLandings';
 import { SellerHighEndPage } from './pages/highend/SellerHighEndCard';
 import { AccessoriesHomePage } from './pages/accesorios/AccessoriesHomePage';
 import { CategoryPage } from './pages/accesorios/CategoryPage';
@@ -112,7 +114,8 @@ export function App() {
       children: [
         { to: '/search', label: t('highEnd.buyTabs.all'), end: true },
         { to: '/gama-alta', label: t('highEnd.nav') },
-        { to: '/search?category=MOTORCYCLE', label: t('nav.motorcycles') },
+        // add-portadas-categorias: cada categoría abre su portada.
+        ...LANDING_SLUGS.map((slug) => ({ to: '/' + slug, label: t('landing.' + slug + '.name') })),
         { to: '/assistant', label: t('nav.assistant') },
         { to: '/compare', label: t('nav.compare') },
       ],
@@ -230,9 +233,10 @@ export function App() {
         {/* add-seo-portal: paginas por marca, modelo y provincia; los buscadores reciben HTML del backend. */}
         <Route path="/carros/*" element={<CarrosRedirect />} />
         <Route path="/carros" element={<CarrosRedirect />} />
-        <Route path="/motos" element={<Navigate replace to="/search?category=MOTORCYCLE" />} />
-        <Route path="/cuadraciclos" element={<Navigate replace to="/search?category=ATV" />} />
-        <Route path="/casas-rodantes" element={<Navigate replace to="/search?category=RV" />} />
+        {/* add-portadas-categorias: portada propia de cada categoría; su buscador lleva a /search con los filtros. */}
+        {LANDING_SLUGS.map((slug) => (
+          <Route key={slug} path={'/' + slug} element={<CategoryLandingPage key={slug} slug={slug} />} />
+        ))}
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route path="/consejos-seguridad" element={<SafetyTipsPage />} />
         {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}

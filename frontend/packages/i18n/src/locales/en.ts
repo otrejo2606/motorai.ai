@@ -12,6 +12,7 @@ import {
 } from './servicios.en';
 import { locationEn } from './location.en';
 import { crumbsEn } from './crumbs.en';
+import { landingEn } from './landing.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
@@ -7036,4 +7037,5 @@ export const en: Messages = {
   parts: partsEn,
   exchangeRate: exchangeRateEn,
   carServices: servicesEn,
+  landing: landingEn,
 };
