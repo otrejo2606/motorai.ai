@@ -39,6 +39,9 @@ public class ListingAvailabilityService {
     static final Duration PRICE_DROP_NOTICE_GAP = Duration.ofHours(24);
 
     @Inject
+    ListingPriceNormalizer priceNormalizer;
+
+    @Inject
     ListingAccess listingAccess;
 
     @Inject
@@ -107,6 +110,9 @@ public class ListingAvailabilityService {
         boolean dropped;
         try {
             dropped = listing.changePublishedPrice(newPrice, now);
+            if (priceNormalizer != null) {
+                priceNormalizer.normalize(listing);
+            }
         } catch (IllegalStateException exception) {
             throw new ListingInvalidStateException(exception.getMessage());
         } catch (IllegalArgumentException exception) {

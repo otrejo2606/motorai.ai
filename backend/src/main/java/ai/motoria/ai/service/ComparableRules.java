@@ -13,7 +13,7 @@ import java.util.Objects;
 /**
  * Rules of the comparable set (add-comparador-precio, design D6). Pure. Two uses:
  * <ul>
- *     <li>comparables of the fair price: same country, currency, brand and model (the catalog model code when the
+ *     <li>comparables of the fair price: same country, brand and model in any currency (the catalog model code when the
  *     subject has one, with the text as fallback: add-catalogo-vehiculos), years within {@code yearWindow},
  *     published in the last {@code lookbackDays}, PUBLISHED and (by configuration) SOLD;</li>
  *     <li>alternatives of the listing detail: same country, currency and category, same body type when declared (the
@@ -53,7 +53,9 @@ public final class ComparableRules {
 
     public MarketQuery pricingQuery(MarketListing subject) {
         Integer year = subject.modelYear();
-        return new MarketQuery(subject.countryCode(), subject.currency(), subject.id(), subject.brand(),
+        // Audit finding 5: comparables of any currency; FairPriceService converts them to the currency of the listing
+        // with the reference rate in force (ComparableCurrency), so the market is not split in two by the currency.
+        return new MarketQuery(subject.countryCode(), null, subject.id(), subject.brand(),
                 subject.model(), null, List.of(), List.of(), List.of(), null, null,
                 year == null ? null : year - parameters.yearWindow(),
                 year == null ? null : year + parameters.yearWindow(),

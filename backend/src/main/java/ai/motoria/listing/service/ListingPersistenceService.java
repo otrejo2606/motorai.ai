@@ -66,6 +66,9 @@ class ListingPersistenceService {
     @Inject
     GeoPlacePort geoPlacePort;
 
+    @Inject
+    ListingPriceNormalizer priceNormalizer;
+
     @ConfigProperty(name = "motoria.listing.default-currency", defaultValue = "CRC")
     String defaultCurrency;
 
@@ -117,6 +120,7 @@ class ListingPersistenceService {
                 request.transmission(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        normalizePrice(listing);
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
         applyPlace(listing, request.cantonCode(), request.districtCode());
         // Agency or private seller and new or used (add-atajos-agencia-premium): only a dealer may mark it new.
@@ -170,6 +174,7 @@ class ListingPersistenceService {
                 request.transmission(),
                 request.maintenanceHistory(),
                 Boolean.TRUE.equals(request.negotiable()));
+        normalizePrice(listing);
         listing.updateSaleTerms(request.acceptsTradeIn(), condition);
         applyPlace(listing, request.cantonCode(), request.districtCode());
         // A new vehicle is checked again with the new mileage (add-atajos-agencia-premium).
@@ -243,6 +248,13 @@ class ListingPersistenceService {
             return Integer.valueOf(value.trim());
         } catch (NumberFormatException exception) {
             return null;
+        }
+    }
+
+    /** Audit finding 5: the price in both currencies follows every change of the declared price. */
+    private void normalizePrice(Listing listing) {
+        if (priceNormalizer != null) {
+            priceNormalizer.normalize(listing);
         }
     }
 }

@@ -104,6 +104,17 @@ public class Listing {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
+    // Audit finding 5 (V122): the price in both currencies with the reference rate in force, for the order and the
+    // price range of the search. Derived data: see {@link #normalizePrice(BigDecimal)}.
+    @Column(name = "price_crc", precision = 18, scale = 2)
+    private BigDecimal priceCrc;
+
+    @Column(name = "price_usd", precision = 18, scale = 2)
+    private BigDecimal priceUsd;
+
+    @Column(name = "price_fx_rate", precision = 12, scale = 4)
+    private BigDecimal priceFxRate;
+
     @Embedded
     private PriceRange recommendedPriceRange;
 
@@ -1098,6 +1109,30 @@ public class Listing {
 
     public String getCurrency() {
         return currency;
+    }
+
+    /**
+     * Recomputes the price in colones and in dollars with the rate in force (audit finding 5). Called by the services
+     * after every change of the price or the currency; {@code ListingPriceNormalizer} does the same in bulk when the
+     * daily rate changes. Not an edit of the seller: the audit columns are not touched.
+     */
+    public void normalizePrice(BigDecimal colonesPerDollar) {
+        NormalizedPrice normalized = NormalizedPrice.of(price, currency, colonesPerDollar);
+        this.priceCrc = normalized.colones();
+        this.priceUsd = normalized.dollars();
+        this.priceFxRate = normalized.colonesPerDollar();
+    }
+
+    public BigDecimal getPriceCrc() {
+        return priceCrc;
+    }
+
+    public BigDecimal getPriceUsd() {
+        return priceUsd;
+    }
+
+    public BigDecimal getPriceFxRate() {
+        return priceFxRate;
     }
 
     public PriceRange getRecommendedPriceRange() {

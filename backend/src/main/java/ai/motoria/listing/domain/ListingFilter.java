@@ -16,8 +16,8 @@ import java.util.TreeSet;
  *     <li>multi-value groups match any of their values (OR); {@code features} must all be declared (AND);</li>
  *     <li>boolean flags only filter when true (a buyer never asks for "marchamo not paid"); {@code notarialTransfer}
  *     (add-citas-y-compraventa) keeps the listings that include the transfer with the allied notary;</li>
- *     <li>{@code currency} applies to {@code minPrice} and {@code maxPrice}: there is no exchange rate in the project,
- *     so a price range only matches listings published in that currency (design D5);</li>
+ *     <li>{@code currency} is the currency of {@code minPrice} and {@code maxPrice}: the range matches listings of
+ *     both currencies by their price in that currency (audit finding 5, the normalized columns of V122);</li>
  *     <li>{@code textTokens}: words of the free text, without accents and in lower case; every word must appear in
  *     the brand, the model or the title.</li>
  *     <li>{@code certification} (add-inspeccion-ia-certificacion): minimum certification level with a certificate

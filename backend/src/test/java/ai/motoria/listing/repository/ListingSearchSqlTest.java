@@ -42,7 +42,7 @@ class ListingSearchSqlTest {
         assertEquals("%hilux'--%", statement.parameters().get("text0"));
         assertTrue(statement.sql().contains("lower(l.brand) IN (:brands)"));
         assertTrue(statement.sql().contains(" ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL"
-                + " ELSE l.price END ASC, l.id"));
+                + " ELSE l.price_crc END ASC NULLS LAST, l.id"));
     }
 
     @Test
@@ -55,10 +55,9 @@ class ListingSearchSqlTest {
         assertTrue(ListingSearchSql.searchIds(filter, ListingSort.NEWEST).sql().contains("NOT l.price_on_request"));
         assertTrue(ListingSearchSql.count(filter).sql().contains("NOT l.price_on_request"));
         String stats = ListingSearchSql.priceStats(ListingFilter.none()).sql();
-        assertTrue(stats.contains("min(l.price) FILTER (WHERE NOT l.price_on_request)"), stats);
-        assertTrue(stats.contains("max(l.price) FILTER (WHERE NOT l.price_on_request)"), stats);
-        assertTrue(ListingSearchSql.searchIds(ListingFilter.none(), ListingSort.PRICE_DESC).sql()
-                .contains("ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END DESC"));
+        assertTrue(stats.contains("WHERE l.status = 'PUBLISHED' AND NOT l.price_on_request"), stats);
+        assertTrue(ListingSearchSql.searchIds(ListingFilter.none(), ListingSort.PRICE_DESC).sql().contains(
+                "ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END DESC"));
     }
 
     @Test
@@ -238,19 +237,62 @@ class ListingSearchSqlTest {
     }
 
     @Test
-    void thePriceRangeShouldApplyToTheListingsOfItsCurrency() {
+    void thePriceRangeShouldCompareEveryListingInTheCurrencyTheBuyerChose() {
         ListingSearchRequest request = new ListingSearchRequest();
         request.currency = "USD";
+        request.minPrice = "9000";
         request.maxPrice = "20000";
 
         ListingFilter filter = ListingSearchParser.parse(request, "CRC");
         ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
 
-        assertTrue(where.sql().contains(" AND l.currency = :priceCurrency AND NOT l.price_on_request"
-                + " AND l.price <= :maxPrice"), where.sql());
-        assertEquals("USD", where.parameters().get("priceCurrency"));
+        // Audit finding 5: listings of both currencies, by their price in dollars (V122); no currency condition.
+        assertTrue(where.sql().contains(" AND NOT l.price_on_request AND l.price_usd >= :minPrice"
+                + " AND l.price_usd <= :maxPrice"), where.sql());
+        assertFalse(where.sql().contains("l.currency"), where.sql());
+        assertFalse(where.parameters().containsKey("priceCurrency"));
+        assertEquals(new java.math.BigDecimal("20000"), where.parameters().get("maxPrice"));
         Map<String, Object> stats = ListingSearchSql.priceStats(filter).parameters();
         assertFalse(stats.containsKey("maxPrice"));
+    }
+
+    @Test
+    void aRangeInColonesShouldUseThePriceInColones() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.maxPrice = "9000000";
+
+        ListingSearchSql.Statement where = ListingSearchSql.where(ListingSearchParser.parse(request, "CRC"), Set.of());
+
+        assertTrue(where.sql().contains(" AND NOT l.price_on_request AND l.price_crc <= :maxPrice"), where.sql());
+        assertFalse(where.sql().contains("price_usd"), where.sql());
+    }
+
+    @Test
+    void thePriceColumnShouldBeAConstantChosenByTheCurrency() {
+        assertEquals("l.price_crc", ListingSearchSql.priceColumn("CRC"));
+        assertEquals("l.price_usd", ListingSearchSql.priceColumn("USD"));
+        assertEquals(null, ListingSearchSql.priceColumn("EUR"));
+        assertEquals(null, ListingSearchSql.priceColumn(null));
+    }
+
+    @Test
+    void thePriceOrdersShouldCompareColonesAndLeaveListingsWithoutNormalizedPriceLast() {
+        assertEquals("l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END ASC NULLS LAST,"
+                + " l.id", ListingSearchSql.orderBy(ListingSort.PRICE_ASC));
+        assertEquals("l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END DESC NULLS LAST,"
+                + " l.id", ListingSearchSql.orderBy(ListingSort.PRICE_DESC));
+    }
+
+    @Test
+    void thePriceStatsShouldGiveTheRangeOfEveryListingInEachCurrency() {
+        String stats = ListingSearchSql.priceStats(ListingFilter.none()).sql();
+
+        assertTrue(stats.startsWith("SELECT c.currency, min(CASE c.currency WHEN 'CRC' THEN p.price_crc"
+                + " ELSE p.price_usd END)"), stats);
+        assertTrue(stats.contains("FROM (SELECT l.price_crc, l.price_usd FROM listing.listing l"
+                + " WHERE l.status = 'PUBLISHED' AND NOT l.price_on_request) p"
+                + " CROSS JOIN (VALUES ('CRC'), ('USD')) AS c(currency) GROUP BY c.currency"), stats);
+        assertTrue(stats.endsWith(" > 0 ORDER BY c.currency"), stats);
     }
 
     @Test

@@ -9,6 +9,7 @@ import ai.motoria.ai.repository.ReferencePriceRepository;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.DamageSummary;
 import ai.motoria.common.port.InspectionDamagePort;
+import ai.motoria.common.port.CurrencyConversionPort;
 import ai.motoria.common.port.ListingMarketPort;
 import ai.motoria.common.port.MarketListing;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +50,9 @@ public class FairPriceService {
     InspectionDamagePort inspectionDamagePort;
 
     @Inject
+    CurrencyConversionPort currencyConversionPort;
+
+    @Inject
     ReferencePriceRepository referencePriceRepository;
 
     @Inject
@@ -84,9 +88,11 @@ public class FairPriceService {
         FairPriceModel model = new FairPriceModel(parameters);
         ComparableRules rules = new ComparableRules(parameters);
 
+        // Audit finding 5: the comparables come in any currency and are compared in the currency of the listing.
         List<MarketListing> comparables = subject.brand() == null || subject.model() == null
                 ? List.of()
-                : listingMarketPort.search(rules.pricingQuery(subject));
+                : ComparableCurrency.convert(listingMarketPort.search(rules.pricingQuery(subject)), subject.currency(),
+                        currencyConversionPort == null ? null : currencyConversionPort.colonesPerDollar());
         Set<UUID> inspections = new HashSet<>();
         if (subject.inspectionId() != null) {
             inspections.add(subject.inspectionId());
