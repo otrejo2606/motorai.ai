@@ -83,8 +83,20 @@ export function PricePositionBar({ data }: { data: PriceBarData }) {
 
 type ScatterMode = 'year' | 'mileage';
 
-function ScatterPlot({ data, mode }: { data: MarketPoints; mode: ScatterMode }) {
-  const { t } = useTranslation();
+const SCATTER_BASE = 'vehicleReport.price.scatter';
+
+/**
+ * Clave de un texto de la dispersión: primero la del módulo que la reutiliza (add-bluebook pasa `bluebook.scatter`
+ * para los textos que no hablan de «este vehículo») y, si no la define, la del informe.
+ */
+function scatterKey(base: string | undefined, name: string): string[] {
+  return base ? [base + '.' + name, SCATTER_BASE + '.' + name] : [SCATTER_BASE + '.' + name];
+}
+
+function ScatterPlot({ data, mode, i18nBase }: { data: MarketPoints; mode: ScatterMode; i18nBase?: string }) {
+  const { t: translate } = useTranslation();
+  const t = (key: string, options?: Record<string, unknown>) =>
+    translate(key.startsWith(SCATTER_BASE + '.') ? scatterKey(i18nBase, key.slice(SCATTER_BASE.length + 1)) : key, options ?? {});
   const format = useFormat('CRC');
   const titleId = useId();
   const descId = useId();
@@ -219,8 +231,10 @@ function ScatterPlot({ data, mode }: { data: MarketPoints; mode: ScatterMode }) 
 }
 
 /** Gráfica de dispersión con dos pestañas («Por año» y «Por kilometraje») y sus notas. Sin muestra, dice por qué. */
-export function MarketScatter({ data }: { data: MarketPoints }) {
-  const { t } = useTranslation();
+export function MarketScatter({ data, i18nBase }: { data: MarketPoints; i18nBase?: string }) {
+  const { t: translate } = useTranslation();
+  const t = (key: string, options?: Record<string, unknown>) =>
+    translate(key.startsWith(SCATTER_BASE + '.') ? scatterKey(i18nBase, key.slice(SCATTER_BASE.length + 1)) : key, options ?? {});
   const format = useFormat('CRC');
   const [mode, setMode] = useState<ScatterMode>('year');
   const panelId = useId();
@@ -265,7 +279,7 @@ export function MarketScatter({ data }: { data: MarketPoints }) {
         ))}
       </div>
       <div id={panelId} role="tabpanel" aria-labelledby={panelId + '-' + mode}>
-        <ScatterPlot data={data} mode={mode} />
+        <ScatterPlot data={data} mode={mode} i18nBase={i18nBase} />
       </div>
       <p className="m-scatter__note">
         {t('vehicleReport.price.scatter.count', { count: data.count, ...names, from: data.yearFrom ?? '', to: data.yearTo ?? '' })}{' '}

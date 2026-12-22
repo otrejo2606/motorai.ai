@@ -11,6 +11,7 @@ import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
 import { vehicleReportEs } from './vehicleReport.es';
 import { ronda2Es } from './ronda2.es';
 import { legalEs } from './legal.es';
+import { bluebookEs } from './bluebook.es';
 import {
   servicesChargePurposeEs,
   servicesEs,
@@ -7234,6 +7235,7 @@ export const es = {
   vehicleReport: vehicleReportEs,
   ronda2: ronda2Es,
   legal: legalEs,
+  bluebook: bluebookEs,
   carServices: servicesEs,
   landing: landingEs,
 };

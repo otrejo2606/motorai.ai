@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 class SeoPageServiceTest {
 
     private final ListingSeoPort port = mock(ListingSeoPort.class);
+    private final ai.motoria.common.port.BluebookSeoPort bluebook = mock(ai.motoria.common.port.BluebookSeoPort.class);
     private SeoPageService service;
 
     @BeforeEach
@@ -39,6 +40,7 @@ class SeoPageServiceTest {
         service = new SeoPageService();
         service.listings = port;
         service.settings = PromotionFixtures.settings();
+        service.bluebook = bluebook;
     }
 
     private static SeoListing hilux(UUID id, String description) {
@@ -251,5 +253,63 @@ class SeoPageServiceTest {
         // One listing is not an average.
         assertEquals("", SeoPageService.marketFigures(List.of(first)));
         assertEquals("", SeoPageService.marketFigures(List.of()));
+    }
+
+    // ---------- add-bluebook: «Guía de precios» ----------
+
+    @Test
+    void theGuidePageOfAYearGivesItsFiguresAndTheDisclaimer() {
+        when(bluebook.figures("HYUNDAI", "HYUNDAI.TUCSON", 2019)).thenReturn(java.util.Optional.of(
+                new ai.motoria.common.port.BluebookSeoPort.GuideFigures("Hyundai", "Tucson", 2019, 9,
+                        new java.math.BigDecimal("11300000"), new java.math.BigDecimal("11400000"),
+                        new java.math.BigDecimal("10500000"), new java.math.BigDecimal("12000000"), 110000)));
+
+        SeoPageService.Page page = service.guide("hyundai", "tucson", "2019");
+
+        assertEquals(200, page.status());
+        String html = page.html();
+        assertTrue(html.contains("<title>Precio del Hyundai Tucson 2019 usado en Costa Rica | Guía de precios Motoria</title>"));
+        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoria.cr/guia-de-precios/hyundai/tucson/2019\">"));
+        assertTrue(html.contains("<h1>¿Cuánto vale un Hyundai Tucson 2019 usado en Costa Rica?</h1>"));
+        assertTrue(html.contains("₡11 300 000"));
+        assertTrue(html.contains("₡10 500 000 a ₡12 000 000"));
+        assertTrue(html.contains("110 000 km"));
+        assertTrue(html.contains("Referencia basada en anuncios publicados en Motoria. No es un avalúo."));
+        assertTrue(html.contains("\"@type\":\"BreadcrumbList\""));
+        assertTrue(html.contains("https://motoria.cr/guia-de-precios/hyundai/tucson\""));
+        assertTrue(html.contains("https://motoria.cr/carros/hyundai/tucson"));
+    }
+
+    @Test
+    void aGuidePageWithoutEnoughSampleDoesNotExist() {
+        when(bluebook.figures("HYUNDAI", "HYUNDAI.TUCSON", 2012)).thenReturn(java.util.Optional.empty());
+
+        assertEquals(404, service.guide("hyundai", "tucson", "2012").status());
+        assertTrue(service.guide("hyundai", "tucson", "2012").html().contains("noindex"));
+        assertEquals(404, service.guide("hyundai", "tucson", "20199").status());
+        assertEquals(404, service.guide("Hyundai", "tucson", null).status());
+        assertEquals(404, service.guide("hyundai", "../etc", "2019").status());
+    }
+
+    @Test
+    void theSitemapListsTheGuideOnlyForGroupsWithEnoughSample() {
+        java.time.LocalDate day = java.time.LocalDate.of(2026, 12, 21);
+        when(bluebook.indexable()).thenReturn(List.of(
+                new ai.motoria.common.port.BluebookSeoPort.GuideEntry("HYUNDAI", "HYUNDAI.TUCSON", "Hyundai", "Tucson",
+                        0, day),
+                new ai.motoria.common.port.BluebookSeoPort.GuideEntry("HYUNDAI", "HYUNDAI.TUCSON", "Hyundai", "Tucson",
+                        2019, day)));
+
+        String xml = service.sitemap();
+
+        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios</loc>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios/hyundai/tucson</loc><lastmod>2026-12-21</lastmod>"));
+        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios/hyundai/tucson/2019</loc>"));
+        assertFalse(xml.contains("/guia-de-precios/hyundai/tucson/2018"));
+
+        SeoPageService.Page hub = service.guideHub();
+        assertEquals(200, hub.status());
+        assertTrue(hub.html().contains("<h1>¿Cuánto vale su carro?</h1>"));
+        assertTrue(hub.html().contains("href=\"https://motoria.cr/guia-de-precios/hyundai/tucson\">Precio del Hyundai Tucson usado"));
     }
 }

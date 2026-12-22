@@ -3,3 +3,6 @@
 /.idea/
 .vscode/
 *.log
+
+# Semillas locales con datos reales o de terceros: nunca al repositorio.
+deploy/demo/seed/local/*.sql

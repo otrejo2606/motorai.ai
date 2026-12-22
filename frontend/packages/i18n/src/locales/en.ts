@@ -5,6 +5,7 @@ import { exchangeRateErrorsEn, exchangeRateEn } from './exchangeRate.en';
 import { vehicleReportEn } from './vehicleReport.en';
 import { ronda2En } from './ronda2.en';
 import { legalEn } from './legal.en';
+import { bluebookEn } from './bluebook.en';
 import {
   servicesChargePurposeEn,
   servicesEn,
@@ -7222,6 +7223,7 @@ export const en: Messages = {
   vehicleReport: vehicleReportEn,
   ronda2: ronda2En,
   legal: legalEn,
+  bluebook: bluebookEn,
   carServices: servicesEn,
   landing: landingEn,
 };

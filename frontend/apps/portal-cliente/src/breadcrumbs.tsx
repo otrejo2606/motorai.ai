@@ -47,6 +47,10 @@ export const ROUTE_CRUMBS: RouteCrumbs[] = [
     (slug): RouteCrumbs => ({ path: '/' + slug, seo: true, crumbs: (t) => [buy(t), { label: t('landing.' + slug + '.name') }] }),
   ),
   { path: '/compare', crumbs: (t) => [buy(t), { label: t('crumbs.compare') }] },
+  // add-bluebook: la página pone el camino completo (marca, modelo y año) cuando hay selección.
+  { path: '/guia-de-precios', seo: true, crumbs: (t) => [{ label: t('bluebook.crumb') }] },
+  { path: '/guia-de-precios/:marca/:modelo', seo: true, crumbs: (t) => [{ label: t('bluebook.crumb'), to: '/guia-de-precios' }] },
+  { path: '/guia-de-precios/:marca/:modelo/:anio', seo: true, crumbs: (t) => [{ label: t('bluebook.crumb'), to: '/guia-de-precios' }] },
   { path: '/assistant', crumbs: (t) => [buy(t), { label: t('crumbs.assistant') }] },
   { path: '/agencias', seo: true, crumbs: (t) => [buy(t), { label: t('crumbs.agencies') }] },
   {

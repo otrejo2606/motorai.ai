@@ -1,5 +1,6 @@
 package ai.motoria.promotion.service;
 
+import ai.motoria.common.port.BluebookSeoPort;
 import ai.motoria.common.port.ListingSeoPort;
 import ai.motoria.common.port.ListingSeoPort.SeoListing;
 import ai.motoria.common.port.ListingSeoPort.SeoModelCount;
@@ -53,6 +54,10 @@ public class SeoPageService {
 
     @Inject
     PromotionSettings settings;
+
+    /** add-bluebook: the price guide, only what has enough sample. */
+    @Inject
+    BluebookSeoPort bluebook;
 
     /** A page and its HTTP status. */
     public record Page(int status, String html) {
@@ -280,6 +285,105 @@ public class SeoPageService {
                 "[" + itemListJson(cars) + "," + breadcrumbJson(crumbs) + "]", body.toString()));
     }
 
+    // ---------- Guía de precios (add-bluebook) ----------
+
+    static final String GUIDE_PATH = "/guia-de-precios";
+    static final String GUIDE_NOTE = "Referencia basada en anuncios publicados en Motoria. No es un avalúo.";
+
+    /** /guia-de-precios: the tool people use, and the models that have enough listings for a figure. */
+    public Page guideHub() {
+        String url = base() + GUIDE_PATH;
+        String title = "¿Cuánto vale su carro? Guía de precios de carros usados en Costa Rica | Motoria";
+        String description = truncate("Guía de precios de carros usados en Costa Rica: precio promedio, rango y"
+                + " kilometraje típico por marca, modelo y año. " + GUIDE_NOTE);
+        List<Crumb> crumbs = List.of(new Crumb("Inicio", base() + "/"), new Crumb("Guía de precios", url));
+        StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs));
+        body.append("<h1>¿Cuánto vale su carro?</h1><p>Precio promedio, rango de precios y kilometraje típico de los")
+                .append(" carros usados en Costa Rica, por marca, modelo y año. ").append(escape(GUIDE_NOTE))
+                .append("</p>");
+        List<BluebookSeoPort.GuideEntry> models = bluebook.indexable().stream()
+                .filter(entry -> entry.modelYear() == 0).toList();
+        if (!models.isEmpty()) {
+            body.append("<h2>Modelos con precios de referencia</h2><ul>");
+            for (BluebookSeoPort.GuideEntry entry : models) {
+                body.append("<li><a href=\"").append(escape(guideUrl(entry.modelKey(), 0))).append("\">Precio del ")
+                        .append(escape(entry.brand() + " " + entry.model())).append(" usado</a></li>");
+            }
+            body.append("</ul>");
+        }
+        return new Page(200, layout(title, description, url, null, "[" + breadcrumbJson(crumbs) + "]",
+                body.toString()));
+    }
+
+    /**
+     * /guia-de-precios/{make}/{model} and /guia-de-precios/{make}/{model}/{year}: the figures of the model or of one
+     * year. Below the minimum sample the page does not exist (404), so no page without figures is indexed.
+     */
+    public Page guide(String makeSegment, String modelSegment, String yearSegment) {
+        if (!validSegment(makeSegment) || !validSegment(modelSegment)
+                || (yearSegment != null && !yearSegment.matches("(19|20)[0-9]{2}"))) {
+            return notFound();
+        }
+        String makeKey = makeSegment.toUpperCase(Locale.ROOT);
+        String modelKey = makeKey + "." + modelSegment.toUpperCase(Locale.ROOT);
+        Integer year = yearSegment == null ? null : Integer.valueOf(yearSegment);
+        Optional<BluebookSeoPort.GuideFigures> found = bluebook.figures(makeKey, modelKey, year);
+        if (found.isEmpty()) {
+            return notFound();
+        }
+        BluebookSeoPort.GuideFigures figures = found.get();
+        String name = figures.brand() + " " + figures.model() + (year == null ? "" : " " + year);
+        String url = guideUrl(modelKey, year == null ? 0 : year);
+        String range = SocialLabels.price(figures.low(), "CRC") + " a " + SocialLabels.price(figures.high(), "CRC");
+        String title = "Precio del " + name + " usado en Costa Rica | Guía de precios Motoria";
+        String description = truncate("¿Cuánto vale un " + name + " usado en Costa Rica? Precio promedio "
+                + SocialLabels.price(figures.average(), "CRC") + ", rango de " + range + ", según "
+                + figures.listings() + " anuncios publicados en Motoria. No es un avalúo.");
+        List<Crumb> crumbs = new ArrayList<>(List.of(new Crumb("Inicio", base() + "/"),
+                new Crumb("Guía de precios", base() + GUIDE_PATH)));
+        if (year != null) {
+            crumbs.add(new Crumb(figures.brand() + " " + figures.model(), guideUrl(modelKey, 0)));
+        }
+        crumbs.add(new Crumb(name, url));
+
+        StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs));
+        body.append("<h1>¿Cuánto vale un ").append(escape(name)).append(" usado en Costa Rica?</h1><dl>");
+        spec(body, "Precio promedio", SocialLabels.price(figures.average(), "CRC"));
+        spec(body, "Precio mediano", SocialLabels.price(figures.median(), "CRC"));
+        spec(body, "Rango de precios (la mayoría de los anuncios)", range);
+        spec(body, "Kilometraje típico", SocialLabels.kilometres(figures.mileageMedian()));
+        spec(body, "Anuncios usados", String.valueOf(figures.listings()));
+        body.append("</dl><p>").append(escape(GUIDE_NOTE)).append(" Los precios están en colones; los anuncios en")
+                .append(" dólares se convierten con el tipo de cambio de referencia del BCCR.</p>");
+        body.append("<p><a href=\"").append(escape(modelUrl(modelKey))).append("\">Ver ")
+                .append(escape(figures.brand() + " " + figures.model())).append(" usados en venta</a></p>");
+        if (year == null) {
+            List<BluebookSeoPort.GuideEntry> years = bluebook.indexable().stream()
+                    .filter(entry -> modelKey.equals(entry.modelKey()) && entry.modelYear() != 0).toList();
+            if (!years.isEmpty()) {
+                body.append("<h2>Por año</h2><ul>");
+                for (BluebookSeoPort.GuideEntry entry : years) {
+                    body.append("<li><a href=\"").append(escape(guideUrl(modelKey, entry.modelYear())))
+                            .append("\">").append(escape(name + " " + entry.modelYear())).append("</a></li>");
+                }
+                body.append("</ul>");
+            }
+        }
+        body.append("<p><a href=\"").append(escape(base() + GUIDE_PATH))
+                .append("\">Consultar otro modelo en la guía de precios</a></p>");
+        return new Page(200, layout(title, description, url, null, "[" + breadcrumbJson(crumbs) + "]",
+                body.toString()));
+    }
+
+    /** @param year 0 for the page of the whole model */
+    String guideUrl(String modelKey, int year) {
+        int dot = modelKey.indexOf('.');
+        String make = dot < 0 ? modelKey : modelKey.substring(0, dot);
+        String model = dot < 0 ? "" : modelKey.substring(dot + 1);
+        return base() + GUIDE_PATH + "/" + make.toLowerCase(Locale.ROOT) + "/" + model.toLowerCase(Locale.ROOT)
+                + (year == 0 ? "" : "/" + year);
+    }
+
     // ---------- Sitemap and robots.txt ----------
 
     public String sitemap() {
@@ -301,6 +405,12 @@ public class SeoPageService {
         models.forEach(row -> url(xml, modelUrl(row.modelKey()), null, "daily"));
         listings.provinceCounts().stream().filter(row -> row.listings() > 0 && PROVINCE_SLUGS.containsValue(row.province()))
                 .forEach(row -> url(xml, provinceUrl(row.province()), null, "daily"));
+        // add-bluebook: the guide and its pages per model and year, only with enough sample.
+        url(xml, base() + GUIDE_PATH, null, "weekly");
+        for (BluebookSeoPort.GuideEntry entry : bluebook.indexable()) {
+            url(xml, guideUrl(entry.modelKey(), entry.modelYear()), entry.snapshotDate() == null ? null
+                    : DateTimeFormatter.ISO_LOCAL_DATE.format(entry.snapshotDate()), "weekly");
+        }
         for (ListingSeoPort.SeoSitemapEntry entry : listings.sitemapEntries(SITEMAP_LISTINGS)) {
             url(xml, settings.listingUrl(entry.id()), entry.updatedAt() == null ? null
                     : DateTimeFormatter.ISO_LOCAL_DATE.format(entry.updatedAt().atOffset(ZoneOffset.UTC)), "weekly");
