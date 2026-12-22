@@ -25,6 +25,7 @@ import { appConfig } from '../config';
 import './listing-review.css';
 import { TrustSealActions } from './SuspendedTrustSealsPage';
 import { ListingTiveCard } from './ListingTiveCard';
+import { ListingMileageCheck } from './ListingMileageCheck';
 
 const RETURN_REASON_MAX = 400;
 
@@ -129,6 +130,7 @@ export function ListingReviewPage() {
         </Alert>
       ) : null}
       {!pending ? <Alert tone="info" title={t('backoffice.listingReview.notPending')} /> : null}
+      <ListingMileageCheck listingId={data.id} />
       <ErrorAlert error={publish.error} />
 
       {data.trustSeal ? (

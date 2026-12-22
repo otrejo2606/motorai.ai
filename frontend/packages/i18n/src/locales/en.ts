@@ -6941,15 +6941,15 @@ export const en: Messages = {
         OK_1: 'Odometer recorded by DEKRA: {{p0}} km.',
         OK_2: 'The odometer went from {{p1}} km to {{p0}} km.',
         ALERT_0: 'We could not read the current odometer on the card; the analyst will review it.',
-        ERROR_2: 'The current odometer ({{p0}} km) is lower than the previous one ({{p1}} km): possible odometer tampering.',
+        ERROR_2: 'The current odometer ({{p0}} km) is lower than the previous one ({{p1}} km): a detail to verify.',
       },
       ODOMETER_DECLARED: {
         OK_2: 'The declared mileage is consistent with the card.',
-        ALERT_2: 'DEKRA recorded {{p0}} km, more than the {{p1}} km declared in the listing: possible odometer tampering. Please check the mileage you declared.',
+        ALERT_2: 'DEKRA recorded {{p0}} km, more than the {{p1}} km declared in the listing. Please correct the mileage in the listing or explain the difference to us.',
       },
       ODOMETER_INSPECTION: {
         OK_2: 'The odometer of the Motoria inspection is consistent with the card.',
-        ALERT_2: 'DEKRA recorded {{p0}} km, more than the {{p1}} km read by the Motoria inspection: possible odometer tampering.',
+        ALERT_2: 'DEKRA recorded {{p0}} km, more than the {{p1}} km read by the Motoria inspection: a detail to verify.',
       },
       RESULT_COHERENCE: {
         OK_1: 'The result is consistent with the defects.',

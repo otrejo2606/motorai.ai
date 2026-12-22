@@ -147,8 +147,8 @@ export function HealthyMileageChart({
                 );
               })
             : null}
-          {earlier.map((point, index) => (
-            <circle key={'h' + index} className="m-hm-chart__history" data-testid="hm-history" cx={x(point.age)} cy={y(point.km)} r={5}>
+          {earlier.map((point, index) => {
+            const title = (
               <title>
                 {t('vehicleReport.mileage.chart.pointTitle', {
                   label: t('vehicleReport.history.mileageSource.' + point.source),
@@ -156,8 +156,27 @@ export function HealthyMileageChart({
                   date: format.date(point.at),
                 })}
               </title>
-            </circle>
-          ))}
+            );
+            // La lectura de la tarjeta de revisión técnica se distingue por la forma (rombo), no solo por el color.
+            return point.source === 'TECHNICAL_REVIEW' ? (
+              <rect
+                key={'h' + index}
+                className="m-hm-chart__review"
+                data-testid="hm-review"
+                x={x(point.age) - 5.5}
+                y={y(point.km) - 5.5}
+                width={11}
+                height={11}
+                transform={'rotate(45 ' + x(point.age) + ' ' + y(point.km) + ')'}
+              >
+                {title}
+              </rect>
+            ) : (
+              <circle key={'h' + index} className="m-hm-chart__history" data-testid="hm-history" cx={x(point.age)} cy={y(point.km)} r={5}>
+                {title}
+              </circle>
+            );
+          })}
           {hasVehicle ? (
             <g data-testid="hm-vehicle">
               <circle
@@ -198,10 +217,16 @@ export function HealthyMileageChart({
             {t('vehicleReport.mileage.chart.vehicle')}
           </span>
         ) : null}
-        {earlier.length > 0 ? (
+        {earlier.some((point) => point.source !== 'TECHNICAL_REVIEW') ? (
           <span className="m-chart__key">
             <span className="m-chart__swatch m-chart__swatch--history" aria-hidden="true" />
             {t('vehicleReport.mileage.chart.history')}
+          </span>
+        ) : null}
+        {earlier.some((point) => point.source === 'TECHNICAL_REVIEW') ? (
+          <span className="m-chart__key">
+            <span className="m-chart__swatch m-chart__swatch--review" aria-hidden="true" />
+            {t('vehicleReport.mileage.chart.review')}
           </span>
         ) : null}
         {hasDrop ? (

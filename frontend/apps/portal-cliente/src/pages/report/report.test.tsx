@@ -3,12 +3,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiProvider, type HealthyMileage, type MarketPoints, type VehicleReport } from '@motoria/api';
+import { ApiProvider, type HealthyMileage, type MarketPoints, type ReviewMileage, type VehicleReport } from '@motoria/api';
 import { initI18n } from '@motoria/i18n';
 import { es } from '../../../../../packages/i18n/src/locales/es';
 import { en } from '../../../../../packages/i18n/src/locales/en';
 import { HealthyMileageChart, trajectory } from './HealthyMileageChart';
-import { HealthyMileageChip, HealthyMileageSummary } from './HealthyMileage';
+import { HealthyMileageChip, HealthyMileageSummary, ReviewMileageBlock } from './HealthyMileage';
 import { MarketScatter, PricePositionBar } from './PriceComparison';
 import { VehicleReportPage } from './VehicleReportPage';
 import { interpolate, median, niceRangeTicks, niceTicks } from './chartMath';
@@ -279,6 +279,135 @@ describe('resumen del kilometraje saludable', () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.queryByTestId('healthy-mileage-chip')).toBeNull();
+  });
+
+  it('con una inconsistencia el chip dice «Kilometraje por verificar» en lugar de la clasificación', async () => {
+    renderWithApi(<HealthyMileageChip listingId={LISTING_ID} />, {
+      ['/vehicle-reports/listings/' + LISTING_ID + '/healthy-mileage']: () =>
+        jsonResponse(200, healthy({ verify: 'REVIEW_DECLARED_BELOW', review: review() })),
+    });
+    await waitFor(() => expect(screen.getByTestId('healthy-mileage-chip')).toBeTruthy());
+    expect(screen.getByText('Kilometraje por verificar')).toBeTruthy();
+    expect(screen.queryByText('Dentro de lo esperado')).toBeNull();
+    expect(screen.getByText('El kilometraje declarado es menor que el registrado en la revisión técnica.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver el detalle en el Informe Motoria' }).getAttribute('href')).toBe(
+      '/informe-motoria/anuncio/' + LISTING_ID + '#kilometraje',
+    );
+    cleanup();
+    // También cuando la inconsistencia viene del historial en Motoria, aunque no haya clasificación.
+    renderWithApi(<HealthyMileageChip listingId={LISTING_ID} />, {
+      ['/vehicle-reports/listings/' + LISTING_ID + '/healthy-mileage']: () =>
+        jsonResponse(200, healthy({ classification: null, verify: 'HISTORY_INCONSISTENCY' })),
+    });
+    await waitFor(() => expect(screen.getByText('Kilometraje por verificar')).toBeTruthy());
+    expect(screen.getByText('Motoria tiene un kilometraje anterior más alto para este vehículo.')).toBeTruthy();
+  });
+
+  it('sin kilometraje del vehículo el resumen explica y no dibuja la gráfica', () => {
+    render(<HealthyMileageSummary healthy={healthy({ km: null, classification: null, kmPerYear: null })} />);
+    expect(screen.getByTestId('hm-no-vehicle').textContent).toContain('No dibujamos la gráfica');
+    expect(screen.queryByTestId('hm-band')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+});
+
+function review(overrides: Partial<ReviewMileage> = {}): ReviewMileage {
+  return {
+    meta: { status: 'DISPONIBLE', source: 'TARJETA_REVISION_TECNICA', checkedAt: '2026-10-05T12:00:00Z', reason: null },
+    status: 'DECLARED_BELOW_REVIEW',
+    confirmed: true,
+    readingSource: null,
+    inspectionDate: '2026-09-28',
+    reviewKm: 131000,
+    previousKm: 118000,
+    previousHigher: false,
+    declaredKm: 96000,
+    differenceKm: -35000,
+    allowedIncreaseKm: null,
+    toleranceKm: 1000,
+    maxKmPerYear: 40000,
+    ...overrides,
+  };
+}
+
+describe('kilometraje declarado frente a la tarjeta de revisión técnica', () => {
+  it('declarado menor que la tarjeta: inconsistencia con la fecha de la revisión, como dato por verificar', () => {
+    render(<ReviewMileageBlock review={review()} />);
+    const text = screen.getByTestId('review-mileage').textContent ?? '';
+    expect(screen.getByText('Inconsistencia de kilometraje')).toBeTruthy();
+    expect(text).toContain(
+      `el kilometraje declarado (96${S}000 km) es menor que el registrado en la revisión técnica del 28/09/2026 (131${S}000 km)`,
+    );
+    expect(text).toContain(`La diferencia es de 35${S}000 km`);
+    expect(text).toContain('Confirmada por un analista de Motoria');
+    expect(text).toContain('Motoria no consulta a DEKRA ni a COSEVI');
+    expect(text).toContain(`Odómetro anterior impreso en la misma tarjeta: 118${S}000 km`);
+    expect(text).toContain('Pida al vendedor que lo explique');
+    expect(text.toLowerCase()).not.toMatch(/alterad|alteraci|fraude|manipulad|sin accidentes/);
+  });
+
+  it('coherente, aumento inusual, odómetro actual menor que el anterior y sin tarjeta', () => {
+    const { rerender } = render(<ReviewMileageBlock review={review({ status: 'CONSISTENT', declaredKm: 134000, differenceKm: 3000 })} />);
+    expect(screen.getByText('Coherente con la revisión técnica')).toBeTruthy();
+    expect(screen.getByTestId('review-mileage').textContent).toContain(`Las diferencias de hasta 1${S}000 km no se marcan`);
+
+    rerender(<ReviewMileageBlock review={review({ status: 'UNUSUAL_INCREASE', declaredKm: 190000, differenceKm: 59000, allowedIncreaseKm: 10400 })} />);
+    expect(screen.getByText('Revise el dato')).toBeTruthy();
+    const unusual = screen.getByTestId('review-mileage').textContent ?? '';
+    expect(unusual).toContain(`supera en 59${S}000 km`);
+    expect(unusual).toContain(`máximo de 40${S}000 km por año`);
+    expect(unusual).toContain('no una estadística oficial');
+
+    rerender(<ReviewMileageBlock review={review({ status: 'CONSISTENT', reviewKm: 95500, previousKm: 140000, previousHigher: true, differenceKm: 500 })} />);
+    expect(screen.getByTestId('review-mileage').textContent).toContain(
+      `la tarjeta registra un odómetro actual (95${S}500 km) menor que el anterior (140${S}000 km). Es un dato por verificar.`,
+    );
+
+    rerender(
+      <ReviewMileageBlock
+        review={review({
+          meta: { status: 'SIN_DATOS', source: 'TARJETA_REVISION_TECNICA', checkedAt: null, reason: 'NO_REVIEW_CARD' },
+          status: 'NO_CARD',
+          confirmed: false,
+          inspectionDate: null,
+          reviewKm: null,
+          previousKm: null,
+          differenceKm: null,
+        })}
+      />,
+    );
+    expect(screen.getByText('Sin datos disponibles de esta fuente')).toBeTruthy();
+    expect(screen.queryByText('Coherente con la revisión técnica')).toBeNull();
+  });
+
+  it('una tarjeta solo leída se marca «sin confirmar» y al vendedor se le dice qué puede hacer', () => {
+    render(<ReviewMileageBlock review={review({ confirmed: false, readingSource: 'AI' })} seller />);
+    const text = screen.getByTestId('review-mileage').textContent ?? '';
+    expect(screen.getByText('Leída automáticamente, sin confirmar')).toBeTruthy();
+    expect(text).toContain('Un analista de Motoria todavía debe confirmar esta tarjeta');
+    expect(text).toContain('corríjalo desde Mis anuncios');
+    expect(text).toContain('explique la diferencia a Motoria');
+  });
+
+  it('el resumen no clasifica un kilometraje por verificar y la gráfica distingue la lectura de la tarjeta', () => {
+    const points: VehicleReport['history']['mileage'] = [
+      { at: '2025-06-02T12:00:00Z', km: 118500, source: 'LISTING_DECLARED' },
+      { at: '2026-09-28T06:00:00Z', km: 131000, source: 'TECHNICAL_REVIEW' },
+      { at: '2026-12-02T12:00:00Z', km: 96000, source: 'LISTING_DECLARED' },
+    ];
+    render(
+      <HealthyMileageSummary
+        healthy={healthy({ verify: 'REVIEW_DECLARED_BELOW', review: review() })}
+        history={points}
+        inconsistencies={[{ earlier: points[1], later: points[2], dropKm: 35000 }]}
+      />,
+    );
+    expect(screen.getByTestId('mileage-to-verify').textContent).toContain('Kilometraje por verificar');
+    expect(screen.queryByText('Dentro de lo esperado')).toBeNull();
+    expect(screen.getAllByTestId('hm-review')).toHaveLength(1);
+    expect(screen.getAllByTestId('hm-history')).toHaveLength(1);
+    expect(screen.getByText('Tarjeta de revisión técnica (DEKRA)')).toBeTruthy();
+    expect(screen.getByTestId('hm-review').textContent).toContain(`Tarjeta de revisión técnica: 131${S}000 km`);
   });
 });
 

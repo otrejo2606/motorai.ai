@@ -6,6 +6,7 @@ import {
   type HealthyMileageClass,
   type ReportMileageInconsistency,
   type ReportMileagePoint,
+  type ReviewMileage,
 } from '@motoria/api';
 import { Badge, useFormat, type Tone } from '@motoria/ui';
 import { appConfig } from '../../config';
@@ -50,22 +51,100 @@ export function useComparedText() {
   };
 }
 
+/** Fecha de la revisión como dd/mm/aaaa, tal como la imprime la tarjeta (sin pasar por husos horarios). */
+function dayMonthYear(isoDate: string | null): string {
+  const [year, month, day] = (isoDate ?? '').slice(0, 10).split('-');
+  return year && month && day ? day + '/' + month + '/' + year : '';
+}
+
+const REVIEW_TONE: Record<ReviewMileage['status'], Tone | 'neutral'> = {
+  NO_CARD: 'neutral',
+  NO_DECLARED: 'neutral',
+  CONSISTENT: 'success',
+  DECLARED_BELOW_REVIEW: 'warning',
+  UNUSUAL_INCREASE: 'info',
+};
+
+/**
+ * Kilometraje declarado frente a la tarjeta de revisión técnica (DEKRA) que entregó el vendedor: siempre con su
+ * fuente, y redactado como un dato por verificar. `seller` añade qué puede hacer el vendedor con su propio anuncio.
+ */
+export function ReviewMileageBlock({ review, seller = false }: { review: ReviewMileage; seller?: boolean }) {
+  const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
+  const base = 'vehicleReport.mileage.review.';
+  const km = (value: number | null) => (value === null ? '' : format.number(value));
+  const flagged = review.status === 'DECLARED_BELOW_REVIEW' || review.previousHigher;
+  return (
+    <section className="m-hm-review" data-testid="review-mileage" aria-label={t(base + 'title')}>
+      <h3>{t(base + 'title')}</h3>
+      {review.status === 'NO_CARD' ? (
+        <div className="m-report-empty">
+          <p className="m-report-empty__title">{t(base + 'noData')}</p>
+          {review.meta.reason ? <p>{t('vehicleReport.reason.' + review.meta.reason, { defaultValue: '' })}</p> : null}
+        </div>
+      ) : (
+        <>
+          <p className="m-hm-review__verdict">
+            <Badge tone={REVIEW_TONE[review.status]}>{t(base + 'status.' + review.status)}</Badge>
+            <Badge tone={review.confirmed ? 'info' : 'neutral'}>
+              {review.confirmed ? t(base + 'confirmed') : t(base + 'unconfirmed.' + (review.readingSource ?? 'AI'))}
+            </Badge>
+          </p>
+          <p>
+            {t(base + 'detail.' + review.status + (review.inspectionDate || review.status === 'UNUSUAL_INCREASE' ? '' : '_NO_DATE'), {
+              declared: km(review.declaredKm),
+              review: km(review.reviewKm),
+              date: dayMonthYear(review.inspectionDate),
+              difference: km(review.differenceKm === null ? null : Math.abs(review.differenceKm)),
+            })}
+          </p>
+          {review.previousHigher ? (
+            <p>{t(base + 'previousHigher', { review: km(review.reviewKm), previous: km(review.previousKm) })}</p>
+          ) : review.previousKm !== null ? (
+            <p className="m-report-muted">{t(base + 'previous', { previous: km(review.previousKm) })}</p>
+          ) : null}
+          {flagged ? <p>{seller ? t(base + 'sellerAdvice') : t(base + 'advice')}</p> : null}
+          {!review.confirmed ? <p className="m-report-muted">{t(base + 'unconfirmedNote')}</p> : null}
+          <p className="m-report-muted">
+            {review.status === 'UNUSUAL_INCREASE'
+              ? t(base + 'assumption', { max: format.number(review.maxKmPerYear), tolerance: format.number(review.toleranceKm) })
+              : t(base + 'toleranceNote', { tolerance: format.number(review.toleranceKm) })}
+          </p>
+        </>
+      )}
+      <p className="m-report-muted">{t(base + 'source')}</p>
+    </section>
+  );
+}
+
 /** Conclusión, cifras (este vehículo, típico, rango, km por año), con qué se comparó y la gráfica. */
 export function HealthyMileageSummary({
   healthy,
   history,
   inconsistencies,
+  seller = false,
 }: {
   healthy: HealthyMileage;
   history?: ReportMileagePoint[];
   inconsistencies?: ReportMileageInconsistency[];
+  /** Quien lee es el vendedor del anuncio: el aviso le dice qué puede corregir. */
+  seller?: boolean;
 }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const compared = useComparedText();
   return (
     <div className="m-hm">
-      {healthy.classification ? (
+      {healthy.verify ? (
+        // Con una inconsistencia abierta no se clasifica el kilometraje: primero hay que verificarlo.
+        <div className="m-hm__verdict" data-testid="mileage-to-verify">
+          <Badge tone="warning">{t('vehicleReport.mileage.verify.title')}</Badge>
+          <p>
+            {t('vehicleReport.mileage.verify.reason.' + healthy.verify)} {t('vehicleReport.mileage.verify.explain')}
+          </p>
+        </div>
+      ) : healthy.classification ? (
         <div className="m-hm__verdict">
           <Badge tone={CLASS_TONE[healthy.classification]}>{t('vehicleReport.mileage.class.' + healthy.classification)}</Badge>
           <p>{t('vehicleReport.mileage.explain.' + healthy.classification)}</p>
@@ -107,7 +186,15 @@ export function HealthyMileageSummary({
       <p className="m-hm__compared">
         {compared(healthy)} {t('vehicleReport.mileage.onlyOwnData')}
       </p>
-      <HealthyMileageChart healthy={healthy} history={history} inconsistencies={inconsistencies} />
+      {healthy.km === null ? (
+        // Sin un kilometraje del vehículo la banda sola no dice nada de él: se explica en lugar de dibujarla.
+        <p className="m-report-muted" data-testid="hm-no-vehicle">
+          {t('vehicleReport.mileage.noVehicleKm')}
+        </p>
+      ) : (
+        <HealthyMileageChart healthy={healthy} history={history} inconsistencies={inconsistencies} />
+      )}
+      {healthy.review ? <ReviewMileageBlock review={healthy.review} seller={seller} /> : null}
     </div>
   );
 }
@@ -122,7 +209,21 @@ export function HealthyMileageChip({ listingId }: { listingId: string }) {
   const compared = useComparedText();
   const query = useHealthyMileage(listingId);
   const healthy = query.data;
-  if (!healthy || !healthy.classification) return null;
+  if (!healthy) return null;
+  if (healthy.verify) {
+    return (
+      <div className="m-hm-chip" data-testid="healthy-mileage-chip">
+        <Badge tone="warning">{t('vehicleReport.mileage.verify.title')}</Badge>
+        <span className="m-hm-chip__detail">{t('vehicleReport.mileage.verify.reason.' + healthy.verify)}</span>
+        <span className="m-hm-chip__basis">
+          <Link to={'/informe-motoria/anuncio/' + encodeURIComponent(listingId) + '#kilometraje'}>
+            {t('vehicleReport.mileage.chip.verifyMore')}
+          </Link>
+        </span>
+      </div>
+    );
+  }
+  if (!healthy.classification) return null;
   return (
     <div className="m-hm-chip" data-testid="healthy-mileage-chip">
       <Badge tone={CLASS_TONE[healthy.classification]}>{t('vehicleReport.mileage.class.' + healthy.classification)}</Badge>
