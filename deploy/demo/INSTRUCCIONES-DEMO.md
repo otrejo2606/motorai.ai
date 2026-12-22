@@ -314,3 +314,34 @@ El informe completo está en `docs/seguridad/INFORME-AUDITORIA-OWASP-2026-12.md`
 - Hay cuotas diarias por usuario en las funciones con IA y en la consulta al Registro. Si se agotan durante una prueba,
   `docker compose down -v` las reinicia.
 - El backoffice tiene un **Registro de auditoría** (solo ADMIN) con las acciones sensibles.
+
+## Novedad: accesorios compatibles
+
+«Accesorios para su carro» muestra solo lo que le calza a un carro, con un kit armado por Motoria. Todo el
+contenido del demo es ficticio (marcas «Ruta Brava», «Sendero Llantas» y «Aro Norte», tiendas y placa DEMO4X4) y las
+imágenes son ilustraciones.
+
+1. **Desde el anuncio:** abra el **Mitsubishi Montero Sport 2014** publicado. Al final de la ficha aparece
+   **«Póngale su toque a este Montero Sport»** con tres sugerencias (el «Kit Aventura 4x4», 4 llantas de su medida y
+   aros que calzan) y, si hay créditos en colones publicados, **«Súmelo al crédito del carro: +₡…/mes»** (estimado con la
+   tasa más baja publicada a 60 meses; no es una oferta de crédito).
+2. **La página:** **Comprar ▾ → Accesorios y repuestos → Accesorios para su carro**, o el enlace «Ver los N accesorios»
+   del anuncio. Arriba está la tarjeta oscura del carro con sus chips (4×4 con baja, SUV, llanta 265/65 R17, pernos
+   6×139,7) y el kit con el precio tachado y el ahorro. Las pestañas llevan el conteo de lo que calza.
+   - Verde «✓ Calza en su Montero Sport 2014»: snorkel, bumper, llanta A/T 265/65 R17 y aro 17x8 6×139,7.
+   - Ámbar: barra LED («Uso fuera de carretera»), winche («Requiere bumper con base para winche») y la llanta M/T
+     265/70 R17 («Calza con nivelación», con la diferencia del velocímetro).
+   - Rojo, solo en aros: el aro 5×114,3 dice «No calza: su carro usa 6×139,7» y su botón **Ver aros 6×139,7** abre la
+     pestaña de aros, que solo lista los que calzan.
+   - «¿Cómo sabemos que calza?» explica de dónde sale cada dato (ficha del anuncio, catálogo Motoria, la tienda).
+3. **Mi Garaje:** con `comprador@motoria.demo` → **Mi Garaje** → en el Montero Sport (placa ficticia DEMO4X4) el botón
+   **Accesorios para este carro**. La dirección lleva solo el id del carro, nunca la placa. Si el carro no tiene la
+   tracción en la ficha, la página le pregunta «¿Qué tracción tiene su carro?».
+4. **Armar mi kit:** el botón pone en el carrito el snorkel, 4 llantas A/T y la barra LED marcados con el kit. Son dos
+   tiendas, así que hay dos pedidos y dos pagos; cada uno muestra «Descuento del kit» (10 %). Si quita un producto o baja
+   una cantidad, el kit queda como compra suelta. El descuento lo asume Motoria de su comisión: la tienda recibe lo mismo
+   que sin kit.
+5. **Tiendas:** en el formulario de un producto, «Para qué carros es» (tracción que exige, carrocerías y nota de
+   ajuste). El CSV acepta las columnas `traccion`, `carrocerias` y `nota_ajuste` (la plantilla trae un ejemplo).
+6. **Backoffice:** **Accesorios → Compatibilidad y kits** administra los aros por modelo (patrón, centro, offset,
+   tracción y llanta de fábrica) y los kits. BACKOFFICE arma los kits; el descuento solo lo fija `admin@motoria.demo`.
