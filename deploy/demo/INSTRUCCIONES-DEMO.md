@@ -122,6 +122,26 @@ Usuarios (contraseña `Demo2026!` para todos):
 | `agencia@motoria.demo` | Cuenta de agencia: puede marcar sus anuncios como **Nuevo** o **Usado** (para publicar debe verificar su identidad, como cualquier vendedor) |
 | `taller@motoria.demo` | Taller aliado ficticio (rol PARTNER): inspección en taller del Honda Civic 2013 lista para importar el reporte del escáner |
 
+## Su propio administrador (opcional)
+
+El repositorio no trae cuentas con correos reales. Si quiere entrar al backoffice con su correo, con el demo arriba
+cree un usuario con los roles `ADMIN` y `BACKOFFICE`. La clave queda como **temporal**: Keycloak le pedirá cambiarla
+la primera vez que inicie sesión. En PowerShell, desde `deploy\demo`:
+
+```powershell
+.\crear-admin.ps1 -Correo usted@su-empresa.com                 # le pide la clave sin mostrarla
+.\crear-admin.ps1 -Correo usted@su-empresa.com -Clave 'Clave-Temporal-2026'
+.\crear-admin.ps1 -Correo usted@su-empresa.com -Borrar         # lo borra
+```
+
+Si Windows no deja correr el script, ábralo solo para esta sesión con
+`powershell -ExecutionPolicy Bypass -File .\crear-admin.ps1 -Correo usted@su-empresa.com`. En Linux, macOS o Git
+Bash: `./crear-admin.sh usted@su-empresa.com` y `./crear-admin.sh --borrar usted@su-empresa.com`.
+
+El usuario vive solo en el Keycloak de su equipo: `docker compose down -v` lo borra junto con los demás datos del
+demo (vuelva a crearlo después). Si había importado el realm de una versión anterior que traía un administrador con
+correo real, ese usuario sigue en su Keycloak hasta que lo borre con `-Borrar` o haga `docker compose down -v`.
+
 ## Para probar el estudio crediticio
 
 1. Sin iniciar sesión, abra un anuncio (por ejemplo el Jeep Wrangler 2016) y pulse **Calcular cuota**: verá la **Comparativa de financiamientos** y una tarjeta por banco con su tabla de amortización.
