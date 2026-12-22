@@ -13,7 +13,7 @@ import {
   type CaseStage,
   type DiffPart,
 } from '@motoria/api';
-import { useFormat } from '@motoria/ui';
+import { Alert, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { cleanDiff, deedBlocks, deedSpans } from './deedMarkdown';
 
@@ -404,4 +404,20 @@ export async function openSigned(fetcher: () => Promise<{ url: string }>) {
   } else {
     window.location.assign(url);
   }
+}
+
+/** Aviso (no bloquea) de precio pactado muy por debajo del valor fiscal frente a vehículos similares. */
+export function FiscalCheckNotice({ check }: { check: CaseDetail['terms']['fiscalCheck'] }) {
+  const { t } = useTranslation();
+  if (!check || check.status === 'OK') return null;
+  const pct = (ratio: number | null) => (ratio == null ? '' : String(Math.round(ratio * 100)));
+  return (
+    <Alert tone="warning">
+      {t('notaryCase.terms.fiscalCheck.' + check.status, {
+        pct: pct(check.ratio),
+        median: pct(check.expectedMedianRatio),
+        samples: check.samples ?? 0,
+      })}
+    </Alert>
+  );
 }

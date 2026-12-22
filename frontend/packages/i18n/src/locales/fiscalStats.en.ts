@@ -1,0 +1,101 @@
+import type { LocaleShape } from './es';
+import type { fiscalStatsErrorsEs, fiscalStatsEs } from './fiscalStats.es';
+
+// add-valor-fiscal-estadisticas (English).
+
+export const fiscalStatsErrorsEn: LocaleShape<typeof fiscalStatsErrorsEs> = {
+  FISCAL_STATS_INVALID_FILTER: 'Check the filters: texts up to 80 characters and years between 1900 and 2100, lowest first.',
+};
+
+export const fiscalStatsEn: LocaleShape<typeof fiscalStatsEs> = {
+  nav: 'Fiscal vs. market value',
+  navHint: 'Deviation of the market value from the fiscal value, by make, model, year and body type',
+  title: 'Fiscal value versus market value',
+  subtitle:
+    'How far the market value is from the fiscal value for the vehicles with a stored fiscal value (Credid or notary). Aggregates only: a group with fewer than {{min}} vehicles shows only its count.',
+  privacy: 'Internal data: the fiscal value is not shown to the public, to the owner or on the listing.',
+  filters: {
+    title: 'Filters',
+    apply: 'Apply filters',
+    source: 'Market value',
+    groupBy: 'Group by',
+    brand: 'Make',
+    brandHint: 'Exact, ignoring case and accents.',
+    model: 'Model',
+    yearFrom: 'Year from',
+    yearTo: 'Year to',
+    bodyType: 'Body type',
+    anyBodyType: 'All',
+    yearInvalid: 'Enter a year between 1900 and 2100.',
+    yearOrder: 'The year from cannot be later than the year to.',
+  },
+  source: {
+    LISTING: 'Published price',
+    CLOSING: 'Actual closing price',
+    REFERENCE: 'Reference price',
+  },
+  sourceHint: {
+    LISTING: 'Price of the most recent listing of each vehicle (published or sold). It is what the seller asks, not what was paid.',
+    CLOSING: 'Final price of the assisted sale or price agreed in the notarial file. The most reliable source, with fewer cases.',
+    REFERENCE: 'Median of the reference prices in force for the same model and year.',
+  },
+  groupBy: {
+    BRAND: 'Make',
+    BRAND_MODEL: 'Make and model',
+    BRAND_MODEL_YEAR: 'Make, model and year',
+    YEAR: 'Year',
+    YEAR_RANGE: 'Year range (5 years)',
+    BODY_TYPE: 'Body type',
+  },
+  summary: {
+    title: 'Summary',
+    withFiscal: 'Vehicles with a fiscal value',
+    pairs: 'With a market value',
+    excluded: 'Outliers left out',
+    excludedHint: 'Market / fiscal ratio outside [{{min}}; {{max}}].',
+    median: 'Median deviation',
+    medianHint: '(market − fiscal) / fiscal',
+    rate: 'Dollars to colones: ₡{{rate}} per US$ (rate in force).',
+    notEnough: 'Fewer than {{min}} vehicles: no figures.',
+  },
+  chart: {
+    title: 'Distribution of the deviation',
+    description: 'Number of vehicles by how far the market value is from the fiscal value.',
+    empty: 'At least {{min}} vehicles are needed to show the distribution.',
+    bar: '{{label}}: {{count}} vehicles',
+    tableToggle: 'View as a table',
+    range: 'Deviation',
+    count: 'Vehicles',
+    bucket: {
+      LT_M50: 'below −50 %',
+      M50_M25: '−50 % to −25 %',
+      M25_M10: '−25 % to −10 %',
+      M10_0: '−10 % to 0 %',
+      '0_10': '0 % to 10 %',
+      '10_25': '10 % to 25 %',
+      '25_50': '25 % to 50 %',
+      '50_100': '50 % to 100 %',
+      GE_100: '100 % or more',
+    },
+  },
+  table: {
+    title: 'By group',
+    caption: 'Deviation of the market value from the fiscal value by group. Sort with the headers.',
+    group: 'Group',
+    samples: 'Samples',
+    excluded: 'Left out',
+    medianRatio: 'Median market / fiscal',
+    meanRatio: 'Mean',
+    medianDeviation: 'Median deviation',
+    p25: 'P25',
+    p75: 'P75',
+    stdDev: 'Std. deviation',
+    fewSamples: 'few samples',
+    sortBy: 'Sort by {{column}}',
+    empty: 'No vehicles with a fiscal value and a market value for these filters.',
+    exportCsv: 'Export CSV',
+    enough: 'Enough',
+    yes: 'Yes',
+    no: 'No',
+  },
+};

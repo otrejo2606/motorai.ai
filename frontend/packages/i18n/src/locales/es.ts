@@ -9,9 +9,11 @@ import { partsErrorsEs, partsEs } from './parts.es';
 import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
 
 import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
+import { fiscalStatsErrorsEs, fiscalStatsEs } from './fiscalStats.es';
 
 export const es = {
   notaryCase: notaryCaseEs,
+  fiscalStats: fiscalStatsEs,
   creditCompare: creditCompareEs,
   location: locationEs,
   crumbs: crumbsEs,
@@ -995,6 +997,7 @@ export const es = {
   },
   errors: {
     ...notaryCaseErrorsEs,
+    ...fiscalStatsErrorsEs,
     ...creditCompareErrorsEs,
     ...partsErrorsEs,
     ...exchangeRateErrorsEs,

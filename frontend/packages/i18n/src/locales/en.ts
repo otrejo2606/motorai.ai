@@ -8,9 +8,11 @@ import { crumbsEn } from './crumbs.en';
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
 
 import { notaryCaseErrorsEn, notaryCaseEn } from './notaryCase.en';
+import { fiscalStatsErrorsEn, fiscalStatsEn } from './fiscalStats.en';
 
 export const en: Messages = {
   notaryCase: notaryCaseEn,
+  fiscalStats: fiscalStatsEn,
   creditCompare: creditCompareEn,
   location: locationEn,
   crumbs: crumbsEn,
@@ -993,6 +995,7 @@ export const en: Messages = {
   },
   errors: {
     ...notaryCaseErrorsEn,
+    ...fiscalStatsErrorsEn,
     ...creditCompareErrorsEn,
     ...partsErrorsEn,
     ...exchangeRateErrorsEn,

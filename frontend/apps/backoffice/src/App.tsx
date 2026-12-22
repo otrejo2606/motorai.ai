@@ -62,6 +62,7 @@ import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSales
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
 import { PartsAdminPage } from './pages/parts/PartsAdminPage';
+import { FiscalStatsPage } from './pages/fiscal/FiscalStatsPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -174,6 +175,8 @@ export function App() {
       items: [
         { to: '/person-registry', label: t('backoffice.nav.personRegistry'), icon: 'person', hint: t('backoffice.navHints.personRegistry') },
         { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences'), icon: 'chart', hint: t('backoffice.navHints.pricingInferences') },
+        // add-valor-fiscal-estadisticas: desviacion del valor de mercado frente al valor fiscal (solo agregados).
+        { to: '/pricing/fiscal-value', label: t('fiscalStats.nav'), icon: 'chart', hint: t('fiscalStats.navHint') },
       ],
     });
   }
@@ -280,6 +283,7 @@ export function App() {
         <Route path="/partners/:partnerId" element={<Admin><PartnerDetailPage /></Admin>} />
         <Route path="/checklist" element={<Admin><ChecklistPage /></Admin>} />
         <Route path="/pricing/inferences" element={<Staff><PricingInferencesPage /></Staff>} />
+        <Route path="/pricing/fiscal-value" element={<Staff><FiscalStatsPage /></Staff>} />
         <Route path="/pricing/reference-prices" element={<Admin><ReferencePricesPage /></Admin>} />
         <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
         <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />

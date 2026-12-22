@@ -5,6 +5,7 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.OwnershipMatch;
 import ai.motoria.common.port.UserIdentityPort;
 import ai.motoria.common.port.UserIdentitySnapshot;
+import ai.motoria.vehicle.domain.FiscalValueSource;
 import ai.motoria.vehicle.domain.OwnershipPolicy;
 import ai.motoria.vehicle.domain.RegistryAnomaly;
 import ai.motoria.vehicle.domain.RegistryAnomalyPolicy;
@@ -20,6 +21,7 @@ import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import ai.motoria.vehicle.integration.VehicleRegistryRecord;
 import ai.motoria.vehicle.repository.RegistryLookupRepository;
+import ai.motoria.vehicle.repository.VehicleFiscalValueRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -57,6 +59,9 @@ public class VehicleRegistryLookupApplier {
 
     @Inject
     UserIdentityPort userIdentityPort;
+
+    @Inject
+    VehicleFiscalValueRepository fiscalValueRepository;
 
     /**
      * @param plate  normalized plate to send to the registry; null when no call is needed
@@ -146,6 +151,12 @@ public class VehicleRegistryLookupApplier {
                 null, plateClass, record.providerReference(), requester, now));
         if (!record.found()) {
             return RegistryLookupResult.of(RegistryLookupStatus.NOT_FOUND);
+        }
+        if (record.fiscalValue() != null) {
+            // Internal datum for the aggregated statistics (add-valor-fiscal-estadisticas): kept even when the rest of
+            // the answer is not applied, because it describes the vehicle of the plate, not the seller's case.
+            fiscalValueRepository.upsert(vehicleId, record.fiscalValue(), FiscalValueSource.CREDID,
+                    LocalDate.now(settings.quotaZone()), record.providerReference());
         }
         if (!vehicle.canApplyAgreementLookup()) {
             Log.infov("Registry agreement data not applied to vehicle {0}: it is now {1}", vehicleId, vehicle.getStatus());

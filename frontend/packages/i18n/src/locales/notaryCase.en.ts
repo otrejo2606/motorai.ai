@@ -213,6 +213,10 @@ export const notaryCaseEn: LocaleShape<typeof notaryCaseEs> = {
     },
   },
   terms: {
+    fiscalCheck: {
+      BELOW_FLOOR: 'The agreed price is {{pct}} % of the fiscal value. Please check that both amounts are correct before sending the draft.',
+      BELOW_EXPECTED: 'The agreed price is {{pct}} % of the fiscal value, below what is usual for similar vehicles (median {{median}} % over {{samples}} cases). Please check that both amounts are correct.',
+    },
     edit: 'Edit price and expenses',
     title: 'Price, tax value and expenses',
     price: 'Agreed price (₡)',

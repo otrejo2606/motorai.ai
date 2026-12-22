@@ -50,6 +50,7 @@ import {
   documentTone,
   openSigned,
   useMoney,
+  FiscalCheckNotice,
 } from './caseParts';
 import { defaultParty, documentRows, isoDate, latestByType, parseAmount } from './caseLogic';
 import { changeCount } from './deedMarkdown';
@@ -456,6 +457,7 @@ function FeesCard({ detail, onOffline, onInvoice, onTerms }: { detail: CaseDetai
       <CostsTable fees={detail.fees} />
       {detail.fees.source ? <p className="m-ncase-source">{t('notaryCase.fees.source', { source: detail.fees.source })}</p> : null}
       {detail.terms.feeReviewStatus === 'PENDING' ? <Alert tone="warning">{t('notaryCase.terms.underReview')}</Alert> : null}
+      <FiscalCheckNotice check={detail.terms.fiscalCheck} />
       <div className="m-ncase-actions">
         {detail.actions.includes('EDIT_TERMS') ? (
           <Button variant="secondary" onClick={onTerms}>

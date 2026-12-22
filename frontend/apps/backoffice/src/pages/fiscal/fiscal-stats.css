@@ -1,0 +1,161 @@
+/* add-valor-fiscal-estadisticas: valor fiscal frente al valor de mercado (backoffice). */
+.m-fiscal__privacy {
+  margin: 0 0 var(--m-gap);
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-fiscal__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px var(--m-gap);
+  align-items: start;
+}
+
+.m-fiscal__apply {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100%;
+  padding-top: 24px;
+}
+
+.m-fiscal__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--m-gap);
+  margin: var(--m-gap) 0 8px;
+}
+
+.m-fiscal__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--m-color-surface);
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+}
+
+.m-fiscal__tile-label {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-fiscal__tile-value {
+  color: var(--m-color-text);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-fiscal__tile-hint,
+.m-fiscal__rate {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-fiscal__rate {
+  margin: 0 0 var(--m-gap);
+}
+
+.m-fiscal__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m-fiscal__sort {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.m-fiscal__sort:focus-visible {
+  outline: 2px solid var(--m-color-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.m-fiscal__chart {
+  margin: 0;
+}
+
+.m-fiscal__chart-desc {
+  margin-bottom: 12px;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-fiscal__bars {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 2px;
+  align-items: end;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-fiscal__labels {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.m-fiscal__bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.m-fiscal__bar:hover {
+  background: rgb(19 44 56 / 4%);
+}
+
+.m-fiscal__bar--zero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  border-left: 1px dashed var(--m-color-muted);
+}
+
+.m-fiscal__bar-count {
+  margin-bottom: 4px;
+  color: var(--m-color-text);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-fiscal__bar-fill {
+  width: 70%;
+  max-width: 56px;
+  background: var(--m-color-jade);
+  border-radius: 4px 4px 0 0;
+}
+
+.m-fiscal__bar-label {
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.m-fiscal__chart-table {
+  margin-top: 12px;
+}
+
+.m-fiscal__chart-table summary {
+  cursor: pointer;
+  color: var(--m-color-info);
+}
+
+@media (forced-colors: active) {
+  .m-fiscal__bar-fill {
+    background: CanvasText;
+  }
+}
