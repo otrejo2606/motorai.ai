@@ -38,6 +38,20 @@
 	}
 }
 
+# Parámetros de matriz (auditoría S1): el backend (y Keycloak) descartan ";x" de un segmento antes de buscar el
+# recurso, así que /api/backoffice;x/... llegaba al mismo endpoint que /api/backoffice/... sin pasar por las reglas
+# por IP de abajo, escritas para la ruta sin ";". Ninguna ruta de Motoria ni de Keycloak usa ";" en la ruta: se
+# responde 400 antes de cualquier otra regla. path_regexp compara la ruta ya decodificada, así que cubre también
+# %3B; la cadena de consulta (?a=b;c) no se toca. Debe importarse ANTES que los demás "handle" del sitio: Caddy
+# evalúa primero los handle con matcher con nombre, en el orden escrito, y solo se ejecuta el primero que coincide.
+# El backend repite el rechazo (MatrixParameterFilter) y el nginx de cada SPA también.
+(reject_matrix_params) {
+	@matrix_path path_regexp ;
+	handle @matrix_path {
+		respond "Ruta no válida" 400
+	}
+}
+
 # Límite de peticiones: la imagen oficial de Caddy no trae el módulo rate_limit. El backend limita por usuario
 # e IP (Redis); el límite por IP en el borde se configura en el balanceador o firewall delante del servidor
 # (README, sección Seguridad).
@@ -46,11 +60,19 @@
 # cliente y el esquema https. El nginx de cada SPA sigue atendiendo robots.txt, sitemap.xml y las páginas
 # para buscadores y vistas previas (las reenvía él mismo al backend).
 # /api/q/* son las rutas internas de Quarkus (métricas, OpenAPI): nunca se publican.
+# /api/internal/* son las llamadas entre servicios (el worker de video habla con backend:8080 por la red interna
+# de Docker, con su propio token): tampoco se publican (auditoría S8).
 (api) {
 	handle /api/q {
 		respond 404
 	}
 	handle /api/q/* {
+		respond 404
+	}
+	handle /api/internal {
+		respond 404
+	}
+	handle /api/internal/* {
 		respond 404
 	}
 	handle /api/* {
@@ -82,6 +104,7 @@
 
 {$MOTORIA_DOMAIN} {
 	import headers
+	import reject_matrix_params
 	import backoffice_api_only_from_office
 	import api
 	handle {
@@ -95,6 +118,7 @@ www.{$MOTORIA_DOMAIN} {
 
 admin.{$MOTORIA_DOMAIN} {
 	import headers
+	import reject_matrix_params
 	# Backoffice solo desde las IP de la oficina o la VPN (BACKOFFICE_ALLOWED_CIDRS en .env, obligatoria).
 	@outside not client_ip {$BACKOFFICE_ALLOWED_CIDRS}
 	handle @outside {
@@ -109,6 +133,7 @@ admin.{$MOTORIA_DOMAIN} {
 
 id.{$MOTORIA_DOMAIN} {
 	import headers
+	import reject_matrix_params
 	# Consola de administración de Keycloak y realm "master" solo desde las IP permitidas
 	# (KEYCLOAK_ADMIN_ALLOWED_CIDRS, obligatoria). El realm "motoria" sigue público para iniciar sesión.
 	@admin_outside {
