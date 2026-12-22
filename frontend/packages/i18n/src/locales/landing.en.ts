@@ -37,8 +37,8 @@ export const landingEn: LocaleShape<typeof landingEs> = {
       body: 'Work out the monthly payment with the simulator and compare financing from several banks.',
     },
     tires: {
-      title: 'Tires for the job',
-      body: 'New tires from partner stores, with installation at a shop.',
+      title: 'New tires',
+      body: 'From partner stores, with installation at a shop.',
     },
     offRoad: {
       title: '4x4 & off-road',

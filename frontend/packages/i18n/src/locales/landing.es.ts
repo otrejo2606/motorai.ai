@@ -36,8 +36,8 @@ export const landingEs = {
       body: 'Calcule la cuota con el simulador y compare el financiamiento de varios bancos.',
     },
     tires: {
-      title: 'Llantas para el trabajo',
-      body: 'Llantas nuevas de tiendas aliadas, con instalación en taller.',
+      title: 'Llantas nuevas',
+      body: 'De tiendas aliadas, con instalación en taller.',
     },
     offRoad: {
       title: '4x4 y off-road',
