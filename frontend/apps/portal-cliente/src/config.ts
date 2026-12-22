@@ -44,6 +44,9 @@ export const appConfig = {
 
 /** Pagina publica de eliminacion de datos (URL que piden Meta y Google para el inicio de sesion con redes sociales). */
 export const DATA_DELETION_PATH = '/eliminar-mis-datos';
+/** Documentos legales del portal (el tema de registro de Keycloak los enlaza por estas rutas). */
+export const PRIVACY_PATH = '/privacidad';
+export const TERMS_PATH = '/terminos';
 
 export const SELLER_ROLES = ['SELLER', 'DEALER', 'ADMIN'];
 
