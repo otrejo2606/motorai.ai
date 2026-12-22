@@ -19,23 +19,23 @@ public class DailyRateRepository implements PanacheRepositoryBase<DailyRate, Loc
 
     /** Rates in [from, to], oldest first. */
     public List<DailyRate> between(LocalDate from, LocalDate to) {
-        return list("date >= ?1 and date <= ?2 order by date", from, to);
+        return list("rateDate >= ?1 and rateDate <= ?2 order by rateDate", from, to);
     }
 
     public Set<LocalDate> datesBetween(LocalDate from, LocalDate to) {
         return new HashSet<>(getEntityManager()
-                .createQuery("select r.date from DailyRate r where r.date >= :from and r.date <= :to", LocalDate.class)
+                .createQuery("select r.rateDate from DailyRate r where r.rateDate >= :from and r.rateDate <= :to", LocalDate.class)
                 .setParameter("from", from).setParameter("to", to).getResultList());
     }
 
     /** The last rate on or before {@code day} (gaps and unpublished days carry the previous rate forward). */
     public Optional<DailyRate> latestOnOrBefore(LocalDate day) {
-        return find("date <= ?1 order by date desc", day).firstResultOptional();
+        return find("rateDate <= ?1 order by rateDate desc", day).firstResultOptional();
     }
 
     /** Newest first, for the backoffice history. */
     public List<DailyRate> latest(int size) {
-        return find("order by date desc").page(Page.ofSize(size)).list();
+        return find("order by rateDate desc").page(Page.ofSize(size)).list();
     }
 
     /**

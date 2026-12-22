@@ -23,7 +23,7 @@ public class DailyRate extends AuditableEntity {
 
     @Id
     @Column(name = "rate_date", nullable = false)
-    private LocalDate date;
+    private LocalDate rateDate;
 
     @Column(name = "buy_rate", nullable = false, precision = 12, scale = 4)
     private BigDecimal buy;
@@ -45,7 +45,7 @@ public class DailyRate extends AuditableEntity {
     }
 
     public DailyRate(LocalDate date, BigDecimal buy, BigDecimal sell, RateSource source, String note, Instant loadedAt) {
-        this.date = date;
+        this.rateDate = date;
         this.buy = buy;
         this.sell = sell;
         this.source = source;
@@ -54,7 +54,7 @@ public class DailyRate extends AuditableEntity {
     }
 
     public LocalDate getDate() {
-        return date;
+        return rateDate;
     }
 
     public BigDecimal getBuy() {
