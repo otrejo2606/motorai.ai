@@ -1,6 +1,7 @@
 import type { Messages } from './es';
 import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
 import { partsErrorsEn, partsEn } from './parts.en';
+import { exchangeRateErrorsEn, exchangeRateEn } from './exchangeRate.en';
 import { locationEn } from './location.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
@@ -950,6 +951,7 @@ export const en: Messages = {
     ...notaryCaseErrorsEn,
     ...creditCompareErrorsEn,
     ...partsErrorsEn,
+    ...exchangeRateErrorsEn,
     GARAGE_CAR_NOT_FOUND: 'We could not find that car in your garage.',
     LISTING_INVALID_WHATSAPP: 'Enter the WhatsApp number with 8 digits or with the country code.',
     LISTING_NO_WHATSAPP: 'This listing does not take WhatsApp messages.',
@@ -6972,4 +6974,5 @@ export const en: Messages = {
     },
   },
   parts: partsEn,
+  exchangeRate: exchangeRateEn,
 };
