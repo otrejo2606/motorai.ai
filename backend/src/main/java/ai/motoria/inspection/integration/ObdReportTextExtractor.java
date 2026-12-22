@@ -2,17 +2,10 @@ package ai.motoria.inspection.integration;
 
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.file.SafePdf;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -122,25 +115,21 @@ public final class ObdReportTextExtractor {
 
     /** Text of a PDF; a scanned PDF (no text) gives the PNG images of its first pages instead. */
     static Extracted pdf(byte[] content, int maxPages) {
-        try (PDDocument document = Loader.loadPDF(content)) {
+        try (SafePdf document = SafePdf.load(content)) {
             if (document.isEncrypted()) {
                 throw encrypted();
             }
-            if (document.getNumberOfPages() > maxPages) {
+            if (document.pageCount() > maxPages) {
                 throw new BusinessRuleException(InspectionErrorCodes.INSPECTION_OBD_REPORT_TOO_MANY_PAGES,
                         "The PDF has more pages than allowed", List.of(String.valueOf(maxPages)));
             }
-            String text = new PDFTextStripper().getText(document);
+            String text = document.text(maxPages);
             if (text != null && !text.isBlank()) {
                 return new Extracted(content, PDF, text, "pdf");
             }
-            PDFRenderer renderer = new PDFRenderer(document);
             List<String> images = new ArrayList<>();
-            for (int page = 0; page < Math.min(document.getNumberOfPages(), MAX_IMAGE_PAGES); page++) {
-                BufferedImage image = renderer.renderImageWithDPI(page, IMAGE_DPI, ImageType.RGB);
-                ByteArrayOutputStream output = new ByteArrayOutputStream();
-                ImageIO.write(image, "png", output);
-                images.add(Base64.getEncoder().encodeToString(output.toByteArray()));
+            for (int page = 0; page < document.readablePages(MAX_IMAGE_PAGES); page++) {
+                images.add(Base64.getEncoder().encodeToString(document.renderPng(page, IMAGE_DPI).png()));
             }
             if (images.isEmpty()) {
                 throw new BusinessRuleException(InspectionErrorCodes.INSPECTION_OBD_REPORT_NO_TEXT, "The PDF is empty");

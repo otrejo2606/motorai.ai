@@ -1153,6 +1153,7 @@ export const en: Messages = {
     VEHICLE_REQUIRED_ATTRIBUTES_MISSING: 'Some required record fields still need confirmation.',
     VEHICLE_SELF_REVIEW_FORBIDDEN: 'You cannot review a document you submitted yourself.',
     LISTING_PHOTO_CONFLICT: 'Another photo was saved in this shot at the same time. Reload and try again.',
+    FILE_PROCESSING_BUSY: 'Too many files are being processed right now. Please try again in a few seconds.',
     MEDIA_PAGES_IN_PROGRESS: 'The document pages are being prepared. Please try again in a moment.',
     PHOTO_PROTOCOL_CONFLICT: 'The shot was changed at the same time. Reload and try again.',
     PROFILE_CONCURRENT_CREATION: 'The profile could not be created. Please try again.',

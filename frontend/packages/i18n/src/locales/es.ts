@@ -1154,6 +1154,7 @@ export const es = {
     VEHICLE_REQUIRED_ATTRIBUTES_MISSING: 'Faltan campos obligatorios de la ficha por confirmar.',
     VEHICLE_SELF_REVIEW_FORBIDDEN: 'No puede revisar un documento que usted mismo envió.',
     LISTING_PHOTO_CONFLICT: 'Se guardó otra foto en esta toma al mismo tiempo. Recargue e intente de nuevo.',
+    FILE_PROCESSING_BUSY: 'Hay muchos archivos en proceso en este momento. Intente de nuevo en unos segundos.',
     MEDIA_PAGES_IN_PROGRESS: 'Las páginas del documento se están preparando. Intente de nuevo en un momento.',
     PHOTO_PROTOCOL_CONFLICT: 'La toma se modificó al mismo tiempo. Recargue e intente de nuevo.',
     PROFILE_CONCURRENT_CREATION: 'No se pudo crear el perfil. Intente de nuevo.',
