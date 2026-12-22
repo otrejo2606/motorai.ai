@@ -98,11 +98,19 @@ decimales se rechaza, nunca se redondea. **Pendiente con el adquirente:** si su 
   NOW/DAY+1DAY}`. Un resumen con `ics_bill` exitoso y sin `ics_void` es un pago: se procesa con el **mismo id de evento**
   que su notificación (`txn:<id>`), así se aplica una sola vez venga primero lo que venga. La llamada remota no
   ocurre dentro de una transacción de base de datos (`ChargeReconciliation`).
-- **Devolución** (`refund`): primero busca si el cobro ya tiene `ics_void` o `ics_credit` exitoso (una llamada anterior
-  pudo vencer por tiempo y haber funcionado) → aceptado sin volver a enviar. Si la búsqueda falla no se envía nada (el
-  job reintenta). Luego intenta `POST /pts/v2/payments/{id}/voids` (venta no liquidada, sin costo para el
-  tarjetahabiente; éxito `status=VOIDED`) y si no, `POST /pts/v2/payments/{id}/refunds` con el monto y la moneda
-  (`status=PENDING` = aceptado). El reembolso vinculado vale dentro de 180 días.
+- **Devolución** (`refund`), corregida tras la auditoría (hallazgo 1). Cada devolución de un cobro viaja con su propio
+  `clientReferenceInformation.code`: `<id del cobro>-r<n>` (n = 1 para la primera devolución, 2 para la segunda...; un
+  reintento conserva su número). Antes de enviar busca lo ya hecho (una llamada anterior pudo vencer por tiempo y haber
+  funcionado): un `ics_credit` o `ics_void` exitoso con el código de ESTA devolución, o un `ics_void` de la venta, →
+  aceptado sin volver a enviar; un crédito de OTRA devolución del mismo cobro ya no cuenta (antes cualquier crédito
+  previo daba por hecha la devolución parcial siguiente). Para la primera devolución también vale un `ics_credit` con el
+  código antiguo (el id del cobro), por las devoluciones enviadas antes de este cambio. Si la búsqueda falla no se
+  envía nada (el job reintenta). `POST /pts/v2/payments/{id}/voids` anula la venta completa, así que solo se intenta
+  cuando la devolución es por todo lo pagado y no hubo devoluciones antes (venta no liquidada, sin costo para el
+  tarjetahabiente; éxito `status=VOIDED`); en cualquier otro caso, o si la anulación no procede,
+  `POST /pts/v2/payments/{id}/refunds` con el monto y la moneda (`status=PENDING` = aceptado). El reembolso vinculado
+  vale dentro de 180 días. La llamada ocurre fuera de la transacción de base de datos, después de confirmarse la
+  decisión (`RefundDispatcher`), con reintentos de espera creciente y tope (`motoria.payment.refund.*`).
 - El id de transacción llega en el `PAID` y reemplaza la referencia de checkout del cobro (`Charge.recordProviderRef`,
   solo si el cobro estaba `PENDING`, `EXPIRED` o `FAILED`), así el reembolso sabe qué pago devolver.
 
@@ -178,6 +186,16 @@ decide el emisor.
 8. Si los campos `override_*` están habilitados para el perfil y la firma de `override_custom_cancel_page`.
 9. Si el *merchant POST* se envía por cada intento rechazado dentro del límite de reintentos.
 10. MLE: si será obligatorio para estas rutas.
+11. (Auditoría, hallazgo 1) Que el `clientReferenceInformation.code` enviado en `/refunds` y `/voids`
+    (`<id del cobro>-r<n>`) sea el que devuelve Transaction Search para esa transacción de crédito o anulación, y que
+    la búsqueda `clientReferenceInformation.code:<valor>` sea exacta (el código compara igualdad sobre lo devuelto, por
+    si la búsqueda es por prefijo o por palabras). Largo máximo del código (se envían hasta ~42 caracteres).
+12. Si una anulación aparece en la búsqueda como aplicación `ics_void` de la venta original o como transacción aparte
+    (el código acepta ambas formas).
+13. Que un *follow-on refund* parcial se acepte sobre una venta aún no liquidada (mismo día), ya que en ese caso no
+    se anula; y que CyberSource rechace créditos que superen lo capturado.
+14. La ventana de 7 días de la búsqueda frente a un reintento manual tardío: pasado ese plazo la búsqueda ya no ve una
+    devolución anterior con el mismo código (los reintentos automáticos terminan antes, ~1,5 días).
 
 ## Fuentes (developer.cybersource.com, leídas el 2026-12-22)
 
