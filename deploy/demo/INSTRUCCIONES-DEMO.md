@@ -243,6 +243,13 @@ Los tres bancos son ficticios: Aurora cobra por desembolso, Cordillera por solic
 2. En la revisión mecánica pulse **Importar reporte del escáner** y suba un archivo de `deploy/demo/seed/obd` (por ejemplo `06-multimodulo.txt`, que trae un código crítico). Un código crítico activo suspende el sello; uno alto queda en ámbar. El informe OBD público no muestra placa, VIN ni notas.
 3. Cada vez que corre el seed, si la cita sigue abierta se mueve a hoy. Para repetir la prueba desde cero: `docker compose down -v`.
 
+## Novedad: preguntas públicas y consejos de seguridad
+
+1. Abra la ficha del Honda Civic 2013 (búsqueda: «Civic»). En **Preguntas al vendedor** hay una pregunta respondida. Entre con `comprador@motoria.demo` y haga una pregunta: se publica y el vendedor recibe un aviso. Si incluye un teléfono, un correo, un enlace, «WhatsApp» o una frase de estafa («pago por adelantado», «Western Union»…), queda **En revisión**. Hay un máximo de 10 preguntas por persona y día.
+2. Con `vendedor@motoria.demo`, en la misma ficha, responda (el comprador recibe un aviso) u oculte una pregunta.
+3. Con `backoffice@motoria.demo`, en **Preguntas por revisar**, está la pregunta retenida del demo: **Publicar** o **Eliminar**. Ahí llegan también las reportadas.
+4. Junto a «Contactar al vendedor» (ficha y panel de la búsqueda) aparece **Compre con seguridad**, con enlace a http://localhost:5173/consejos-seguridad.
+
 ## Videos con la marca nueva
 
 El generador ya usa la marca nueva (paleta, logo, Manrope e Inter, avatares Mora y fundador). Cargue la imagen con `docker load -i motoria-generador-videos-imagen.tar.gz`. Hay dos videos de muestra en la carpeta `videos-marca-nueva`.

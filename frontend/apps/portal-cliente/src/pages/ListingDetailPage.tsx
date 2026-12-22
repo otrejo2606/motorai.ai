@@ -38,6 +38,7 @@ import { FinancingCard } from './credit/FinancingCard';
 import { CoveragePanel } from './coverage/CoveragePanel';
 import { ListingWarrantyBadge } from './coverage/ListingWarrantyBadge';
 import { metaDescription, usePageMeta } from '../seo';
+import { ListingQuestions } from './listing/ListingQuestions';
 import { RESTORE_SCROLL_STATE, cameFromSearch, readSearchResults, resultPosition, searchBackHref } from './search/searchReturn';
 
 export function ListingDetailPage() {
@@ -390,6 +391,7 @@ export function ListingDetailPage() {
         </Card>
       ) : null}
 
+      {published ? <ListingQuestions listingId={data.id} published={published} /> : null}
       {data.status === 'PUBLISHED' ? <ComparablesPanel listingId={data.id} /> : null}
       <CompareTray />
       {published ? <MobileListingActions listingId={data.id} sellerWhatsapp={Boolean(data.sellerWhatsapp)} /> : null}

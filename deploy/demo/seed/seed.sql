@@ -275,18 +275,18 @@ ON CONFLICT (id) DO NOTHING;
 -- (rol PARTNER en el realm) y una inspección en taller del Honda Civic 2013 de vendedor@motoria.demo, agendada para hoy
 -- y con la llegada ya registrada, para probar «Importar reporte del escáner» (archivos en seed/obd) sin pasos previos.
 -- Cada vez que corre el seed, si la cita sigue abierta, se mueve a hoy para que aparezca en «Citas del día».
-INSERT INTO usr.user_profile (id, full_name, phone, email, country_code, identity_level, created_at, created_by, updated_at, updated_by) VALUES ('11111111-1111-4111-8111-000000000006', 'Taller Demo Motoria', '+50622223333', 'taller@motoria.demo', 'CR', 'LEVEL_1', now(), 'demo-seed', now(), 'demo-seed') ON CONFLICT (id) DO NOTHING;
+INSERT INTO usr.user_profile (id, full_name, phone, email, country_code, identity_level, created_at, created_by, updated_at, updated_by) VALUES ('11111111-1111-4111-8111-000000000007', 'Taller Demo Motoria', '+50622223333', 'taller@motoria.demo', 'CR', 'LEVEL_1', now(), 'demo-seed', now(), 'demo-seed') ON CONFLICT (id) DO NOTHING;
 INSERT INTO partner.partner (id, legal_name, legal_id, kind, country_code, province, address, latitude, longitude, geofence_radius_m, phone, email, services, daily_capacity, bays, slot_minutes, opening_time, closing_time, working_days, status, documents_verified, protocol_trained_at, approved_by, approved_at, suspension_reason, quality_alert, quality_alert_at, applicant_id, created_at, created_by, updated_at, updated_by) VALUES
-    ('eeeeeeee-eeee-4eee-8eee-000000000001', 'Taller Demo Motoria (ficticio)', '3-101-000000', 'WORKSHOP', 'CR', 'SAN_JOSE', 'San José, Pavas, 200 m norte del parque (dirección ficticia)', 9.948000, -84.131000, 300, '+50622223333', 'taller@motoria.demo', '["PHOTO_SESSION", "MECHANICAL_CHECK"]'::jsonb, 12, 3, 60, '07:00', '18:00', '["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]'::jsonb, 'ACTIVE', true, now() - interval '30 days', 'demo-seed', now() - interval '30 days', NULL, false, NULL, '11111111-1111-4111-8111-000000000006', now() - interval '30 days', 'demo-seed', now(), 'demo-seed')
+    ('eeeeeeee-eeee-4eee-8eee-000000000001', 'Taller Demo Motoria (ficticio)', '3-101-000000', 'WORKSHOP', 'CR', 'SAN_JOSE', 'San José, Pavas, 200 m norte del parque (dirección ficticia)', 9.948000, -84.131000, 300, '+50622223333', 'taller@motoria.demo', '["PHOTO_SESSION", "MECHANICAL_CHECK"]'::jsonb, 12, 3, 60, '07:00', '18:00', '["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]'::jsonb, 'ACTIVE', true, now() - interval '30 days', 'demo-seed', now() - interval '30 days', NULL, false, NULL, '11111111-1111-4111-8111-000000000007', now() - interval '30 days', 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO partner.partner_operator (id, partner_id, user_id, active, created_at, created_by, updated_at, updated_by) VALUES
-    ('eeeeeeee-eeee-4eee-8eee-000000000002', 'eeeeeeee-eeee-4eee-8eee-000000000001', '11111111-1111-4111-8111-000000000006', true, now(), 'demo-seed', now(), 'demo-seed')
+    ('eeeeeeee-eeee-4eee-8eee-000000000002', 'eeeeeeee-eeee-4eee-8eee-000000000001', '11111111-1111-4111-8111-000000000007', true, now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO inspection.inspection (id, listing_id, vehicle_id, seller_id, country_code, plate, mode, status, declared_mileage, partner_id, appointment_id, scheduled_at, checked_in_by, capture_started_at, partner_seal, review_reasons, created_at, created_by, updated_at, updated_by) VALUES
-    ('eeeeeeee-eeee-4eee-8eee-000000000003', '19214cf5-e06b-531a-9557-9c023cfad35b', '81a748b7-4ad1-5987-9fb0-cce6fab27928', '11111111-1111-4111-8111-000000000001', 'CR', 'DEMO006', 'PARTNER', 'CAPTURING', 88000, 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000004', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', '11111111-1111-4111-8111-000000000006', now(), false, '[]'::jsonb, now(), 'demo-seed', now(), 'demo-seed')
+    ('eeeeeeee-eeee-4eee-8eee-000000000003', '19214cf5-e06b-531a-9557-9c023cfad35b', '81a748b7-4ad1-5987-9fb0-cce6fab27928', '11111111-1111-4111-8111-000000000001', 'CR', 'DEMO006', 'PARTNER', 'CAPTURING', 88000, 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000004', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', '11111111-1111-4111-8111-000000000007', now(), false, '[]'::jsonb, now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO UPDATE SET scheduled_at = EXCLUDED.scheduled_at WHERE inspection.inspection.status = 'CAPTURING';
 INSERT INTO partner.appointment (id, partner_id, inspection_id, seller_id, vehicle_id, starts_at, ends_at, service, status, checked_in_at, checked_in_by, created_at, created_by, updated_at, updated_by) VALUES
-    ('eeeeeeee-eeee-4eee-8eee-000000000004', 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000003', '11111111-1111-4111-8111-000000000001', '81a748b7-4ad1-5987-9fb0-cce6fab27928', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '10:00') AT TIME ZONE 'America/Costa_Rica', 'MECHANICAL_CHECK', 'CHECKED_IN', now(), '11111111-1111-4111-8111-000000000006', now(), 'demo-seed', now(), 'demo-seed')
+    ('eeeeeeee-eeee-4eee-8eee-000000000004', 'eeeeeeee-eeee-4eee-8eee-000000000001', 'eeeeeeee-eeee-4eee-8eee-000000000003', '11111111-1111-4111-8111-000000000001', '81a748b7-4ad1-5987-9fb0-cce6fab27928', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '09:00') AT TIME ZONE 'America/Costa_Rica', ((now() AT TIME ZONE 'America/Costa_Rica')::date + time '10:00') AT TIME ZONE 'America/Costa_Rica', 'MECHANICAL_CHECK', 'CHECKED_IN', now(), '11111111-1111-4111-8111-000000000007', now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO UPDATE SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at WHERE partner.appointment.status = 'CHECKED_IN';
 -- add-logos-marcas: logos de las marcas comunes en Costa Rica (Wikimedia Commons, dominio publico; ver
 -- logos/ATTRIBUTION.csv). Solo si el ADMIN nunca toco el logo de esa marca, y solo si la base ya tiene V89.
@@ -322,4 +322,38 @@ BEGIN
   END IF;
 END
 $logos$;
+-- Taller demo: antes usaba el id del usuario agencia@motoria.demo; se corrige en bases ya sembradas.
+UPDATE partner.partner_operator SET user_id = '11111111-1111-4111-8111-000000000007'
+ WHERE id = 'eeeeeeee-eeee-4eee-8eee-000000000002' AND user_id = '11111111-1111-4111-8111-000000000006';
+UPDATE partner.partner SET applicant_id = '11111111-1111-4111-8111-000000000007'
+ WHERE id = 'eeeeeeee-eeee-4eee-8eee-000000000001' AND applicant_id = '11111111-1111-4111-8111-000000000006';
+UPDATE inspection.inspection SET checked_in_by = '11111111-1111-4111-8111-000000000007'
+ WHERE id = 'eeeeeeee-eeee-4eee-8eee-000000000003' AND checked_in_by = '11111111-1111-4111-8111-000000000006';
+UPDATE partner.appointment SET checked_in_by = '11111111-1111-4111-8111-000000000007'
+ WHERE id = 'eeeeeeee-eeee-4eee-8eee-000000000004' AND checked_in_by = '11111111-1111-4111-8111-000000000006';
+DELETE FROM usr.user_profile p WHERE p.id = '11111111-1111-4111-8111-000000000006' AND p.email = 'taller@motoria.demo'
+   AND NOT EXISTS (SELECT 1 FROM usr.consent c WHERE c.user_id = p.id)
+   AND NOT EXISTS (SELECT 1 FROM usr.identity_verification v WHERE v.user_id = p.id);
+-- Preguntas publicas (V90): en el Honda Civic 2013 del vendedor demo, una respondida y una retenida por la
+-- moderacion (tiene un telefono) que aparece en el backoffice en «Preguntas por revisar». Las hace comprador@motoria.demo.
+DO $preguntas$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables
+             WHERE table_schema = 'listing' AND table_name = 'listing_question') THEN
+    INSERT INTO listing.listing_question (id, listing_id, seller_id, asker_id, question, status, hold_reasons, answer,
+                                          answered_at, created_at, updated_at)
+    SELECT v.id::uuid, l.id, l.seller_id, '11111111-1111-4111-8111-000000000002', v.question, v.status, v.reasons,
+           v.answer, CASE WHEN v.answer IS NULL THEN NULL ELSE now() - interval '1 day' END,
+           now() - v.age, now() - v.age
+      FROM listing.listing l,
+           (VALUES
+            ('ffffffff-ffff-4fff-8fff-000000000001', '¿Tiene el marchamo y la RTV al día?', 'PUBLISHED', NULL,
+             'Sí, la RTV vence en agosto y el marchamo está pagado.', interval '2 days'),
+            ('ffffffff-ffff-4fff-8fff-000000000002', '¿Lo puedo ver el sábado? Mi número es 8888-0000', 'HELD', 'PHONE',
+             NULL, interval '3 hours')) AS v (id, question, status, reasons, answer, age)
+     WHERE l.id = '19214cf5-e06b-531a-9557-9c023cfad35b' AND l.status = 'PUBLISHED'
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+END
+$preguntas$;
 COMMIT;

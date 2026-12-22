@@ -1,0 +1,14 @@
+/* Preguntas publicas de la ficha del anuncio. */
+.m-questions { scroll-margin-top: 5rem; }
+.m-questions__ask,
+.m-questions__answer { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+.m-questions__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.m-questions__item { border-top: 1px solid var(--m-border, #e2e8f0); padding-top: 0.75rem; display: grid; gap: 0.5rem; }
+.m-questions__item--hidden { opacity: 0.6; }
+.m-questions__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.m-questions__q .m-questions__text { font-weight: 600; }
+.m-questions__a { margin-left: 1rem; padding-left: 0.75rem; border-left: 3px solid var(--m-primary, #2563eb); }
+.m-questions__label { margin: 0 0 0.25rem; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.m-questions__meta { margin: 0.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.m-questions__actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.m-questions__actions:empty { display: none; }

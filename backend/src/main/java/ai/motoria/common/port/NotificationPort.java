@@ -33,6 +33,8 @@ public interface NotificationPort {
         FEATURED_GRANTED,
         CREDIT_APPLICATION_RECEIVED,
         CREDIT_DECISION,
+        /** A new public question on a listing (to the seller) or its answer (to the asker). */
+        LISTING_QUESTION,
         /** Result of the registry check after the publication was paid (add-publicacion-pagada). */
         LISTING_REGISTRY_CHECKED,
         /** The analyst sent the listing back to the seller with a reason (backoffice review). */
