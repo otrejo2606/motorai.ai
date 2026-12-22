@@ -32,6 +32,7 @@ import {
   TextAreaField,
   TextField,
   costaRicaLocalToIso,
+  useBreadcrumbs,
   useEnumOptions,
   useFormat,
 } from '@motoria/ui';
@@ -77,6 +78,9 @@ export function NotaryCasePage() {
   const { t } = useTranslation();
   const query = useNotaryCase(caseId);
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  // Migas: Inicio › Notarios › Expedientes › Expediente N.
+  const caseNumber = query.data?.caseNumber;
+  useBreadcrumbs(caseNumber ? { current: t('crumbs.notaryCaseNumber', { number: caseNumber }) } : null);
 
   if (query.isLoading) {
     return (

@@ -563,19 +563,6 @@ body.m-body--he {
     padding-right: max(40px, calc(50vw - 640px));
   }
 }
-.m-he-crumb {
-  color: var(--he-cmute);
-  font-size: 0.9rem;
-  margin: 4px 0 14px;
-}
-.m-he-crumb a {
-  color: var(--he-cmute);
-  text-decoration: none;
-}
-.m-he-crumb a.m-he-crumb__on {
-  color: var(--he-gold-d);
-  font-weight: 700;
-}
 .m-he-classic__top {
   display: grid;
   gap: 24px;

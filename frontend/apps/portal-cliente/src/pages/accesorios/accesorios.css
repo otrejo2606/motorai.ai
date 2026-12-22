@@ -47,15 +47,6 @@
   font-size: 0.8125rem;
 }
 
-.m-parts-crumbs {
-  color: var(--m-color-muted);
-  font-size: 0.875rem;
-}
-
-.m-parts-crumbs a {
-  color: inherit;
-}
-
 .m-parts-box {
   padding: 18px;
   border: 1px solid var(--m-color-border);

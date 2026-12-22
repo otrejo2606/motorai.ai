@@ -1,4 +1,5 @@
 import { usePageMeta } from '../../seo';
+import { searchCrumbs } from './searchCrumbs';
 import {
   useCallback,
   useEffect,
@@ -8,7 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { ListingSummary } from '@motoria/api';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,6 +28,7 @@ import {
   ErrorAlert,
   Loading,
   PageTitle,
+  useBreadcrumbs,
   Pagination,
   useBuyerLocation,
   useFormat,
@@ -370,6 +372,8 @@ export function SearchPage() {
   const query = useMemo(() => toQuery(urlState, appConfig.pageSize, origin), [urlState, origin]);
   const listings = useListings(query);
   const facets = useListingFacets(query);
+  // Migas: «… › Buscar › Toyota › Corolla» cuando la búsqueda está acotada a una sección, marca, modelo o provincia.
+  useBreadcrumbs(searchCrumbs(t, urlState, facets.data));
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const sheetAvailable = !isDesktop || split;
@@ -403,15 +407,12 @@ export function SearchPage() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  // Vuelta desde el detalle: se recuerda esta URL (filtros y pagina) y, al volver, la posicion de desplazamiento.
+  // Vuelta desde el detalle: se recuerda esta URL (filtros y pagina) y la posicion de desplazamiento. La posicion se
+  // recupera solo con los enlaces que lo piden («← N resultados», «Volver a la búsqueda» y la miga «Buscar» de la
+  // ficha); Atras y Adelante del navegador llevan arriba como todo cambio de seccion (decision del usuario: «siempre»).
   const location = useLocation();
-  const navigationType = useNavigationType();
   const ready = Boolean(listings.data && !listings.isPlaceholderData) || Boolean(listings.error);
-  useSearchReturnMemory(
-    '/search' + (urlKey ? '?' + urlKey : ''),
-    ready,
-    navigationType === 'POP' || wantsScrollRestore(location.state),
-  );
+  useSearchReturnMemory('/search' + (urlKey ? '?' + urlKey : ''), ready, wantsScrollRestore(location.state));
 
   // La ficha muestra «← N resultados» y «‹ Anterior · k de N · Siguiente ›» con los anuncios de esta pagina.
   const pageOffset = listings.data ? listings.data.page * listings.data.size : 0;

@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { addToCart, deliveryOptionsOf, partsHref, useCart, usePartsCategories, usePartsProduct } from '@motoria/api';
-import { ErrorAlert, Loading } from '@motoria/ui';
+import { ErrorAlert, Loading, useBreadcrumbs } from '@motoria/ui';
 import { usePageMeta, metaDescription } from '../../seo';
 import { CartLink } from './CartLink';
 import {
@@ -35,6 +35,26 @@ export function ProductPage() {
   const [alignment, setAlignment] = useState<boolean | null>(null);
   const [photo, setPhoto] = useState(0);
   usePageMeta(offer ? { title: offer.title + ' · Motoria', description: metaDescription(offer.description ?? offer.title) } : null);
+  // Migas: Inicio › Accesorios y repuestos › [categoría madre] › categoría (con la medida y el carro) › producto.
+  const crumbCategory = offer ? categories.data?.find((item) => item.code === offer.category) : undefined;
+  const crumbParent = crumbCategory?.parentCode
+    ? categories.data?.find((item) => item.code === crumbCategory.parentCode)
+    : undefined;
+  useBreadcrumbs(
+    offer
+      ? {
+          items: [
+            { label: t('crumbs.parts'), to: '/accesorios' },
+            ...(crumbParent ? [{ label: categoryName(crumbParent), to: '/accesorios/' + crumbParent.code }] : []),
+            {
+              label: categoryName(crumbCategory, offer.categoryName),
+              to: partsHref(offer.category, { size: offer.tireSize, car: carId }),
+            },
+            { label: offer.title },
+          ],
+        }
+      : null,
+  );
 
   if (product.isLoading) return <Loading />;
   if (product.error || !offer) return <ErrorAlert error={product.error} />;
@@ -52,11 +72,6 @@ export function ProductPage() {
 
   return (
     <div className="m-parts">
-      <nav className="m-parts-crumbs" aria-label="breadcrumb">
-        <Link to="/accesorios">{t('parts.title')}</Link>
-        {' / '}
-        <Link to={partsHref(offer.category, { size: offer.tireSize, car: carId })}>{categoryName(category, offer.categoryName)}</Link>
-      </nav>
       <div className="m-parts__head">
         <span />
         <CartLink />

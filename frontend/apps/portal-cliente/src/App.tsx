@@ -56,6 +56,7 @@ import { BankPortalPage } from './pages/bank/BankPortalPage';
 import { BankApplicationPage } from './pages/bank/BankApplicationPage';
 import { CarrosRedirect } from './pages/search/CarrosRedirect';
 import { RouteMetaDefaults } from './seo';
+import { PortalBreadcrumbs } from './breadcrumbs';
 import { HighEndPage } from './pages/highend/HighEndPage';
 import { SellerHighEndPage } from './pages/highend/SellerHighEndCard';
 import { AccessoriesHomePage } from './pages/accesorios/AccessoriesHomePage';
@@ -199,6 +200,8 @@ export function App() {
     >
       <ReferralCapture />
       <RouteMetaDefaults />
+      {/* Migas de pan arriba del título de cada página interna (no en el inicio). */}
+      <PortalBreadcrumbs />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />

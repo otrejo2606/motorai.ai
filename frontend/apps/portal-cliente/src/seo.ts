@@ -113,6 +113,35 @@ export function usePageMeta(meta: PageMeta | null) {
   }, [key, pathname]);
 }
 
+/**
+ * Datos estructurados de la pagina (JSON-LD) en el head, identificados por `id`; null los quita. Es un bloque de datos
+ * (type="application/ld+json"), no un script ejecutable: la CSP (script-src 'self') no lo bloquea, igual que el de
+ * index.html. Se escribe con textContent (sin HTML) y se escapa «<» para que ningun texto cierre la etiqueta.
+ */
+export function useJsonLd(id: string, data: object | null) {
+  const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : '';
+  useEffect(() => {
+    const selector = `script[type="application/ld+json"][data-motoria-ld="${id}"]`;
+    let element = document.head.querySelector<HTMLScriptElement>(selector);
+    if (!json) {
+      element?.remove();
+      return undefined;
+    }
+    if (!element) {
+      element = document.createElement('script');
+      element.type = 'application/ld+json';
+      element.dataset.motoriaLd = id;
+      document.head.appendChild(element);
+    }
+    element.textContent = json;
+    return undefined;
+  }, [id, json]);
+  useEffect(
+    () => () => document.head.querySelector(`script[type="application/ld+json"][data-motoria-ld="${id}"]`)?.remove(),
+    [id],
+  );
+}
+
 /** Descripcion para buscadores: un solo renglon de 158 caracteres como maximo, cortado en una palabra. */
 export function metaDescription(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
