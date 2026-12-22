@@ -766,7 +766,9 @@ export const es = {
     TIPS: 'Consejos de compra',
   },
   socialVideoAvatar: {
-    FOUNDER: 'Fundador',
+    FOUNDER: 'Fundador (saco beige, original)',
+    FOUNDER_PETROL: 'Fundador (saco petróleo)',
+    FOUNDER_BEIGE: 'Fundador (saco beige, camisa petróleo)',
     MORA: 'Mora (asesora)',
   },
   socialVideoVoice: {

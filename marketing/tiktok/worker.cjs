@@ -25,7 +25,7 @@ const API = (process.env.MOTORIA_API_URL || 'http://localhost:8080').replace(/\/
 const SECRET = process.env.MOTORIA_VIDEO_WORKER_SECRET || '';
 const VOICES_DIR = process.env.MOTORIA_VOCES || '';
 const POLL_MS = Math.max(1, Number(process.env.MOTORIA_WORKER_POLL_SECONDS || 5)) * 1000;
-const AVATARS = { FOUNDER: 'fundador', MORA: 'mora' };
+const AVATARS = { FOUNDER: 'fundador', FOUNDER_PETROL: 'fundador-petroleo', FOUNDER_BEIGE: 'fundador-beige', MORA: 'mora' };
 const AUDIO_EXTENSIONS = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
   'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/aac': 'aac' };
 

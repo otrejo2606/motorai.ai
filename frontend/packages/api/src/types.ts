@@ -2643,7 +2643,7 @@ export interface FinancingSettlement {
 
 export const SOCIAL_VIDEO_KINDS = ['LISTING', 'TIPS'] as const;
 export type SocialVideoKind = (typeof SOCIAL_VIDEO_KINDS)[number];
-export const SOCIAL_VIDEO_AVATARS = ['FOUNDER', 'MORA'] as const;
+export const SOCIAL_VIDEO_AVATARS = ['FOUNDER', 'FOUNDER_PETROL', 'FOUNDER_BEIGE', 'MORA'] as const;
 export type SocialVideoAvatar = (typeof SOCIAL_VIDEO_AVATARS)[number];
 export const SOCIAL_VIDEO_VOICES = ['RECORDED', 'SYNTHETIC'] as const;
 export type SocialVideoVoice = (typeof SOCIAL_VIDEO_VOICES)[number];

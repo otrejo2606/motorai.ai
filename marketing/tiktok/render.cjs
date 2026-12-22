@@ -3,7 +3,7 @@
  * Videos de TikTok con avatar animado de Motoria (1080x1920, 30 cuadros por segundo).
  *
  *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
- *        [--avatar mora|fundador] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>] [--grabacion <audio>] [--tts google]
+ *        [--avatar mora|fundador|fundador-petroleo|fundador-beige] [--voces <carpeta con modelos vits-piper>] [--voz <modelo>] [--grabacion <audio>] [--tts google]
  *   node render.cjs consejos <salida.mp4> [mismas opciones]
  *
  * Con --grabacion el video usa la voz grabada por la persona (el guion leido de corrido, con una pausa entre escenas).
@@ -24,7 +24,12 @@ const { chromium } = require('playwright');
 const FPS = 30;
 const HERE = __dirname;
 /** Voz de cada avatar (modelos vits-piper de sherpa-onnx, licencias libres). */
-const VOICES = { mora: 'vits-piper-es_MX-claude-high', fundador: 'vits-piper-es_MX-ald-medium' };
+const VOICES = {
+  mora: 'vits-piper-es_MX-claude-high',
+  fundador: 'vits-piper-es_MX-ald-medium',
+  'fundador-petroleo': 'vits-piper-es_MX-ald-medium',
+  'fundador-beige': 'vits-piper-es_MX-ald-medium',
+};
 /** La voz empieza un poco despues del corte y deja aire al final de cada escena. */
 const VOICE_LEAD = 0.3;
 const VOICE_TAIL = 0.45;
@@ -292,7 +297,7 @@ async function main() {
     video = consejos(url);
     out = args[1];
   } else {
-    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador] [--voces carpeta] [--voz modelo] [--grabacion audio]\n'
+    console.error('Uso: node render.cjs carro-semana <listingId> <salida.mp4> [--api URL] [--url dominio] [--avatar mora|fundador|fundador-petroleo|fundador-beige] [--voces carpeta] [--voz modelo] [--grabacion audio]\n'
       + '     node render.cjs consejos <salida.mp4> [mismas opciones]');
     process.exit(2);
   }

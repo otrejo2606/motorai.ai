@@ -8,6 +8,8 @@ animado. No usa servicios pagados: HTML + Playwright + ffmpeg.
 | Archivo | Qué es |
 |---|---|
 | `avatar/fundador.svg` | Caricatura del fundador, hecha a partir de su foto (`--avatar fundador`) |
+| `avatar/fundador-petroleo.svg` | Variante con colores de Motoria: saco petróleo, camisa blanca, pañuelo lima (`--avatar fundador-petroleo`) |
+| `avatar/fundador-beige.svg` | Variante: saco beige, camisa petróleo, pañuelo lima y jade (`--avatar fundador-beige`) |
 | `avatar/mora.svg` | "Mora", asesora ficticia (`--avatar mora`, por defecto) |
 | `template.html` | Escenas (`hook`, `car`, `checks`, `tips`, `cta`), animación determinista con `renderAt(t)` |
 | `render.cjs` | Captura cuadro por cuadro y codifica con ffmpeg |
@@ -46,7 +48,7 @@ node render.cjs consejos salida.mp4 --avatar fundador --voces ./voces
 
 | Avatar | Voz | Licencia del modelo |
 |---|---|---|
-| `fundador` | `es_MX-ald-medium` (masculina) | Unlicense |
+| `fundador` (y sus variantes) | `es_MX-ald-medium` (masculina) | Unlicense |
 | `mora` | `es_MX-claude-high` (femenina) | Apache 2.0 |
 
 Otra voz con `--voz <carpeta del modelo>`. Las escenas se alargan si la frase no cabe. Siglas y dominios se leen

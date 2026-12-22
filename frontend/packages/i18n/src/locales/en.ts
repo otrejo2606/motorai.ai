@@ -764,7 +764,9 @@ export const en: Messages = {
     TIPS: 'Buying tips',
   },
   socialVideoAvatar: {
-    FOUNDER: 'Founder',
+    FOUNDER: 'Founder (beige jacket, original)',
+    FOUNDER_PETROL: 'Founder (petrol jacket)',
+    FOUNDER_BEIGE: 'Founder (beige jacket, petrol shirt)',
     MORA: 'Mora (adviser)',
   },
   socialVideoVoice: {

@@ -16,14 +16,15 @@ const path = require('path');
 
 const ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 const DEFAULT_VOICES = { fundador: 'es-US-Chirp3-HD-Charon', mora: 'es-US-Chirp3-HD-Kore' };
+/** Las variantes del fundador (fundador-petroleo, fundador-beige) usan su misma voz. */
 
 function provider() {
   return (process.env.MOTORIA_TTS_PROVIDER || 'piper').toLowerCase();
 }
 
 function voiceName(avatar) {
-  const fromEnv = avatar === 'fundador' ? process.env.MOTORIA_TTS_VOICE_FOUNDER : process.env.MOTORIA_TTS_VOICE_MORA;
-  const name = fromEnv || DEFAULT_VOICES[avatar] || DEFAULT_VOICES.mora;
+  const fromEnv = avatar.startsWith('fundador') ? process.env.MOTORIA_TTS_VOICE_FOUNDER : process.env.MOTORIA_TTS_VOICE_MORA;
+  const name = fromEnv || DEFAULT_VOICES[avatar.startsWith('fundador') ? 'fundador' : avatar] || DEFAULT_VOICES.mora;
   if (!/^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9-]{1,60}$/.test(name)) throw new Error('Nombre de voz inválido: ' + name);
   return name;
 }
