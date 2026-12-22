@@ -9,7 +9,7 @@ export const bluebookEn = {
   title: 'What is your car worth?',
   titleFor: 'What is a used {{vehicle}} worth?',
   lead: 'Look up the reference price of a used car in Costa Rica by make, model and year.',
-  disclaimer: 'Reference based on listings published on Motoria. It is not an appraisal.',
+  disclaimer: 'Reference of asking prices in the market. It is not an appraisal.',
   demoNote: 'Demo data: part of the price history is fictitious.',
   meta: {
     title: 'What is your car worth? Used car price guide for Costa Rica | Motoria',

@@ -228,6 +228,8 @@ function Result({ guide, vehicle }: { guide: BluebookGuide; vehicle: string }) {
     const others = guide.years.filter((entry) => entry.year !== guide.year);
     return (
       <div className="m-bb-result" data-testid="bluebook-insufficient">
+        {guide.reference ? <References guide={guide} /> : null}
+        {guide.reference ? null : (
         <Alert tone="warning" title={t('bluebook.insufficient.title')}>
           <p>
             {guide.listings === 0
@@ -236,7 +238,7 @@ function Result({ guide, vehicle }: { guide: BluebookGuide; vehicle: string }) {
           </p>
           <p>{t('bluebook.insufficient.growing')}</p>
         </Alert>
-        <References guide={guide} />
+        )}
         {others.length > 0 || guide.year !== null ? (
           <Card title={t('bluebook.insufficient.known')}>
             {others.length > 0 ? <p>{t('bluebook.insufficient.otherYears')}</p> : null}

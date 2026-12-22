@@ -10,7 +10,7 @@ export const bluebookEs = {
   title: '¿Cuánto vale su carro?',
   titleFor: '¿Cuánto vale un {{vehicle}} usado?',
   lead: 'Consulte el precio de referencia de un carro usado en Costa Rica por marca, modelo y año.',
-  disclaimer: 'Referencia basada en anuncios publicados en Motoria. No es un avalúo.',
+  disclaimer: 'Referencia de precios pedidos en el mercado. No es un avalúo.',
   demoNote: 'Datos de demostración: parte de la historia de precios es ficticia.',
   meta: {
     title: '¿Cuánto vale su carro? Guía de precios de carros usados en Costa Rica | Motoria',

@@ -66,7 +66,7 @@ con cifras, barra de rango, dispersión, tendencia, kilometraje típico, «Ver a
 
 ### Requirement: Origen de los datos
 El sistema DEBE (SHALL) construir la guía solo con anuncios de Motoria y con precios de referencia importados en el
-backoffice con fuente y fecha, y NO DEBE (MUST NOT) tomar anuncios de otros portales sin convenio o licencia.
+backoffice con fuente y fecha, y NO DEBE (MUST NOT) recopilar de forma automática anuncios de otros portales. Las referencias de mercado de terceros se cargan como importación puntual desde el backoffice, se muestran al público como «Precio de referencia Motoria» sin contarse como anuncios de Motoria, y su uso queda pendiente de revisión legal antes del lanzamiento.
 
 ### Requirement: La fuente de los precios de referencia no es pública
 El sistema NO DEBE (MUST NOT) mostrar ni entregar al público el nombre de la fuente de los precios de referencia

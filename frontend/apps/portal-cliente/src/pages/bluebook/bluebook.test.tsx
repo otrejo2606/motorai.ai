@@ -169,7 +169,7 @@ describe('BluebookPage', () => {
     expect(screen.getByText(crc('10 670 000') + ' – ' + crc('11 951 000'), RAW)).toBeTruthy();
     expect(screen.getByText('Muestra pequeña')).toBeTruthy();
     expect(screen.getByText(/Calculado con 10 anuncios/)).toBeTruthy();
-    expect(screen.getAllByText('Referencia basada en anuncios publicados en Motoria. No es un avalúo.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Referencia de precios pedidos en el mercado. No es un avalúo.').length).toBeGreaterThan(0);
     // La barra es una sola imagen con su descripción; la mediana cae dentro de la banda.
     expect(screen.getByRole('img', { name: /Barra del rango de precios: de/ })).toBeTruthy();
     const position = Number(screen.getByTestId('range-median').getAttribute('data-position'));
@@ -283,7 +283,7 @@ describe('BluebookPage', () => {
   it('se lee en inglés', async () => {
     await initI18n('es').changeLanguage('en');
     renderGuide('/guia-de-precios/hyundai/tucson/2019', byYear);
-    expect(await screen.findByText('Reference based on listings published on Motoria. It is not an appraisal.', { selector: '.m-bb-disclaimer' })).toBeTruthy();
+    expect(await screen.findByText('Reference of asking prices in the market. It is not an appraisal.', { selector: '.m-bb-disclaimer' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What is a used Hyundai Tucson 2019 worth?');
     expect(screen.getByRole('heading', { name: 'Hyundai Tucson listings published on Motoria' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'List yours' })).toBeTruthy();
