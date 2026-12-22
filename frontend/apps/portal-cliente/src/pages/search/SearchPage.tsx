@@ -9,7 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { ListingSummary } from '@motoria/api';
 import { useTranslation } from 'react-i18next';
 import {
@@ -51,7 +51,7 @@ import {
   toggle,
   type SearchState,
 } from './searchState';
-import { FROM_SEARCH_STATE, saveSearchResults, useSearchReturnMemory, wantsScrollRestore } from './searchReturn';
+import { FROM_SEARCH_STATE, saveSearchResults, shouldRestoreSearchScroll, useSearchReturnMemory } from './searchReturn';
 import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard } from './openListing';
 import { useHiddenListings, useHiddenListingsSync } from './hiddenListings';
 import { NotInterestedButton, ResultCard, listingName } from './ResultCard';
@@ -408,11 +408,16 @@ export function SearchPage() {
   const dismissToast = useCallback(() => setToast(null), []);
 
   // Vuelta desde el detalle: se recuerda esta URL (filtros y pagina) y la posicion de desplazamiento. La posicion se
-  // recupera solo con los enlaces que lo piden («← N resultados», «Volver a la búsqueda» y la miga «Buscar» de la
-  // ficha); Atras y Adelante del navegador llevan arriba como todo cambio de seccion (decision del usuario: «siempre»).
+  // recupera con los enlaces que lo piden («← N resultados», «Volver a la búsqueda» y la miga «Buscar» de la ficha) y
+  // con Atrás/Adelante del navegador; una navegación nueva hacia la búsqueda empieza arriba.
   const location = useLocation();
+  const navigationType = useNavigationType();
   const ready = Boolean(listings.data && !listings.isPlaceholderData) || Boolean(listings.error);
-  useSearchReturnMemory('/search' + (urlKey ? '?' + urlKey : ''), ready, wantsScrollRestore(location.state));
+  useSearchReturnMemory(
+    '/search' + (urlKey ? '?' + urlKey : ''),
+    ready,
+    shouldRestoreSearchScroll(location.state, navigationType, location.key),
+  );
 
   // La ficha muestra «← N resultados» y «‹ Anterior · k de N · Siguiente ›» con los anuncios de esta pagina.
   const pageOffset = listings.data ? listings.data.page * listings.data.size : 0;

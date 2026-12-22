@@ -59,6 +59,16 @@ export function wantsScrollRestore(state: unknown): boolean {
 }
 
 /**
+ * ¿Debe la búsqueda volver a la posición donde iba el usuario? Sí cuando lo pide un enlace («← N resultados», «Volver
+ * a la búsqueda», la miga «Buscar») y también con Atrás/Adelante del navegador (navegación POP). Una navegación nueva
+ * (PUSH o REPLACE) y la primera carga de la página (clave `default`) empiezan arriba.
+ */
+export function shouldRestoreSearchScroll(state: unknown, navigationType: string, locationKey: string): boolean {
+  if (wantsScrollRestore(state)) return true;
+  return navigationType === 'POP' && locationKey !== 'default';
+}
+
+/**
  * Recuerda la URL de la busqueda y su desplazamiento; con `restore`, al montar y en cuanto `ready` (resultados listos)
  * vuelve a la posicion guardada para esa misma URL.
  */
