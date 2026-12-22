@@ -21,6 +21,13 @@ export interface GuidedCameraProps {
   /** Foto tomada (JPEG del cuadro completo de la camara); se sube como cualquier archivo elegido. */
   onCapture: (file: File) => void;
   onCancel: () => void;
+  /**
+   * Sesion encadenada: texto del avance («3 de 13»). Con el, al cambiar la toma la camara sigue abierta y solo cambia la
+   * silueta; el boton de salir dice «Seguir después».
+   */
+  chain?: string;
+  /** Sesion encadenada: deja la toma actual para despues y pasa a la siguiente pendiente. */
+  onSkip?: () => void;
 }
 
 function cameraError(error: unknown): CameraState {
@@ -36,7 +43,7 @@ function cameraError(error: unknown): CameraState {
  * hay boton manual. Sin camara, sin permiso o sin detector, queda la silueta con captura manual, y la tarjeta de la
  * toma sigue ofreciendo subir un archivo. Ninguna imagen sale del dispositivo hasta que el vendedor la sube.
  */
-export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
+export function GuidedCamera({ slot, onCapture, onCancel, chain, onSkip }: GuidedCameraProps) {
   const { t } = useTranslation();
   const guide = SLOT_GUIDES[slot];
   const rootRef = useRef<HTMLDivElement>(null);
@@ -58,6 +65,15 @@ export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
   const label = t('photoProtocol.slots.' + slot + '.label');
   // Ventana modal: foco dentro, Escape cancela (el desmontaje apaga la camara) y el fondo no se desplaza.
   useModalFocus(rootRef, onCancel);
+
+  // Sesion encadenada: al pasar a la toma siguiente se reinicia la captura sin cerrar la camara.
+  useEffect(() => {
+    capturedRef.current = false;
+    fitSinceRef.current = 0;
+    setCapturing(false);
+    setCaptureFailed(false);
+    setFit('none');
+  }, [slot]);
 
   useEffect(() => {
     let cancelled = false;
@@ -213,6 +229,11 @@ export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
         )}
       </div>
       <div className="m-capture__panel">
+        {chain ? (
+          <p className="m-capture__chain" aria-live="polite">
+            {chain}
+          </p>
+        ) : null}
         <p className="m-capture__title">{t('capture.title', { slot: label })}</p>
         <p>{t('photoProtocol.slots.' + slot + '.instruction')}</p>
         {cameraProblem ? <Alert tone="warning" title={t('capture.errors.' + camera)} /> : null}
@@ -231,8 +252,13 @@ export function GuidedCamera({ slot, onCapture, onCancel }: GuidedCameraProps) {
               {autoCapture ? t('capture.autoOn') : t('capture.autoOff')}
             </Button>
           ) : null}
+          {onSkip && !cameraProblem ? (
+            <Button variant="secondary" onClick={onSkip} disabled={capturing}>
+              {t('capture.chain.skip')}
+            </Button>
+          ) : null}
           <Button variant="secondary" onClick={onCancel}>
-            {cameraProblem ? t('capture.useFile') : t('capture.cancel')}
+            {cameraProblem ? t('capture.useFile') : chain ? t('capture.chain.exit') : t('capture.cancel')}
           </Button>
         </div>
       </div>
