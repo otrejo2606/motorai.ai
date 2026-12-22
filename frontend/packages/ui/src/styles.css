@@ -426,6 +426,8 @@ img {
   flex: 1;
   width: 100%;
   max-width: var(--m-max-width);
+  /* Reserva de altura: mientras una pantalla carga sus datos el pie queda bajo el pliegue y no salta (CLS). */
+  min-height: calc(100vh - 64px);
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
