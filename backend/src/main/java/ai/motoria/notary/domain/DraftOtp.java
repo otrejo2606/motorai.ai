@@ -10,6 +10,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -83,6 +84,10 @@ public class DraftOtp extends AuditableEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected DraftOtp() {
     }
 
@@ -106,8 +111,9 @@ public class DraftOtp extends AuditableEntity {
     }
 
     /**
-     * A new code for the same challenge: it replaces the former one, resets the attempts and renews the expiry, within
-     * the limit of sends and the minimum interval.
+     * A new code for the same challenge: it replaces the former one and renews the expiry, within the limit of sends
+     * and the minimum interval. The wrong attempts are NOT reset: they count for the whole challenge, so resending
+     * cannot multiply the guesses.
      */
     public void resend(String newCodeHash, OtpChannel newChannel, String newMasked, Instant now, Duration ttl,
                        int maxSends, Duration minInterval) {
@@ -126,7 +132,6 @@ public class DraftOtp extends AuditableEntity {
         this.channel = newChannel;
         this.maskedDestination = newMasked;
         this.sends++;
-        this.attempts = 0;
         this.lastSentAt = now;
         this.expiresAt = now.plus(ttl);
     }

@@ -11,6 +11,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -185,6 +186,26 @@ public class TransferRequest extends AuditableEntity {
     @Column(name = "review_sent_at")
     private Instant reviewSentAt;
 
+    /**
+     * Fees agreed outside the configured range of the tariff wait for the backoffice: PENDING until it approves them
+     * (APPROVED); null when the fees are within the range or follow the tariff.
+     */
+    @Column(name = "fee_review_status", length = 10)
+    private String feeReviewStatus;
+
+    @Column(name = "fee_review_note", length = MAX_REASON_LENGTH)
+    private String feeReviewNote;
+
+    @Column(name = "fee_reviewed_by", length = 255)
+    private String feeReviewedBy;
+
+    @Column(name = "fee_reviewed_at")
+    private Instant feeReviewedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected TransferRequest() {
     }
 
@@ -231,34 +252,18 @@ public class TransferRequest extends AuditableEntity {
     }
 
     /**
-     * The assigned notary moves the transfer forward.
-     * <ul>
-     *     <li>SCHEDULED needs a future date and both consents in force for the current text version (the notary
-     *     needs both parties' data).</li>
-     *     <li>The note is free text of the notary for the parties (documents to bring, for instance).</li>
-     * </ul>
+     * The assigned notary moves the transfer with the generic moves of add-citas-y-compraventa (today only «documents
+     * pending»). Scheduling, signing and the Registry go through the steps of the file ({@link #scheduleSigning},
+     * {@link #markSigned}, {@link #presentToRegistry}, {@link #markRegistered}), which require the accepted draft and
+     * the paid expenses: the generic move cannot skip them.
      *
-     * @param consentVersion version of the consent text in force
+     * @param scheduled      ignored (kept for the request format)
+     * @param consentVersion ignored (kept for the request format)
      */
     public void advance(TransferStatus target, Instant scheduled, String note, String consentVersion, String actor,
                         Instant now) {
         if (!status.notaryCanMoveTo(target)) {
             throw invalidTransition(target);
-        }
-        if (target == TransferStatus.SCHEDULED) {
-            if (scheduled == null) {
-                throw new InvalidRequestException(TransferErrorCodes.TRANSFER_SCHEDULE_REQUIRED,
-                        "The signing date is required");
-            }
-            if (!scheduled.isAfter(now)) {
-                throw new InvalidRequestException(TransferErrorCodes.TRANSFER_SCHEDULE_IN_PAST,
-                        "The signing date must be in the future");
-            }
-            if (!hasConsent(TransferParty.BUYER, consentVersion) || !hasConsent(TransferParty.SELLER, consentVersion)) {
-                throw new InvalidStateException(TransferErrorCodes.TRANSFER_CONSENT_PENDING,
-                        "Both parties must consent to share their data with the notary");
-            }
-            this.scheduledAt = scheduled;
         }
         this.statusNote = clean(note, MAX_NOTE_LENGTH);
         changeStatus(target, actor, now);
@@ -345,8 +350,8 @@ public class TransferRequest extends AuditableEntity {
      * adjustment of the fees (the tariff is a reference, Decreto 43704-JP-MEIC), always with a reason the parties see.
      * Locked once the expenses are paid.
      */
-    public void updateTerms(BigDecimal price, BigDecimal fiscal, TransferCostPayer payer, BigDecimal override,
-                            String overrideReason) {
+    public boolean updateTerms(BigDecimal price, BigDecimal fiscal, TransferCostPayer payer, BigDecimal override,
+                               String overrideReason) {
         requireOpenFile();
         if (feesPaidAt != null) {
             throw new InvalidStateException(TransferErrorCodes.TRANSFER_FEES_ALREADY_PAID,
@@ -361,15 +366,70 @@ public class TransferRequest extends AuditableEntity {
             throw new InvalidRequestException(TransferErrorCodes.TRANSFER_REASON_REQUIRED,
                     "Adjusting the fees needs a reason the parties will see");
         }
-        if (price != null) {
-            this.agreedPrice = price;
-        }
+        BigDecimal newPrice = price != null ? price : agreedPrice;
+        TransferCostPayer newPayer = payer != null ? payer : costPayer;
+        boolean changed = !sameAmount(newPrice, agreedPrice) || !sameAmount(fiscal, fiscalValue)
+                || newPayer != costPayer || !sameAmount(override, feeOverride);
+        this.agreedPrice = newPrice;
         this.fiscalValue = fiscal;
-        if (payer != null) {
-            this.costPayer = payer;
-        }
+        this.costPayer = newPayer;
         this.feeOverride = override;
         this.feeOverrideReason = override == null ? null : reason;
+        return changed;
+    }
+
+    private static boolean sameAmount(BigDecimal first, BigDecimal second) {
+        return first == null ? second == null : second != null && first.compareTo(second) == 0;
+    }
+
+    /**
+     * The terms (amounts or who pays) changed after the parties accepted: the file goes back to their review, they must
+     * accept again. Only before the expenses are paid (the service refuses changes with a charge open or paid).
+     */
+    public void backToReview(String actor, Instant now) {
+        if (status == TransferStatus.FEES_PENDING && feesPaidAt == null) {
+            changeStatus(TransferStatus.PARTIES_REVIEW, actor, now);
+        }
+    }
+
+    /** Fees outside the configured range of the tariff: they wait for the backoffice. Within the range: cleared. */
+    public void feesNeedReview(boolean needed) {
+        if (needed) {
+            this.feeReviewStatus = "PENDING";
+            this.feeReviewNote = null;
+            this.feeReviewedBy = null;
+            this.feeReviewedAt = null;
+        } else {
+            this.feeReviewStatus = null;
+        }
+    }
+
+    /**
+     * The backoffice approves the fees outside the range, or rejects them: the fees go back to the tariff (the
+     * service invalidates the acceptances, as with any change of the fees).
+     */
+    public void reviewFees(boolean approve, String note, String by, Instant now) {
+        if (!"PENDING".equals(feeReviewStatus)) {
+            throw new InvalidStateException(TransferErrorCodes.TRANSFER_INVALID_TRANSITION,
+                    "The fees are not waiting for a review");
+        }
+        String cleaned = clean(note, MAX_REASON_LENGTH);
+        if (!approve && cleaned == null) {
+            throw new InvalidRequestException(TransferErrorCodes.TRANSFER_REASON_REQUIRED,
+                    "Rejecting the fees needs a reason");
+        }
+        this.feeReviewStatus = approve ? "APPROVED" : null;
+        this.feeReviewNote = cleaned;
+        this.feeReviewedBy = by;
+        this.feeReviewedAt = now;
+        if (!approve) {
+            this.feeOverride = null;
+            this.feeOverrideReason = null;
+        }
+    }
+
+    public boolean feesAwaitReview() {
+        return "PENDING".equals(feeReviewStatus);
     }
 
     /** Price on which the deed and the expenses are computed: the agreed one, else the listing price. */
@@ -734,6 +794,22 @@ public class TransferRequest extends AuditableEntity {
 
     public Instant getReviewSentAt() {
         return reviewSentAt;
+    }
+
+    public String getFeeReviewStatus() {
+        return feeReviewStatus;
+    }
+
+    public String getFeeReviewNote() {
+        return feeReviewNote;
+    }
+
+    public String getFeeReviewedBy() {
+        return feeReviewedBy;
+    }
+
+    public Instant getFeeReviewedAt() {
+        return feeReviewedAt;
     }
 
     public String getAssignedBy() {

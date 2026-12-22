@@ -91,6 +91,7 @@ public class TransferBackofficeService {
     @Transactional
     public TransferResponse assign(UUID transferId, UUID notaryApplicationId) {
         TransferRequest transfer = find(transferId);
+        transferRepository.lockForUpdate(transfer);
         NotaryApplication notary = applicationRepository.findByIdOptional(notaryApplicationId)
                 .filter(application -> application.getCountryCode().equals(transfer.getCountryCode()))
                 .filter(application -> application.isAssignable(settings.today()))
@@ -116,6 +117,7 @@ public class TransferBackofficeService {
     @Transactional
     public TransferResponse cancel(UUID transferId, String reason) {
         TransferRequest transfer = find(transferId);
+        transferRepository.lockForUpdate(transfer);
         transfer.cancel(reason, true, actor(), Instant.now());
         caseFees.refundOnCancel(transfer, actor(), CaseAccess.MOTORIA);
         return views.forBackoffice(transfer);

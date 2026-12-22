@@ -64,13 +64,13 @@ public class PartyCaseResource {
     @POST
     @Path("/code")
     public CaseDetail code(@PathParam("transferId") UUID transferId, @Valid @NotNull CodeRequest request) {
-        return service.requestCode(transferId, request.channel());
+        return service.requestCode(transferId, request.channel(), request.version(), request.pdfSha256());
     }
 
     @POST
     @Path("/accept")
     public CaseDetail accept(@PathParam("transferId") UUID transferId, @Valid @NotNull AcceptRequest request) {
-        return service.accept(transferId, request.code());
+        return service.accept(transferId, request.code(), request.version(), request.pdfSha256());
     }
 
     @POST

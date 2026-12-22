@@ -126,6 +126,14 @@ class NotaryCaseServicesTest {
         return service;
     }
 
+    /** Accepts the version under review as shown to the party (version and fingerprint of its PDF). */
+    private PartyCaseService.Outcome acceptShown(PartyCaseService service, String code) {
+        Integer version = transfer.getReviewVersion();
+        String sha = version == null ? null
+                : draftRepository.findVersion(transfer.getId(), version).map(DeedDraft::getPdfSha256).orElse(null);
+        return service.verifyCode(transfer.getId(), code, version, sha);
+    }
+
     private DeedDraft draft(int version, String body) {
         byte[] pdf = new DraftPdfRenderer().render("TR-2026-0142", version, body);
         DeedDraft draft = DeedDraft.create(transfer.getId(), version, body, null, null, "generated/x/v" + version,
@@ -147,6 +155,7 @@ class NotaryCaseServicesTest {
         service.eventRepository = mock(CaseEventRepository.class);
         service.otpCodes = codes;
         service.caseSettings = NotaryCaseSettings.defaults();
+        service.transferRepository = transferRepository;
         service.origin = mock(RequestOrigin.class);
         when(service.origin.ip()).thenReturn("203.0.113.7");
         when(service.origin.userAgent()).thenReturn("Pruebas/1.0");
@@ -159,6 +168,7 @@ class NotaryCaseServicesTest {
                 codes.hash(id, code), OtpChannel.SMS, "••• ••• 1234", Instant.now(),
                 java.time.Duration.ofMinutes(10));
         when(otpRepository.findOpen(transfer.getId(), party)).thenReturn(Optional.of(otp));
+        when(otpRepository.findOpenForUpdate(transfer.getId(), party)).thenReturn(Optional.of(otp));
         return otp;
     }
 
@@ -170,7 +180,7 @@ class NotaryCaseServicesTest {
 
         callerIs(sellerId);
         openCode(TransferParty.SELLER, sellerId, "482913");
-        PartyCaseService.Outcome seller = service.verifyCode(transfer.getId(), "482913");
+        PartyCaseService.Outcome seller = acceptShown(service, "482913");
         assertNull(seller.error());
         assertEquals(TransferStatus.PARTIES_REVIEW, transfer.getStatus());
         DraftAcceptance evidence = acceptances.get(0);
@@ -183,7 +193,7 @@ class NotaryCaseServicesTest {
 
         callerIs(buyerId);
         openCode(TransferParty.BUYER, buyerId, "100200");
-        assertNull(service.verifyCode(transfer.getId(), "100200").error());
+        assertNull(acceptShown(service, "100200").error());
         assertEquals(TransferStatus.FEES_PENDING, transfer.getStatus());
     }
 
@@ -195,16 +205,16 @@ class NotaryCaseServicesTest {
         callerIs(buyerId);
         DraftOtp otp = openCode(TransferParty.BUYER, buyerId, "111111");
 
-        PartyCaseService.Outcome outcome = service.verifyCode(transfer.getId(), "999999");
+        PartyCaseService.Outcome outcome = acceptShown(service, "999999");
 
         InvalidRequestException error = assertInstanceOf(InvalidRequestException.class, outcome.error());
         assertEquals(TransferErrorCodes.CASE_OTP_INVALID, error.getCode());
         assertEquals(1, otp.getAttempts());
         assertTrue(acceptances.isEmpty());
         for (int attempt = 2; attempt < 5; attempt++) {
-            service.verifyCode(transfer.getId(), "999999");
+            acceptShown(service, "999999");
         }
-        PartyCaseService.Outcome locked = service.verifyCode(transfer.getId(), "999999");
+        PartyCaseService.Outcome locked = acceptShown(service, "999999");
         assertEquals(TransferErrorCodes.CASE_OTP_LOCKED,
                 assertInstanceOf(QuotaExceededException.class, locked.error()).getCode());
     }
@@ -218,7 +228,7 @@ class NotaryCaseServicesTest {
         PartyCaseService service = partyService(drafts);
         callerIs(sellerId);
         openCode(TransferParty.SELLER, sellerId, "482913");
-        assertNull(service.verifyCode(transfer.getId(), "482913").error());
+        assertNull(acceptShown(service, "482913").error());
         callerIs(buyerId);
         DraftOtp buyerCode = openCode(TransferParty.BUYER, buyerId, "100200");
         when(otpRepository.listOpen(transfer.getId())).thenReturn(List.of(buyerCode));
@@ -230,7 +240,8 @@ class NotaryCaseServicesTest {
         assertFalse(acceptances.get(0).isValid());
         assertFalse(buyerCode.isOpen());
         when(otpRepository.findOpen(transfer.getId(), TransferParty.BUYER)).thenReturn(Optional.empty());
-        PartyCaseService.Outcome stale = service.verifyCode(transfer.getId(), "100200");
+        when(otpRepository.findOpenForUpdate(transfer.getId(), TransferParty.BUYER)).thenReturn(Optional.empty());
+        PartyCaseService.Outcome stale = acceptShown(service, "100200");
         assertEquals(TransferErrorCodes.CASE_OTP_NOT_REQUESTED,
                 assertInstanceOf(InvalidStateException.class, stale.error()).getCode());
     }
@@ -241,10 +252,87 @@ class NotaryCaseServicesTest {
         callerIs(buyerId);
 
         InvalidStateException error = assertThrows(InvalidStateException.class,
-                () -> service.verifyCode(transfer.getId(), "123456"));
+                () -> acceptShown(service, "123456"));
         assertEquals(TransferErrorCodes.CASE_DRAFT_NOT_IN_REVIEW, error.getCode());
         callerIs(strangerId);
-        assertThrows(NotFoundException.class, () -> service.verifyCode(transfer.getId(), "123456"));
+        assertThrows(NotFoundException.class, () -> acceptShown(service, "123456"));
+    }
+
+    @Test
+    void anAcceptanceOfAnotherVersionOrPdfIsRefusedWithoutSpendingTheCode() {
+        DeedDraft v1 = draft(1, "PRIMERO: texto");
+        draft(2, "PRIMERO: texto corregido");
+        transfer.sendForReview(2, "notary", NOW);
+        PartyCaseService service = partyService(draftService());
+        callerIs(buyerId);
+        DraftOtp otp = openCode(TransferParty.BUYER, buyerId, "100200");
+
+        PartyCaseService.Outcome older = service.verifyCode(transfer.getId(), "100200", 1, v1.getPdfSha256());
+        assertEquals(TransferErrorCodes.CASE_DRAFT_OUTDATED,
+                assertInstanceOf(InvalidStateException.class, older.error()).getCode());
+        PartyCaseService.Outcome otherPdf = service.verifyCode(transfer.getId(), "100200", 2, v1.getPdfSha256());
+        assertEquals(TransferErrorCodes.CASE_DRAFT_OUTDATED,
+                assertInstanceOf(InvalidStateException.class, otherPdf.error()).getCode());
+        assertEquals(0, otp.getAttempts());
+        assertTrue(acceptances.isEmpty());
+
+        InvalidStateException code = assertThrows(InvalidStateException.class,
+                () -> service.issueCode(transfer.getId(), OtpChannel.SMS, 1, v1.getPdfSha256()));
+        assertEquals(TransferErrorCodes.CASE_DRAFT_OUTDATED, code.getCode());
+
+        assertNull(acceptShown(service, "100200").error());
+        assertEquals(2, acceptances.get(0).getDraftVersion());
+    }
+
+    @Test
+    void theFileAndTheChallengeAreLockedBeforeVerifying() {
+        draft(1, "PRIMERO: texto");
+        transfer.sendForReview(1, "notary", NOW);
+        PartyCaseService service = partyService(draftService());
+        callerIs(sellerId);
+        openCode(TransferParty.SELLER, sellerId, "482913");
+
+        assertNull(acceptShown(service, "482913").error());
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(transferRepository, otpRepository);
+        order.verify(transferRepository).lockForUpdate(transfer);
+        order.verify(otpRepository).findOpenForUpdate(transfer.getId(), TransferParty.SELLER);
+    }
+
+    @Test
+    void resendingTheVersionAlreadyUnderReviewKeepsTheAcceptances() {
+        draft(1, "PRIMERO: texto");
+        transfer.sendForReview(1, "notary", NOW);
+        DraftService drafts = draftService();
+        PartyCaseService service = partyService(drafts);
+        callerIs(sellerId);
+        openCode(TransferParty.SELLER, sellerId, "482913");
+        assertNull(acceptShown(service, "482913").error());
+
+        assertFalse(drafts.send(transfer, 1, notaryId.toString(), CaseAccess.NOTARY));
+
+        assertTrue(acceptances.get(0).isValid());
+        assertEquals(TransferStatus.PARTIES_REVIEW, transfer.getStatus());
+    }
+
+    @Test
+    void theCodesOfADayAreCapped() {
+        draft(1, "PRIMERO: texto");
+        transfer.sendForReview(1, "notary", NOW);
+        PartyCaseService service = partyService(draftService());
+        service.oneTimeCodePort = mock(ai.motoria.common.port.OneTimeCodePort.class);
+        when(service.oneTimeCodePort.maskedDestination(any(), any())).thenReturn("••• 1234");
+        callerIs(buyerId);
+        when(otpRepository.findOpenForUpdate(transfer.getId(), TransferParty.BUYER)).thenReturn(Optional.empty());
+        when(otpRepository.countSince(eq(transfer.getId()), eq(TransferParty.BUYER), any()))
+                .thenAnswer(call -> call.<Instant>getArgument(2).isBefore(Instant.now().minus(java.time.Duration.ofHours(2)))
+                        ? 6L : 1L);
+        String sha = draftRepository.findVersion(transfer.getId(), 1).orElseThrow().getPdfSha256();
+
+        QuotaExceededException error = assertThrows(QuotaExceededException.class,
+                () -> service.issueCode(transfer.getId(), OtpChannel.SMS, 1, sha));
+        assertEquals(TransferErrorCodes.CASE_OTP_RESEND_LIMIT, error.getCode());
+        verify(otpRepository, org.mockito.Mockito.never()).persist(any(DraftOtp.class));
     }
 
     @Test

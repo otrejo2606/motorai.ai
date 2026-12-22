@@ -97,12 +97,20 @@ public class CaseFeesService implements PaidServicePort {
         return feeChargeRepository.listByTransfer(transfer.getId());
     }
 
-    /** Opens (or returns the open) checkout of the caller's share. */
+    /** A share being paid (open checkout) or paid: the amounts of the file can no longer change. */
+    public boolean hasOpenOrPaidCharge(TransferRequest transfer) {
+        return feeChargeRepository.listByTransfer(transfer.getId()).stream()
+                .anyMatch(charge -> TransferFeeCharge.PENDING.equals(charge.getStatus())
+                        || TransferFeeCharge.PAID.equals(charge.getStatus()));
+    }
+
+    /** Opens (or returns the open) checkout of the caller's share. The caller holds the lock of the file. */
     public ChargeSnapshot checkout(TransferRequest transfer, TransferParty party, UUID payerId) {
         if (transfer.getStatus() != TransferStatus.FEES_PENDING || transfer.getFeesPaidAt() != null) {
             throw new InvalidStateException(TransferErrorCodes.TRANSFER_FEES_PENDING,
                     "The expenses are paid once both parties accepted the draft");
         }
+        requireFeesReviewed(transfer);
         TransferCostQuote quote = quote(transfer);
         BigDecimal share = quote == null ? null : shares(transfer.getCostPayer(), quote.total()).get(party);
         if (share == null) {
@@ -121,7 +129,7 @@ public class CaseFeesService implements PaidServicePort {
                 return existing.get();
             }
         }
-        open.ifPresent(TransferFeeCharge::closeUnpaid);
+        open.ifPresent(this::close);
         if (!chargePort.available()) {
             throw new DependencyUnavailableException(TransferErrorCodes.CASE_PAYMENT_UNAVAILABLE,
                     "Online payment is not available; the notary can record a payment made by other means");
@@ -135,25 +143,108 @@ public class CaseFeesService implements PaidServicePort {
         return charge;
     }
 
+    /** Fees outside the range of the tariff are paid only once the backoffice approved them. */
+    static void requireFeesReviewed(TransferRequest transfer) {
+        if (transfer.feesAwaitReview()) {
+            throw new InvalidStateException(TransferErrorCodes.CASE_FEES_UNDER_REVIEW,
+                    "The fees agreed by the notary wait for Motoria's review");
+        }
+    }
+
+    /** Closes a share that was not paid and stops its charge from taking a payment (a late one is refunded). */
+    void close(TransferFeeCharge feeCharge) {
+        if (feeCharge.closeUnpaid() && feeCharge.getChargeId() != null) {
+            chargePort.closePending(feeCharge.getChargeId());
+        }
+    }
+
     /** The notary records a payment made outside Motoria (transfer to the notary's account, for instance). */
     public void recordOffline(TransferRequest transfer, String reference, String actor) {
+        requireFeesReviewed(transfer);
         transfer.feesSettled("OFFLINE", reference, Instant.now());
-        feeChargeRepository.listByTransfer(transfer.getId()).forEach(TransferFeeCharge::closeUnpaid);
+        feeChargeRepository.listByTransfer(transfer.getId()).forEach(this::close);
         eventLog.record(transfer, actor, CaseAccess.NOTARY, CaseAction.FEES_PAID, "Pago registrado por la notaría");
         notifier.parties(transfer, "Gastos del traspaso pagados",
                 "La notaría registró el pago de los gastos de " + CaseNotifier.label(transfer)
                         + ". El siguiente paso es la cita para firmar la escritura.");
     }
 
-    /** A cancelled file gives back what was paid online (the payment module retries until the provider accepts). */
+    /**
+     * A cancelled file gives back what was paid online (the payment module retries until the provider accepts), by
+     * stage:
+     * <ul>
+     *     <li>before the notary sent a draft to the parties: everything;</li>
+     *     <li>after: the registry fees, stamps and transfer tax go back now; the notary fees (and their VAT) are held
+     *     (HELD) until the backoffice decides whether the notary keeps them for the work done or they go back.</li>
+     * </ul>
+     * The caller holds the lock of the file.
+     */
     public void refundOnCancel(TransferRequest transfer, String actor, String role) {
+        boolean draftSent = transfer.getReviewVersion() != null;
+        TransferCostQuote quote = draftSent ? quote(transfer) : null;
+        int held = 0;
         for (TransferFeeCharge charge : feeChargeRepository.listByTransfer(transfer.getId())) {
             if (TransferFeeCharge.PAID.equals(charge.getStatus()) && charge.getChargeId() != null) {
-                chargePort.refundPaid(charge.getChargeId(), "Traspaso cancelado");
+                BigDecimal retained = draftSent ? retainedOf(charge.getAmount(), quote) : BigDecimal.ZERO;
+                BigDecimal back = charge.getAmount().subtract(retained);
+                if (retained.signum() > 0) {
+                    if (back.signum() > 0) {
+                        chargePort.refundPaid(charge.getChargeId(), back,
+                                "Traspaso cancelado: registro, timbres e impuesto");
+                    }
+                    charge.hold(retained, "Honorarios notariales retenidos: el borrador ya se había enviado");
+                    held++;
+                } else {
+                    chargePort.refundPaid(charge.getChargeId(), "Traspaso cancelado");
+                    charge.refunded();
+                }
+            } else {
+                close(charge);
             }
-            charge.closeUnpaid();
         }
         eventLog.record(transfer, actor, role, CaseAction.CANCELLED, transfer.getCancellationReason());
+        if (held > 0) {
+            eventLog.record(transfer, "motoria", "SYSTEM", CaseAction.FEES_HELD,
+                    "Honorarios notariales retenidos para decisión de Motoria");
+        }
+    }
+
+    /**
+     * The part of a paid share that is the notary's fees and their VAT, in proportion to the share; the whole share when
+     * the expenses cannot be computed (the backoffice decides it all).
+     */
+    static BigDecimal retainedOf(BigDecimal share, TransferCostQuote quote) {
+        if (quote == null || quote.total() == null || quote.total().signum() <= 0 || quote.notaryFees() == null) {
+            return share;
+        }
+        BigDecimal notary = quote.notaryFees().add(quote.vat() == null ? BigDecimal.ZERO : quote.vat());
+        BigDecimal part = share.multiply(notary).divide(quote.total(), 2, RoundingMode.HALF_UP);
+        return part.min(share).max(BigDecimal.ZERO);
+    }
+
+    /**
+     * Backoffice decision on the notary fees held by a cancelled file: the notary keeps them (work done) or they go back
+     * to the payer.
+     */
+    public TransferFeeCharge decideHeld(TransferRequest transfer, UUID feeChargeId, boolean toNotary, String note,
+                                        String actor) {
+        TransferFeeCharge charge = feeChargeRepository.findForUpdate(feeChargeId)
+                .filter(found -> found.getTransferId().equals(transfer.getId()))
+                .filter(found -> TransferFeeCharge.HELD.equals(found.getStatus()))
+                .orElseThrow(() -> new InvalidStateException(TransferErrorCodes.CASE_FEES_NOT_HELD,
+                        "Nothing is held for this share"));
+        if (note == null || note.isBlank()) {
+            throw new ai.motoria.common.exception.InvalidRequestException(TransferErrorCodes.TRANSFER_REASON_REQUIRED,
+                    "The decision needs a reason");
+        }
+        if (!toNotary) {
+            chargePort.refundPaid(charge.getChargeId(), charge.getRetainedAmount(),
+                    "Honorarios notariales devueltos: " + note.strip());
+        }
+        charge.decideRetention(toNotary, note.strip(), actor, Instant.now());
+        eventLog.record(transfer, actor, CaseAccess.MOTORIA, CaseAction.FEES_RETENTION_DECIDED,
+                (toNotary ? "Honorarios para la notaría: " : "Honorarios devueltos: ") + note.strip());
+        return charge;
     }
 
     @Override
@@ -161,25 +252,45 @@ public class CaseFeesService implements PaidServicePort {
         return ChargePurpose.NOTARY_FEES;
     }
 
+    /**
+     * Only a PENDING share whose amount is the share of the expenses in force is taken; anything else (late, already
+     * paid, cancelled file, amounts changed) answers false and the payment module refunds it. The file and the share
+     * are locked, so a cancellation or a second payment waits for this one.
+     */
     @Override
     public boolean onPaid(UUID referenceId, UUID chargeId) {
         Optional<TransferFeeCharge> found = feeChargeRepository.findByIdOptional(referenceId);
         if (found.isEmpty()) {
             return false;
         }
-        TransferFeeCharge feeCharge = found.get();
-        TransferRequest transfer = transferRepository.findByIdOptional(feeCharge.getTransferId()).orElse(null);
-        if (transfer == null || transfer.getStatus() != TransferStatus.FEES_PENDING || transfer.getFeesPaidAt() != null
-                || !chargeId.equals(feeCharge.getChargeId())) {
+        // The file first, then the share: the order every path of the file follows.
+        TransferRequest transfer = transferRepository.findForUpdate(found.get().getTransferId()).orElse(null);
+        TransferFeeCharge feeCharge = transfer == null ? null : found.get();
+        if (feeCharge != null) {
+            feeChargeRepository.lockForUpdate(feeCharge);
+        }
+        if (transfer == null || feeCharge == null || transfer.getStatus() != TransferStatus.FEES_PENDING
+                || transfer.getFeesPaidAt() != null || transfer.feesAwaitReview()
+                || !chargeId.equals(feeCharge.getChargeId())
+                || !TransferFeeCharge.PENDING.equals(feeCharge.getStatus())) {
             Log.infov("notary.fees.paid-late fee={0}", referenceId);
+            if (feeCharge != null) {
+                feeCharge.closeUnpaid();
+            }
+            return false;
+        }
+        TransferCostQuote quote = quote(transfer);
+        Map<TransferParty, BigDecimal> shares = quote == null ? Map.of() : shares(transfer.getCostPayer(), quote.total());
+        BigDecimal due = shares.get(feeCharge.getParty());
+        if (due == null || due.compareTo(feeCharge.getAmount()) != 0) {
+            Log.infov("notary.fees.amount-changed fee={0}", referenceId);
+            feeCharge.closeUnpaid();
             return false;
         }
         Instant now = Instant.now();
         feeCharge.paid(now);
         eventLog.record(transfer, "motoria", "SYSTEM", CaseAction.FEES_PAID,
                 "Pago en línea de la parte " + (feeCharge.getParty() == TransferParty.BUYER ? "compradora" : "vendedora"));
-        TransferCostQuote quote = quote(transfer);
-        Map<TransferParty, BigDecimal> shares = quote == null ? Map.of() : shares(transfer.getCostPayer(), quote.total());
         boolean allPaid = shares.keySet().stream().allMatch(party -> feeChargeRepository.listByTransfer(transfer.getId())
                 .stream().anyMatch(charge -> charge.getParty() == party
                         && TransferFeeCharge.PAID.equals(charge.getStatus())));

@@ -60,8 +60,10 @@ public final class NotaryCaseDtos {
                             boolean consentInForce, TransferContactResponse contact) {
     }
 
+    /** {@code feeReviewStatus}: PENDING while fees outside the range of the tariff wait for the backoffice. */
     public record TermsView(BigDecimal agreedPrice, BigDecimal fiscalValue, TransferCostPayer costPayer,
-                            BigDecimal feeOverride, String feeOverrideReason) {
+                            BigDecimal feeOverride, String feeOverrideReason, String feeReviewStatus,
+                            String feeReviewNote) {
     }
 
     public record CheckView(CheckKind kind, CheckStatus status, String source, String detail, UUID evidenceDocumentId,
@@ -100,7 +102,14 @@ public final class NotaryCaseDtos {
                                     int remainingAttempts, int remainingSends) {
     }
 
-    public record FeeShareView(String party, BigDecimal amount, String status) {
+    /**
+     * @param status         DUE, PENDING, PAID; for a cancelled file REFUNDED, HELD (notary fees kept until the
+     *                       backoffice decides) or RETAINED (kept for the notary)
+     * @param feeChargeId    the online share it refers to (backoffice decisions), or null
+     * @param retainedAmount notary fees held or retained from a cancelled file
+     */
+    public record FeeShareView(String party, BigDecimal amount, String status, UUID feeChargeId,
+                               BigDecimal retainedAmount) {
     }
 
     public record FeesView(BigDecimal base, BigDecimal referenceFees, BigDecimal notaryFees, BigDecimal vatPct,
@@ -167,10 +176,13 @@ public final class NotaryCaseDtos {
                                @Size(max = 500) String changeNote) {
     }
 
-    public record CodeRequest(@NotNull OtpChannel channel) {
+    /** {@code version} and {@code pdfSha256}: the draft the party is reading (it must still be the one under review). */
+    public record CodeRequest(@NotNull OtpChannel channel, @NotNull Integer version,
+                              @NotBlank @Pattern(regexp = "[0-9a-fA-F]{64}") String pdfSha256) {
     }
 
-    public record AcceptRequest(@NotBlank @Pattern(regexp = "\\d{6}") String code) {
+    public record AcceptRequest(@NotBlank @Pattern(regexp = "\\d{6}") String code, @NotNull Integer version,
+                                @NotBlank @Pattern(regexp = "[0-9a-fA-F]{64}") String pdfSha256) {
     }
 
     public record ChangeRequestRequest(@NotBlank @Size(max = 1000) String comment) {
@@ -203,5 +215,13 @@ public final class NotaryCaseDtos {
     }
 
     public record CancelCaseRequest(@Size(max = 500) String reason) {
+    }
+
+    /** Backoffice: fees outside the range of the tariff; rejecting needs a reason (the fees go back to the tariff). */
+    public record FeeReviewRequest(@NotNull Boolean approve, @Size(max = 500) String reason) {
+    }
+
+    /** Backoffice: notary fees held by a cancelled file go to the notary ({@code toNotary}) or back to the payer. */
+    public record HeldFeesDecisionRequest(@NotNull Boolean toNotary, @NotBlank @Size(max = 500) String reason) {
     }
 }

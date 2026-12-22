@@ -33,6 +33,20 @@ public class NotaryCaseSettings {
     @ConfigProperty(name = "motoria.notary.case.otp.resend-interval", defaultValue = "PT45S")
     Duration otpResendInterval;
 
+    /** New code challenges a party may open in 24 hours in one file (each allows a few resends). */
+    @ConfigProperty(name = "motoria.notary.case.otp.max-challenges-per-day", defaultValue = "6")
+    int otpMaxChallengesPerDay;
+
+    /**
+     * Range of the fees a notary may agree without the backoffice, as a percentage of the reference tariff (Decreto
+     * 43704-JP-MEIC). Fees outside the range wait for the backoffice before the parties can pay.
+     */
+    @ConfigProperty(name = "motoria.notary.case.fees.min-pct-of-tariff", defaultValue = "100")
+    int feeMinPctOfTariff;
+
+    @ConfigProperty(name = "motoria.notary.case.fees.max-pct-of-tariff", defaultValue = "125")
+    int feeMaxPctOfTariff;
+
     /** Channels offered to the parties; a channel without a provider is refused by the sender. */
     @ConfigProperty(name = "motoria.notary.case.otp.channels", defaultValue = "SMS,WHATSAPP,EMAIL")
     String otpChannels;
@@ -83,6 +97,29 @@ public class NotaryCaseSettings {
         return otpResendInterval;
     }
 
+    public int otpMaxChallengesPerDay() {
+        return Math.max(otpMaxChallengesPerDay, 1);
+    }
+
+    public int feeMinPctOfTariff() {
+        return Math.max(feeMinPctOfTariff, 0);
+    }
+
+    public int feeMaxPctOfTariff() {
+        return Math.max(feeMaxPctOfTariff, feeMinPctOfTariff());
+    }
+
+    /** Whether agreed fees are within the configured range of the reference fees (true when there is no reference). */
+    public boolean feesWithinRange(java.math.BigDecimal agreed, java.math.BigDecimal reference) {
+        if (agreed == null || reference == null || reference.signum() <= 0) {
+            return agreed == null;
+        }
+        java.math.BigDecimal hundred = java.math.BigDecimal.valueOf(100);
+        java.math.BigDecimal min = reference.multiply(java.math.BigDecimal.valueOf(feeMinPctOfTariff())).divide(hundred);
+        java.math.BigDecimal max = reference.multiply(java.math.BigDecimal.valueOf(feeMaxPctOfTariff())).divide(hundred);
+        return agreed.compareTo(min) >= 0 && agreed.compareTo(max) <= 0;
+    }
+
     public List<String> otpChannels() {
         List<String> channels = new ArrayList<>();
         for (String part : otpChannels.split(",")) {
@@ -122,6 +159,9 @@ public class NotaryCaseSettings {
         settings.otpMaxSends = 4;
         settings.otpResendInterval = Duration.ofSeconds(45);
         settings.otpChannels = "SMS,WHATSAPP,EMAIL";
+        settings.otpMaxChallengesPerDay = 6;
+        settings.feeMinPctOfTariff = 100;
+        settings.feeMaxPctOfTariff = 125;
         settings.retentionYears = 10;
         settings.retentionJobEnabled = false;
         settings.digitalSignatureEnabled = false;

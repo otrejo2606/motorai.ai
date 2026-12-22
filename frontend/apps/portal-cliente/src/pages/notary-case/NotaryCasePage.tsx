@@ -451,6 +451,7 @@ function FeesCard({ detail, onOffline, onInvoice, onTerms }: { detail: CaseDetai
     >
       <CostsTable fees={detail.fees} />
       {detail.fees.source ? <p className="m-ncase-source">{t('notaryCase.fees.source', { source: detail.fees.source })}</p> : null}
+      {detail.terms.feeReviewStatus === 'PENDING' ? <Alert tone="warning">{t('notaryCase.terms.underReview')}</Alert> : null}
       <div className="m-ncase-actions">
         {detail.actions.includes('EDIT_TERMS') ? (
           <Button variant="secondary" onClick={onTerms}>
@@ -578,6 +579,7 @@ function TermsDialog({ detail, onClose }: { detail: CaseDetail; onClose: () => v
       <TextField label={t('notaryCase.terms.price')} inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} />
       <TextField label={t('notaryCase.terms.fiscal')} hint={t('notaryCase.terms.fiscalHint')} inputMode="numeric" value={fiscal} onChange={(event) => setFiscal(event.target.value)} />
       <SelectField label={t('notaryCase.terms.payer')} options={payerOptions} value={payer} onChange={(event) => setPayer(event.target.value as TransferCostPayer)} />
+      <Alert tone="info">{t('notaryCase.terms.reviewHint')}</Alert>
       <TextField label={t('notaryCase.terms.override')} hint={t('notaryCase.terms.overrideHint')} inputMode="numeric" value={override} onChange={(event) => setOverride(event.target.value)} />
       {overrideValue != null ? (
         <TextAreaField

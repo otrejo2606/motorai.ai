@@ -63,7 +63,7 @@ function detail(overrides: Partial<CaseDetail> = {}): CaseDetail {
     seller: { role: 'SELLER', fullName: 'Vendedor Demo', idType: null, idNumber: '•••••0001', identityVerified: true, consentInForce: true, contact: null },
     buyer: { role: 'BUYER', fullName: 'Ana Comprador', idType: null, idNumber: '•••••0002', identityVerified: true, consentInForce: true, contact: null },
     notary: { applicationId: 'n-1', fullName: 'Lic. Notaria de ejemplo', officeName: 'Notaría de ejemplo', officeProvince: null, professionalPhone: null, professionalEmail: null },
-    terms: { agreedPrice: 18500000, fiscalValue: 16900000, costPayer: 'BUYER', feeOverride: null, feeOverrideReason: null },
+    terms: { agreedPrice: 18500000, fiscalValue: 16900000, costPayer: 'BUYER', feeOverride: null, feeOverrideReason: null, feeReviewStatus: null, feeReviewNote: null },
     checks: [],
     documents: [],
     requiredDocuments: [],
@@ -94,7 +94,7 @@ function detail(overrides: Partial<CaseDetail> = {}): CaseDetail {
     fees: {
       base: 18500000, referenceFees: 327500, notaryFees: 327500, vatPct: 13, vat: 42575, transferTaxPct: 2.5, transferTax: 462500,
       registryAndStamps: 30000, total: 862575, currency: 'CRC', payer: 'BUYER', feeOverrideReason: null, source: 'Arancel CAB',
-      shares: [{ party: 'BUYER', amount: 862575, status: 'DUE' }], myShare: 862575, paidAt: null, paidVia: null, invoiceNumber: null,
+      shares: [{ party: 'BUYER', amount: 862575, status: 'DUE', feeChargeId: null, retainedAmount: null }], myShare: 862575, paidAt: null, paidVia: null, invoiceNumber: null,
     },
     signing: { mode: 'IN_PERSON', scheduledAt: null, place: null, deedNumber: null, protocolRef: null, signedOn: null, digitalAvailable: false },
     registry: { presentationNumber: null, presentedOn: null, defects: null, defectNotedOn: null, registeredOn: null },
@@ -202,7 +202,7 @@ describe('revision del borrador por la parte', () => {
     expect(screen.getByRole('button', { name: es.notaryCase.review.askChange })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /correo/ }));
     fireEvent.click(screen.getByRole('button', { name: es.notaryCase.review.sendCode }));
-    expect(requestCode).toHaveBeenCalledWith('EMAIL');
+    expect(requestCode).toHaveBeenCalledWith({ channel: 'EMAIL', version: 3, pdfSha256: 'a'.repeat(64) });
   });
 
   it('con un codigo vigente solo acepta seis digitos', () => {
@@ -219,7 +219,7 @@ describe('revision del borrador por la parte', () => {
     fireEvent.paste(screen.getAllByRole('textbox')[0], { clipboardData: { getData: () => '482913' } });
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
-    expect(accept).toHaveBeenCalledWith('482913', expect.anything());
+    expect(accept).toHaveBeenCalledWith({ code: '482913', version: 3, pdfSha256: 'a'.repeat(64) }, expect.anything());
   });
 
   it('una parte que ya acepto ve su constancia y no el codigo', () => {

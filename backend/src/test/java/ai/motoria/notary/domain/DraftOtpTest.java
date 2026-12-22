@@ -55,7 +55,7 @@ class DraftOtpTest {
     }
 
     @Test
-    void aResendReplacesTheCodeResetsAttemptsAndRenewsTheExpiry() {
+    void aResendReplacesTheCodeAndRenewsTheExpiryButKeepsTheAttempts() {
         DraftOtp otp = issue();
         otp.verify("hash-bad", NOW, 5);
         Instant later = NOW.plus(Duration.ofMinutes(2));
@@ -63,10 +63,23 @@ class DraftOtpTest {
         otp.resend("hash-new", OtpChannel.EMAIL, "c•••@motoria.demo", later, TTL, 4, INTERVAL);
 
         assertEquals(2, otp.getSends());
-        assertEquals(5, otp.remainingAttempts(5));
+        assertEquals(4, otp.remainingAttempts(5), "a resend does not give new guesses");
         assertEquals(later.plus(TTL), otp.getExpiresAt());
         assertEquals(DraftOtp.Result.INVALID, otp.verify("hash-ok", later, 5));
         assertEquals(DraftOtp.Result.ACCEPTED, otp.verify("hash-new", later, 5));
+    }
+
+    @Test
+    void resendingCannotMultiplyTheGuesses() {
+        DraftOtp otp = issue();
+        Instant at = NOW;
+        for (int index = 0; index < 4; index++) {
+            otp.verify("hash-bad", at, 5);
+        }
+        at = at.plus(Duration.ofMinutes(1));
+        otp.resend("hash-new", OtpChannel.SMS, "8•••", at, TTL, 4, INTERVAL);
+        assertEquals(DraftOtp.Result.LOCKED, otp.verify("hash-bad", at, 5), "the fifth wrong code locks it");
+        assertFalse(otp.isOpen());
     }
 
     @Test

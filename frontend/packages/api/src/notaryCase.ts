@@ -94,7 +94,13 @@ export type CaseRole = (typeof CASE_ROLES)[number];
 export type CaseParty = 'SELLER' | 'BUYER';
 export type DocumentReview = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type AcceptanceState = 'ACCEPTED' | 'CHANGES_REQUESTED' | 'PENDING';
-export type FeeShareStatus = 'DUE' | 'PENDING' | 'PAID';
+/**
+ * DUE/PENDING/PAID: cuota del expediente en curso. Tras una cancelación: REFUNDED (devuelta), HELD (honorarios
+ * retenidos a la espera de la decisión de Motoria) y RETAINED (honorarios que conserva la notaría).
+ */
+export type FeeShareStatus = 'DUE' | 'PENDING' | 'PAID' | 'REFUNDED' | 'HELD' | 'RETAINED';
+/** PENDING: honorarios fuera del rango del arancel a la espera de Motoria; APPROVED: aprobados. */
+export type FeeReviewStatus = 'PENDING' | 'APPROVED';
 export type RegistryAction = 'PRESENT' | 'DEFECTIVE' | 'REGISTER';
 
 /** Acciones que la vista permite al usuario actual (las decide el servidor por rol y estado). */
@@ -115,7 +121,9 @@ export type CaseActionKey =
   | 'CANCEL'
   | 'ACCEPT'
   | 'REQUEST_CHANGE'
-  | 'PAY_FEES';
+  | 'PAY_FEES'
+  | 'REVIEW_FEES'
+  | 'DECIDE_HELD_FEES';
 
 // ---------- Vistas ----------
 
@@ -173,6 +181,8 @@ export interface CaseTerms {
   costPayer: TransferCostPayer;
   feeOverride: number | null;
   feeOverrideReason: string | null;
+  feeReviewStatus: FeeReviewStatus | null;
+  feeReviewNote: string | null;
 }
 
 export interface CaseCheck {
@@ -251,6 +261,9 @@ export interface FeeShare {
   party: CaseParty;
   amount: number;
   status: FeeShareStatus;
+  /** Cuota cobrada en línea (para la decisión sobre honorarios retenidos); null si aún no hay cobro. */
+  feeChargeId: Uuid | null;
+  retainedAmount: number | null;
 }
 
 export interface CaseFees {
@@ -621,12 +634,17 @@ export function usePartyCaseAction(transferId: Uuid) {
     void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.partyEvents(transferId) });
   };
   return {
+    /** El código y la aceptación llevan la versión y la huella del PDF que la parte está viendo. */
     requestCode: useMutation({
-      mutationFn: (channel: OtpChannel) => client.post<CaseDetail>(url + '/code', { channel }),
+      mutationFn: (input: { channel: OtpChannel; version: number; pdfSha256: string }) =>
+        client.post<CaseDetail>(url + '/code', input),
       onSuccess: done,
+      // Si el borrador cambió mientras la parte lo leía, se vuelve a leer el expediente con la versión vigente.
+      onError: () => void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.party(transferId) }),
     }),
     accept: useMutation({
-      mutationFn: (code: string) => client.post<CaseDetail>(url + '/accept', { code }),
+      mutationFn: (input: { code: string; version: number; pdfSha256: string }) =>
+        client.post<CaseDetail>(url + '/accept', input),
       onSuccess: done,
       // Un codigo equivocado cambia los intentos restantes: se vuelve a leer el expediente.
       onError: () => void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.party(transferId) }),
@@ -706,4 +724,30 @@ export function useBackofficeNotaryCaseEvents(id: Uuid | undefined) {
     enabled: Boolean(id),
     queryFn: () => client.get<CaseEvent[]>('/backoffice/notary-cases/' + seg(id as Uuid) + '/events'),
   });
+}
+
+/** Revisión de Motoria: honorarios fuera del rango del arancel y honorarios retenidos de un expediente cancelado. */
+export function useBackofficeNotaryCaseAction(id: Uuid) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const base = '/backoffice/notary-cases/' + seg(id);
+  const done = (detail: CaseDetail) => {
+    queryClient.setQueryData(notaryCaseKeys.backofficeCase(id), detail);
+    void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.backofficeEvents(id) });
+  };
+  return {
+    reviewFees: useMutation({
+      mutationFn: (input: { approve: boolean; reason?: string }) =>
+        client.post<CaseDetail>(base + '/fees/review', { approve: input.approve, reason: input.reason || null }),
+      onSuccess: done,
+    }),
+    decideHeldFees: useMutation({
+      mutationFn: (input: { feeChargeId: Uuid; toNotary: boolean; reason: string }) =>
+        client.post<CaseDetail>(base + '/fees/' + seg(input.feeChargeId) + '/held-decision', {
+          toNotary: input.toNotary,
+          reason: input.reason,
+        }),
+      onSuccess: done,
+    }),
+  };
 }

@@ -43,6 +43,13 @@ public final class TransferErrorCodes {
     public static final String CASE_NOT_PAYER = "CASE_NOT_PAYER";
     public static final String CASE_DIGITAL_SIGNATURE_DISABLED = "CASE_DIGITAL_SIGNATURE_DISABLED";
     public static final String CASE_CHANGE_REQUEST_NOT_FOUND = "CASE_CHANGE_REQUEST_NOT_FOUND";
+    /** The version or the fingerprint of the draft the party saw is no longer the one under review. */
+    public static final String CASE_DRAFT_OUTDATED = "CASE_DRAFT_OUTDATED";
+    /** The terms cannot change while a share of the expenses is being paid or is paid. */
+    public static final String CASE_FEES_CHARGE_OPEN = "CASE_FEES_CHARGE_OPEN";
+    /** The fees agreed outside the range of the tariff wait for the backoffice. */
+    public static final String CASE_FEES_UNDER_REVIEW = "CASE_FEES_UNDER_REVIEW";
+    public static final String CASE_FEES_NOT_HELD = "CASE_FEES_NOT_HELD";
 
     private TransferErrorCodes() {
     }

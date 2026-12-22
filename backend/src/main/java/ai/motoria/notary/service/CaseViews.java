@@ -211,7 +211,8 @@ public class CaseViews {
                 transfer.getCreatedAt(), transfer.getStatusChangedAt(), transfer.getCancellationReason(), vehicleView,
                 seller, buyer, notary(transfer).orElse(null),
                 new TermsView(transfer.getAgreedPrice(), transfer.getFiscalValue(), transfer.getCostPayer(),
-                        transfer.getFeeOverride(), transfer.getFeeOverrideReason()),
+                        transfer.getFeeOverride(), transfer.getFeeOverrideReason(), transfer.getFeeReviewStatus(),
+                        transfer.getFeeReviewNote()),
                 checkViews, documentViews, caseSettings.requiredDocuments(), draftView, acceptanceView, feesView,
                 signing, registry, changeViews, eventCount,
                 actions(transfer, role, drafts, acceptances, viewerParty, quote, charges));
@@ -312,6 +313,9 @@ public class CaseViews {
         return caseSettings.otpChannels().stream().map(OtpChannel::valueOf).toList();
     }
 
+    private static final java.util.Set<String> AFTER_CANCEL = java.util.Set.of(TransferFeeCharge.HELD,
+            TransferFeeCharge.RETAINED, TransferFeeCharge.REFUNDED);
+
     private FeesView feesView(TransferRequest transfer, TransferCostQuote quote, List<TransferFeeCharge> charges,
                               TransferParty viewerParty) {
         if (quote == null) {
@@ -321,13 +325,21 @@ public class CaseViews {
         }
         Map<TransferParty, BigDecimal> shares = CaseFeesService.shares(transfer.getCostPayer(), quote.total());
         List<FeeShareView> shareViews = shares.entrySet().stream().map(entry -> {
+            Optional<TransferFeeCharge> after = charges.stream()
+                    .filter(charge -> charge.getParty() == entry.getKey())
+                    .filter(charge -> AFTER_CANCEL.contains(charge.getStatus()))
+                    .findFirst();
+            if (after.isPresent()) {
+                return new FeeShareView(entry.getKey().name(), entry.getValue(), after.get().getStatus(),
+                        after.get().getId(), after.get().getRetainedAmount());
+            }
             String status = transfer.getFeesPaidAt() != null ? "PAID" : charges.stream()
                     .filter(charge -> charge.getParty() == entry.getKey())
                     .map(TransferFeeCharge::getStatus)
                     .filter(found -> !TransferFeeCharge.CLOSED.equals(found))
                     .reduce((first, second) -> TransferFeeCharge.PAID.equals(second) ? second : first)
                     .orElse("DUE");
-            return new FeeShareView(entry.getKey().name(), entry.getValue(), status);
+            return new FeeShareView(entry.getKey().name(), entry.getValue(), status, null, null);
         }).toList();
         return new FeesView(quote.base(), quote.referenceFees(), quote.notaryFees(), quote.vatPct(), quote.vat(),
                 quote.transferTaxPct(), quote.transferTax(), quote.registryAndStamps(), quote.total(),
@@ -358,7 +370,7 @@ public class CaseViews {
                     actions.add("SEND_DRAFT");
                 }
             }
-            if (status == TransferStatus.FEES_PENDING && !paid) {
+            if (status == TransferStatus.FEES_PENDING && !paid && !transfer.feesAwaitReview()) {
                 actions.add("RECORD_PAYMENT");
             }
             if (paid && open) {
@@ -384,6 +396,12 @@ public class CaseViews {
             if (status.isCancellable()) {
                 actions.add("CANCEL");
             }
+            if (transfer.feesAwaitReview()) {
+                actions.add("REVIEW_FEES");
+            }
+            if (charges.stream().anyMatch(charge -> TransferFeeCharge.HELD.equals(charge.getStatus()))) {
+                actions.add("DECIDE_HELD_FEES");
+            }
         } else if (viewerParty != null) {
             boolean accepted = acceptances.stream().anyMatch(acceptance -> acceptance.isValid()
                     && acceptance.getParty() == viewerParty
@@ -392,7 +410,7 @@ public class CaseViews {
                 actions.add("ACCEPT");
                 actions.add("REQUEST_CHANGE");
             }
-            if (status == TransferStatus.FEES_PENDING && !paid && quote != null
+            if (status == TransferStatus.FEES_PENDING && !paid && quote != null && !transfer.feesAwaitReview()
                     && CaseFeesService.shares(transfer.getCostPayer(), quote.total()).containsKey(viewerParty)
                     && charges.stream().noneMatch(charge -> charge.getParty() == viewerParty
                     && TransferFeeCharge.PAID.equals(charge.getStatus()))) {

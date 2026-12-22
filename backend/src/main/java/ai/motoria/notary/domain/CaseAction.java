@@ -26,5 +26,11 @@ public enum CaseAction {
     REGISTRY_DEFECTIVE,
     REGISTRY_REGISTERED,
     NOTARY_REASSIGNED,
-    CANCELLED
+    CANCELLED,
+    /** A cancelled file kept the notary fees paid online for a decision of the backoffice. */
+    FEES_HELD,
+    FEES_RETENTION_DECIDED,
+    /** The fees agreed are outside the range of the tariff: they wait for the backoffice. */
+    FEES_REVIEW_REQUESTED,
+    FEES_REVIEWED
 }

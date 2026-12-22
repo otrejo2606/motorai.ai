@@ -3,11 +3,16 @@ package ai.motoria.notary.rest;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.dto.NotaryCaseDtos.CaseDetail;
 import ai.motoria.notary.dto.NotaryCaseDtos.EventView;
+import ai.motoria.notary.dto.NotaryCaseDtos.FeeReviewRequest;
+import ai.motoria.notary.dto.NotaryCaseDtos.HeldFeesDecisionRequest;
 import ai.motoria.notary.service.BackofficeCaseService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -36,5 +41,20 @@ public class BackofficeCaseResource {
     @Path("/{id}/events")
     public List<EventView> events(@PathParam("id") UUID id) {
         return service.events(id);
+    }
+
+    @POST
+    @Path("/{id}/fees/review")
+    public CaseDetail reviewFees(@PathParam("id") UUID id, @Valid @NotNull FeeReviewRequest request) {
+        return service.reviewFees(id, request.approve(), request.reason());
+    }
+
+    /** Moves money (refund) or releases it to the notary: an ADMIN decision, like the other refunds. */
+    @POST
+    @Path("/{id}/fees/{feeChargeId}/held-decision")
+    @RolesAllowed(Roles.ADMIN)
+    public CaseDetail decideHeldFees(@PathParam("id") UUID id, @PathParam("feeChargeId") UUID feeChargeId,
+                                     @Valid @NotNull HeldFeesDecisionRequest request) {
+        return service.decideHeldFees(id, feeChargeId, request.toNotary(), request.reason());
     }
 }

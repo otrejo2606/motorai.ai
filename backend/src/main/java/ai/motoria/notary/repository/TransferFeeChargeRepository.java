@@ -5,6 +5,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,16 @@ public class TransferFeeChargeRepository implements PanacheRepositoryBase<Transf
 
     public List<TransferFeeCharge> listByTransfer(UUID transferId) {
         return list("transferId", Sort.ascending("createdAt").and("id"), transferId);
+    }
+
+    /** Reloads a share already loaded with a row lock held until the end of the transaction. */
+    public TransferFeeCharge lockForUpdate(TransferFeeCharge charge) {
+        getEntityManager().refresh(charge, LockModeType.PESSIMISTIC_WRITE);
+        return charge;
+    }
+
+    public Optional<TransferFeeCharge> findForUpdate(UUID id) {
+        return findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     }
 
     public Optional<TransferFeeCharge> findPending(UUID transferId, TransferParty party) {

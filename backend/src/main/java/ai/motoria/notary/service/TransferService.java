@@ -145,6 +145,7 @@ public class TransferService {
     public TransferResponse cancel(UUID transferId, String reason) {
         UUID userId = currentUser.id();
         TransferRequest transfer = findForParty(transferId, userId);
+        transferRepository.lockForUpdate(transfer);
         transfer.cancel(reason, false, userId.toString(), Instant.now());
         caseFees.refundOnCancel(transfer, userId.toString(), transfer.partyOf(userId).name());
         return views.forParty(transfer, userId);

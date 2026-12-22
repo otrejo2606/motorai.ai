@@ -6,6 +6,7 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.MediaReadUrl;
+import ai.motoria.common.port.TransferCostPort.TransferCostQuote;
 import ai.motoria.notary.domain.CaseAction;
 import ai.motoria.notary.domain.CaseStage;
 import ai.motoria.notary.domain.CheckKind;
@@ -129,23 +130,68 @@ public class NotaryCaseService {
         return detail(transfer);
     }
 
+    /**
+     * Terms of the deed and the expenses. Refused while a share is being paid or is paid (the amount of an open charge
+     * must not change under the payer). A change of the amounts or of who pays after an acceptance invalidates the
+     * acceptances and sends the file back to the parties' review. Fees outside the configured range of the tariff wait
+     * for the backoffice before anyone can pay.
+     */
     @Audited
     @Transactional
     public CaseDetail updateTerms(UUID transferId, TermsRequest request) {
         TransferRequest transfer = access.forNotary(transferId);
+        transferRepository.lockForUpdate(transfer);
+        if (feesService.hasOpenOrPaidCharge(transfer)) {
+            throw new InvalidStateException(TransferErrorCodes.CASE_FEES_CHARGE_OPEN,
+                    "A share of the expenses is being paid or is paid; the terms can no longer change");
+        }
         boolean feeChanged = request.feeOverride() == null ? transfer.getFeeOverride() != null
                 : transfer.getFeeOverride() == null || request.feeOverride().compareTo(transfer.getFeeOverride()) != 0;
-        transfer.updateTerms(request.agreedPrice(), request.fiscalValue(), request.costPayer(), request.feeOverride(),
-                request.feeOverrideReason());
+        boolean changed = transfer.updateTerms(request.agreedPrice(), request.fiscalValue(), request.costPayer(),
+                request.feeOverride(), request.feeOverrideReason());
         eventLog.record(transfer, actor(), CaseAccess.NOTARY, CaseAction.TERMS_UPDATED,
                 feeChanged && transfer.getFeeOverride() != null ? "Honorarios ajustados: " + transfer.getFeeOverrideReason()
                         : null);
+        if (changed) {
+            Instant now = Instant.now();
+            if (transfer.getFeeOverride() == null) {
+                transfer.feesNeedReview(false);
+            } else {
+                TransferCostQuote quote = feesService.quote(transfer);
+                boolean within = caseSettings.feesWithinRange(transfer.getFeeOverride(),
+                        quote == null ? null : quote.referenceFees());
+                transfer.feesNeedReview(!within);
+                if (!within) {
+                    eventLog.record(transfer, actor(), CaseAccess.NOTARY, CaseAction.FEES_REVIEW_REQUESTED,
+                            "Honorarios fuera del rango del arancel (" + caseSettings.feeMinPctOfTariff() + "–"
+                                    + caseSettings.feeMaxPctOfTariff() + " %)");
+                }
+            }
+            invalidateAcceptances(transfer, actor(), CaseAccess.NOTARY, now);
+        }
         if (feeChanged && transfer.getFeeOverride() != null) {
             notifier.parties(transfer, "La notaría ajustó sus honorarios",
                     "En " + CaseNotifier.label(transfer) + " la notaría ajustó los honorarios. Motivo: "
                             + transfer.getFeeOverrideReason());
         }
         return detail(transfer);
+    }
+
+    /** The amounts changed: acceptances stop counting and an accepted file goes back to the parties' review. */
+    void invalidateAcceptances(TransferRequest transfer, String actor, String role, Instant now) {
+        if (transfer.getStatus() != TransferStatus.PARTIES_REVIEW && transfer.getStatus() != TransferStatus.FEES_PENDING) {
+            return;
+        }
+        int invalidated = draftService.invalidateAll(transfer, now);
+        boolean wasAccepted = transfer.getStatus() == TransferStatus.FEES_PENDING;
+        transfer.backToReview(actor, now);
+        if (invalidated > 0 || wasAccepted) {
+            eventLog.record(transfer, actor, role, CaseAction.ACCEPTANCES_INVALIDATED,
+                    "Cambiaron los montos o quién paga");
+            notifier.parties(transfer, "Vuelva a aceptar el borrador",
+                    "Cambiaron los montos o quién paga los gastos de " + CaseNotifier.label(transfer)
+                            + ". Revise el expediente y acepte de nuevo el borrador.");
+        }
     }
 
     @Audited
@@ -217,8 +263,12 @@ public class NotaryCaseService {
     @Transactional
     public CaseDetail sendDraft(UUID transferId, int version) {
         TransferRequest transfer = access.forNotary(transferId);
+        transferRepository.lockForUpdate(transfer);
         DeedDraft draft = draftService.find(transfer, version);
-        draftService.send(transfer, draft.getVersion(), actor(), CaseAccess.NOTARY);
+        if (!draftService.send(transfer, draft.getVersion(), actor(), CaseAccess.NOTARY)) {
+            // The same version again: nothing changes (the acceptances stay).
+            return detail(transfer);
+        }
         changeRequestRepository.listByTransfer(transfer.getId()).stream()
                 .filter(request -> request.getResolvedAt() == null && request.getDraftVersion() < version)
                 .forEach(request -> request.resolve("Atendido en la versión " + version, actor(), Instant.now()));
@@ -259,6 +309,7 @@ public class NotaryCaseService {
     @Transactional
     public CaseDetail recordOfflinePayment(UUID transferId, String reference) {
         TransferRequest transfer = access.forNotary(transferId);
+        transferRepository.lockForUpdate(transfer);
         feesService.recordOffline(transfer, reference, actor());
         return detail(transfer);
     }

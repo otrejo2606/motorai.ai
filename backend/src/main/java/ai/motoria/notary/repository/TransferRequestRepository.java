@@ -10,6 +10,7 @@ import io.quarkus.panache.common.Page;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 import java.util.Collection;
 import java.util.List;
@@ -20,6 +21,19 @@ import java.util.UUID;
  */
 @ApplicationScoped
 public class TransferRequestRepository implements PanacheRepositoryBase<TransferRequest, UUID> {
+
+    /**
+     * Reloads a transfer already loaded (and checked) with a row lock (SELECT … FOR UPDATE) held until the end of the
+     * transaction: acceptances, cancellation and the payment of the expenses of one file run one after the other.
+     */
+    public TransferRequest lockForUpdate(TransferRequest transfer) {
+        getEntityManager().refresh(transfer, LockModeType.PESSIMISTIC_WRITE);
+        return transfer;
+    }
+
+    public java.util.Optional<TransferRequest> findForUpdate(UUID id) {
+        return findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    }
 
     /** Any transfer of the listing that is not cancelled (unique index ux_transfer_request_listing_open). */
     public boolean listingHasOpen(UUID listingId) {

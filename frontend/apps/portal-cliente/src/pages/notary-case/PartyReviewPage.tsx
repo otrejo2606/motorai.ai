@@ -134,6 +134,9 @@ function Review({ detail }: { detail: CaseDetail }) {
             </header>
             <CostsTable fees={detail.fees} mine />
             {detail.fees.feeOverrideReason ? <p className="m-ncase-muted">{t('notaryCase.review.adjusted', { reason: detail.fees.feeOverrideReason })}</p> : null}
+            {detail.terms.feeReviewStatus === 'PENDING' && !detail.fees.paidAt ? (
+              <p className="m-ncase-muted">{t('notaryCase.terms.underReview')}</p>
+            ) : null}
             <PayFees detail={detail} />
           </section>
 
@@ -223,10 +226,15 @@ function AcceptBox({ detail }: { detail: CaseDetail }) {
   }, [challenge]);
   const left = secondsLeft(challenge?.expiresAt, now);
   const failed = actions.accept.error ? errorCode(actions.accept.error) : null;
+  // La aceptación queda atada a la versión y a la huella del PDF que la parte tiene en pantalla.
+  const shown = detail.acceptance.version != null && detail.acceptance.pdfSha256
+    ? { version: detail.acceptance.version, pdfSha256: detail.acceptance.pdfSha256 }
+    : null;
   const send = (selected: OtpChannel) => {
+    if (!shown) return;
     setCode('');
     actions.accept.reset();
-    actions.requestCode.mutate(selected);
+    actions.requestCode.mutate({ channel: selected, ...shown });
   };
 
   if (!challenge || left === 0 || challenge.remainingAttempts === 0) {
@@ -244,7 +252,7 @@ function AcceptBox({ detail }: { detail: CaseDetail }) {
             </label>
           ))}
         </div>
-        <Button className="m-ncase-wide" disabled={!channel} loading={actions.requestCode.isPending} onClick={() => channel && send(channel)}>
+        <Button className="m-ncase-wide" disabled={!channel || !shown} loading={actions.requestCode.isPending} onClick={() => channel && send(channel)}>
           {t('notaryCase.review.sendCode')}
         </Button>
         <ErrorAlert error={actions.requestCode.error} />
@@ -257,7 +265,9 @@ function AcceptBox({ detail }: { detail: CaseDetail }) {
       className="m-ncase-accept-box"
       onSubmit={(event) => {
         event.preventDefault();
-        if (code.length === 6) actions.accept.mutate(normalizeCode(code), { onSuccess: () => setCode('') });
+        if (code.length === 6 && shown) {
+          actions.accept.mutate({ code: normalizeCode(code), ...shown }, { onSuccess: () => setCode('') });
+        }
       }}
     >
       <h3 className="m-ncase-accept-box__prompt">
@@ -267,7 +277,7 @@ function AcceptBox({ detail }: { detail: CaseDetail }) {
       <p className="m-ncase-muted m-ncase-center" aria-live="polite">
         {t('notaryCase.review.expiresIn', { time: mmss(left) })} · {t('notaryCase.review.attempts', { count: challenge.remainingAttempts })}
       </p>
-      <Button type="submit" className="m-ncase-wide m-ncase-accept-btn" disabled={code.length !== 6} loading={actions.accept.isPending}>
+      <Button type="submit" className="m-ncase-wide m-ncase-accept-btn" disabled={code.length !== 6 || !shown} loading={actions.accept.isPending}>
         {t('notaryCase.review.accept')}
       </Button>
       <ErrorAlert error={actions.accept.error ?? actions.requestCode.error} />

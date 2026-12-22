@@ -29,6 +29,7 @@ import ai.motoria.notary.repository.CaseEventRepository;
 import ai.motoria.notary.repository.DraftAcceptanceRepository;
 import ai.motoria.notary.repository.DraftChangeRequestRepository;
 import ai.motoria.notary.repository.DraftOtpRepository;
+import ai.motoria.notary.repository.TransferRequestRepository;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -88,6 +89,9 @@ public class PartyCaseService {
     CaseEventRepository eventRepository;
 
     @Inject
+    TransferRequestRepository transferRepository;
+
+    @Inject
     OneTimeCodePort oneTimeCodePort;
 
     @Inject
@@ -142,26 +146,29 @@ public class PartyCaseService {
 
     /**
      * Sends a code for the version under review (a new challenge, or a resend of the open one within its limits). The
-     * code goes only to the contact of the caller's profile; only its hash is kept.
+     * code goes only to the contact of the caller's profile; only its hash is kept. The request names the version and
+     * the SHA-256 of the PDF the party is looking at: if the notary sent another one meanwhile, it is refused.
      */
     @Audited
-    public CaseDetail requestCode(UUID transferId, OtpChannel channel) {
+    public CaseDetail requestCode(UUID transferId, OtpChannel channel, Integer version, String pdfSha256) {
         if (!caseSettings.otpChannels().contains(channel.name())) {
             throw new InvalidRequestException(TransferErrorCodes.CASE_OTP_CHANNEL_UNAVAILABLE, "Channel not offered");
         }
-        return QuarkusTransaction.requiringNew().call(() -> issueCode(transferId, channel));
+        return QuarkusTransaction.requiringNew().call(() -> issueCode(transferId, channel, version, pdfSha256));
     }
 
     /** Body of {@link #requestCode}, in the caller's transaction (package-private for tests). */
-    CaseDetail issueCode(UUID transferId, OtpChannel channel) {
+    CaseDetail issueCode(UUID transferId, OtpChannel channel, Integer version, String pdfSha256) {
         TransferRequest transfer = access.forParty(transferId);
+        transferRepository.lockForUpdate(transfer);
         requireReview(transfer);
+        requireShown(transfer, version, pdfSha256);
         TransferParty party = access.partyOfCaller(transfer);
         if (hasValidAcceptance(transfer, party)) {
             throw new InvalidStateException(TransferErrorCodes.CASE_ALREADY_ACCEPTED, "You already accepted");
         }
         Instant now = Instant.now();
-        Optional<DraftOtp> open = otpRepository.findOpen(transfer.getId(), party);
+        Optional<DraftOtp> open = otpRepository.findOpenForUpdate(transfer.getId(), party);
         open.filter(otp -> otp.getDraftVersion() != transfer.getReviewVersion()).ifPresent(otp -> otp.close(now));
         DraftOtp current = open.filter(DraftOtp::isOpen).orElse(null);
         String code = otpCodes.newCode();
@@ -176,6 +183,11 @@ public class PartyCaseService {
                     >= MAX_CHALLENGES_PER_HOUR) {
                 throw new QuotaExceededException(TransferErrorCodes.CASE_OTP_RESEND_LIMIT,
                         "Too many codes; try again in an hour or contact the notary");
+            }
+            if (otpRepository.countSince(transfer.getId(), party, now.minus(java.time.Duration.ofDays(1)))
+                    >= caseSettings.otpMaxChallengesPerDay()) {
+                throw new QuotaExceededException(TransferErrorCodes.CASE_OTP_RESEND_LIMIT,
+                        "Too many codes today; try again tomorrow or contact the notary");
             }
             current = DraftOtp.issue(challengeId, transfer.getId(), transfer.getReviewVersion(), party,
                     access.callerId(), otpCodes.hash(challengeId, code), channel, masked, now,
@@ -201,8 +213,9 @@ public class PartyCaseService {
      * request fails (a separate transaction), so the limit cannot be bypassed.
      */
     @Audited
-    public CaseDetail accept(UUID transferId, String code) {
-        Outcome outcome = QuarkusTransaction.requiringNew().call(() -> verifyCode(transferId, code));
+    public CaseDetail accept(UUID transferId, String code, Integer version, String pdfSha256) {
+        Outcome outcome = QuarkusTransaction.requiringNew().call(() -> verifyCode(transferId, code, version,
+                pdfSha256));
         if (outcome.error != null) {
             throw outcome.error;
         }
@@ -212,16 +225,26 @@ public class PartyCaseService {
     record Outcome(CaseDetail detail, RuntimeException error) {
     }
 
-    /** Body of {@link #accept} in its own transaction (package-private for tests). */
-    Outcome verifyCode(UUID transferId, String code) {
+    /**
+     * Body of {@link #accept} in its own transaction (package-private for tests). The file is locked first and then the
+     * challenge: two acceptances of the same file (both parties at once, or the same code twice) run one after the
+     * other, so both are counted and the file moves to the expenses exactly once.
+     */
+    Outcome verifyCode(UUID transferId, String code, Integer version, String pdfSha256) {
         TransferRequest transfer = access.forParty(transferId);
+        transferRepository.lockForUpdate(transfer);
         requireReview(transfer);
+        try {
+            requireShown(transfer, version, pdfSha256);
+        } catch (InvalidStateException outdated) {
+            return new Outcome(null, outdated);
+        }
         TransferParty party = access.partyOfCaller(transfer);
         if (hasValidAcceptance(transfer, party)) {
             return new Outcome(null, new InvalidStateException(TransferErrorCodes.CASE_ALREADY_ACCEPTED,
                     "You already accepted"));
         }
-        Optional<DraftOtp> found = otpRepository.findOpen(transfer.getId(), party)
+        Optional<DraftOtp> found = otpRepository.findOpenForUpdate(transfer.getId(), party)
                 .filter(otp -> otp.getDraftVersion() == transfer.getReviewVersion());
         if (found.isEmpty()) {
             return new Outcome(null, new InvalidStateException(TransferErrorCodes.CASE_OTP_NOT_REQUESTED,
@@ -306,6 +329,7 @@ public class PartyCaseService {
     @Transactional
     public CheckoutView checkout(UUID transferId) {
         TransferRequest transfer = access.forParty(transferId);
+        transferRepository.lockForUpdate(transfer);
         ChargeSnapshot charge = feesService.checkout(transfer, access.partyOfCaller(transfer), access.callerId());
         return new CheckoutView(charge.id(), charge.checkoutUrl(), charge.amount(), charge.currency());
     }
@@ -329,6 +353,19 @@ public class PartyCaseService {
         if (transfer.getStatus() != TransferStatus.PARTIES_REVIEW || transfer.getReviewVersion() == null) {
             throw new InvalidStateException(TransferErrorCodes.CASE_DRAFT_NOT_IN_REVIEW,
                     "There is no draft waiting for your review");
+        }
+    }
+
+    /**
+     * The acceptance covers exactly the text the party saw: the version and the SHA-256 of its PDF must be the ones
+     * under review now (a new version sent meanwhile is refused, the party must read it).
+     */
+    void requireShown(TransferRequest transfer, Integer version, String pdfSha256) {
+        DeedDraft draft = draftService.find(transfer, transfer.getReviewVersion());
+        if (version == null || version != draft.getVersion() || pdfSha256 == null
+                || !pdfSha256.trim().equalsIgnoreCase(draft.getPdfSha256())) {
+            throw new InvalidStateException(TransferErrorCodes.CASE_DRAFT_OUTDATED,
+                    "The draft under review changed; read the current version before accepting");
         }
     }
 

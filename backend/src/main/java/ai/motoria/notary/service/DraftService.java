@@ -198,10 +198,18 @@ public class DraftService {
 
     /**
      * Sends a version to the parties. Every acceptance of another version and every open code stop counting: the
-     * parties must accept the new text.
+     * parties must accept the new text. Sending again the version already under review (or already accepted by both)
+     * changes nothing: the acceptances stay and the file does not go back to the review.
+     *
+     * @return false when nothing changed (the version was already sent)
      */
-    public void send(TransferRequest transfer, int version, String actor, String role) {
+    public boolean send(TransferRequest transfer, int version, String actor, String role) {
         DeedDraft draft = find(transfer, version);
+        if (java.util.Objects.equals(transfer.getReviewVersion(), draft.getVersion())
+                && (transfer.getStatus() == ai.motoria.notary.domain.TransferStatus.PARTIES_REVIEW
+                || transfer.getStatus() == ai.motoria.notary.domain.TransferStatus.FEES_PENDING)) {
+            return false;
+        }
         Instant now = Instant.now();
         transfer.sendForReview(draft.getVersion(), actor, now);
         int invalidated = 0;
@@ -221,12 +229,20 @@ public class DraftService {
             eventLog.record(transfer, actor, role, CaseAction.ACCEPTANCES_INVALIDATED,
                     invalidated + " aceptación(es) de versiones anteriores");
         }
+        return true;
     }
 
-    /** Reassigning the notary invalidates the acceptances: the new notary must send the text again. */
-    public void invalidateAll(TransferRequest transfer, Instant now) {
-        acceptanceRepository.listValid(transfer.getId()).forEach(acceptance -> acceptance.invalidate(now));
+    /**
+     * Reassigning the notary, or a change of the amounts or of who pays, invalidates the acceptances: the parties must
+     * accept again.
+     *
+     * @return how many acceptances stopped counting
+     */
+    public int invalidateAll(TransferRequest transfer, Instant now) {
+        List<DraftAcceptance> valid = acceptanceRepository.listValid(transfer.getId());
+        valid.forEach(acceptance -> acceptance.invalidate(now));
         otpRepository.listOpen(transfer.getId()).forEach(otp -> otp.close(now));
+        return valid.size();
     }
 
     public DeedDraft find(TransferRequest transfer, int version) {

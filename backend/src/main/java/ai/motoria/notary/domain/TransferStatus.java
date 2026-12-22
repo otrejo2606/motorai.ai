@@ -20,7 +20,7 @@ import java.util.Set;
  * </pre>
  * The new moves are made by the dedicated actions of the file ({@code TransferRequest#startDrafting},
  * {@code #sendForReview}, {@code #partiesAccepted}, {@code #feesSettled}, {@code #presentToRegistry} …); the generic
- * {@link #notaryMoves()} keeps the moves of add-citas-y-compraventa for compatibility.
+ * {@link #notaryMoves()} keeps only the move to DOCUMENTS_PENDING of add-citas-y-compraventa.
  */
 public enum TransferStatus {
     REQUESTED,
@@ -53,12 +53,13 @@ public enum TransferStatus {
     public static final Set<TransferStatus> DRAFT_EDITABLE =
             EnumSet.of(NOTARY_ASSIGNED, DOCUMENTS_PENDING, DRAFTING, PARTIES_REVIEW, FEES_PENDING);
 
-    /** Moves the assigned notary may make. */
+    /**
+     * Generic moves the assigned notary may make. Only «documents pending»: scheduling, signing and the Registry go
+     * through the steps of the file, which need the accepted draft and the paid expenses (a generic move to SCHEDULED,
+     * SIGNED or REGISTERED would skip the draft, the acceptance, the payment or the presentation to the Registry).
+     */
     private static final Map<TransferStatus, Set<TransferStatus>> NOTARY_MOVES = Map.of(
-            NOTARY_ASSIGNED, EnumSet.of(DOCUMENTS_PENDING, SCHEDULED),
-            DOCUMENTS_PENDING, EnumSet.of(SCHEDULED),
-            SCHEDULED, EnumSet.of(DOCUMENTS_PENDING, SIGNED),
-            SIGNED, EnumSet.of(REGISTERED));
+            NOTARY_ASSIGNED, EnumSet.of(DOCUMENTS_PENDING));
 
     public boolean notaryCanMoveTo(TransferStatus target) {
         return NOTARY_MOVES.getOrDefault(this, Set.of()).contains(target);

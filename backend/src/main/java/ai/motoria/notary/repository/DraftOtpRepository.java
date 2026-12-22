@@ -5,6 +5,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,14 @@ public class DraftOtpRepository implements PanacheRepositoryBase<DraftOtp, UUID>
     public Optional<DraftOtp> findOpen(UUID transferId, TransferParty party) {
         return find("transferId = :transfer and party = :party and consumedAt is null and closedAt is null",
                 Sort.descending("lastSentAt"), Parameters.with("transfer", transferId).and("party", party))
+                .firstResultOptional();
+    }
+
+    /** Same as {@link #findOpen} with a row lock: two verifications of one challenge run one after the other. */
+    public Optional<DraftOtp> findOpenForUpdate(UUID transferId, TransferParty party) {
+        return find("transferId = :transfer and party = :party and consumedAt is null and closedAt is null",
+                Sort.descending("lastSentAt"), Parameters.with("transfer", transferId).and("party", party))
+                .withLock(LockModeType.PESSIMISTIC_WRITE)
                 .firstResultOptional();
     }
 

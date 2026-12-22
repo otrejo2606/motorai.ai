@@ -7,13 +7,22 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** The share of the expenses one party pays online through the payment module (charge purpose NOTARY_FEES). */
+/**
+ * The share of the expenses one party pays online through the payment module (charge purpose NOTARY_FEES).
+ * <pre>
+ * PENDING → PAID | CLOSED
+ * PAID → REFUNDED (cancelled before the notary sent a draft: everything back)
+ *      → HELD (cancelled after the draft: registry, stamps and tax back; the notary fees wait for the backoffice)
+ * HELD → RETAINED (the backoffice gives the fees to the notary) | REFUNDED (the backoffice gives them back)
+ * </pre>
+ */
 @Entity
 @Table(name = "transfer_fee_charge", schema = "notary")
 public class TransferFeeCharge extends AuditableEntity {
@@ -21,6 +30,9 @@ public class TransferFeeCharge extends AuditableEntity {
     public static final String PENDING = "PENDING";
     public static final String PAID = "PAID";
     public static final String CLOSED = "CLOSED";
+    public static final String REFUNDED = "REFUNDED";
+    public static final String HELD = "HELD";
+    public static final String RETAINED = "RETAINED";
 
     @Id
     @Column(name = "id", nullable = false)
@@ -48,6 +60,23 @@ public class TransferFeeCharge extends AuditableEntity {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    /** Notary fees (and their VAT) kept from the refund of a cancelled file until the backoffice decides. */
+    @Column(name = "retained_amount", precision = 15, scale = 2)
+    private BigDecimal retainedAmount;
+
+    @Column(name = "retention_note", length = 500)
+    private String retentionNote;
+
+    @Column(name = "retention_decided_by", length = 255)
+    private String retentionDecidedBy;
+
+    @Column(name = "retention_decided_at")
+    private Instant retentionDecidedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected TransferFeeCharge() {
     }
 
@@ -66,15 +95,51 @@ public class TransferFeeCharge extends AuditableEntity {
         this.chargeId = charge;
     }
 
-    public void paid(Instant now) {
+    /** Only a PENDING share becomes PAID; false for anything else (the payment module then refunds). */
+    public boolean paid(Instant now) {
+        if (!PENDING.equals(status)) {
+            return false;
+        }
         this.status = PAID;
         this.paidAt = now;
+        return true;
     }
 
-    public void closeUnpaid() {
+    /** @return true when it was PENDING and is closed now (its charge must stop taking payments) */
+    public boolean closeUnpaid() {
         if (PENDING.equals(status)) {
             this.status = CLOSED;
+            return true;
         }
+        return false;
+    }
+
+    /** The file was cancelled: everything paid goes back. */
+    public void refunded() {
+        if (PAID.equals(status) || HELD.equals(status)) {
+            this.status = REFUNDED;
+        }
+    }
+
+    /** The file was cancelled after the draft: the notary fees are kept until the backoffice decides. */
+    public void hold(BigDecimal retained, String note) {
+        if (!PAID.equals(status)) {
+            throw new IllegalStateException("Only a paid share can be held");
+        }
+        this.status = HELD;
+        this.retainedAmount = Objects.requireNonNull(retained);
+        this.retentionNote = note == null || note.length() <= 500 ? note : note.substring(0, 500);
+    }
+
+    /** Backoffice decision on the held fees: to the notary (RETAINED) or back to the payer (REFUNDED). */
+    public void decideRetention(boolean toNotary, String note, String by, Instant now) {
+        if (!HELD.equals(status)) {
+            throw new IllegalStateException("Nothing is held");
+        }
+        this.status = toNotary ? RETAINED : REFUNDED;
+        this.retentionNote = note == null || note.length() <= 500 ? note : note.substring(0, 500);
+        this.retentionDecidedBy = by;
+        this.retentionDecidedAt = now;
     }
 
     public UUID getId() {
@@ -107,5 +172,21 @@ public class TransferFeeCharge extends AuditableEntity {
 
     public Instant getPaidAt() {
         return paidAt;
+    }
+
+    public BigDecimal getRetainedAmount() {
+        return retainedAmount;
+    }
+
+    public String getRetentionNote() {
+        return retentionNote;
+    }
+
+    public String getRetentionDecidedBy() {
+        return retentionDecidedBy;
+    }
+
+    public Instant getRetentionDecidedAt() {
+        return retentionDecidedAt;
     }
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   shortHash,
   useBackofficeNotaryCase,
+  useBackofficeNotaryCaseAction,
   useBackofficeNotaryCaseEvents,
   useDeedTemplates,
   useSaveDeedTemplate,
@@ -98,6 +99,18 @@ export function NotaryCaseDetailPage() {
             <dd>{item.fees.invoiceNumber ?? '—'}</dd>
           </dl>
           {item.fees.feeOverrideReason ? <p>{t('notaryCase.fees.adjusted', { reason: item.fees.feeOverrideReason })}</p> : null}
+          {item.fees.shares.length ? (
+            <ul>
+              {item.fees.shares.map((share, index) => (
+                <li key={(share.feeChargeId ?? share.party) + index}>
+                  {t('notaryCase.party.' + share.party)}: {money(share.amount)} · {t('notaryCase.bo.shareStatus.' + share.status, { defaultValue: share.status })}
+                  {share.retainedAmount != null ? ' · ' + t('notaryCase.bo.held.retained', { amount: money(share.retainedAmount) }) : ''}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <FeeReviewBox item={item} />
+          <HeldFeesBox item={item} money={money} />
           <h2>{t('notaryCase.signing.title')}</h2>
           <p>
             {item.signing.deedNumber
@@ -137,6 +150,104 @@ export function NotaryCaseDetailPage() {
         </table>
       </section>
     </>
+  );
+}
+
+/** Honorarios ajustados fuera del rango del arancel: Motoria los aprueba o los rechaza (vuelven al arancel). */
+function FeeReviewBox({ item }: { item: CaseDetail }) {
+  const { t } = useTranslation();
+  const actions = useBackofficeNotaryCaseAction(item.id);
+  const [reason, setReason] = useState('');
+  if (item.terms.feeReviewStatus === 'APPROVED') return <p>{t('notaryCase.bo.feeReview.approved')}</p>;
+  if (item.terms.feeReviewStatus !== 'PENDING') return null;
+  const canReview = item.actions.includes('REVIEW_FEES');
+  return (
+    <div className="m-form">
+      <h3>{t('notaryCase.bo.feeReview.title')}</h3>
+      <Alert tone="warning">{t('notaryCase.bo.feeReview.pending')}</Alert>
+      {canReview ? (
+        <>
+          <TextAreaField
+            label={t('notaryCase.bo.feeReview.reason')}
+            hint={t('notaryCase.bo.feeReview.reasonHint')}
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <ErrorAlert error={actions.reviewFees.error} />
+          <div className="m-actions">
+            <Button
+              variant="secondary"
+              loading={actions.reviewFees.isPending}
+              disabled={!reason.trim()}
+              onClick={() => actions.reviewFees.mutate({ approve: false, reason: reason.trim() }, { onSuccess: () => setReason('') })}
+            >
+              {t('notaryCase.bo.feeReview.reject')}
+            </Button>
+            <Button
+              loading={actions.reviewFees.isPending}
+              onClick={() => actions.reviewFees.mutate({ approve: true, reason: reason.trim() }, { onSuccess: () => setReason('') })}
+            >
+              {t('notaryCase.bo.feeReview.approve')}
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** Honorarios retenidos de un expediente cancelado después del borrador: a la notaría o de vuelta a la parte. */
+function HeldFeesBox({ item, money }: { item: CaseDetail; money: (value: number | null) => string }) {
+  const { t } = useTranslation();
+  const actions = useBackofficeNotaryCaseAction(item.id);
+  const [reason, setReason] = useState('');
+  const held = item.fees.shares.filter((share) => share.status === 'HELD' && share.feeChargeId);
+  if (held.length === 0) return null;
+  const canDecide = item.actions.includes('DECIDE_HELD_FEES');
+  return (
+    <div className="m-form">
+      <h3>{t('notaryCase.bo.held.title')}</h3>
+      <p>{t('notaryCase.bo.held.intro')}</p>
+      {canDecide ? (
+        <TextAreaField label={t('notaryCase.bo.held.reason')} required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+      ) : null}
+      <ErrorAlert error={actions.decideHeldFees.error} />
+      {held.map((share) => (
+        <div key={share.feeChargeId} className="m-actions">
+          <span>{t('notaryCase.bo.held.share', { party: t('notaryCase.party.' + share.party), amount: money(share.retainedAmount) })}</span>
+          {canDecide ? (
+            <>
+              <Button
+                variant="secondary"
+                loading={actions.decideHeldFees.isPending}
+                disabled={!reason.trim()}
+                onClick={() =>
+                  actions.decideHeldFees.mutate(
+                    { feeChargeId: share.feeChargeId as string, toNotary: false, reason: reason.trim() },
+                    { onSuccess: () => setReason('') },
+                  )
+                }
+              >
+                {t('notaryCase.bo.held.refund')}
+              </Button>
+              <Button
+                loading={actions.decideHeldFees.isPending}
+                disabled={!reason.trim()}
+                onClick={() =>
+                  actions.decideHeldFees.mutate(
+                    { feeChargeId: share.feeChargeId as string, toNotary: true, reason: reason.trim() },
+                    { onSuccess: () => setReason('') },
+                  )
+                }
+              >
+                {t('notaryCase.bo.held.toNotary')}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ))}
+    </div>
   );
 }
 
