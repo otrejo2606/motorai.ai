@@ -3,6 +3,7 @@ package ai.motoria.partner.service;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.common.port.ServiceBookingLoadPort;
 import ai.motoria.partner.domain.AvailabilityCalculator;
 import ai.motoria.partner.domain.Partner;
 import ai.motoria.partner.domain.PartnerOffering;
@@ -13,12 +14,14 @@ import ai.motoria.partner.mapper.PartnerMapper;
 import ai.motoria.partner.repository.AppointmentRepository;
 import ai.motoria.partner.repository.PartnerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,6 +44,10 @@ public class PartnerDirectoryService {
 
     @Inject
     PartnerSettings settings;
+
+    /** add-servicios-carro: service bookings take slots of the same agenda (absent in unit tests). */
+    @Inject
+    Instance<ServiceBookingLoadPort> serviceBookings;
 
     /**
      * The service filter runs in memory over the active partners of the province (the pilot has 3 to 5 partners;
@@ -80,7 +87,10 @@ public class PartnerDirectoryService {
     List<AvailabilityCalculator.Slot> slots(Partner partner, LocalDate date, ZoneId zone) {
         Instant dayStart = date.atStartOfDay(zone).toInstant();
         Instant dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
-        List<Instant> booked = appointmentRepository.activeStarts(partner.getId(), dayStart, dayEnd);
+        List<Instant> booked = new ArrayList<>(appointmentRepository.activeStarts(partner.getId(), dayStart, dayEnd));
+        if (serviceBookings != null) {
+            serviceBookings.forEach(load -> booked.addAll(load.activeStarts(partner.getId(), dayStart, dayEnd)));
+        }
         return AvailabilityCalculator.slots(schedule(partner), date, zone, booked, Instant.now(), settings.minLead());
     }
 

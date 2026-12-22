@@ -26,6 +26,10 @@ import java.util.UUID;
  * Kit curated by Motoria (add-accesorios-compatibles): concrete offers of one or more stores with a quantity each and a
  * discount percentage Motoria gives from its commission. Optional target: traction, body types, make/model and years.
  * The price is always computed with the current prices of the offers.
+ * <p>
+ * add-servicios-carro: a kit may also carry services of allied partners (a «pack mixto»): it is then bought only from
+ * «Servicios para su carro», complete, in one charge with the appointment of each service chosen in the same step; the
+ * accessories checkout refuses it. A pack may have only services.
  */
 @Entity
 @Table(name = "kit", schema = "parts")
@@ -74,6 +78,10 @@ public class PartsKit extends AuditableEntity {
     @Column(name = "items", nullable = false, columnDefinition = "jsonb")
     private List<Item> items = new ArrayList<>();
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "services", nullable = false, columnDefinition = "jsonb")
+    private List<ServiceItem> services = new ArrayList<>();
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 
@@ -85,10 +93,23 @@ public class PartsKit extends AuditableEntity {
     public record Item(UUID offerId, int quantity) {
     }
 
+    /** add-servicios-carro: a service of an allied partner in a mixed pack (one booking each). */
+    public record ServiceItem(UUID serviceId) {
+    }
+
     /** What the backoffice writes. */
     public record Data(String name, String description, BigDecimal discountPct, boolean active,
                        DriveRequirement targetDrive, List<String> targetBodyTypes, String targetMake,
-                       String targetModel, Integer yearFrom, Integer yearTo, List<Item> items, int sortOrder) {
+                       String targetModel, Integer yearFrom, Integer yearTo, List<Item> items, int sortOrder,
+                       List<ServiceItem> services) {
+
+        /** A kit of products only (before add-servicios-carro). */
+        public Data(String name, String description, BigDecimal discountPct, boolean active,
+                    DriveRequirement targetDrive, List<String> targetBodyTypes, String targetMake, String targetModel,
+                    Integer yearFrom, Integer yearTo, List<Item> items, int sortOrder) {
+            this(name, description, discountPct, active, targetDrive, targetBodyTypes, targetMake, targetModel,
+                    yearFrom, yearTo, items, sortOrder, List.of());
+        }
     }
 
     protected PartsKit() {
@@ -112,11 +133,18 @@ public class PartsKit extends AuditableEntity {
             throw new IllegalArgumentException("discountPct");
         }
         List<Item> clean = data.items() == null ? List.of() : List.copyOf(data.items());
+        List<ServiceItem> cleanServices = data.services() == null ? List.of() : List.copyOf(data.services());
         Set<UUID> seen = new HashSet<>();
-        if (clean.isEmpty() || clean.size() > MAX_ITEMS || clean.stream().anyMatch(item -> item == null
+        if (clean.isEmpty() && cleanServices.isEmpty() || clean.size() + cleanServices.size() > MAX_ITEMS
+                || clean.stream().anyMatch(item -> item == null
                 || item.offerId() == null || item.quantity() < 1 || item.quantity() > PartsOrderItem.MAX_QUANTITY
                 || !seen.add(item.offerId()))) {
             throw new IllegalArgumentException("items");
+        }
+        Set<UUID> seenServices = new HashSet<>();
+        if (cleanServices.stream().anyMatch(item -> item == null || item.serviceId() == null
+                || !seenServices.add(item.serviceId()))) {
+            throw new IllegalArgumentException("services");
         }
         String make = data.targetMake() == null || data.targetMake().isBlank() ? null
                 : data.targetMake().strip().toUpperCase(Locale.ROOT);
@@ -148,6 +176,7 @@ public class PartsKit extends AuditableEntity {
         this.yearFrom = data.yearFrom();
         this.yearTo = data.yearTo();
         this.items = new ArrayList<>(clean);
+        this.services = new ArrayList<>(cleanServices);
         this.sortOrder = data.sortOrder();
     }
 
@@ -226,6 +255,15 @@ public class PartsKit extends AuditableEntity {
 
     public List<Item> getItems() {
         return List.copyOf(items);
+    }
+
+    public List<ServiceItem> getServices() {
+        return services == null ? List.of() : List.copyOf(services);
+    }
+
+    /** add-servicios-carro: a mixed pack (with services) is bought only from «Servicios para su carro». */
+    public boolean isMixed() {
+        return services != null && !services.isEmpty();
     }
 
     public int getSortOrder() {

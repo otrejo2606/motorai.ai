@@ -136,7 +136,8 @@ public class Partner extends AuditableEntity {
                 || !profile.openingTime().isBefore(profile.closingTime())) {
             throw new IllegalArgumentException("Opening time must be before closing time");
         }
-        if (profile.services() == null || profile.services().isEmpty()) {
+        if (profile.services() == null
+                || profile.services().isEmpty() && (profile.kind() == null || !profile.kind().isCarServiceOnly())) {
             throw new IllegalArgumentException("At least one service is required");
         }
         if (profile.workingDays() == null || profile.workingDays().isEmpty()) {

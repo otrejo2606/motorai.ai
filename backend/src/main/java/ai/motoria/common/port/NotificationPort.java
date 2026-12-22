@@ -58,6 +58,8 @@ public interface NotificationPort {
         /** «Gama alta y colección»: the backoffice refunded the deposit or applied it to the purchase. */
         HIGH_END_DEPOSIT_DECISION,
         /** «Gama alta y colección»: a buyer asked an advisor (to the advisors) and its acknowledgement (to the buyer). */
-        HIGH_END_ADVISOR_REQUEST
+        HIGH_END_ADVISOR_REQUEST,
+        /** «Servicios para su carro» (add-servicios-carro): bookings, quote requests and answers. */
+        CAR_SERVICE
     }
 }
