@@ -78,4 +78,23 @@ class LogoSanitizerTest {
                 () -> LogoSanitizer.sanitize(new byte[300_000], 262_144));
         assertTrue(large.tooLarge());
     }
+
+    /** Audit B1: CSS escapes, at-rules and loading functions in attribute values are dropped. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "u\\72l(https://evil.example/p)", "\\69mport", "image-set(\"https://evil.example/t\" 1x)",
+            "src(\"https://evil.example/t\")", "@import url(https://e/x)", "expression(alert(1))"})
+    void activeCssValuesAreDropped(String value) {
+        assertTrue(LogoSanitizer.unsafeValue("fill", value), value);
+    }
+
+    @Test
+    void escapedUrlIsRemovedFromTheSvg() throws Exception {
+        String svg = "<svg xmlns='http://www.w3.org/2000/svg'><rect fill='u\\72l(https://evil.example/p)' "
+                + "stroke='#c00'/></svg>";
+        String cleaned = new String(LogoSanitizer.cleanSvg(svg.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+        assertFalse(cleaned.contains("evil"), cleaned);
+        assertTrue(cleaned.contains("#c00"), cleaned);
+        assertFalse(LogoSanitizer.unsafeValue("fill", "url(#grad)"));
+    }
 }

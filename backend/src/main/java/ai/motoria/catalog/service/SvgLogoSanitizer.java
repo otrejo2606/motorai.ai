@@ -62,6 +62,10 @@ public final class SvgLogoSanitizer {
             "animateTransform", "animateColor", "set", "handler", "listener", "audio", "video", "canvas",
             "discard", "feImage", "font-face-uri", "cursor");
 
+    /** CSS that runs code or loads content by another way than {@code url()} (checked on the value without spaces). */
+    private static final List<String> ACTIVE_CSS = List.of("expression(", "javascript:", "vbscript:", "-moz-binding",
+            "behavior:", "image-set(", "image(", "src(", "element(", "cross-fade(", "paint(");
+
     private static final Pattern URL_FUNCTION = Pattern.compile("url\\s*\\(\\s*['\"]?\\s*([^'\")\\s]*)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern RASTER_DATA_URI = Pattern.compile("^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\\s]+$");
@@ -225,25 +229,34 @@ public final class SvgLogoSanitizer {
                     throw new Rejected("The SVG links to something outside the file");
                 }
             }
-            if ("style".equals(lower)) {
-                checkCss(value);
-            } else {
-                checkUrls(value);
-            }
+            // Presentation attributes (fill, stroke, clip-path...) are CSS values too: same checks as a style.
+            checkCss(value);
         }
         for (Attr attribute : drop) {
             element.removeAttributeNode(attribute);
         }
     }
 
-    private static void checkCss(String css) throws Rejected {
+    /**
+     * Rejects active or loading CSS. CSS escapes ({@code \69mport}, {@code u\72l(}) would hide any keyword from a
+     * text check, so a backslash is refused outright, as is any at-rule ({@code @import}, {@code @font-face}...),
+     * {@code image-set()}, {@code image()}, {@code src()}, {@code element()} and the old expressions and bindings.
+     */
+    static void checkCss(String css) throws Rejected {
         if (css == null) {
             return;
         }
+        if (css.indexOf('\\') >= 0) {
+            throw new Rejected("The SVG contains CSS escapes");
+        }
+        if (css.indexOf('@') >= 0) {
+            throw new Rejected("The SVG contains a CSS at-rule");
+        }
         String compact = css.replaceAll("\\s", "").toLowerCase(Locale.ROOT);
-        if (compact.contains("@import") || compact.contains("expression(") || compact.contains("javascript:")
-                || compact.contains("-moz-binding") || compact.contains("behavior:")) {
-            throw new Rejected("The SVG contains active CSS");
+        for (String active : ACTIVE_CSS) {
+            if (compact.contains(active)) {
+                throw new Rejected("The SVG contains active CSS");
+            }
         }
         checkUrls(css);
     }

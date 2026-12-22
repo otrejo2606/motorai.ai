@@ -74,6 +74,10 @@ public final class LogoSanitizer {
             "font-weight", "font-style", "text-anchor", "letter-spacing", "dominant-baseline", "clip-path",
             "clip-rule", "preserveaspectratio", "xmlns", "version", "href", "dx", "dy");
 
+    /** Values that run code or load content (checked lowercase, without spaces). */
+    private static final List<String> ACTIVE_VALUES = List.of("javascript:", "vbscript:", "data:", "expression(",
+            "image-set(", "image(", "src(", "element(", "cross-fade(", "paint(", "-moz-binding", "behavior:");
+
     private LogoSanitizer() {
     }
 
@@ -225,8 +229,15 @@ public final class LogoSanitizer {
         if (name.equals("href")) {
             return !v.startsWith("#");
         }
-        if (v.contains("javascript:") || v.contains("data:") || v.contains("expression(")) {
+        // CSS escapes (u\72l(, \69mport) hide keywords from any text check, and at-rules, image-set(), src() and the
+        // like load content without url(): the attribute is dropped.
+        if (v.indexOf('\\') >= 0 || v.indexOf('@') >= 0) {
             return true;
+        }
+        for (String active : ACTIVE_VALUES) {
+            if (v.contains(active)) {
+                return true;
+            }
         }
         return v.contains("url(") && !v.matches(".*url\\(#[a-z0-9_.-]+\\).*");
     }
