@@ -36,6 +36,7 @@ import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
+import { HealthyMileageChip } from './report/HealthyMileage';
 import { FinancingCard } from './credit/FinancingCard';
 import { ListingAccessories } from './accesorios/ListingAccessories';
 import { ListingServices } from './servicios/ListingServices';
@@ -271,7 +272,17 @@ export function ListingDetailPage() {
           <BookingPanel listing={data} />
         </div>
       ) : null}
-      {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
+      {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} price={data.price} /> : null}
+      {data.status === 'PUBLISHED' ? (
+        <Card title={t('vehicleReport.title')}>
+          <p>{t('vehicleReport.link.listingHint')}</p>
+          <p>
+            <Link className="m-btn m-btn--secondary" to={'/informe-motoria/anuncio/' + encodeURIComponent(data.id)}>
+              {t('vehicleReport.link.listing')}
+            </Link>
+          </p>
+        </Card>
+      ) : null}
       {data.status === 'PUBLISHED' ? <FinancingCard listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <ListingAccessories listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <ListingServices listingId={data.id} /> : null}
@@ -343,7 +354,10 @@ export function ListingDetailPage() {
             {data.mileage !== null ? (
               <div className="m-dl__row">
                 <dt>{t('listing.mileage')}</dt>
-                <dd>{t('listing.mileageValue', { value: format.number(data.mileage) })}</dd>
+                <dd>
+                  {t('listing.mileageValue', { value: format.number(data.mileage) })}
+                  {data.status === 'PUBLISHED' ? <HealthyMileageChip listingId={data.id} /> : null}
+                </dd>
               </div>
             ) : null}
             {data.province ? (

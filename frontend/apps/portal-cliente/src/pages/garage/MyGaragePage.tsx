@@ -136,6 +136,9 @@ function CarCard({ car, garage, onEdit }: { car: GarageCar; garage: Garage; onEd
         <Link className="m-btn m-btn--secondary" to={garageVerifyHref(car.plate)}>
           {t('garage.car.verify')}
         </Link>
+        <Link className="m-btn m-btn--secondary" to={'/informe-motoria/garaje/' + encodeURIComponent(car.id)}>
+          {t('vehicleReport.link.garage')}
+        </Link>
         <Link className="m-btn m-btn--secondary" to={garageSellHref(car.plate)}>
           {t('garage.car.publish')}
         </Link>

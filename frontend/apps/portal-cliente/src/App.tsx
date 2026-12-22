@@ -49,6 +49,7 @@ import { MyReportPage } from './pages/verify/MyReportPage';
 import { MyCoveragePage } from './pages/coverage/MyCoveragePage';
 import { MyGaragePage } from './pages/garage/MyGaragePage';
 import { SharedReportPage } from './pages/verify/SharedReportPage';
+import { VehicleReportPage } from './pages/report/VehicleReportPage';
 import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
 import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
 import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
@@ -341,6 +342,24 @@ export function App() {
         <Route path="/verificar" element={<VerifyPage />} />
         <Route path="/agencias" element={<AgenciesPage />} />
         <Route path="/informe/:token" element={<SharedReportPage />} />
+        {/* add-informe-vehiculo: «Informe Motoria». Por anuncio es público (solo anuncios publicados); los otros dos, del usuario. */}
+        <Route path="/informe-motoria/anuncio/:id" element={<VehicleReportPage door="listing" />} />
+        <Route
+          path="/informe-motoria/verificacion/:id"
+          element={
+            <RequireAuth>
+              <VehicleReportPage door="verification" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/informe-motoria/garaje/:id"
+          element={
+            <RequireAuth>
+              <VehicleReportPage door="garage" />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/mis-verificaciones"
           element={
