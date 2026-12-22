@@ -132,6 +132,10 @@ public class PartsOrder extends AuditableEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    /** The store cancelled the order after confirming it (counted and shown to the backoffice). */
+    @Column(name = "store_cancelled_at")
+    private Instant storeCancelledAt;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "order_id", nullable = false, updatable = false)
     @OrderBy("position")
@@ -254,10 +258,14 @@ public class PartsOrder extends AuditableEntity {
         close(OrderStatus.CANCELLED, PartOffer.text(why, 500), now);
     }
 
-    /** The store cancels a confirmed order (for example the buyer never came). */
+    /**
+     * The store cancels a confirmed order (for example the buyer never came). The reason is required and the
+     * cancellation is recorded: a store that confirms and then cancels may be selling outside the platform.
+     */
     public void cancelByStore(String why, Instant now) {
         require(status == OrderStatus.CONFIRMED, "Only a confirmed order");
         close(OrderStatus.CANCELLED, requireReason(why), now);
+        storeCancelledAt = now;
     }
 
     /** The store did not confirm stock in time. */
@@ -465,6 +473,10 @@ public class PartsOrder extends AuditableEntity {
 
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    public Instant getStoreCancelledAt() {
+        return storeCancelledAt;
     }
 
     public Instant getClosedAt() {

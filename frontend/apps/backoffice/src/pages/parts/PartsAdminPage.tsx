@@ -348,6 +348,7 @@ function StoreCard({ store, categories }: { store: PartsStore; categories: Parts
         {store.legalName} · {store.legalId} · {store.canton}, {t('province.' + store.province, store.province)} · {store.phone} · {store.email}
         <br />
         IBAN: {store.bankAccount ?? '—'} · {store.payInStore ? t('parts.admin.stores.payInStore') : ''} · {t('parts.store.activeOffers')}: {store.activeOffers}
+        {store.cancelledAfterConfirm90d > 0 ? ' · ' + t('parts.admin.stores.cancelledAfterConfirm', { count: store.cancelledAfterConfirm90d }) : ''}
       </p>
       {store.suspensionReason ? <Alert tone="error">{store.suspensionReason}</Alert> : null}
       <div className="m-actions">
@@ -667,6 +668,7 @@ function SettlementDetail({ id }: { id: string }) {
   const settlement = detail.data;
   if (detail.isLoading) return <Loading />;
   if (!settlement) return <ErrorAlert error={detail.error} />;
+  const receivable = settlement.status === 'RECEIVABLE';
   return (
     <Card
       title={(settlement.storeName ?? '') + ' · ' + format.date(settlement.from) + ' – ' + format.date(settlement.to)}
@@ -711,8 +713,11 @@ function SettlementDetail({ id }: { id: string }) {
         </b>
       </p>
       {settlement.netAmount < 0 ? <Alert tone="warning">{t('parts.settlement.negative')}</Alert> : null}
+      {receivable ? <Alert tone="info">{t('parts.admin.settlements.receivableHint')}</Alert> : null}
       {settlement.status === 'PAID' ? (
         <Alert tone="success">{t('parts.settlement.transfer', { reference: settlement.transferReference ?? '', date: format.date(settlement.transferDate) })}</Alert>
+      ) : settlement.status === 'COLLECTED' ? (
+        <Alert tone="success">{t('parts.settlement.collected', { reference: settlement.transferReference ?? '', date: format.date(settlement.transferDate) })}</Alert>
       ) : (
         <form
           className="m-form"
@@ -723,14 +728,19 @@ function SettlementDetail({ id }: { id: string }) {
           }}
         >
           <div className="m-form-grid">
-            <TextField label={t('parts.admin.settlements.reference')} maxLength={80} value={reference} onChange={(event) => setReference(event.target.value)} />
+            <TextField
+              label={receivable ? t('parts.admin.settlements.collectedReference') : t('parts.admin.settlements.reference')}
+              maxLength={80}
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+            />
             <TextField label={t('parts.admin.settlements.date')} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </div>
           <TextAreaField label={t('parts.admin.settlements.note')} rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
           <ErrorAlert error={pay.error} />
           <div className="m-actions">
             <Button type="submit" disabled={!reference.trim()} loading={pay.isPending}>
-              {t('parts.admin.settlements.markPaid')}
+              {receivable ? t('parts.admin.settlements.markCollected') : t('parts.admin.settlements.markPaid')}
             </Button>
           </div>
         </form>
@@ -798,7 +808,7 @@ function Settlements() {
                   <b>{format.price(settlement.netAmount)}</b>
                 </td>
                 <td className="m-bo-parts-actions">
-                  <Badge tone={settlement.status === 'PAID' ? 'success' : 'warning'}>{t('parts.settlement.status.' + settlement.status)}</Badge>
+                  <Badge tone={settlement.status === 'PAID' || settlement.status === 'COLLECTED' ? 'success' : 'warning'}>{t('parts.settlement.status.' + settlement.status)}</Badge>
                   <Button variant="link" onClick={() => setSelected(settlement.id)}>
                     {t('parts.admin.settlements.detail')}
                   </Button>

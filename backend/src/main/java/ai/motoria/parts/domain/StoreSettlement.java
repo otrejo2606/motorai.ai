@@ -18,7 +18,8 @@ import java.util.UUID;
  * Payment to one store for a closed period (add-marketplace-accesorios), following the settlement pattern of the
  * banks: the movements not yet settled up to the end of the period. Net = sales − commission − refunds; the backoffice
  * closes it registering the bank transfer (reference and date). A negative net is owed by the store (commissions of
- * orders paid at the store) and is closed the same way when the store pays.
+ * orders paid at the store): it is issued as RECEIVABLE, never marked paid, and closed as COLLECTED when the store
+ * pays.
  */
 @Entity
 @Table(name = "settlement", schema = "parts")
@@ -26,6 +27,10 @@ public class StoreSettlement extends AuditableEntity {
 
     public static final String ISSUED = "ISSUED";
     public static final String PAID = "PAID";
+    /** Negative net: the store owes Motoria (commissions of orders paid at the store). Never marked paid. */
+    public static final String RECEIVABLE = "RECEIVABLE";
+    /** The store paid what it owed. */
+    public static final String COLLECTED = "COLLECTED";
 
     @Id
     private UUID id;
@@ -101,6 +106,9 @@ public class StoreSettlement extends AuditableEntity {
                 BigDecimal::add);
         settlement.lineCount = lines.size();
         settlement.generatedAt = now;
+        if (settlement.netAmount.signum() < 0) {
+            settlement.status = RECEIVABLE;
+        }
         lines.forEach(line -> line.settle(settlement.id));
         return settlement;
     }
@@ -110,11 +118,30 @@ public class StoreSettlement extends AuditableEntity {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** The backoffice registers the bank transfer that pays (or collects) the settlement. */
+    /** The backoffice registers the bank transfer that pays the store. A negative settlement is collected instead. */
     public void markPaid(String reference, LocalDate date, String by, String text, Instant at) {
-        if (PAID.equals(status)) {
-            throw new IllegalStateException("The settlement is already paid");
+        if (PAID.equals(status) || COLLECTED.equals(status)) {
+            throw new IllegalStateException("The settlement is already closed");
         }
+        if (RECEIVABLE.equals(status) || netAmount.signum() < 0) {
+            throw new IllegalStateException("The store owes this settlement: record the collection, not a payment");
+        }
+        close(PAID, reference, date, by, text, at);
+    }
+
+    /** The backoffice registers the bank transfer by which the store paid what it owed (negative net). */
+    public void markCollected(String reference, LocalDate date, String by, String text, Instant at) {
+        if (!RECEIVABLE.equals(status)) {
+            throw new IllegalStateException("The settlement is not owed by the store");
+        }
+        close(COLLECTED, reference, date, by, text, at);
+    }
+
+    public boolean isReceivable() {
+        return RECEIVABLE.equals(status);
+    }
+
+    private void close(String result, String reference, LocalDate date, String by, String text, Instant at) {
         String cleanReference = PartOffer.text(reference, 80);
         if (cleanReference == null) {
             throw new IllegalArgumentException("transferReference");
@@ -122,7 +149,7 @@ public class StoreSettlement extends AuditableEntity {
         if (date == null) {
             throw new IllegalArgumentException("transferDate");
         }
-        status = PAID;
+        status = result;
         transferReference = cleanReference;
         transferDate = date;
         paidBy = Objects.requireNonNull(by);

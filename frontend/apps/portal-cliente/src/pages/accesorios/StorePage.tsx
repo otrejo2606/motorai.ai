@@ -430,7 +430,7 @@ function Account() {
                   <b>{format.price(settlement.netAmount)}</b>
                 </td>
                 <td className="m-parts-table__actions">
-                  <Badge tone={settlement.status === 'PAID' ? 'success' : 'warning'}>{t('parts.settlement.status.' + settlement.status)}</Badge>
+                  <Badge tone={settlement.status === 'PAID' || settlement.status === 'COLLECTED' ? 'success' : 'warning'}>{t('parts.settlement.status.' + settlement.status)}</Badge>
                   {settlement.transferReference ? (
                     <span className="m-parts__sub">{t('parts.settlement.transfer', { reference: settlement.transferReference, date: format.date(settlement.transferDate) })}</span>
                   ) : null}

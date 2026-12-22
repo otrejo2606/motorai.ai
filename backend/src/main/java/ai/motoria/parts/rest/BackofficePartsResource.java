@@ -281,7 +281,10 @@ public class BackofficePartsResource {
         return StorePortalResource.csv(settlementService.csv(id), id);
     }
 
-    /** Registers the bank transfer that pays the store (or collects what it owes). */
+    /**
+     * Registers the bank transfer that pays the store, or, for a settlement with a negative net (RECEIVABLE), the
+     * transfer by which the store paid what it owes (COLLECTED).
+     */
     @POST
     @Path("/settlements/{id}/paid")
     @Consumes(MediaType.APPLICATION_JSON)

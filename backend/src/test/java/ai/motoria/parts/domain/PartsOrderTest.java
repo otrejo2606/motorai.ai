@@ -101,6 +101,19 @@ public class PartsOrderTest {
     }
 
     @Test
+    void aStoreCancellingAfterConfirmingGivesAReasonAndLeavesATrace() {
+        PartsOrder order = online(DeliveryOption.PICKUP, mats());
+        order.attachCharge(UUID.randomUUID());
+        order.markPaid(NOW, CONFIRM);
+        order.confirm(null, NOW);
+        assertThrows(IllegalArgumentException.class, () -> order.cancelByStore(" ", NOW));
+        assertEquals(null, order.getStoreCancelledAt());
+        order.cancelByStore("Se dañó la pieza en bodega", NOW);
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertEquals(NOW, order.getStoreCancelledAt(), "counted for the backoffice");
+    }
+
+    @Test
     void installedProductsAreNotReturnedAndAReturnStopsTheCompletion() {
         PartsOrder installed = online(DeliveryOption.STORE_INSTALL, tires(true));
         installed.attachCharge(UUID.randomUUID());

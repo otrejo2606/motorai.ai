@@ -36,6 +36,8 @@ public final class PartsErrorCodes {
     public static final String PARTS_SETTLEMENT_NOT_FOUND = "PARTS_SETTLEMENT_NOT_FOUND";
     public static final String PARTS_SETTLEMENT_PERIOD_INVALID = "PARTS_SETTLEMENT_PERIOD_INVALID";
     public static final String PARTS_SETTLEMENT_PAID = "PARTS_SETTLEMENT_PAID";
+    /** Too many orders to pay at the store still open (for the buyer, or at this store). */
+    public static final String PARTS_IN_STORE_LIMIT = "PARTS_IN_STORE_LIMIT";
 
     private PartsErrorCodes() {
     }

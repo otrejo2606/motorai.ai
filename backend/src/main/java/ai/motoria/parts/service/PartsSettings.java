@@ -51,6 +51,17 @@ public class PartsSettings {
     @ConfigProperty(name = "motoria.parts.order.confirm-hours", defaultValue = "24")
     int confirmHours;
 
+    /** Hours an order to pay at the store holds the stock until the store confirms it. */
+    @ConfigProperty(name = "motoria.parts.order.in-store-hold-hours", defaultValue = "12")
+    int inStoreHoldHours;
+
+    /** Orders to pay at the store a buyer may have open (reserved or confirmed), in all stores and in one store. */
+    @ConfigProperty(name = "motoria.parts.order.max-open-in-store", defaultValue = "3")
+    int maxOpenInStore;
+
+    @ConfigProperty(name = "motoria.parts.order.max-open-in-store-per-store", defaultValue = "1")
+    int maxOpenInStorePerStore;
+
     @ConfigProperty(name = "motoria.parts.order.return-days", defaultValue = "7")
     int returnDays;
 
@@ -96,6 +107,18 @@ public class PartsSettings {
         return Duration.ofHours(confirmHours);
     }
 
+    public Duration inStoreHold() {
+        return Duration.ofHours(Math.max(inStoreHoldHours, 1));
+    }
+
+    public int maxOpenInStore() {
+        return Math.max(maxOpenInStore, 1);
+    }
+
+    public int maxOpenInStorePerStore() {
+        return Math.max(maxOpenInStorePerStore, 1);
+    }
+
     public Duration returnWindow() {
         return Duration.ofDays(returnDays);
     }
@@ -129,6 +152,9 @@ public class PartsSettings {
         settings.timeZone = "America/Costa_Rica";
         settings.settlementFrequency = SettlementFrequency.SEMIMONTHLY;
         settings.confirmHours = 24;
+        settings.inStoreHoldHours = 12;
+        settings.maxOpenInStore = 3;
+        settings.maxOpenInStorePerStore = 1;
         settings.returnDays = 7;
         settings.maxItems = 10;
         return settings;

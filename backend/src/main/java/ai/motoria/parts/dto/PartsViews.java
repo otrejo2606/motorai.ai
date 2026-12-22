@@ -100,7 +100,7 @@ public final class PartsViews {
                         String canton, String address, String phone, String email, String bankAccount,
                         StoreStatus status, BigDecimal commissionPct, Map<String, BigDecimal> categoryCommissions,
                         boolean payInStore, Instant approvedAt, String suspensionReason, Instant createdAt,
-                        List<String> operators, long activeOffers) {
+                        List<String> operators, long activeOffers, long cancelledAfterConfirm90d) {
     }
 
     public record OrderItem(UUID id, UUID offerId, String category, String title, ProductCondition condition,
@@ -123,7 +123,7 @@ public final class PartsViews {
                         String reason, String returnReason, boolean refundRequested, boolean returnable,
                         Instant createdAt, Instant paidAt, Instant confirmBy, Instant confirmedAt,
                         Instant deliveredAt, Instant returnUntil, Instant returnRequestedAt, Instant completedAt,
-                        Instant closedAt, BigDecimal commissionAmount) {
+                        Instant closedAt, BigDecimal commissionAmount, Instant storeCancelledAt) {
     }
 
     public record LedgerLine(UUID id, UUID orderId, String orderCode, LedgerKind kind, Instant accruedAt,

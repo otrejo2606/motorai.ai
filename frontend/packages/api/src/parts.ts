@@ -264,6 +264,8 @@ export interface PartsStore {
   createdAt: string;
   operators: string[];
   activeOffers: number;
+  /** Pedidos que la tienda canceló después de confirmarlos, en los últimos 90 días. */
+  cancelledAfterConfirm90d: number;
 }
 
 export interface StoreProfileRequest {
@@ -336,6 +338,8 @@ export interface PartsOrder {
   completedAt: string | null;
   closedAt: string | null;
   commissionAmount: number | null;
+  /** Cuándo la tienda canceló el pedido ya confirmado (null si no lo hizo). */
+  storeCancelledAt: string | null;
 }
 
 export interface CartItemRequest {
@@ -443,7 +447,8 @@ export interface StoreSettlement {
   period: string;
   from: string;
   to: string;
-  status: 'ISSUED' | 'PAID';
+  /** RECEIVABLE: neto negativo, la tienda le debe a Motoria (nunca se marca pagada); COLLECTED: cobrado. */
+  status: 'ISSUED' | 'PAID' | 'RECEIVABLE' | 'COLLECTED';
   currency: string;
   salesTotal: number;
   commissionTotal: number;

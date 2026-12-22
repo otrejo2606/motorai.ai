@@ -80,11 +80,16 @@ final class PartsViewMapper {
     }
 
     static PartsViews.Store store(PartsStore store, List<String> operators, long activeOffers) {
+        return store(store, operators, activeOffers, 0);
+    }
+
+    static PartsViews.Store store(PartsStore store, List<String> operators, long activeOffers,
+                                  long cancelledAfterConfirm) {
         return new PartsViews.Store(store.getId(), store.getName(), store.getLegalName(), store.getLegalId(),
                 store.getKind(), store.getProvince(), store.getCanton(), store.getAddress(), store.getPhone(),
                 store.getEmail(), store.getBankAccount(), store.getStatus(), store.getCommissionPct(),
                 store.getCategoryCommissions(), store.isPayInStore(), store.getApprovedAt(),
-                store.getSuspensionReason(), store.getCreatedAt(), operators, activeOffers);
+                store.getSuspensionReason(), store.getCreatedAt(), operators, activeOffers, cancelledAfterConfirm);
     }
 
     /**
@@ -102,7 +107,8 @@ final class PartsViewMapper {
                 buyer == null ? null : buyer.phone(), buyer == null ? null : buyer.email(), o.getBuyerNote(),
                 o.getStoreNote(), o.getReason(), o.getReturnReason(), o.isRefundRequested(), o.returnable(now),
                 o.getCreatedAt(), o.getPaidAt(), o.getConfirmBy(), o.getConfirmedAt(), o.getDeliveredAt(),
-                o.getReturnUntil(), o.getReturnRequestedAt(), o.getCompletedAt(), o.getClosedAt(), commission);
+                o.getReturnUntil(), o.getReturnRequestedAt(), o.getCompletedAt(), o.getClosedAt(), commission,
+                o.getStoreCancelledAt());
     }
 
     static PartsViews.OrderItem item(PartsOrderItem i) {

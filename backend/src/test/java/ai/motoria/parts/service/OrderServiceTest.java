@@ -150,6 +150,30 @@ class OrderServiceTest {
                 new PartsRequests.CartItem(mats.getId(), 1, false, false))), "no payment provider");
     }
 
+    @Test
+    void ordersToPayAtTheStoreAreLimitedPerBuyerAndHeldTwelveHours() {
+        store.allowPayInStore(true);
+        when(service.orders.openInStore(buyer, store.getId())).thenReturn(1L);
+        BusinessRuleException perStore = assertThrows(BusinessRuleException.class, () -> service.place(cart(
+                DeliveryOption.PICKUP, PaymentMode.IN_STORE, new PartsRequests.CartItem(mats.getId(), 1, false, false))));
+        assertEquals(ai.motoria.parts.exception.PartsErrorCodes.PARTS_IN_STORE_LIMIT, perStore.getCode());
+
+        when(service.orders.openInStore(buyer, store.getId())).thenReturn(0L);
+        when(service.orders.openInStore(buyer, null)).thenReturn(3L);
+        assertThrows(BusinessRuleException.class, () -> service.place(cart(DeliveryOption.PICKUP, PaymentMode.IN_STORE,
+                new PartsRequests.CartItem(mats.getId(), 1, false, false))), "three open in all stores");
+        assertEquals(10, mats.getStock(), "nothing was held");
+
+        when(service.orders.openInStore(buyer, null)).thenReturn(2L);
+        service.place(cart(DeliveryOption.PICKUP, PaymentMode.IN_STORE,
+                new PartsRequests.CartItem(mats.getId(), 1, false, false)));
+        ArgumentCaptor<PartsOrder> saved = ArgumentCaptor.forClass(PartsOrder.class);
+        verify(service.orders).persist(saved.capture());
+        assertEquals(OrderStatus.RESERVED, saved.getValue().getStatus());
+        assertEquals(NOW.plus(Duration.ofHours(12)), saved.getValue().getConfirmBy());
+        verify(service.chargePort, never()).open(any());
+    }
+
     private PartsOrder paidOrder() {
         PartsViews.Order view = service.place(cart(DeliveryOption.PICKUP, null,
                 new PartsRequests.CartItem(mats.getId(), 2, false, false)));

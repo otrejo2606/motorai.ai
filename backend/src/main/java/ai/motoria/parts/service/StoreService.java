@@ -237,7 +237,8 @@ public class StoreService {
                 .map(userId -> userContacts.findContact(userId).map(UserContactSnapshot::email).orElse(null))
                 .filter(email -> email != null).toList();
         return PartsViewMapper.store(store, emails,
-                offers.count("storeId = ?1 and status = ?2", store.getId(), OfferStatus.ACTIVE));
+                offers.count("storeId = ?1 and status = ?2", store.getId(), OfferStatus.ACTIVE),
+                orders.cancelledAfterConfirm(store.getId(), java.time.Instant.now().minus(java.time.Duration.ofDays(90))));
     }
 
     private static PartsStore.Profile profile(PartsRequests.StoreProfile request) {

@@ -157,6 +157,16 @@ public class OrderService {
             throw new BusinessRuleException(PartsErrorCodes.PARTS_PAY_IN_STORE_DISABLED,
                     "The store does not take payment at the store");
         }
+        if (mode == PaymentMode.IN_STORE) {
+            // Paying at the store holds stock without any payment: few open orders per buyer, one per store.
+            if (orders.openInStore(buyer, store.getId()) >= settings.maxOpenInStorePerStore()
+                    || orders.openInStore(buyer, null) >= settings.maxOpenInStore()) {
+                throw new BusinessRuleException(PartsErrorCodes.PARTS_IN_STORE_LIMIT,
+                        "Too many open orders to pay at the store; pick them up or cancel one first",
+                        List.of(String.valueOf(settings.maxOpenInStore()),
+                                String.valueOf(settings.maxOpenInStorePerStore())));
+            }
+        }
         if (mode == PaymentMode.ONLINE && !chargePort.available()) {
             throw new InvalidStateException(PartsErrorCodes.PARTS_PAYMENT_UNAVAILABLE, "Online payment unavailable");
         }
@@ -209,7 +219,7 @@ public class OrderService {
         try {
             order = PartsOrder.place(store.getId(), buyer, new PartsOrder.Terms(mode, request.delivery(),
                     request.workshopId(), workshopName, request.preferredDate(), shipping, carId, request.note()),
-                    drafts, now, settings.confirmWindow());
+                    drafts, now, mode == PaymentMode.IN_STORE ? settings.inStoreHold() : settings.confirmWindow());
         } catch (IllegalArgumentException exception) {
             throw invalid(exception.getMessage());
         }
@@ -325,6 +335,8 @@ public class OrderService {
             }
             case "cancel" -> {
                 transition(() -> order.cancelByStore(text, now));
+                Log.warnv("parts.order.store_cancelled_after_confirm order={0} store={1}", order.getId(),
+                        store.getId());
                 release(order);
                 refund(order, "Cancelado por la tienda");
                 notifyBuyer(order, "Pedido " + order.getCode() + " cancelado", "Motivo: " + order.getReason()

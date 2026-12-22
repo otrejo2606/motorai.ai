@@ -81,6 +81,21 @@ public class PartsOrderRepository implements PanacheRepositoryBase<PartsOrder, U
         return find(where.toString(), Sort.descending("createdAt"), params);
     }
 
+    /** Open orders to pay at the store of a buyer (reserved or confirmed), in every store or in one (storeId). */
+    public long openInStore(UUID buyerId, UUID storeId) {
+        List<OrderStatus> open = List.of(OrderStatus.RESERVED, OrderStatus.CONFIRMED);
+        return storeId == null
+                ? count("buyerId = ?1 and paymentMode = ?2 and status in ?3", buyerId,
+                        ai.motoria.parts.domain.PaymentMode.IN_STORE, open)
+                : count("buyerId = ?1 and paymentMode = ?2 and status in ?3 and storeId = ?4", buyerId,
+                        ai.motoria.parts.domain.PaymentMode.IN_STORE, open, storeId);
+    }
+
+    /** Orders a store cancelled after confirming them since a moment (a signal the backoffice watches). */
+    public long cancelledAfterConfirm(UUID storeId, Instant since) {
+        return count("storeId = ?1 and storeCancelledAt is not null and storeCancelledAt >= ?2", storeId, since);
+    }
+
     public List<PartsOrder> byIds(Collection<UUID> ids) {
         return ids.isEmpty() ? List.of() : list("id in ?1", ids);
     }

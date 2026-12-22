@@ -137,9 +137,16 @@ public class PartsSettlementService {
     @Audited
     public PartsViews.Settlement markPaid(UUID id, PartsRequests.MarkPaid request) {
         StoreSettlement settlement = find(id);
+        String by = currentUser.email().orElse(String.valueOf(currentUser.id()));
         try {
-            settlement.markPaid(request.transferReference(), request.transferDate(),
-                    currentUser.email().orElse(String.valueOf(currentUser.id())), request.note(), Instant.now());
+            if (settlement.isReceivable()) {
+                // Negative net: the transfer registered is the store paying Motoria; it is never «paid» to the store.
+                settlement.markCollected(request.transferReference(), request.transferDate(), by, request.note(),
+                        Instant.now());
+            } else {
+                settlement.markPaid(request.transferReference(), request.transferDate(), by, request.note(),
+                        Instant.now());
+            }
         } catch (IllegalStateException exception) {
             throw new InvalidStateException(PartsErrorCodes.PARTS_SETTLEMENT_PAID, exception.getMessage());
         } catch (IllegalArgumentException exception) {

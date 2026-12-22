@@ -62,6 +62,30 @@ class StoreSettlementTest {
         assertEquals(new BigDecimal("4500.00"), StoreLedgerEntry.feeOf(new BigDecimal("45000"), new BigDecimal("10")));
     }
 
+    @Test
+    void aNegativeNetIsOwedByTheStoreAndIsNeverMarkedPaid() {
+        Instant now = Instant.parse("2026-12-10T15:00:00Z");
+        PartsOrder sold = completed(now);
+        PartsOrder refunded = completed(now);
+        StoreLedgerEntry commission = StoreLedgerEntry.commission(refunded, refunded.getProductsTotal(),
+                new BigDecimal("10"), new BigDecimal("4500"), now);
+        // A refund of a sale of an earlier period: the period gives back more than it sold.
+        List<StoreLedgerEntry> lines = List.of(StoreLedgerEntry.sale(sold, now), commission,
+                StoreLedgerEntry.refund(refunded, now), StoreLedgerEntry.refund(sold, now));
+        StoreSettlement settlement = StoreSettlement.issue(sold.getStoreId(), SettlementPeriod.parse("2026-12-1"),
+                lines, now);
+
+        assertTrue(settlement.getNetAmount().signum() < 0, settlement.getNetAmount().toString());
+        assertEquals(StoreSettlement.RECEIVABLE, settlement.getStatus());
+        assertTrue(settlement.isReceivable());
+        assertThrows(IllegalStateException.class,
+                () -> settlement.markPaid("TRF-001", LocalDate.of(2026, 12, 17), "bo", null, now));
+        settlement.markCollected("SINPE-77", LocalDate.of(2026, 12, 18), "bo", null, now);
+        assertEquals(StoreSettlement.COLLECTED, settlement.getStatus());
+        assertThrows(IllegalStateException.class,
+                () -> settlement.markCollected("SINPE-78", LocalDate.of(2026, 12, 18), "bo", null, now));
+    }
+
     private static PartsOrder completed(Instant now) {
         PartsOrder order = PartsOrderTest.online(DeliveryOption.SHIPPING, PartsOrderTest.mats());
         order.attachCharge(java.util.UUID.randomUUID());
