@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
@@ -183,7 +183,10 @@ export function App() {
       account.push({ to: '/notary/cases', label: t('nav.notaryTransfers'), group: professional });
     }
     account.push({ to: '/notary', label: t('notary.nav.portal'), group: professional });
-    account.push({ to: '/partners/apply', label: t('nav.partnerApply'), group: professional });
+    // «Afíliese como aliado» no se ofrece a quien ya es aliado.
+    if (!isPartner) {
+      account.push({ to: '/partners/apply', label: t('nav.partnerApply'), group: professional });
+    }
     if (isPartner) {
       account.push({ to: '/partner', label: t('nav.partnerPortal'), group: professional });
       account.push({ to: '/partner/servicios', label: t('carServices.navPartner'), group: professional });
@@ -197,6 +200,17 @@ export function App() {
         : { to: '/tienda/solicitud', label: t('parts.navApply'), group: professional },
     );
   }
+
+  // Entrada directa al panel de trabajo de cada rol de aliado: antes solo se llegaba por el menú de la cuenta.
+  const panelPath = isBank
+    ? '/bank'
+    : isPartner
+      ? '/partner'
+      : isNotary
+        ? '/notary/cases'
+        : roles.includes('STORE')
+          ? '/tienda'
+          : null;
 
   const profile = auth.user?.profile;
   const displayName = String(profile?.given_name ?? profile?.name ?? profile?.email ?? '');
@@ -224,6 +238,11 @@ export function App() {
         <>
           {/* add-ubicacion-cercania: «Cerca de: Escazú ▾», compacto; no aplica en el módulo de notarios. */}
           {inNotaryModule ? null : <LocationButton compact />}
+          {panelPath && !inNotaryModule ? (
+            <Link className="m-btn m-btn--secondary m-header__panel" to={panelPath}>
+              {t('nav.myPanel')}
+            </Link>
+          ) : null}
           <NotificationBell />
           <AuthButtons allowSignUp signOutInMenu />
         </>

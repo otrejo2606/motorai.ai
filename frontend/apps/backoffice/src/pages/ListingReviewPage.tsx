@@ -88,8 +88,9 @@ export function ListingReviewPage() {
     navigate(backTo, { state });
   };
   const slotLabel = (slot: string) => t('photoProtocol.slots.' + slot + '.label', { defaultValue: slot });
+  // Sí/No genérico: «Al día / No al día» (declaredStatus) solo vale para marchamo y RTV, no para «Negociable».
   const yesNo = (value: boolean | null) =>
-    value === null ? t('declaredStatus.notDeclared') : value ? t('declaredStatus.yes') : t('declaredStatus.no');
+    value === null ? t('declaredStatus.notDeclared') : value ? t('common.yes') : t('common.no');
 
   const submitReturn = () => {
     const text = reason.trim();

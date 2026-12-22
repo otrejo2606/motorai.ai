@@ -1053,6 +1053,24 @@ fieldset.m-fieldset legend {
   overflow-x: auto;
 }
 
+/* Tabla que desborda (useScrollableRegions): región enfocable con sombra en el lado donde queda contenido. */
+.m-table-wrap--overflow:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-table-wrap--more-right {
+  box-shadow: inset -18px 0 14px -14px rgb(19 44 56 / 38%);
+}
+
+.m-table-wrap--more-left {
+  box-shadow: inset 18px 0 14px -14px rgb(19 44 56 / 38%);
+}
+
+.m-table-wrap--more-left.m-table-wrap--more-right {
+  box-shadow: inset 18px 0 14px -14px rgb(19 44 56 / 38%), inset -18px 0 14px -14px rgb(19 44 56 / 38%);
+}
+
 .m-table {
   width: 100%;
   border-collapse: collapse;

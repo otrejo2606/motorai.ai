@@ -4,6 +4,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { BrandMark, LanguageSwitcher, Wordmark } from './layout';
 import { BreadcrumbProvider, Breadcrumbs, ScrollToTopOnNavigate, useBreadcrumbOverride } from './navigation';
 import { useMediaQuery } from './equipment';
+import { useScrollableRegions } from './scrollRegions';
 
 /** Iconos del menu del backoffice: trazo 24x24 con currentColor, decorativos (el texto del enlace los nombra). */
 const ADMIN_ICONS = {
@@ -156,6 +157,7 @@ export function AdminShell(props: AdminShellProps) {
 
 function AdminShellFrame({ brand, groups, actions, environment, children }: AdminShellProps) {
   const { t } = useTranslation();
+  useScrollableRegions(t('common.scrollableTable'));
   const crumbOverride = useBreadcrumbOverride();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
