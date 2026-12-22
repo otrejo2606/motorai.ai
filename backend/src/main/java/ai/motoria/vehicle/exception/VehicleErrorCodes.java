@@ -28,6 +28,8 @@ public final class VehicleErrorCodes {
     public static final String REGISTRY_REQUEST_ALREADY_OPEN = "REGISTRY_REQUEST_ALREADY_OPEN";
     public static final String REGISTRY_REQUEST_NOT_FOUND = "REGISTRY_REQUEST_NOT_FOUND";
     public static final String REGISTRY_REQUEST_INVALID_STATE = "REGISTRY_REQUEST_INVALID_STATE";
+    /** Filters of the fiscal value statistics out of range (add-valor-fiscal-estadisticas). */
+    public static final String FISCAL_STATS_INVALID_FILTER = "FISCAL_STATS_INVALID_FILTER";
 
     private VehicleErrorCodes() {
     }
