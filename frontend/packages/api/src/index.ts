@@ -41,6 +41,7 @@ export * from './commercial';
 export * from './insuranceQuote';
 export * from './geo';
 export * from './parts';
+export * from './partsFit';
 export * from './highEnd';
 export * from './csv';
 export * from './auditLog';

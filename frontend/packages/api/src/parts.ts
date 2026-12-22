@@ -41,6 +41,11 @@ export const PRODUCT_SORTS = ['RELEVANCE', 'SET_PRICE', 'PRICE', 'PRICE_DESC', '
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 export const ATTRIBUTE_TYPES = ['TEXT', 'NUMBER', 'INTEGER', 'ENUM', 'BOOLEAN'] as const;
 export type AttributeType = (typeof ATTRIBUTE_TYPES)[number];
+/** add-accesorios-compatibles: tracción que exige una oferta o a la que apunta un kit. */
+export const DRIVE_REQUIREMENTS = ['FOUR_BY_FOUR', 'LOW_RANGE', 'AWD_OR_4X4'] as const;
+export type DriveRequirement = (typeof DRIVE_REQUIREMENTS)[number];
+/** Carrocerías del anuncio que tienen sentido para accesorios. */
+export const FIT_BODY_TYPES = ['SEDAN', 'HATCHBACK', 'SUV', 'CROSSOVER', 'PICKUP', 'COUPE', 'WAGON', 'VAN', 'MINIVAN', 'MICROBUS', 'TRUCK'] as const;
 export const LEDGER_KINDS = ['SALE', 'COMMISSION', 'REFUND', 'COMMISSION_REVERSAL'] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 export const SPEED_INDEXES = ['L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'H', 'V', 'W', 'Y', 'Z'] as const;
@@ -152,6 +157,10 @@ export interface PartsOffer {
   sponsoredFrom: string | null;
   sponsoredUntil: string | null;
   updatedAt: string;
+  /** add-accesorios-compatibles: tracción que exige, carrocerías para las que es (vacío: todas) y nota de ajuste. */
+  requiredDrive: DriveRequirement | null;
+  bodyTypes: string[];
+  fitNote: string | null;
 }
 
 export interface PartsFacet {
@@ -296,6 +305,9 @@ export interface PartsOrderItem {
   alignmentPrice: number;
   lineProducts: number;
   lineServices: number;
+  /** add-accesorios-compatibles: kit de Motoria con que se compró y su descuento. */
+  kitId: Uuid | null;
+  discount: number;
 }
 
 export interface PartsOrder {
@@ -341,6 +353,8 @@ export interface PartsOrder {
   commissionAmount: number | null;
   /** Cuándo la tienda canceló el pedido ya confirmado (null si no lo hizo). */
   storeCancelledAt: string | null;
+  /** Descuento de kits de Motoria (lo asume Motoria de su comisión). */
+  discountTotal: number;
 }
 
 export interface CartItemRequest {
@@ -348,6 +362,8 @@ export interface CartItemRequest {
   quantity: number;
   install: boolean;
   alignment: boolean;
+  /** Kit de Motoria del que viene la línea (el backend aplica el descuento si el kit está completo). */
+  kitId?: Uuid | null;
 }
 
 export interface PlaceOrderRequest {
@@ -396,6 +412,9 @@ export interface SaveOfferRequest {
   province: string;
   canton: string;
   description?: string | null;
+  requiredDrive?: DriveRequirement | null;
+  bodyTypes?: string[];
+  fitNote?: string | null;
 }
 
 export interface SaveCategoryRequest {
@@ -669,6 +688,16 @@ export interface CartLine {
   quantity: number;
   install: boolean;
   alignment: boolean;
+  /** Unidades del kit y su descuento % (solo líneas de un kit de Motoria). */
+  kitId?: Uuid;
+  kitQuantity?: number;
+  kitDiscountPct?: number;
+}
+
+/** Descuento de un kit sobre una línea: el % del kit sobre el precio de sus unidades (las de más van a precio lleno). */
+export function kitLineDiscount(price: number, quantity: number, kitQuantity: number | undefined, pct: number | undefined): number {
+  if (!kitQuantity || !pct || quantity < kitQuantity) return 0;
+  return Math.round((price * kitQuantity * pct) / 100);
 }
 
 /** Totales de un pedido como los calcula el backend (para mostrarlos antes de pagar). */
@@ -676,13 +705,16 @@ export function orderTotals(lines: CartLine[], delivery: DeliveryOption): {
   products: number;
   services: number;
   shipping: number;
+  discount: number;
   total: number;
 } {
   let products = 0;
   let services = 0;
   let shipping = 0;
+  let discount = 0;
   for (const line of lines) {
     products += line.offer.price * line.quantity;
+    discount += kitLineDiscount(line.offer.price, line.quantity, line.kitQuantity, line.kitDiscountPct);
     const install = delivery === 'STORE_INSTALL' && line.install && line.offer.installAtStore;
     if (install) {
       services += line.offer.installPrice * line.quantity;
@@ -690,7 +722,7 @@ export function orderTotals(lines: CartLine[], delivery: DeliveryOption): {
     }
     if (delivery === 'SHIPPING') shipping = Math.max(shipping, line.offer.shippingPrice ?? 0);
   }
-  return { products, services, shipping, total: products + services + shipping };
+  return { products, services, shipping, discount, total: products + services + shipping - discount };
 }
 
 // ---------- Carrito (un carrito por tienda, guardado en el navegador) ----------
@@ -704,6 +736,13 @@ export interface CartEntry {
   quantity: number;
   install: boolean;
   alignment: boolean;
+  /** add-accesorios-compatibles: línea de un kit de Motoria («Armar mi kit»). */
+  kitId?: Uuid;
+  kitName?: string;
+  kitQuantity?: number;
+  kitDiscountPct?: number;
+  /** Cuántos productos lleva el kit (de todas las tiendas). */
+  kitSize?: number;
 }
 
 const CART_KEY = 'motoria.parts.cart';
@@ -732,7 +771,31 @@ export function readCart(): CartEntry[] {
   return cartCache;
 }
 
-function writeCart(entries: CartEntry[]): void {
+/**
+ * Un kit solo conserva su descuento completo: si el comprador quita un producto del kit (`removed`) o deja menos
+ * unidades que el kit, sus líneas quedan como compras sueltas (el backend rechazaría el pedido con el kit incompleto).
+ * Los productos de un kit que ya se pidieron en otra tienda no rompen el kit de las demás.
+ */
+export function keepCompleteKits(entries: CartEntry[], removed: CartEntry[] = []): CartEntry[] {
+  const broken = new Set<string>(removed.flatMap((entry) => (entry.kitId ? [entry.kitId] : [])));
+  for (const entry of entries) {
+    if (entry.kitId && entry.quantity < (entry.kitQuantity ?? 1)) broken.add(entry.kitId);
+  }
+  if (broken.size === 0) return entries;
+  return entries.map((entry) => {
+    if (!entry.kitId || !broken.has(entry.kitId)) return entry;
+    const loose: CartEntry = { ...entry };
+    delete loose.kitId;
+    delete loose.kitName;
+    delete loose.kitQuantity;
+    delete loose.kitDiscountPct;
+    delete loose.kitSize;
+    return loose;
+  });
+}
+
+function writeCart(entries: CartEntry[], removed: CartEntry[] = []): void {
+  entries = keepCompleteKits(entries, removed);
   cartCache = entries;
   try {
     storage()?.setItem(CART_KEY, JSON.stringify(entries));
@@ -740,6 +803,13 @@ function writeCart(entries: CartEntry[]): void {
     // Sin almacenamiento (modo privado): el carrito vive solo en memoria.
   }
   listeners.forEach((listener) => listener());
+}
+
+/** «Armar mi kit»: agrega los productos del kit (reemplaza los que ya estaban) con el kit marcado. */
+export function addKitToCart(entries: CartEntry[]): void {
+  const ids = new Set(entries.map((entry) => entry.offerId));
+  const rest = readCart().filter((item) => !ids.has(item.offerId));
+  writeCart([...rest, ...entries.map((entry) => ({ ...entry, quantity: Math.min(20, Math.max(1, Math.round(entry.quantity))) }))]);
 }
 
 /** Agrega (o reemplaza) un producto; la cantidad entre 1 y 20. */
@@ -759,8 +829,14 @@ export function updateCartEntry(offerId: Uuid, change: Partial<Pick<CartEntry, '
   );
 }
 
-export function removeFromCart(offerIds: Uuid[]): void {
-  writeCart(readCart().filter((item) => !offerIds.includes(item.offerId)));
+/** Quita productos; `placed` cuando ya se pidieron (no rompe el kit en las otras tiendas). */
+export function removeFromCart(offerIds: Uuid[], placed = false): void {
+  const cart = readCart();
+  const removed = cart.filter((item) => offerIds.includes(item.offerId));
+  writeCart(
+    cart.filter((item) => !offerIds.includes(item.offerId)),
+    placed ? [] : removed,
+  );
 }
 
 /** Carrito agrupado por tienda: cada grupo es un pedido y un pago. */
@@ -796,9 +872,10 @@ export function useCart(): CartEntry[] {
 }
 
 export const OFFER_CSV_TEMPLATE =
-  'sku,categoria,condicion,marca,linea,medida,indice_carga,indice_velocidad,uso,anio_dot,garantia_meses,precio,existencias,instalacion,retiro,envio,precio_instalacion,precio_alineacion,precio_envio,provincia,canton,descripcion,atributos,universal,compatible\n' +
-  'MI-PSUV-2255518,llantas,nuevo,Michelin,Primacy SUV+,225/55R18,98,V,HT,2026,60,98500,12,si,si,no,2500,5000,,SAN_JOSE,Escazú,,,,\n' +
-  'BO-S4-24F,baterias,nuevo,Bosch,S4 Libre mantenimiento,,,,,,18,68500,6,si,si,no,0,,,SAN_JOSE,Escazú,,bciGroup=24F;cca=600,no,MITSUBISHI.OUTLANDER:2013-2021|TOYOTA.RAV4\n';
+  'sku,categoria,condicion,marca,linea,medida,indice_carga,indice_velocidad,uso,anio_dot,garantia_meses,precio,existencias,instalacion,retiro,envio,precio_instalacion,precio_alineacion,precio_envio,provincia,canton,descripcion,atributos,universal,compatible,traccion,carrocerias,nota_ajuste\n' +
+  'MI-PSUV-2255518,llantas,nuevo,Michelin,Primacy SUV+,225/55R18,98,V,HT,2026,60,98500,12,si,si,no,2500,5000,,SAN_JOSE,Escazú,,,,,,,\n' +
+  'BO-S4-24F,baterias,nuevo,Bosch,S4 Libre mantenimiento,,,,,,18,68500,6,si,si,no,0,,,SAN_JOSE,Escazú,,bciGroup=24F;cca=600,no,MITSUBISHI.OUTLANDER:2013-2021|TOYOTA.RAV4,,,\n' +
+  'AR-17-6139,aros,nuevo,Enkei,Aro 17x8 negro,,,,,,12,96000,8,si,si,no,15000,,,CARTAGO,Cartago,,rimDiameter=17;rimWidth=8;boltPattern=6x139.7;offset=10;centerBore=106.1,no,,4x4,SUV|PICKUP,Uso fuera de carretera\n';
 
 // ---------- Hooks del comprador ----------
 

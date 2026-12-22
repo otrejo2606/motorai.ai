@@ -68,6 +68,9 @@ function offer(patch: Partial<PartsOffer>): PartsOffer {
     sponsoredFrom: null,
     sponsoredUntil: null,
     updatedAt: '2026-12-01T00:00:00Z',
+    requiredDrive: null,
+    bodyTypes: [],
+    fitNote: null,
     ...patch,
   };
 }
@@ -120,6 +123,7 @@ describe('entrega y totales', () => {
       products: 439000,
       services: 15000,
       shipping: 0,
+      discount: 0,
       total: 454000,
     });
     expect(orderTotals([{ offer: mats, quantity: 1, install: false, alignment: false }], 'SHIPPING').total).toBe(48500);
