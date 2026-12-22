@@ -42,10 +42,20 @@ interface ReturnState {
   returnTo?: string;
 }
 
-/** Solo rutas internas, para no abrir una redireccion a otro sitio. */
-function safeReturnTo(state: unknown): string {
+/**
+ * Solo rutas internas, para no abrir una redireccion a otro sitio. Se rechazan la barra invertida (los navegadores
+ * la tratan como «/», asi «/\\evil.example» seria «//evil.example») y los caracteres de control (tabulador, saltos de
+ * linea), que el analizador de URL descarta y permiten el mismo truco.
+ */
+export function safeReturnTo(state: unknown): string {
   const value = (state as ReturnState | undefined)?.returnTo;
-  if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
+  if (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !/[\u0000-\u001f\u007f]/.test(value)
+  ) {
     return value;
   }
   return '/';
@@ -68,6 +78,10 @@ export function MotoriaAuthProvider({ settings, children }: { settings: OidcSett
       response_type="code"
       userStore={userStore}
       automaticSilentRenew
+      // Al cerrar sesion se revocan en Keycloak el access token y el refresh token (ademas, el realm rota los
+      // refresh tokens: revokeRefreshToken=true). Los tokens viven en sessionStorage: ver deploy/prod/README.md.
+      revokeTokensOnSignout
+      revokeTokenTypes={['access_token', 'refresh_token']}
       onSigninCallback={(user: User | void) => {
         navigate(safeReturnTo(user ? user.state : undefined), { replace: true });
       }}
