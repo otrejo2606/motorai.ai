@@ -19,6 +19,7 @@ import { FinancingCard } from '../credit/FinancingCard';
 import { ListingQuestions } from '../listing/ListingQuestions';
 import { AdvisorButton } from './AdvisorDialog';
 import { ClassicIllustration } from './ClassicIllustration';
+import { ExchangeRateNote } from '../../components/ExchangeRateNote';
 import { VerifiedContact } from './HighEndPanel';
 import { ReserveButton } from './ReserveDialog';
 import { compactMillions, hasPublicPrice } from './highEndFormat';
@@ -153,6 +154,8 @@ export function CollectionListingView({ listing, highEnd }: { listing: ListingDe
                 <p className="m-he-value__note">{t('highEnd.detail.appraisalPending')}</p>
               </>
             )}
+            {/* add-tipo-cambio-bccr: equivalente en la otra moneda con la tasa diaria y su fluctuación a 30 días. */}
+            {hasPublicPrice(listing.price) ? <ExchangeRateNote price={listing.price} currency={listing.currency} /> : null}
           </section>
 
           {reserved ? (
