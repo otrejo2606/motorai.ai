@@ -1,5 +1,6 @@
 package ai.motoria.parts.service;
 
+import ai.motoria.common.file.CsvCells;
 import ai.motoria.parts.dto.PartsViews;
 
 import java.math.BigDecimal;
@@ -45,17 +46,8 @@ final class PartsSettlementCsv {
         return value == null ? "" : value.toPlainString();
     }
 
+    /** Text cell: formulas neutralized, control characters removed, quoted when needed (common CsvCells, audit B2). */
     static String cell(String value) {
-        if (value == null) {
-            return "";
-        }
-        String text = value;
-        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
-            text = "'" + text;
-        }
-        if (text.contains(",") || text.contains("\"") || text.contains("\n") || !text.equals(value)) {
-            return "\"" + text.replace("\"", "\"\"") + "\"";
-        }
-        return text;
+        return CsvCells.cell(value);
     }
 }

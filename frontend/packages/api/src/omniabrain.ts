@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
+import { csvCell } from './csv';
 import { useApiClient } from './context';
 import type { IsoDateTime, Page, Uuid } from './types';
 
@@ -108,13 +109,12 @@ export const omniaBrainKeys = {
   contracts: () => ['backoffice', 'omniabrain', 'contracts'] as const,
 };
 
-/** Fila CSV de un evento para la carga manual en OmniaBrain (comillas dobles escapadas). */
+/** Fila CSV de un evento para la carga manual en OmniaBrain (celdas entrecomilladas y sin fórmulas, ver csvCell). */
 export function outboxCsv(rows: readonly OmniaBrainOutbound[]): string {
   const header = ['eventId', 'type', 'version', 'idempotencyKey', 'reference', 'status', 'occurredAt', 'payload'];
-  const quote = (value: string | number | null) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
   const lines = rows.map((row) =>
     [row.id, row.eventType, row.version, row.idempotencyKey, row.reference, row.status, row.occurredAt, row.payload]
-      .map(quote)
+      .map((value) => csvCell(value, ',', true))
       .join(','),
   );
   return [header.join(','), ...lines].join('\n');

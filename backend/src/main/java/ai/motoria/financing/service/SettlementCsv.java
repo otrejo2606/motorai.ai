@@ -1,5 +1,6 @@
 package ai.motoria.financing.service;
 
+import ai.motoria.common.file.CsvCells;
 import ai.motoria.financing.dto.RemunerationViews.CommissionLine;
 import ai.motoria.financing.dto.RemunerationViews.SettlementView;
 
@@ -30,7 +31,7 @@ final class SettlementCsv {
                     .append(line.kind()).append(',')
                     .append(cell(line.vehicleTitle())).append(',')
                     .append(number(line.baseAmount())).append(',')
-                    .append(line.baseCurrency() == null ? "" : line.baseCurrency()).append(',')
+                    .append(cell(line.baseCurrency())).append(',')
                     .append(number(line.baseUsd())).append(',')
                     .append(number(line.exchangeRate())).append(',')
                     .append(number(line.ratePct())).append(',')
@@ -47,18 +48,8 @@ final class SettlementCsv {
         return value == null ? "" : value.toPlainString();
     }
 
-    /** Quotes a text cell and neutralizes formulas (a cell must never start with = + - @ in a spreadsheet). */
+    /** Text cell: formulas neutralized, control characters removed, quoted when needed (common CsvCells, audit B2). */
     static String cell(String value) {
-        if (value == null) {
-            return "";
-        }
-        String text = value;
-        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
-            text = "'" + text;
-        }
-        if (text.contains(",") || text.contains("\"") || text.contains("\n") || !text.equals(value)) {
-            return "\"" + text.replace("\"", "\"\"") + "\"";
-        }
-        return text;
+        return CsvCells.cell(value);
     }
 }

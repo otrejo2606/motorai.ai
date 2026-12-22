@@ -86,4 +86,13 @@ class PartsSettlementServiceTest {
         assertTrue(service.generate("2026-12-1", NOW).isEmpty());
         verify(service.settlements, never()).persist(any(StoreSettlement.class));
     }
+
+    /** Audit B2: the store name of the settlement never starts a formula nor breaks the row. */
+    @Test
+    void settlementCellsAreNeutralized() {
+        assertEquals("\"'\t=1+1\"", PartsSettlementCsv.cell("\t=1+1"));
+        assertEquals("\"'-2+3\"", PartsSettlementCsv.cell("-2+3"));
+        assertEquals("\"Tienda\rDemo\"", PartsSettlementCsv.cell("Tienda\rDemo"));
+        assertEquals("TiendaDemo", PartsSettlementCsv.cell("Tienda\u0007Demo"));
+    }
 }

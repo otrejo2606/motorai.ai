@@ -210,6 +210,10 @@ class SettlementServiceTest {
     @Test
     void aCellNeverStartsAFormula() {
         assertEquals("\"'=HYPERLINK(1)\"", SettlementCsv.cell("=HYPERLINK(1)"));
+        // Audit B2: tab and CR starts, line breaks and control characters.
+        assertEquals("\"'\t=1+1\"", SettlementCsv.cell("\t=1+1"));
+        assertEquals("\"Mazda\r6\"", SettlementCsv.cell("Mazda\r6"));
+        assertEquals("Mazda6", SettlementCsv.cell("Mazda\u00016"));
     }
 
     @Test
