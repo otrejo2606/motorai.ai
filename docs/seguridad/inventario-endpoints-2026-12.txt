@@ -326,6 +326,7 @@ POST   /media/{mediaId}/confirm  [@Authenticated]  MediaResource.java:51 confirm
 GET    /media/{mediaId}/read-url  [@Authenticated]  MediaResource.java:58 readUrl
 GET    /media/photo-protocol  [@PermitAll]  MediaResource.java:65 photoProtocol
 PUT    /backoffice/photo-protocol/{country}/{code}  [@RolesAllowed("ADMIN")]  PhotoProtocolAdminResource.java:27 upsert
+POST   /backoffice/media/service-photos/sanitize  [@RolesAllowed("ADMIN")]  MediaMaintenanceResource.java:30 sanitizeServicePhotos  (añadido tras la segunda auditoría, S2)
 
 GET    /backoffice/whatsapp/status  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:36 status
 GET    /backoffice/whatsapp/conversations  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:43 list

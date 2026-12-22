@@ -24,4 +24,12 @@ public enum MediaKind {
     public boolean isVehiclePhoto() {
         return this == LISTING_PHOTO || this == INSPECTION_PHOTO;
     }
+
+    /**
+     * Private photos that people other than the uploader see (the partners a quote request is sent to): only a
+     * re-encoded copy without EXIF/GPS is kept, the uploaded original is discarded (security audit S2).
+     */
+    public boolean isSharedPrivatePhoto() {
+        return this == SERVICE_PHOTO;
+    }
 }

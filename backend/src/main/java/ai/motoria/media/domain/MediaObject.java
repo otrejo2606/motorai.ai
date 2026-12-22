@@ -173,6 +173,25 @@ public class MediaObject extends AuditableEntity {
         this.storageKey = Objects.requireNonNull(confirmedKey);
     }
 
+    /**
+     * The stored object was replaced by a re-encoded copy without metadata (security audit S2): type, size and hash
+     * describe what is stored and served from now on, not what was uploaded.
+     */
+    public void replaceStoredContent(String contentType, long sizeBytes, String sha256, String captureMetadata) {
+        if (status != MediaStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a confirmed media is re-encoded, the media is " + status);
+        }
+        this.contentType = Objects.requireNonNull(contentType);
+        this.sizeBytes = sizeBytes;
+        this.sha256 = Objects.requireNonNull(sha256);
+        this.captureMetadata = captureMetadata;
+    }
+
+    /** Capture metadata is a note of the server about the object; it is never taken from the client. */
+    public void annotateCaptureMetadata(String captureMetadata) {
+        this.captureMetadata = captureMetadata;
+    }
+
     public void attachPublicCopy(String publicKey) {
         this.publicKey = Objects.requireNonNull(publicKey);
         this.visibility = MediaVisibility.PUBLIC;

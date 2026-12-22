@@ -73,6 +73,9 @@ public class MediaUploadService {
     /** Prefix of the confirmed originals; requestUpload never signs a key under it (keys start with the media kind). */
     static final String CONFIRMED_PREFIX = "confirmed/";
 
+    /** Field of capture_metadata set when the stored object is the re-encoded copy without metadata (audit S2). */
+    static final String SANITIZED_FLAG = "sanitized";
+
     @ConfigProperty(name = "motoria.media.upload-url-ttl", defaultValue = "PT5M")
     Duration uploadUrlTtl;
 
@@ -136,6 +139,9 @@ public class MediaUploadService {
         Integer width = null;
         Integer height = null;
         String captureMetadata = null;
+        // What is kept and served: the validated upload, or a re-encoded copy without metadata (audit S2).
+        byte[] stored = content;
+        String storedContentType = media.getContentType();
         if (mediaPolicy.isDecodableImage(media.getContentType())) {
             ImageSanitizer.DecodedImage decoded;
             try {
@@ -145,7 +151,13 @@ public class MediaUploadService {
             }
             width = decoded.width();
             height = decoded.height();
-            captureMetadata = captureMetadata(decoded.exif());
+            captureMetadata = captureMetadata(decoded.exif(), media.getKind().isSharedPrivatePhoto());
+            if (media.getKind().isSharedPrivatePhoto()) {
+                // The partners of a quote request read this object: EXIF (GPS of the customer's home, device, date)
+                // never reaches them. The uploaded original is not kept.
+                stored = imageSanitizer.encodeJpeg(decoded.image());
+                storedContentType = MediaPolicy.JPEG;
+            }
             if (media.getKind().isVehiclePhoto()) {
                 if (!mediaPolicy.meetsMinimumResolution(width, height)) {
                     throw reject(media, MediaErrorCodes.MEDIA_RESOLUTION_TOO_LOW, "The photo resolution is too low");
@@ -159,7 +171,10 @@ public class MediaUploadService {
             }
         }
         media.confirm(size, sha256(content), width, height, captureMetadata, Instant.now());
-        relocateOriginal(media, content);
+        if (stored != content) {
+            media.replaceStoredContent(storedContentType, stored.length, sha256(stored), captureMetadata);
+        }
+        relocateOriginal(media, stored);
         return mediaMapper.toResponse(media, publicUrl(media));
     }
 
@@ -221,11 +236,21 @@ public class MediaUploadService {
         return photoSlot;
     }
 
-    private String captureMetadata(ExifInfo exif) {
+    /**
+     * @param sanitized the stored object is a re-encoded copy without metadata; the flags describe the upload
+     */
+    private String captureMetadata(ExifInfo exif, boolean sanitized) {
+        return captureMetadata(objectMapper, exif, sanitized);
+    }
+
+    static String captureMetadata(ObjectMapper objectMapper, ExifInfo exif, boolean sanitized) {
         ObjectNode node = objectMapper.createObjectNode();
         node.put("exif", exif.present());
         node.put("gps", exif.gps());
         node.put("orientation", exif.orientation());
+        if (sanitized) {
+            node.put(SANITIZED_FLAG, true);
+        }
         return node.toString();
     }
 
