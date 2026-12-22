@@ -19,6 +19,11 @@ Marcas: (A) agente, (B) puerta del dueño. Migración **V115**.
 - [x] 1.8 (A) Tres cifras en la página SEO de modelo.
 - [x] 1.9 (A) Pruebas: parser con respuestas reales, VIN, composición, acceso (404), kilometraje, percentiles, anonimato, mínimos y conversión de moneda.
 
+- [x] 1.10 (A) `ReviewMileageCheck`: declarado frente a la tarjeta de revisión técnica (confirmada; pendiente marcada sin confirmar), `verify` y `review` en el kilometraje saludable, `mileage-max-km-per-year` (SUPUESTO) y pruebas de los casos a–e, bordes y millas.
+- [x] 1.11 (A) Avisos de la tarjeta sin «alteración del odómetro».
+- [ ] 1.12 (B) Señal del sello de confianza por inconsistencia de kilometraje abierta (decisión de negocio; hoy alerta al analista).
+- [ ] 1.13 (B) Explicación del vendedor guardada junto al anuncio.
+
 ## 2. Frontend
 - [x] 2.1 (A) Cliente y tipos (`packages/api/src/vehicleReport.ts`), textos es/en.
 - [x] 2.2 (A) Página «Informe Motoria» imprimible y sus tres rutas.
@@ -28,6 +33,9 @@ Marcas: (A) agente, (B) puerta del dueño. Migración **V115**.
 - [x] 2.6 (A) Pruebas vitest.
 - [ ] 2.7 (A) Vista en backoffice (pendiente; el endpoint ya existe).
 
+- [x] 2.8 (A) «Kilometraje por verificar» en el chip y el informe, bloque «Kilometraje declarado y revisión técnica», rombo y leyenda de la tarjeta en la gráfica, alerta en la revisión del anuncio del backoffice; sin kilometraje del vehículo se explica y no se dibuja la banda.
+
 ## 3. Demo
 - [x] 3.1 (A) `deploy/demo/seed/informe-vehiculo.sql` y variables del demo.
 - [x] 3.2 (A) Capturas en `capturas-concepto/informe-vehiculo/`.
+- [x] 3.3 (A) Semilla: tarjeta ficticia coherente (DEMO311) y declarado menor que la tarjeta (DEMO313); capturas `13-*`.

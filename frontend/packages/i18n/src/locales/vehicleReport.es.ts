@@ -51,6 +51,7 @@ export const vehicleReportEs = {
     US_TITLE_HISTORY: 'Historial de título en Estados Unidos',
     COSEVI: 'COSEVI',
     SELLER_DECLARED: 'Declarado por el vendedor',
+    TARJETA_REVISION_TECNICA: 'Tarjeta de revisión técnica (DEKRA) entregada por el vendedor',
   },
   summary: {
     title: 'Resumen',
@@ -72,6 +73,7 @@ export const vehicleReportEs = {
     cost: 'Precio justo y costo de tenerlo',
   },
   reason: {
+    NO_REVIEW_CARD: 'El vendedor no ha entregado una tarjeta de revisión técnica que Motoria haya confirmado, así que no hay con qué comparar el kilometraje declarado.',
     REGISTRY_NOT_CHECKED: 'Motoria todavía no ha consultado el Registro Nacional para este vehículo.',
     REGISTRY_IN_REVIEW: 'La información registral de este vehículo está en revisión. Se mostrará cuando un analista la confirme.',
     REGISTRY_REJECTED: 'La información registral presentada no fue aceptada, así que no se muestra.',
@@ -282,6 +284,68 @@ export const vehicleReportEs = {
       label: 'Kilometraje saludable: {{class}}',
       detail: 'Típico: {{median}} km · {{perYear}} km por año',
       more: 'Ver la gráfica',
+      verifyMore: 'Ver el detalle en el Informe Motoria',
+    },
+    noVehicleKm:
+      'No dibujamos la gráfica porque Motoria no tiene un kilometraje de este vehículo. Cuando haya uno (en un anuncio, una inspección o una tarjeta de revisión técnica confirmada), aquí verá dónde cae frente al rango esperado para su edad.',
+    verify: {
+      title: 'Kilometraje por verificar',
+      alertLink: 'Ver el detalle del kilometraje',
+      reason: {
+        REVIEW_DECLARED_BELOW: 'El kilometraje declarado es menor que el registrado en la revisión técnica.',
+        REVIEW_ODOMETER_ORDER: 'La tarjeta de revisión técnica trae un odómetro actual menor que el anterior.',
+        HISTORY_INCONSISTENCY: 'Motoria tiene un kilometraje anterior más alto para este vehículo.',
+      },
+      explain:
+        'Es un dato por verificar, no una conclusión sobre el vehículo: puede ser un error al escribir el kilometraje, un anuncio desactualizado o un cambio de tablero. Pida al vendedor que lo explique y revise el historial de mantenimiento antes de comprar.',
+    },
+    review: {
+      title: 'Kilometraje declarado y revisión técnica',
+      source: 'Fuente: tarjeta de revisión técnica (DEKRA) que entregó el vendedor. Motoria no consulta a DEKRA ni a COSEVI.',
+      confirmed: 'Confirmada por un analista de Motoria',
+      unconfirmed: {
+        AI: 'Leída automáticamente, sin confirmar',
+        RULES: 'Leída automáticamente, sin confirmar',
+        MANUAL: 'Digitada por el vendedor, sin confirmar',
+      },
+      unconfirmedNote:
+        'Un analista de Motoria todavía debe confirmar esta tarjeta. Mientras tanto solo usted la ve, y no cuenta para el anuncio ni para la gráfica.',
+      noData: 'Sin datos disponibles de esta fuente',
+      status: {
+        CONSISTENT: 'Coherente con la revisión técnica',
+        DECLARED_BELOW_REVIEW: 'Inconsistencia de kilometraje',
+        UNUSUAL_INCREASE: 'Revise el dato',
+        NO_DECLARED: 'Sin kilometraje declarado',
+      },
+      detail: {
+        CONSISTENT:
+          'El kilometraje declarado ({{declared}} km) es coherente con los {{review}} km que registró la revisión técnica del {{date}}.',
+        CONSISTENT_NO_DATE:
+          'El kilometraje declarado ({{declared}} km) es coherente con los {{review}} km que registró la revisión técnica.',
+        DECLARED_BELOW_REVIEW:
+          'Inconsistencia: el kilometraje declarado ({{declared}} km) es menor que el registrado en la revisión técnica del {{date}} ({{review}} km). La diferencia es de {{difference}} km.',
+        DECLARED_BELOW_REVIEW_NO_DATE:
+          'Inconsistencia: el kilometraje declarado ({{declared}} km) es menor que el registrado en la revisión técnica ({{review}} km). La diferencia es de {{difference}} km.',
+        UNUSUAL_INCREASE:
+          'Revise el dato: el kilometraje declarado ({{declared}} km) supera en {{difference}} km al de la revisión técnica del {{date}} ({{review}} km), más de lo usual para el tiempo transcurrido.',
+        NO_DECLARED: 'La revisión técnica del {{date}} registró {{review}} km. No hay un kilometraje declarado con el que compararlo.',
+        NO_DECLARED_NO_DATE: 'La revisión técnica registró {{review}} km. No hay un kilometraje declarado con el que compararlo.',
+      },
+      previous: 'Odómetro anterior impreso en la misma tarjeta: {{previous}} km. La tarjeta no trae la fecha de esa lectura, por eso no aparece en la gráfica.',
+      previousHigher:
+        'Inconsistencia: la tarjeta registra un odómetro actual ({{review}} km) menor que el anterior ({{previous}} km). Es un dato por verificar.',
+      assumption:
+        'Para «más de lo usual» se usa un máximo de {{max}} km por año y una tolerancia de {{tolerance}} km: es una referencia general, no una estadística oficial.',
+      toleranceNote: 'Las diferencias de hasta {{tolerance}} km no se marcan.',
+      advice:
+        'Puede ser un error al escribir el dato, un anuncio desactualizado o un cambio de tablero. Pida al vendedor que lo explique antes de comprar.',
+      sellerAdvice:
+        'Si el kilometraje de su anuncio está equivocado, corríjalo desde Mis anuncios. Si es correcto, explique la diferencia a Motoria: un analista lo revisará. Mientras tanto, el anuncio muestra «Kilometraje por verificar».',
+      staffTitle: 'Kilometraje: declarado frente a la revisión técnica',
+      staffNone: 'Sin tarjeta de revisión técnica con odómetro: no hay comparación.',
+      staffAdvice:
+        'Esta alerta no suspende el sello ni bloquea la publicación por sí sola: decida usted si devuelve el anuncio al vendedor para que corrija o explique el kilometraje.',
+      staffHistory: 'El historial en Motoria tiene un kilometraje anterior más alto para este vehículo. Revise el Informe Motoria.',
     },
     chart: {
       title: 'Kilometraje esperado según la edad',
@@ -291,6 +355,7 @@ export const vehicleReportEs = {
       median: 'Kilometraje típico',
       vehicle: 'Este vehículo',
       history: 'Kilometrajes anteriores',
+      review: 'Tarjeta de revisión técnica (DEKRA)',
       drop: 'Baja de kilometraje',
       thousands: '{{value}} mil',
       alt: 'Gráfica del kilometraje esperado según la edad. {{conclusion}}',

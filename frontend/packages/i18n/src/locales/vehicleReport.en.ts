@@ -52,6 +52,7 @@ export const vehicleReportEn: typeof vehicleReportEs = {
     US_TITLE_HISTORY: 'Title history in the United States',
     COSEVI: 'COSEVI',
     SELLER_DECLARED: 'Declared by the seller',
+    TARJETA_REVISION_TECNICA: 'Technical inspection card (DEKRA) provided by the seller',
   },
   summary: {
     title: 'Summary',
@@ -73,6 +74,7 @@ export const vehicleReportEn: typeof vehicleReportEs = {
     cost: 'Fair price and cost of ownership',
   },
   reason: {
+    NO_REVIEW_CARD: 'The seller has not provided a technical inspection card confirmed by Motoria, so there is nothing to compare the declared mileage with.',
     REGISTRY_NOT_CHECKED: 'Motoria has not checked the National Registry for this vehicle yet.',
     REGISTRY_IN_REVIEW: 'The registry information for this vehicle is under review. It will be shown once an analyst confirms it.',
     REGISTRY_REJECTED: 'The registry information submitted was not accepted, so it is not shown.',
@@ -282,6 +284,68 @@ export const vehicleReportEn: typeof vehicleReportEs = {
       label: 'Healthy mileage: {{class}}',
       detail: 'Typical: {{median}} km · {{perYear}} km per year',
       more: 'View the chart',
+      verifyMore: 'See the details in the Motoria Report',
+    },
+    noVehicleKm:
+      'We do not draw the chart because Motoria has no mileage for this vehicle. Once there is one (in a listing, an inspection or a confirmed technical inspection card), you will see here where it falls against the range expected for its age.',
+    verify: {
+      title: 'Mileage to be verified',
+      alertLink: 'See the mileage details',
+      reason: {
+        REVIEW_DECLARED_BELOW: 'The declared mileage is lower than the one recorded at the technical inspection.',
+        REVIEW_ODOMETER_ORDER: 'The technical inspection card shows a current odometer lower than the previous one.',
+        HISTORY_INCONSISTENCY: 'Motoria has a higher earlier mileage for this vehicle.',
+      },
+      explain:
+        'This is a detail to verify, not a conclusion about the vehicle: it may be a typing error, an outdated listing or an instrument cluster replacement. Ask the seller to explain it and review the maintenance history before buying.',
+    },
+    review: {
+      title: 'Declared mileage and technical inspection',
+      source: 'Source: technical inspection card (DEKRA) provided by the seller. Motoria does not query DEKRA or COSEVI.',
+      confirmed: 'Confirmed by a Motoria analyst',
+      unconfirmed: {
+        AI: 'Read automatically, not confirmed',
+        RULES: 'Read automatically, not confirmed',
+        MANUAL: 'Typed by the seller, not confirmed',
+      },
+      unconfirmedNote:
+        'A Motoria analyst still has to confirm this card. Until then only you can see it, and it does not count for the listing or the chart.',
+      noData: 'No data available from this source',
+      status: {
+        CONSISTENT: 'Consistent with the technical inspection',
+        DECLARED_BELOW_REVIEW: 'Mileage inconsistency',
+        UNUSUAL_INCREASE: 'Please check this figure',
+        NO_DECLARED: 'No declared mileage',
+      },
+      detail: {
+        CONSISTENT:
+          'The declared mileage ({{declared}} km) is consistent with the {{review}} km recorded at the technical inspection of {{date}}.',
+        CONSISTENT_NO_DATE:
+          'The declared mileage ({{declared}} km) is consistent with the {{review}} km recorded at the technical inspection.',
+        DECLARED_BELOW_REVIEW:
+          'Inconsistency: the declared mileage ({{declared}} km) is lower than the one recorded at the technical inspection of {{date}} ({{review}} km). The difference is {{difference}} km.',
+        DECLARED_BELOW_REVIEW_NO_DATE:
+          'Inconsistency: the declared mileage ({{declared}} km) is lower than the one recorded at the technical inspection ({{review}} km). The difference is {{difference}} km.',
+        UNUSUAL_INCREASE:
+          'Please check this figure: the declared mileage ({{declared}} km) is {{difference}} km above the technical inspection of {{date}} ({{review}} km), more than usual for the time elapsed.',
+        NO_DECLARED: 'The technical inspection of {{date}} recorded {{review}} km. There is no declared mileage to compare it with.',
+        NO_DECLARED_NO_DATE: 'The technical inspection recorded {{review}} km. There is no declared mileage to compare it with.',
+      },
+      previous: 'Previous odometer printed on the same card: {{previous}} km. The card does not give the date of that reading, so it is not on the chart.',
+      previousHigher:
+        'Inconsistency: the card shows a current odometer ({{review}} km) lower than the previous one ({{previous}} km). This is a detail to verify.',
+      assumption:
+        '"More than usual" uses a maximum of {{max}} km per year and a tolerance of {{tolerance}} km: a general reference, not an official statistic.',
+      toleranceNote: 'Differences of up to {{tolerance}} km are not flagged.',
+      advice:
+        'It may be a typing error, an outdated listing or an instrument cluster replacement. Ask the seller to explain it before buying.',
+      sellerAdvice:
+        'If the mileage in your listing is wrong, correct it from My listings. If it is right, explain the difference to Motoria: an analyst will review it. Meanwhile, the listing shows "Mileage to be verified".',
+      staffTitle: 'Mileage: declared versus technical inspection',
+      staffNone: 'No technical inspection card with an odometer: nothing to compare.',
+      staffAdvice:
+        'This alert does not suspend the seal or block publication by itself: you decide whether to return the listing to the seller to correct or explain the mileage.',
+      staffHistory: 'The history on Motoria has a higher earlier mileage for this vehicle. Check the Motoria Report.',
     },
     chart: {
       title: 'Expected mileage by age',
@@ -291,6 +355,7 @@ export const vehicleReportEn: typeof vehicleReportEs = {
       median: 'Typical mileage',
       vehicle: 'This vehicle',
       history: 'Earlier readings',
+      review: 'Technical inspection card (DEKRA)',
       drop: 'Mileage drop',
       thousands: '{{value}}k',
       alt: 'Chart of expected mileage by age. {{conclusion}}',

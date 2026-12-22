@@ -194,7 +194,12 @@ export function VehicleReportView({ report }: { report: VehicleReport }) {
         <p className="m-report-summary__disclaimer">{t('vehicleReport.summary.disclaimer')}</p>
       </nav>
 
-      {history.mileageInconsistencies.length > 0 ? (
+      {healthyMileage.verify && healthyMileage.verify !== 'HISTORY_INCONSISTENCY' ? (
+        <Alert tone="warning" title={t('vehicleReport.mileage.verify.title')}>
+          {t('vehicleReport.mileage.verify.reason.' + healthyMileage.verify)}{' '}
+          <a href="#kilometraje">{t('vehicleReport.mileage.verify.alertLink')}</a>
+        </Alert>
+      ) : history.mileageInconsistencies.length > 0 ? (
         <Alert tone="warning" title={t('vehicleReport.history.inconsistencyTitle')}>
           <a href="#historial">{t('vehicleReport.section.history')}</a>
         </Alert>
@@ -534,6 +539,7 @@ export function VehicleReportView({ report }: { report: VehicleReport }) {
           healthy={healthyMileage}
           history={history.mileage}
           inconsistencies={history.mileageInconsistencies}
+          seller={report.context === 'LISTING' && report.audience === 'OWNER'}
         />
       </Section>
 

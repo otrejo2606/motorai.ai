@@ -217,6 +217,43 @@ export interface HealthyMileage {
   comparedBodyType: string | null;
   comparedAgeYears: number | null;
   band: HealthyMileageBandPoint[];
+  /**
+   * Por qué el kilometraje queda «por verificar» en lugar de clasificado: el declarado es menor que el de la tarjeta
+   * de revisión técnica confirmada, la propia tarjeta trae un odómetro actual menor que el anterior, o el historial en
+   * Motoria tiene una baja. Es un dato a verificar, nunca una afirmación sobre el vehículo.
+   */
+  verify?: MileageVerifyReason | null;
+  /** Kilometraje declarado frente a la tarjeta de revisión técnica (DEKRA) que entregó el vendedor. */
+  review?: ReviewMileage | null;
+}
+
+export type MileageVerifyReason = 'REVIEW_DECLARED_BELOW' | 'REVIEW_ODOMETER_ORDER' | 'HISTORY_INCONSISTENCY';
+
+export type ReviewMileageStatus = 'NO_CARD' | 'NO_DECLARED' | 'CONSISTENT' | 'DECLARED_BELOW_REVIEW' | 'UNUSUAL_INCREASE';
+
+/**
+ * La única fuente es el documento que sube el vendedor: Motoria no consulta a DEKRA ni a COSEVI. Con `confirmed` en
+ * false la tarjeta solo fue leída (por reglas, por IA o digitada) y falta que un analista la confirme: solo la ven el
+ * vendedor y el backoffice, y no cuenta para el chip ni para la gráfica.
+ */
+export interface ReviewMileage {
+  meta: ReportMeta;
+  status: ReviewMileageStatus;
+  confirmed: boolean;
+  readingSource: 'RULES' | 'AI' | 'MANUAL' | null;
+  inspectionDate: string | null;
+  /** Odómetro actual de la tarjeta, en kilómetros. */
+  reviewKm: number | null;
+  /** Odómetro anterior impreso en la misma tarjeta (la tarjeta no trae su fecha). */
+  previousKm: number | null;
+  previousHigher: boolean;
+  declaredKm: number | null;
+  /** Declarado menos tarjeta. */
+  differenceKm: number | null;
+  allowedIncreaseKm: number | null;
+  toleranceKm: number;
+  /** SUPUESTO configurable: kilómetros que un vehículo recorre como máximo en un año. */
+  maxKmPerYear: number;
 }
 
 export interface ReportFairPrice {

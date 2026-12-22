@@ -424,6 +424,32 @@
   stroke-width: 2;
 }
 
+.m-hm-chart__review {
+  fill: var(--m-color-accent);
+  stroke: var(--m-color-primary);
+  stroke-width: 2;
+}
+
+.m-hm-review {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-hm-review h3 {
+  margin: 0 0 8px;
+}
+
+.m-hm-review p {
+  margin: 6px 0;
+}
+
+.m-hm-review__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
 .m-scatter__point {
   fill: var(--m-review-pending);
   fill-opacity: 0.75;
@@ -479,6 +505,15 @@
 .m-chart__swatch--history {
   background: var(--m-color-surface);
   border: 2px solid var(--m-color-primary);
+}
+
+.m-chart__swatch--review {
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  background: var(--m-color-accent);
+  border: 2px solid var(--m-color-primary);
+  transform: rotate(45deg);
 }
 
 .m-chart__swatch--drop {

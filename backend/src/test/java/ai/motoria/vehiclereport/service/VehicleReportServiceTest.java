@@ -524,6 +524,116 @@ class VehicleReportServiceTest {
         assertFalse(service.forListing(id).road().technicalReview().current());
     }
 
+    // ---------- Declared mileage against the card of the technical review ----------
+
+    private void givenConfirmedCard(int odometerKm, Integer previousKm) {
+        when(inspections.latestTechnicalReview(any(), anyList())).thenReturn(Optional.of(
+                new VehicleInspectionHistoryPort.TechnicalReview(LocalDate.now().minusMonths(6),
+                        LocalDate.now().plusMonths(6), "FAVORABLE", odometerKm, previousKm, CHECKED)));
+    }
+
+    @Test
+    void withoutACardTheComparisonHasNoDataAndNothingAsksToVerify() {
+        UUID id = givenPublishedListing(null);
+
+        VehicleReportViews.HealthyMileageView healthy = service.forListing(id).healthyMileage();
+
+        assertEquals("NO_CARD", healthy.review().status());
+        assertEquals(SectionStatus.SIN_DATOS, healthy.review().meta().status());
+        assertEquals("TARJETA_REVISION_TECNICA", healthy.review().meta().source());
+        assertEquals("NO_REVIEW_CARD", healthy.review().meta().reason());
+        assertNull(healthy.verify());
+        assertNotNull(healthy.classification());
+    }
+
+    @Test
+    void aDeclaredMileageCoherentWithTheConfirmedCardIsConsistent() {
+        UUID id = givenPublishedListing(null);
+        givenConfirmedCard(90000, 78000);
+
+        VehicleReportViews.HealthyMileageView healthy = service.healthyMileageForListing(id);
+
+        VehicleReportViews.ReviewMileage review = healthy.review();
+        assertEquals("CONSISTENT", review.status());
+        assertTrue(review.confirmed());
+        assertNull(review.readingSource());
+        assertEquals(90000, review.reviewKm());
+        assertEquals(78000, review.previousKm());
+        assertEquals(96000, review.declaredKm());
+        assertEquals(6000, review.differenceKm());
+        assertEquals(1000, review.toleranceKm());
+        assertEquals(40000, review.maxKmPerYear());
+        assertFalse(review.previousHigher());
+        assertNull(healthy.verify());
+    }
+
+    @Test
+    void aDeclaredMileageBelowTheConfirmedCardAsksToVerifyTheMileage() {
+        UUID id = givenPublishedListing(null);
+        givenConfirmedCard(131000, 118000);
+
+        VehicleReportViews.Report report = service.forListing(id);
+
+        VehicleReportViews.ReviewMileage review = report.healthyMileage().review();
+        assertEquals("DECLARED_BELOW_REVIEW", review.status());
+        assertEquals(-35000, review.differenceKm());
+        assertEquals("REVIEW_DECLARED_BELOW", report.healthyMileage().verify());
+        assertEquals("REVIEW_DECLARED_BELOW", service.healthyMileageForListing(id).verify());
+        // The card is a reading of the trajectory, with its source.
+        assertTrue(report.history().mileage().stream()
+                .anyMatch(point -> "TECHNICAL_REVIEW".equals(point.source()) && point.km() == 131000));
+    }
+
+    @Test
+    void aDeclaredMileageFarAboveTheCardIsOnlyASoftNotice() {
+        UUID id = givenPublishedListing(null);
+        givenConfirmedCard(40000, null);
+
+        VehicleReportViews.HealthyMileageView healthy = service.healthyMileageForListing(id);
+
+        assertEquals("UNUSUAL_INCREASE", healthy.review().status());
+        assertEquals(56000, healthy.review().differenceKm());
+        assertNull(healthy.verify());
+    }
+
+    @Test
+    void aCardWhoseCurrentOdometerIsBelowItsPreviousOneAsksToVerify() {
+        UUID id = givenPublishedListing(null);
+        givenConfirmedCard(95500, 140000);
+
+        VehicleReportViews.HealthyMileageView healthy = service.healthyMileageForListing(id);
+
+        assertEquals("CONSISTENT", healthy.review().status());
+        assertTrue(healthy.review().previousHigher());
+        assertEquals("REVIEW_ODOMETER_ORDER", healthy.verify());
+    }
+
+    @Test
+    void aCardThatWasOnlyReadIsShownToTheSellerAsUnconfirmedAndNeverToTheVisitor() {
+        UUID id = givenPublishedListing(null);
+        when(inspections.pendingTechnicalReview(id)).thenReturn(Optional.of(
+                new VehicleInspectionHistoryPort.UnconfirmedReview(LocalDate.now().minusMonths(3), 131000, null, "AI",
+                        CHECKED)));
+
+        VehicleReportViews.HealthyMileageView visitor = service.healthyMileageForListing(id);
+        assertEquals("NO_CARD", visitor.review().status());
+        verify(inspections, never()).pendingTechnicalReview(any());
+
+        when(currentUser.optionalId()).thenReturn(Optional.of(seller));
+        VehicleReportViews.Report own = service.forListing(id);
+        VehicleReportViews.ReviewMileage review = own.healthyMileage().review();
+        assertEquals("DECLARED_BELOW_REVIEW", review.status());
+        assertFalse(review.confirmed());
+        assertEquals("AI", review.readingSource());
+        // Not a fact yet: it neither asks to verify nor joins the trajectory.
+        assertNull(own.healthyMileage().verify());
+        assertTrue(own.history().mileage().stream().noneMatch(point -> "TECHNICAL_REVIEW".equals(point.source())));
+
+        // The confirmed card wins over a newer one that still waits.
+        givenConfirmedCard(96500, null);
+        assertTrue(service.forListing(id).healthyMileage().review().confirmed());
+    }
+
     @Test
     void aLaterListingWithLessMileageIsAMileageInconsistency() {
         UUID oldId = UUID.randomUUID();
@@ -557,6 +667,8 @@ class VehicleReportServiceTest {
         assertEquals("INSPECTION_MEASURED", inconsistency.earlier().source());
         assertEquals(96000, inconsistency.later().km());
         assertEquals(52300, inconsistency.dropKm());
+        // The chip of the listing says «por verificar» also for an inconsistency of the history in Motoria.
+        assertEquals("HISTORY_INCONSISTENCY", service.healthyMileageForListing(newId).verify());
         // A visitor only reads the inspection that ended in a certificate.
         assertEquals(1, history.inspections().size());
         assertEquals("PARTNER_INSPECTED", history.inspections().get(0).level());

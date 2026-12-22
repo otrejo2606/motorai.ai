@@ -6953,15 +6953,15 @@ export const es = {
         OK_1: 'Odómetro registrado por DEKRA: {{p0}} km.',
         OK_2: 'El odómetro avanzó de {{p1}} km a {{p0}} km.',
         ALERT_0: 'No pudimos leer el odómetro actual de la tarjeta; el analista lo revisará.',
-        ERROR_2: 'El odómetro actual ({{p0}} km) es menor que el anterior ({{p1}} km): posible alteración del odómetro.',
+        ERROR_2: 'El odómetro actual ({{p0}} km) es menor que el anterior ({{p1}} km): es un dato por verificar.',
       },
       ODOMETER_DECLARED: {
         OK_2: 'El kilometraje declarado es coherente con el de la tarjeta.',
-        ALERT_2: 'DEKRA registró {{p0}} km, más que los {{p1}} km declarados en el anuncio: posible alteración del odómetro. Revise el kilometraje que declaró.',
+        ALERT_2: 'DEKRA registró {{p0}} km, más que los {{p1}} km declarados en el anuncio. Corrija el kilometraje del anuncio o explíquenos la diferencia.',
       },
       ODOMETER_INSPECTION: {
         OK_2: 'El odómetro de la inspección de Motoria es coherente con el de la tarjeta.',
-        ALERT_2: 'DEKRA registró {{p0}} km, más que los {{p1}} km que leyó la inspección de Motoria: posible alteración del odómetro.',
+        ALERT_2: 'DEKRA registró {{p0}} km, más que los {{p1}} km que leyó la inspección de Motoria: es un dato por verificar.',
       },
       RESULT_COHERENCE: {
         OK_1: 'El resultado es coherente con los defectos.',
