@@ -96,7 +96,7 @@ public class ListingImportService {
             CreateListingRequest request = toRequest(values, header);
             ListingResponse listing = QuarkusTransaction.requiringNew().call(() -> {
                 var vehicleId = vehicleRegistryPort.registerPlate(country, plate);
-                return listingService.create(new CreateListingRequest(vehicleId, request.price(), request.currency(),
+                return listingService.createImported(new CreateListingRequest(vehicleId, request.price(), request.currency(),
                         request.mileage(), request.province(), request.transmission(), null, request.negotiable(),
                         request.title(), request.description(), null, null, null, null, request.stock()));
             });

@@ -31,6 +31,8 @@ export const locationEs = {
   savedAccount: 'Se guarda en este navegador y en su cuenta (solo el cantón y el distrito).',
   privacyLink: 'Cómo usamos su ubicación',
   distance: 'a ~{{km}} km',
+  distanceFromYou: 'a ~{{km}} km de usted',
+  distanceFromYouUnder1: 'a menos de 1 km de usted',
   distanceUnder1: 'a menos de 1 km',
   nearbyTitle: 'Carros cerca de usted',
   nearbySubtitle: 'A menos de {{km}} km de {{place}}, los más cercanos primero.',
@@ -39,6 +41,8 @@ export const locationEs = {
   radiusAny: 'Cualquier distancia',
   radiusOption: 'A menos de {{km}} km',
   setForNearby: 'Indique su ubicación para ver los más cercanos',
+  cantonMissingNotice:
+    'Este anuncio todavía no indica el cantón. Elíjalo para que los compradores cercanos lo encuentren y vean a qué distancia está.',
   sellHint:
     'El cantón ayuda a que compradores cercanos encuentren su carro. Solo mostramos el cantón y una distancia aproximada, nunca su dirección.',
   privacy: {

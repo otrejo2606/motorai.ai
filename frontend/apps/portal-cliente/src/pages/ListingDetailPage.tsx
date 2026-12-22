@@ -41,6 +41,7 @@ import { metaDescription, usePageMeta } from '../seo';
 import { ListingQuestions } from './listing/ListingQuestions';
 import { CollectionListingView } from './highend/CollectionListingView';
 import { HighEndPanel } from './highend/HighEndPanel';
+import { useDistanceKm } from '../components/location/DistanceLabel';
 import { RESTORE_SCROLL_STATE, cameFromSearch, readSearchResults, resultPosition, searchBackHref } from './search/searchReturn';
 
 export function ListingDetailPage() {
@@ -53,6 +54,8 @@ export function ListingDetailPage() {
   const highEndQuery = useHighEndListing(id);
   const highEnd = highEndQuery.data;
   const reportVerifyClick = useReportVerifyClick();
+  // add-ubicacion-cercania: «a ~N km de usted» entre el punto aproximado del cantón del anuncio y el del comprador.
+  const distanceKm = useDistanceKm(listing.data?.place);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const location = useLocation();
   // Cada ficha (tambien al pasar a la anterior o la siguiente desde una busqueda) empieza arriba, salvo con #ancla.
@@ -121,7 +124,13 @@ export function ListingDetailPage() {
     equipment?.bodyType ? t('specs.bodyType.' + equipment.bodyType) : null,
     data.transmission ? t('transmission.' + data.transmission) : null,
     data.fuel ? t('fuel.' + data.fuel) : null,
-    data.province ? t('province.' + data.province) : null,
+    data.place
+      ? (data.place.districtName ? data.place.districtName + ', ' : '') +
+        data.place.cantonName +
+        (data.province ? ', ' + t('province.' + data.province) : '')
+      : data.province
+        ? t('province.' + data.province)
+        : null,
     data.mileage !== null ? t('listing.mileageValue', { value: format.number(data.mileage) }) : null,
   ].filter((item): item is string => Boolean(item));
 
@@ -132,6 +141,17 @@ export function ListingDetailPage() {
       <ResultsNav listingId={data.id} />
       {cameFromSearchWithPosition(data.id) ? null : <p>{backToSearch}</p>}
       <PageTitle subtitle={priceText}>{name}</PageTitle>
+      {distanceKm !== null ? (
+        <p className="m-listing-distance">
+          <span className="m-distance">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            {distanceKm < 1 ? t('location.distanceFromYouUnder1') : t('location.distanceFromYou', { km: distanceKm })}
+          </span>
+        </p>
+      ) : null}
       {data.publicCode ? (
         <p className="m-listing-code">
           {t('commercial.code', { code: data.publicCode })}

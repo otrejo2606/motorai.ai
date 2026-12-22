@@ -100,3 +100,20 @@
   margin: 0;
   padding-left: 1.2rem;
 }
+/* Variante compacta de la cabecera de una línea: «📍 Escazú ▾». */
+.m-location-button--compact {
+  min-height: 40px;
+  max-width: 9.5rem;
+  white-space: nowrap;
+}
+/* Sin ubicación, solo el pin (como la campana); el texto «Ingrese su ubicación» queda en la etiqueta accesible. */
+.m-location-button--compact:not(:has(.m-location-button__place)) {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+/* Ficha del anuncio: «a ~N km de usted» bajo el título. */
+.m-listing-distance {
+  margin: -6px 0 12px;
+}

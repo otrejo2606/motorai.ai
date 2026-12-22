@@ -96,7 +96,7 @@ class ListingServiceTest {
                 "<script>alert('x')</script>Clean description",
                 equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"),
                 true,
-                "VERY_GOOD", null, null);
+                "VERY_GOOD", null, null, "101", null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
         ListingResponse expected = listingResponse(sellerId);
 
@@ -138,13 +138,40 @@ class ListingServiceTest {
                 null,
                 equipment(List.of("RADIO"), extra),
                 null,
-                null, null, null);
+                null, null, null, "101", null);
 
         InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
 
         assertEquals(ListingErrorCodes.LISTING_FEATURES_EXTRA_TOO_LONG, exception.getCode());
         assertEquals(400, exception.getStatus());
         verify(listingPersistenceService, never()).persistListing(any(), any(), any());
+    }
+
+    @Test
+    void createShouldRequireTheCantonOfANewListing() {
+        CreateListingRequest request = new CreateListingRequest(UUID.randomUUID(), BigDecimal.valueOf(15000), null, 25000,
+                Province.SAN_JOSE, Transmission.MANUAL, null, false, null, null, null, null, null, null, null, "  ", null);
+
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
+
+        assertEquals(ListingErrorCodes.LISTING_CANTON_REQUIRED, exception.getCode());
+        assertEquals(400, exception.getStatus());
+        assertEquals(List.of("cantonCode"), exception.getDetails());
+        verify(listingPersistenceService, never()).persistListing(any(), any(), any());
+    }
+
+    @Test
+    void createImportedShouldNotRequireTheCanton() {
+        UUID sellerId = UUID.randomUUID();
+        CreateListingRequest request = new CreateListingRequest(UUID.randomUUID(), BigDecimal.valueOf(15000), null, 25000,
+                Province.SAN_JOSE, Transmission.MANUAL, null, false, null, null, null, null, null, null, null);
+        PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
+        ListingResponse expected = listingResponse(sellerId);
+        when(currentUser.id()).thenReturn(sellerId);
+        when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
+        when(listingPersistenceService.persistListing(any(CreateListingRequest.class), eq(sellerId), eq(priceRange))).thenReturn(expected);
+
+        assertSame(expected, listingService.createImported(request));
     }
 
     @Test

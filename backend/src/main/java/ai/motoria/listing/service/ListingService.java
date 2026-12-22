@@ -92,8 +92,29 @@ public class ListingService {
     @Inject
     NotificationPort notificationPort;
 
+    /**
+     * New listing from the sale wizard or the API: the canton is required ({@code LISTING_CANTON_REQUIRED}, HTTP 400),
+     * so every new listing can show «a ~N km de usted» and enter «Más cercanos».
+     */
     @Audited
     public ListingResponse create(CreateListingRequest request) {
+        if (request.cantonCode() == null || request.cantonCode().isBlank()) {
+            throw new InvalidRequestException(ListingErrorCodes.LISTING_CANTON_REQUIRED,
+                    "The canton of a new listing is required", List.of("cantonCode"));
+        }
+        return createListing(request);
+    }
+
+    /**
+     * Listing created by the dealer CSV import (ListingImportService): the CSV has no canton column, so the canton is
+     * not required there; the dealer adds it when editing (the portal asks for it).
+     */
+    @Audited
+    public ListingResponse createImported(CreateListingRequest request) {
+        return createListing(request);
+    }
+
+    private ListingResponse createListing(CreateListingRequest request) {
         CreateListingRequest sanitizedRequest = sanitize(request);
         PriceRange priceRange = aiPriceIntegration.recommendPriceRange(sanitizedRequest.price());
         UUID sellerId = currentUser.id();

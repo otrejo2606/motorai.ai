@@ -130,8 +130,23 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
     { value: 'NO', label: t('common.no') },
   ];
 
+  // El cantón es obligatorio en un anuncio NUEVO y cuando cambia la provincia; en un anuncio existente sin cantón
+  // (anterior a la regla) solo se avisa. El resolver lee la regla del render actual a través de este ref.
+  const cantonRequiredRef = useRef(true);
   const { register, handleSubmit, formState, setValue, reset, watch } = useForm<DataValues>({
-    resolver: zodResolver(dataSchema),
+    resolver: async (values, context, options) => {
+      const result = await zodResolver(dataSchema)(values, context, options);
+      if (cantonRequiredRef.current && !values.cantonCode) {
+        return {
+          values: {},
+          errors: {
+            ...result.errors,
+            cantonCode: { type: 'required', message: 'errors.LISTING_CANTON_REQUIRED' },
+          },
+        };
+      }
+      return result;
+    },
     defaultValues: {
       currency: appConfig.currency,
       maintenanceHistory: '',
@@ -184,6 +199,10 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
 
   // Datos de la ficha que el backend copia del vehiculo; no se declaran.
   const editable = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
+  const provinceNow = watch('province');
+  const cantonRequired = !loaded || (loaded.province ?? undefined) !== provinceNow;
+  cantonRequiredRef.current = editable && cantonRequired;
+  const missingCanton = editable && Boolean(loaded) && !cantonRequired && !watch('cantonCode');
   // Con la ficha registral verificada mandan los datos oficiales; si no, el vendedor los declara.
   const vehicleVerified = loaded?.vehicle?.status === 'REGISTRY_VERIFIED';
 
@@ -355,10 +374,12 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
           />
           <PlaceSelects
             hideProvince
+            cantonRequired={editable && cantonRequired}
+            cantonError={fieldError(formState.errors.cantonCode)}
             cantonHint={t('location.sellHint')}
             value={{ province: watch('province') ?? '', cantonCode: watch('cantonCode'), districtCode: watch('districtCode') }}
             onChange={(next) => {
-              setValue('cantonCode', next.cantonCode, { shouldDirty: true });
+              setValue('cantonCode', next.cantonCode, { shouldDirty: true, shouldValidate: formState.isSubmitted });
               setValue('districtCode', next.districtCode, { shouldDirty: true });
             }}
           />
@@ -371,6 +392,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
             {...register('transmission')}
           />
         </div>
+        {missingCanton ? <Alert tone="warning" title={t('location.cantonMissingNotice')} /> : null}
         <CheckboxField label={t('sell.data.negotiable')} {...register('negotiable')} />
         <div className="m-form-grid">
           <SelectField

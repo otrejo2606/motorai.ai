@@ -34,6 +34,8 @@ export const locationEn: LocaleShape<typeof locationEs> = {
   savedAccount: 'It is saved in this browser and in your account (only the canton and district).',
   privacyLink: 'How we use your location',
   distance: '~{{km}} km away',
+  distanceFromYou: '~{{km}} km from you',
+  distanceFromYouUnder1: 'less than 1 km from you',
   distanceUnder1: 'less than 1 km away',
   nearbyTitle: 'Cars near you',
   nearbySubtitle: 'Within {{km}} km of {{place}}, nearest first.',
@@ -42,6 +44,8 @@ export const locationEn: LocaleShape<typeof locationEs> = {
   radiusAny: 'Any distance',
   radiusOption: 'Within {{km}} km',
   setForNearby: 'Enter your location to see the nearest',
+  cantonMissingNotice:
+    'This listing does not say its canton yet. Choose it so nearby buyers find it and see how far away it is.',
   sellHint:
     'The canton helps nearby buyers find your car. We only show the canton and an approximate distance, never your address.',
   privacy: {

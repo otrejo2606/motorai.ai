@@ -11,6 +11,11 @@ public final class ListingErrorCodes {
     public static final String LISTING_PLACE_UNKNOWN = "LISTING_PLACE_UNKNOWN";
     /** add-ubicacion-cercania: the canton is not of the listing province. HTTP 400. */
     public static final String LISTING_PLACE_PROVINCE_MISMATCH = "LISTING_PLACE_PROVINCE_MISMATCH";
+    /**
+     * A NEW listing (sale wizard and POST /listings) must say its canton. HTTP 400. Existing listings without a canton
+     * stay valid; editing them only shows a notice in the portal while the province does not change.
+     */
+    public static final String LISTING_CANTON_REQUIRED = "LISTING_CANTON_REQUIRED";
     public static final String LISTING_INVALID_STATE = "LISTING_INVALID_STATE";
     public static final String LISTING_ACCESS_DENIED = "LISTING_ACCESS_DENIED";
     public static final String LISTING_VEHICLE_NOT_FOUND = "LISTING_VEHICLE_NOT_FOUND";
