@@ -950,6 +950,7 @@ export const en: Messages = {
     LISTING_INVALID_WHATSAPP: 'Enter the WhatsApp number with 8 digits or with the country code.',
     LISTING_NO_WHATSAPP: 'This listing does not take WhatsApp messages.',
     LISTING_WHATSAPP_LIMIT: 'You have opened the WhatsApp of many sellers today. Try again tomorrow or book an appointment.',
+    LISTING_WHATSAPP_LIMIT_UNAVAILABLE: "The seller's WhatsApp is not available right now. Please try again in a few minutes.",
     ASSISTED_SALE_DISABLED: 'Assisted sale is not available right now.',
     ASSISTED_SALE_NOT_FOUND: 'We could not find that assisted sale request.',
     ASSISTED_SALE_LISTING_NOT_AVAILABLE: 'Only a published listing of your account can use assisted sale.',

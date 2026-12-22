@@ -83,4 +83,6 @@ public final class ListingErrorCodes {
     public static final String LISTING_NO_WHATSAPP = "LISTING_NO_WHATSAPP";
     /** A buyer opened too many sellers' WhatsApp today (motoria.listing.whatsapp.daily-limit-per-user, HTTP 429). */
     public static final String LISTING_WHATSAPP_LIMIT = "LISTING_WHATSAPP_LIMIT";
+    /** Redis did not answer: the daily WhatsApp limit cannot be checked, so the link is not given (503). */
+    public static final String LISTING_WHATSAPP_LIMIT_UNAVAILABLE = "LISTING_WHATSAPP_LIMIT_UNAVAILABLE";
 }

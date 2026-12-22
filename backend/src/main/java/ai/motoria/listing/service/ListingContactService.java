@@ -1,6 +1,7 @@
 package ai.motoria.listing.service;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.exception.DependencyUnavailableException;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
@@ -14,6 +15,7 @@ import ai.motoria.listing.repository.ListingViewRepository;
 import io.quarkus.logging.Log;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.redis.datasource.RedisDataSource;
+import io.quarkus.redis.datasource.set.SetCommands;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
@@ -105,9 +107,13 @@ public class ListingContactService {
 
     /**
      * Each signed-in buyer opens at most {@code dailyLimitPerUser} different sellers' WhatsApp per day (repeating the
-     * same listing does not count twice); the seller and the backoffice are not limited.
+     * same listing does not count twice); the seller and the backoffice are not limited. The listings opened today are
+     * a Redis set per buyer and day (SADD + SCARD): a listing over the limit is taken out of the set again, so asking
+     * for it a second time is refused too. Without Redis the limit cannot be checked and the link is not given
+     * (fail closed: the number must not be harvested).
      *
-     * @throws QuotaExceededException LISTING_WHATSAPP_LIMIT (429)
+     * @throws QuotaExceededException          LISTING_WHATSAPP_LIMIT (429)
+     * @throws DependencyUnavailableException LISTING_WHATSAPP_LIMIT_UNAVAILABLE (503) when Redis does not answer
      */
     void requireUnderDailyLimit(Listing listing) {
         UUID userId = currentUser.optionalId().orElseThrow(() -> new ForbiddenOperationException("AUTH_REQUIRED",
@@ -116,24 +122,26 @@ public class ListingContactService {
             return;
         }
         LocalDate day = LocalDate.now(ListingViewCounter.COSTA_RICA);
-        long opened;
+        String opened = "listing:wa:opened:" + userId + ":" + day;
+        String member = listing.getId().toString();
+        boolean overLimit;
         try {
-            String seen = "listing:wa:seen:" + userId + ":" + day + ":" + listing.getId();
-            if (!redisDataSource.value(String.class).setnx(seen, "1")) {
+            SetCommands<String, String> sets = redisDataSource.set(String.class);
+            if (sets.sadd(opened, member) == 0) {
+                // Already opened today (and still in the set, so it was within the limit).
                 return;
             }
-            redisDataSource.key().expire(seen, Duration.ofHours(26));
-            String counter = "listing:wa:user:" + userId + ":" + day;
-            opened = redisDataSource.value(Long.class).incr(counter);
-            if (opened == 1L) {
-                redisDataSource.key().expire(counter, Duration.ofHours(26));
+            redisDataSource.key().expire(opened, Duration.ofHours(26));
+            overLimit = sets.scard(opened) > dailyLimitPerUser;
+            if (overLimit) {
+                sets.srem(opened, member);
             }
         } catch (RuntimeException exception) {
-            // Redis down: the per-minute limit of every endpoint and the sign-in still apply.
             Log.warnf("WhatsApp daily limit not checked for listing %s: %s", listing.getId(), exception.getMessage());
-            return;
+            throw new DependencyUnavailableException(ListingErrorCodes.LISTING_WHATSAPP_LIMIT_UNAVAILABLE,
+                    "The seller's WhatsApp is not available right now; try again in a few minutes");
         }
-        if (opened > dailyLimitPerUser) {
+        if (overLimit) {
             throw new QuotaExceededException(ListingErrorCodes.LISTING_WHATSAPP_LIMIT,
                     "You opened too many sellers' WhatsApp today; try again tomorrow");
         }

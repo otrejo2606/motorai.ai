@@ -8,18 +8,25 @@ import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.repository.ListingViewRepository;
 import io.quarkus.redis.datasource.RedisDataSource;
+import io.quarkus.redis.datasource.set.SetCommands;
 import io.quarkus.redis.datasource.value.ValueCommands;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -39,6 +46,7 @@ class ListingContactServiceTest {
     private Listing listing;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setUp() throws Exception {
         service = new ListingContactService();
         service.listingAccess = access;
@@ -54,7 +62,21 @@ class ListingContactServiceTest {
         code.setAccessible(true);
         code.set(listing, "MOT-2587");
         when(access.find(listing.getId())).thenReturn(listing);
+        // Listings each buyer opened today: an in-memory Redis set (SADD, SCARD, SREM).
+        SetCommands<String, String> sets = mock(SetCommands.class);
+        when(redis.set(String.class)).thenReturn(sets);
+        when(redis.key()).thenReturn(mock(io.quarkus.redis.datasource.keys.KeyCommands.class));
+        when(sets.sadd(anyString(), any(String[].class))).thenAnswer(invocation -> {
+            Set<String> set = opened.computeIfAbsent(invocation.getArgument(0), key -> new HashSet<>());
+            return set.add(invocation.getArgument(1)) ? 1 : 0;
+        });
+        when(sets.scard(anyString())).thenAnswer(invocation ->
+                (long) opened.getOrDefault(invocation.getArgument(0), Set.of()).size());
+        when(sets.srem(anyString(), any(String[].class))).thenAnswer(invocation ->
+                opened.getOrDefault(invocation.getArgument(0), new HashSet<>()).remove(invocation.getArgument(1)) ? 1 : 0);
     }
+
+    private final Map<String, Set<String>> opened = new HashMap<>();
 
     @Test
     @SuppressWarnings("unchecked")
@@ -79,29 +101,58 @@ class ListingContactServiceTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void aBuyerOpensALimitedNumberOfSellersPerDay() throws Exception {
-        listing.changeContactWhatsapp("50688887777");
-        Field status = Listing.class.getDeclaredField("status");
-        status.setAccessible(true);
-        status.set(listing, ListingStatus.PUBLISHED);
-        ValueCommands<String, String> seen = mock(ValueCommands.class);
-        ValueCommands<String, Long> counters = mock(ValueCommands.class);
-        when(redis.value(String.class)).thenReturn(seen);
-        when(redis.value(Long.class)).thenReturn(counters);
-        when(redis.key()).thenReturn(mock(io.quarkus.redis.datasource.keys.KeyCommands.class));
-        when(seen.setnx(anyString(), anyString())).thenReturn(true);
-        when(counters.incr(anyString())).thenReturn(2L, 3L);
+        publishWithWhatsapp();
+        String key = "listing:wa:opened:" + buyer + ":" + java.time.LocalDate.now(ListingViewCounter.COSTA_RICA);
+        opened.put(key, new HashSet<>(List.of(UUID.randomUUID().toString())));
 
+        // Second seller of the day (limit 2): allowed, and opening it again does not count twice.
         assertTrue(service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua").startsWith("https://wa.me/"));
-        ai.motoria.common.exception.QuotaExceededException limit = assertThrows(
-                ai.motoria.common.exception.QuotaExceededException.class,
-                () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
-        assertEquals("LISTING_WHATSAPP_LIMIT", limit.getCode());
+        assertTrue(service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua").startsWith("https://wa.me/"));
+        assertEquals(2, opened.get(key).size());
 
         when(currentUser.optionalId()).thenReturn(java.util.Optional.empty());
         assertThrows(ai.motoria.common.exception.ForbiddenOperationException.class,
                 () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+    }
+
+    @Test
+    void aRefusedSellerStaysRefusedWhenAskedAgain() throws Exception {
+        publishWithWhatsapp();
+        String key = "listing:wa:opened:" + buyer + ":" + java.time.LocalDate.now(ListingViewCounter.COSTA_RICA);
+        opened.put(key, new HashSet<>(List.of(UUID.randomUUID().toString(), UUID.randomUUID().toString())));
+
+        // The former check (a "seen" mark with SETNX: true the first time, false the second) let the second try pass.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ai.motoria.common.exception.QuotaExceededException limit = assertThrows(
+                    ai.motoria.common.exception.QuotaExceededException.class,
+                    () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+            assertEquals("LISTING_WHATSAPP_LIMIT", limit.getCode());
+        }
+        assertEquals(2, opened.get(key).size());
+    }
+
+    @Test
+    void withoutRedisTheLinkIsNotGiven() throws Exception {
+        publishWithWhatsapp();
+        when(redis.set(String.class)).thenThrow(new IllegalStateException("redis down"));
+
+        ai.motoria.common.exception.DependencyUnavailableException down = assertThrows(
+                ai.motoria.common.exception.DependencyUnavailableException.class,
+                () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+        assertEquals("LISTING_WHATSAPP_LIMIT_UNAVAILABLE", down.getCode());
+        assertEquals(503, down.getStatus());
+
+        // The seller is not limited: they still get their own link.
+        when(currentUser.optionalId()).thenReturn(java.util.Optional.of(listing.getSellerId()));
+        assertTrue(service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua").startsWith("https://wa.me/"));
+    }
+
+    private void publishWithWhatsapp() throws Exception {
+        listing.changeContactWhatsapp("50688887777");
+        Field status = Listing.class.getDeclaredField("status");
+        status.setAccessible(true);
+        status.set(listing, ListingStatus.PUBLISHED);
     }
 
     @Test

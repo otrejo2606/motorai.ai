@@ -951,6 +951,7 @@ export const es = {
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
     LISTING_NO_WHATSAPP: 'Este anuncio no recibe mensajes por WhatsApp.',
     LISTING_WHATSAPP_LIMIT: 'Hoy ya abrió el WhatsApp de muchos vendedores. Inténtelo de nuevo mañana o agende una cita.',
+    LISTING_WHATSAPP_LIMIT_UNAVAILABLE: 'El WhatsApp del vendedor no está disponible en este momento. Inténtelo de nuevo en unos minutos.',
     ASSISTED_SALE_DISABLED: 'La venta asistida no está disponible por ahora.',
     ASSISTED_SALE_NOT_FOUND: 'No encontramos esa solicitud de venta asistida.',
     ASSISTED_SALE_LISTING_NOT_AVAILABLE: 'Solo un anuncio publicado de su cuenta puede usar la venta asistida.',
