@@ -5,6 +5,7 @@ import { Breadcrumbs, applyBreadcrumbOverride, useBreadcrumbOverride, type Crumb
 import { serviceTabFromSlug } from '@motoria/api';
 import { isPrivatePath, useJsonLd } from './seo';
 import { RESTORE_SCROLL_STATE, searchBackHref } from './pages/search/searchReturn';
+import { LANDING_SLUGS } from './pages/categorias/categoryLandings';
 
 /**
  * Migas de pan del portal: cada ruta tiene su camino por defecto (después de «Inicio»; el último paso es la página
@@ -41,6 +42,10 @@ export const searchCrumb = (t: TFunction): Crumb => ({
 export const ROUTE_CRUMBS: RouteCrumbs[] = [
   { path: '/search', seo: true, crumbs: (t) => [buy(t), { label: t('crumbs.search') }] },
   { path: '/gama-alta', seo: true, crumbs: (t) => [buy(t), { label: t('crumbs.highEnd') }] },
+  // add-portadas-categorias: Inicio › Comprar › Motos (y las demás portadas).
+  ...LANDING_SLUGS.map(
+    (slug): RouteCrumbs => ({ path: '/' + slug, seo: true, crumbs: (t) => [buy(t), { label: t('landing.' + slug + '.name') }] }),
+  ),
   { path: '/compare', crumbs: (t) => [buy(t), { label: t('crumbs.compare') }] },
   { path: '/assistant', crumbs: (t) => [buy(t), { label: t('crumbs.assistant') }] },
   { path: '/agencias', seo: true, crumbs: (t) => [buy(t), { label: t('crumbs.agencies') }] },

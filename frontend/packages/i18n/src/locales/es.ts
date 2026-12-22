@@ -4,6 +4,7 @@
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
 import { crumbsEs } from './crumbs.es';
+import { landingEs } from './landing.es';
 
 import { partsErrorsEs, partsEs } from './parts.es';
 import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
@@ -7048,6 +7049,7 @@ export const es = {
   parts: partsEs,
   exchangeRate: exchangeRateEs,
   carServices: servicesEs,
+  landing: landingEs,
 };
 
 /** Misma forma que el objeto de referencia, con textos de cualquier valor. */

@@ -39,6 +39,13 @@ const HOME_SECTIONS: Partial<Record<BodyType, 'MOTORCYCLE' | 'ATV' | 'RV'>> = {
   QUAD: 'ATV',
   MOTORHOME: 'RV',
 };
+/** add-portadas-categorias: tarjetas que abren la portada de su categoría en vez de la búsqueda. */
+const HOME_LANDINGS: Partial<Record<BodyType, string>> = {
+  MOTORCYCLE: '/motos',
+  QUAD: '/cuadraciclos',
+  MOTORHOME: '/casas-rodantes',
+  SUV: '/suv-4x4',
+};
 /** Tarjetas que agrupan varios valores: vehículos de trabajo (por carrocería) y eléctricos e híbridos (por combustible). */
 const WORK_BODY_TYPES: BodyType[] = ['TRUCK', 'MICROBUS', 'VAN', 'PICKUP'];
 const ELECTRIFIED_FUELS: Fuel[] = ['ELECTRIC', 'PLUG_IN_HYBRID', 'HYBRID'];
@@ -498,7 +505,7 @@ export function HomePage() {
               <li key={type}>
                 <Link
                   className="m-home-type"
-                  to={section ? searchHref({ category: section }) : searchHref({ bodyTypes: [type] })}
+                  to={HOME_LANDINGS[type] ?? searchHref({ bodyTypes: [type] })}
                 >
                   <span className="m-home-type__icon">
                     <BodyTypeIcon value={type} size={40} />
@@ -516,13 +523,13 @@ export function HomePage() {
           {[
             {
               key: 'electrified',
-              href: searchHref({ fuels: ELECTRIFIED_FUELS }),
+              href: '/electricos',
               icon: <ElectricIcon />,
               count: sumCounts(fuelCounts, ELECTRIFIED_FUELS),
             },
             {
               key: 'work',
-              href: searchHref({ bodyTypes: WORK_BODY_TYPES }),
+              href: '/comerciales',
               icon: <BodyTypeIcon value="TRUCK" size={40} />,
               count: sumCounts(bodyCounts, WORK_BODY_TYPES),
             },
