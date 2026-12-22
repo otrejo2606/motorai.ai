@@ -73,6 +73,10 @@ class ListingPersistenceService {
     public ListingResponse persistListing(CreateListingRequest request, UUID sellerId, PriceRange priceRange) {
         VehicleSnapshot vehicle = vehicleRegistryPort.findVehicle(request.vehicleId())
                 .orElseThrow(() -> new BusinessRuleException(ListingErrorCodes.LISTING_VEHICLE_NOT_FOUND, "Vehicle not found"));
+        // Only whoever registered the plate starts a listing on it: a vehicle id is not a key to someone else's car.
+        if (!vehicleRegistryPort.wasRequestedBy(vehicle.id(), sellerId)) {
+            throw new BusinessRuleException(ListingErrorCodes.LISTING_VEHICLE_NOT_FOUND, "Vehicle not found");
+        }
         if (!listingRepository.listActiveBySellerAndVehicle(sellerId, vehicle.id()).isEmpty()) {
             throw new InvalidStateException(ListingErrorCodes.LISTING_ALREADY_EXISTS,
                     "There is already an active listing for this vehicle");
