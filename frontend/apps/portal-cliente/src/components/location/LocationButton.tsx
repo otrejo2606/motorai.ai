@@ -5,17 +5,23 @@ import { locationLabel, useBuyerLocation } from '@motoria/ui';
 import { LocationDialog } from './LocationDialog';
 import './location.css';
 
-/** «Cerca de: Escazú, San José ▾» del encabezado (add-ubicacion-cercania); abre el diálogo de ubicación. */
-export function LocationButton() {
+/**
+ * «Cerca de: Escazú, San José ▾» del encabezado (add-ubicacion-cercania); abre el diálogo de ubicación. `compact`
+ * (cabecera de una línea): solo el pin y el lugar más cercano («Escazú ▾», o «Ubicación ▾» sin ubicación); el texto
+ * completo queda en la etiqueta accesible y en el `title`.
+ */
+export function LocationButton({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const { location } = useBuyerLocation();
   const [open, setOpen] = useState(false);
   const place = location ? locationLabel(location, t('province.' + location.province)) : null;
+  const shortPlace = location ? (location.districtName ?? location.cantonName) : null;
   return (
     <>
       <button
         type="button"
-        className="m-location-button"
+        className={'m-location-button' + (compact ? ' m-location-button--compact' : '')}
+        title={compact ? (place ? t('location.buttonPrefix') + ': ' + place : t('location.buttonEmpty')) : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={place ? t('location.buttonAria', { place }) : t('location.buttonEmpty')}
@@ -26,7 +32,9 @@ export function LocationButton() {
           <circle cx="12" cy="10" r="2.5" />
         </svg>
         <span className="m-location-button__text">
-          {place ? (
+          {compact ? (
+            shortPlace ? <span className="m-location-button__place">{shortPlace}</span> : null
+          ) : place ? (
             <>
               <span className="m-location-button__prefix">{t('location.buttonPrefix')}</span>
               <span className="m-location-button__place">{place}</span>
@@ -35,7 +43,9 @@ export function LocationButton() {
             <span className="m-location-button__place">{t('location.buttonEmpty')}</span>
           )}
         </span>
-        <span aria-hidden="true" className="m-location-button__caret">▾</span>
+        {compact && !shortPlace ? null : (
+          <span aria-hidden="true" className="m-location-button__caret">▾</span>
+        )}
       </button>
       {/* Fuera del encabezado: su backdrop-filter haría que el diálogo (position: fixed) se ubique respecto a él. */}
       {createPortal(<LocationDialog open={open} onClose={() => setOpen(false)} />, document.body)}

@@ -269,26 +269,120 @@ img {
   border-radius: 999px;
 }
 
-/* Menu de la cuenta: details/summary, sin JavaScript propio y accesible con teclado. */
+/* Menu de la cuenta: botón con aria-expanded y panel (Esc, clic fuera y salida del foco lo cierran). */
 .m-account {
   position: relative;
 }
 
-.m-account > summary {
+.m-account__button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 4px 12px 4px 4px;
   border: 1px solid var(--m-color-border);
   border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  list-style: none;
 }
 
-.m-account > summary::-webkit-details-marker {
+.m-account__button:hover,
+.m-account--open .m-account__button {
+  border-color: var(--m-color-primary);
+}
+
+.m-account__menu[hidden],
+.m-nav__submenu[hidden] {
   display: none;
+}
+
+/* Submenú del menú principal («Comprar»): en móvil se despliega en línea bajo el botón. */
+.m-nav__dropdown-button {
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.m-nav__caret {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.m-nav__dropdown--open .m-nav__caret {
+  transform: rotate(180deg);
+}
+
+.m-nav__submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px 16px;
+}
+
+.m-header__brand-suffix {
+  font-family: var(--m-font-body, inherit);
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.78;
+}
+
+/* Selector de idioma compacto de la cabecera (ES / EN). */
+.m-lang--compact .m-lang__select {
+  min-height: 40px;
+  padding-left: 10px;
+  padding-right: 24px;
+  font-weight: 600;
+}
+
+/* Cabecera petróleo del módulo de notarios: una sola barra con marca «motoria Notarios», su menú y la cuenta. */
+.m-header--dark {
+  background: #132c38;
+  border-bottom-color: #132c38;
+  color: #fff;
+  --m-logo-road: #2e5361;
+}
+
+.m-header--dark .m-header__brand,
+.m-header--dark .m-nav__list .m-nav__link {
+  color: rgb(255 255 255 / 82%);
+}
+
+.m-header--dark .m-header__brand {
+  color: #fff;
+}
+
+.m-header--dark .m-nav__list .m-nav__link:hover {
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+
+.m-header--dark .m-nav__list .m-nav__link--active {
+  background: #c6f632;
+  color: #132c38;
+}
+
+.m-header--dark .m-header__toggle,
+.m-header--dark .m-account__button,
+.m-header--dark .m-lang__select,
+.m-header--dark .m-location-button,
+.m-header--dark .m-bell__button {
+  background: rgb(255 255 255 / 6%);
+  border-color: rgb(255 255 255 / 28%);
+  color: #fff;
+}
+
+.m-header--dark .m-lang__select option {
+  color: #132c38;
 }
 
 .m-account__menu {
@@ -362,16 +456,21 @@ img {
   color: var(--m-color-muted);
 }
 
-@media (min-width: 1024px) {
+/* Cabecera de escritorio en una sola línea desde 1180 px (antes, menú plegable): marca, menú corto y acciones. */
+@media (min-width: 1180px) {
   .m-header__inner {
     display: flex;
     align-items: center;
-    gap: 24px;
-    padding: 12px 24px;
+    gap: 16px;
+    padding: 10px 24px;
   }
 
   .m-header .m-header__toggle {
     display: none;
+  }
+
+  .m-header__brand {
+    flex: none;
   }
 
   .m-nav {
@@ -382,24 +481,36 @@ img {
     align-items: center;
     justify-content: space-between;
     padding: 0;
-    gap: 16px;
+    gap: 12px;
   }
 
   .m-nav__list {
+    flex: none;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     min-width: 0;
   }
 
-  /* Menús largos (backoffice): los enlaces no se parten en varias líneas; la lista pasa a otra fila. */
   .m-nav__list .m-nav__link {
     white-space: nowrap;
     min-height: 40px;
-    padding: 6px 10px;
+    padding: 6px 9px;
   }
 
+  /* Si falta espacio (nombres de cantón largos, inglés), lo único que se encoge es el lugar de «Cerca de», con «…». */
   .m-nav__actions {
     flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .m-nav__actions > * {
+    flex: none;
+  }
+
+  .m-nav__actions > .m-location-button--compact {
+    flex: 0 1 auto;
+    min-width: 40px;
   }
 
   .m-nav__actions .m-btn,
@@ -407,16 +518,49 @@ img {
     white-space: nowrap;
   }
 
+  .m-nav__actions .m-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .m-nav__dropdown {
+    position: relative;
+  }
+
+  .m-nav__dropdown-button {
+    width: auto;
+  }
+
+  .m-nav__submenu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    min-width: 230px;
+    padding: 6px;
+    border: 1px solid var(--m-color-border);
+    border-radius: var(--m-radius);
+    background: var(--m-color-surface);
+    box-shadow: var(--m-shadow-lg);
+    z-index: 50;
+  }
+
+  .m-nav__submenu .m-nav__link {
+    border-radius: 8px;
+    color: var(--m-color-text);
+  }
+
   .m-account__menu {
     position: absolute;
     right: 0;
-    min-width: 240px;
+    min-width: 260px;
     max-height: calc(100vh - 96px);
     overflow-y: auto;
     box-shadow: var(--m-shadow-lg);
     z-index: 50;
   }
+}
 
+@media (min-width: 1024px) {
   .m-main {
     padding: 32px 24px 64px;
   }
@@ -3054,7 +3198,7 @@ fieldset.m-choice {
 }
 
 /* Cuenta del portal: iniciales y «Cerrar sesión» dentro del menú. */
-.m-account > summary { white-space: nowrap; }
+.m-account__button { white-space: nowrap; }
 .m-account__who { display: inline-flex; align-items: center; gap: 0.5rem; }
 .m-account__avatar { width: 1.9rem; height: 1.9rem; font-size: 0.75rem; }
 .m-account__footer { border-top: 1px solid var(--m-color-border, #e5e1d8); margin-top: 0.35rem; padding-top: 0.35rem; }

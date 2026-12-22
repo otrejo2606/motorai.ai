@@ -19,70 +19,12 @@
   --nc-radius: 18px;
 }
 
-/* Barra superior «motoria Notarios» */
-.m-ncase-topbar {
-  margin: -24px -16px 24px;
-  background: #132c38;
-  color: #fff;
-}
-
-.m-ncase-topbar__inner {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 14px 24px;
-  overflow-x: auto;
-}
-
-.m-ncase-topbar__brand {
-  font-weight: 800;
-  font-size: 1.375rem;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.m-ncase-topbar__brand > span {
-  color: #c6f632;
-}
-
-.m-ncase-topbar__brand small {
-  font-weight: 500;
-  font-size: 0.9375rem;
-  color: rgb(255 255 255 / 75%);
-  margin-left: 4px;
-}
-
-.m-ncase-topbar__nav {
-  display: flex;
-  gap: 6px;
-}
-
-.m-ncase-topbar__nav a {
-  color: rgb(255 255 255 / 78%);
-  text-decoration: none;
+/* Nombre de la notaria sobre el expediente (la barra «motoria Notarios» es la cabecera del portal en modo oscuro). */
+.m-ncase-office {
+  margin: -8px 0 12px;
+  text-align: right;
   font-weight: 600;
-  padding: 8px 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.m-ncase-topbar__nav a:hover,
-.m-ncase-topbar__nav a:focus-visible {
-  color: #fff;
-  background: rgb(255 255 255 / 8%);
-}
-
-.m-ncase-topbar__nav a.is-active {
-  color: #132c38;
-  background: #c6f632;
-}
-
-.m-ncase-topbar__office {
-  margin-left: auto;
-  font-weight: 600;
-  white-space: nowrap;
+  color: var(--nc-mute);
 }
 
 /* Cabecera del expediente */

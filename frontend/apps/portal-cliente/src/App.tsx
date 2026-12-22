@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, SignOutButton, initialsOf, useRoles, type NavItem } from '@motoria/ui';
@@ -81,17 +81,39 @@ export function App() {
   const isPartner = PARTNER_ROLES.some((role) => roles.includes(role));
   const isBank = BANK_ROLES.some((role) => roles.includes(role));
 
+  const location = useLocation();
+  const isNotary = roles.includes('NOTARY');
+  // Módulo de notarios (/notary/cases, /notary/templates): la cabecera del portal se vuelve la barra «motoria Notarios»
+  // (una sola cabecera, sin la general apilada encima).
+  const inNotaryModule = isNotary && /^\/notary\/(cases|templates)(\/|$)/.test(location.pathname);
+  const notaryView = new URLSearchParams(location.search).get('view');
+  const onNotaryCases = location.pathname.startsWith('/notary/cases');
+  const notaryNav: NavItem[] = [
+    { to: '/notary/cases', label: t('notaryCase.shell.cases'), active: onNotaryCases && !notaryView },
+    { to: '/notary/cases?view=agenda', label: t('notaryCase.shell.agenda'), active: onNotaryCases && notaryView === 'agenda' },
+    { to: '/notary/templates', label: t('notaryCase.shell.templates') },
+    { to: '/notary/cases?view=fees', label: t('notaryCase.shell.fees'), active: onNotaryCases && notaryView === 'fees' },
+  ];
+  // Menú principal corto para que la cabecera quepa en una línea desde 1280 px: «Comprar» agrupa las vitrinas; lo de
+  // la cuenta y los roles (Mi Garaje, Mis pedidos, Panel de la tienda, Notarios...) vive en el menú de la cuenta.
   const nav: NavItem[] = [
-    { to: '/search', label: t('nav.buy') },
+    {
+      to: '/search',
+      label: t('nav.buy'),
+      children: [
+        { to: '/search', label: t('highEnd.buyTabs.all'), end: true },
+        { to: '/gama-alta', label: t('highEnd.nav') },
+        { to: '/search?category=MOTORCYCLE', label: t('nav.motorcycles') },
+        { to: '/assistant', label: t('nav.assistant') },
+        { to: '/compare', label: t('nav.compare') },
+      ],
+    },
+    { to: '/sell', label: t('nav.sell') },
+    { to: '/financiamiento', label: t('nav.financing') },
     { to: '/verificar', label: t('nav.verify') },
-    // add-mi-garaje: «Verificar otro carro» y «Mi Garaje» son los puntos de entrada del piloto.
-    { to: '/mi-garaje', label: t('nav.myGarage') },
     // add-marketplace-accesorios: llantas, aros, baterías, aceites, frenos, luces, audio y más de tiendas aliadas.
     { to: '/accesorios', label: t('parts.nav') },
-    // «Comparar» vive en la ficha (+ Comparar) y en el pie de página: el menú superior cabe en una línea a 1366 px.
-    { to: '/assistant', label: t('nav.assistant') },
   ];
-  const isNotary = roles.includes('NOTARY');
   // Menu de la cuenta agrupado por actividad: compras, ventas, citas y traspasos, financiamiento, cuenta y profesionales.
   const account: NavItem[] = [];
   if (auth.isAuthenticated) {
@@ -142,12 +164,6 @@ export function App() {
         : { to: '/tienda/solicitud', label: t('parts.navApply'), group: professional },
     );
   }
-  // «Vender» siempre visible: sin sesion o sin rol, /sell explica como empezar (RequireRole).
-  const cta = (
-    <Link className="m-btn m-btn--accent m-btn--pill m-nav__cta" to="/sell">
-      {t('nav.sellCta')}
-    </Link>
-  );
 
   const profile = auth.user?.profile;
   const displayName = String(profile?.given_name ?? profile?.name ?? profile?.email ?? '');
@@ -163,16 +179,18 @@ export function App() {
   return (
     <AppShell
       brand={t('app.portalName')}
+      brandSuffix={inNotaryModule ? t('notaryCase.shell.brand') : undefined}
+      tone={inNotaryModule ? 'dark' : 'light'}
       accountLabel={accountLabel}
       accountFooter={<SignOutButton />}
-      nav={nav}
-      cta={cta}
+      // «Vender» siempre visible en el menú: sin sesión o sin rol, /sell explica cómo empezar (RequireRole).
+      nav={inNotaryModule ? notaryNav : nav}
       accountNav={account}
       footer={<SiteFooter />}
       actions={
         <>
-          {/* add-ubicacion-cercania: «Cerca de: Escazú, San José ▾». */}
-          <LocationButton />
+          {/* add-ubicacion-cercania: «Cerca de: Escazú ▾», compacto; no aplica en el módulo de notarios. */}
+          {inNotaryModule ? null : <LocationButton compact />}
           <NotificationBell />
           <AuthButtons allowSignUp signOutInMenu />
         </>
