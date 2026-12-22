@@ -18,6 +18,7 @@ import { appConfig } from '../../config';
 import type { WizardProps } from './wizard';
 import '../appointments/appointments.css';
 import { todayInCostaRica } from '../appointments/appointmentUtils';
+import { SellerHighEndCard } from '../highend/SellerHighEndCard';
 
 /**
  * Paso «Venta y citas» (add-citas-y-compraventa, design D5, D9 y D11): casilla del traspaso con notario aliado y quien paga
@@ -315,6 +316,9 @@ function SaleForm({
           ) : null}
         </fieldset>
       </Card>
+
+      {/* add-gama-alta-coleccion: paso opcional de gama alta y colección (componente propio). */}
+      <SellerHighEndCard listingId={listing.id} modelYear={listing.modelYear} />
 
       <div className="m-actions">
         <Button type="submit" loading={busy} disabled={busy}>

@@ -124,7 +124,8 @@ export function ListingCard({ listing, onOpen, linkState, extraActions }: Listin
           </Link>
         </h3>
         <p className="m-lcard__price">
-          <span>{format.price(listing.price, listing.currency)}</span>
+          {/* add-gama-alta-coleccion: «Precio a consultar» llega sin precio público. */}
+          <span>{listing.price == null ? t('highEnd.card.priceOnRequest') : format.price(listing.price, listing.currency)}</span>
           {listing.negotiable ? <span className="m-lcard__nego">{t('search.card.negotiable')}</span> : null}
         </p>
         <PriceDropBadge listing={listing} />

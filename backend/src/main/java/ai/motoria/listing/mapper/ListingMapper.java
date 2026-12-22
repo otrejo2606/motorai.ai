@@ -71,7 +71,7 @@ public interface ListingMapper {
                 listing.getCategory(),
                 privileged ? listing.getSellerId() : null,
                 listing.getVehicleId(),
-                listing.getPrice(),
+                privileged || !listing.isPriceOnRequest() ? listing.getPrice() : null,
                 listing.getCurrency(),
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMin() : null,
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMax() : null,
@@ -231,7 +231,7 @@ public interface ListingMapper {
                 listing.getId(),
                 listing.getStatus(),
                 listing.getTitle(),
-                listing.getPrice(),
+                publicPrice(listing),
                 listing.getCurrency(),
                 listing.getModelYear(),
                 listing.getMileage(),
@@ -268,9 +268,17 @@ public interface ListingMapper {
                 listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
     }
 
+    /**
+     * add-gama-alta-coleccion: a «Precio a consultar» listing shows no price to the public (null); the price stays
+     * stored for the search, the ranges and the owner.
+     */
+    static java.math.BigDecimal publicPrice(Listing listing) {
+        return listing.isPriceOnRequest() ? null : listing.getPrice();
+    }
+
     /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */
     static boolean priceDropShown(Listing listing) {
-        return listing.getPriceDroppedAt() != null && listing.getPreviousPrice() != null
+        return !listing.isPriceOnRequest() && listing.getPriceDroppedAt() != null && listing.getPreviousPrice() != null
                 && listing.getPriceDroppedAt().isAfter(Instant.now().minus(PRICE_DROP_LABEL));
     }
 

@@ -1652,7 +1652,8 @@ export const CHARGE_PURPOSES = [
   'INCLUDED_WARRANTY',
   'ASSISTED_SALE',
   'NOTARY_FEES',
-  'PARTS_ORDER',
+  // add-gama-alta-coleccion: depósito de reserva de un vehículo de colección.
+  'COLLECTION_DEPOSIT',
 ] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
@@ -1801,7 +1802,7 @@ export const NOTIFICATION_TYPES = [
   'WHATSAPP_HANDOFF',
   'GARAGE_REMINDER',
   'NOTARY_CASE',
-  'PARTS_ORDER',
+  'PARTS_RESERVATION',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

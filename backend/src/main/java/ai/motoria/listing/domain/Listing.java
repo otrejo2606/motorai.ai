@@ -279,6 +279,20 @@ public class Listing {
     @Column(name = "transfer_cost_payer", length = 10)
     private TransferCostPayer transferCostPayer;
 
+    // Segments of «Gama alta y colección» (add-gama-alta-coleccion): written only by the high-end module through
+    // ListingSegmentPort, so the search, the showcase and the public price read them without crossing modules.
+    /** Belongs to «Gama alta» (premium make, sport or luxury version, price or a manual inclusion). */
+    @Column(name = "high_end", nullable = false)
+    private boolean highEnd;
+
+    /** Collection or classic vehicle approved by the backoffice. */
+    @Column(name = "collection", nullable = false)
+    private boolean collection;
+
+    /** «Precio a consultar»: the price is kept for search and ranges but never shown to the public. */
+    @Column(name = "price_on_request", nullable = false)
+    private boolean priceOnRequest;
+
     @Column(name = "published_at")
     private Instant publishedAt;
 
@@ -1224,6 +1238,33 @@ public class Listing {
 
     public Integer getPlateLastDigit() {
         return plateLastDigit;
+    }
+
+    public boolean isHighEnd() {
+        return highEnd;
+    }
+
+    public boolean isCollection() {
+        return collection;
+    }
+
+    public boolean isPriceOnRequest() {
+        return priceOnRequest;
+    }
+
+    /**
+     * add-gama-alta-coleccion: segments decided by the high-end module. «Precio a consultar» only applies to a
+     * high-end or collection listing. Does not touch {@code updatedAt}: it is not an edit of the seller.
+     *
+     * @return whether something changed
+     */
+    public boolean applySegment(boolean highEndValue, boolean collectionValue, boolean priceOnRequestValue) {
+        boolean hidden = priceOnRequestValue && (highEndValue || collectionValue);
+        boolean changed = highEnd != highEndValue || collection != collectionValue || priceOnRequest != hidden;
+        highEnd = highEndValue;
+        collection = collectionValue;
+        priceOnRequest = hidden;
+        return changed;
     }
 
     public String getCatalogMakeCode() {

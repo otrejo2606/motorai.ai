@@ -1,6 +1,5 @@
 import type { Messages } from './es';
 import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
-import { partsErrorsEn, partsEn } from './parts.en';
 import { locationEn } from './location.en';
 
 // English texts. Typed against the Spanish shape: a missing or extra key fails compilation.
@@ -597,8 +596,6 @@ export const en: Messages = {
     backASSISTED_SALE: 'Back to my listings',
     paidNOTARY_FEES: 'Transfer expenses received. The notary will propose the appointment to sign the deed.',
     backNOTARY_FEES: 'Back to your transfer',
-    paidPARTS_ORDER: 'Payment received. The store has 24 hours to confirm stock; if it does not, we refund you automatically.',
-    backPARTS_ORDER: 'Go to my orders',
   },
   hostedPayment: {
     payWithCard: 'Pay by card',
@@ -637,7 +634,7 @@ export const en: Messages = {
     VERIFICATION_ORDER: 'Vehicle verification',
     ASSISTED_SALE: 'Assisted sale commission',
     NOTARY_FEES: 'Transfer expenses',
-    PARTS_ORDER: 'Accessories and parts order',
+    COLLECTION_DEPOSIT: 'Reservation deposit',
   },
   share: {
     label: 'Share this listing',
@@ -942,7 +939,6 @@ export const en: Messages = {
   errors: {
     ...notaryCaseErrorsEn,
     ...creditCompareErrorsEn,
-    ...partsErrorsEn,
     GARAGE_CAR_NOT_FOUND: 'We could not find that car in your garage.',
     LISTING_INVALID_WHATSAPP: 'Enter the WhatsApp number with 8 digits or with the country code.',
     LISTING_NO_WHATSAPP: 'This listing does not take WhatsApp messages.',
@@ -4759,7 +4755,7 @@ export const en: Messages = {
     WHATSAPP_HANDOFF: 'WhatsApp conversation',
     GARAGE_REMINDER: 'My Garage',
     NOTARY_CASE: 'Notarial transfer',
-    PARTS_ORDER: 'Accessories and parts',
+    PARTS_RESERVATION: 'Tires and parts',
   },
   socialPostKind: {
     LISTING: 'Listing',
@@ -6312,8 +6308,6 @@ export const en: Messages = {
       nickname: 'Nickname (optional)',
       nicknameHint: 'For example «The family car».',
       mileage: 'Mileage (optional)',
-      tireSize: 'Tire size (optional)',
-      tireSizeHint: 'It is on the tire’s sidewall, for example 225/55 R18. We use it in Accessories and parts.',
       save: 'Save',
       errors: {
         plate: 'Use 3 to 12 letters or digits, with at least one digit.',
@@ -6321,7 +6315,6 @@ export const en: Messages = {
         model: 'Choose or type the model.',
         year: 'Enter a year between 1950 and {{max}}.',
         mileage: 'Enter a mileage between 0 and 2,000,000.',
-        tireSize: 'Enter a valid size, for example 225/55 R18.',
       },
     },
     car: {
@@ -6926,5 +6919,4 @@ export const en: Messages = {
       confirmed: 'Card confirmed. The RTV of the listing is now verified with the TIVE card.',
     },
   },
-  parts: partsEn,
 };

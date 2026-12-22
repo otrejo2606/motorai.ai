@@ -58,7 +58,7 @@ import { GaragePage } from './pages/garage/GaragePage';
 import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
 import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSalesPage';
 import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
-import { PartsAdminPage } from './pages/parts/PartsAdminPage';
+import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -122,6 +122,8 @@ export function App() {
           { to: '/verifications', label: t('backoffice.nav.verifications'), icon: 'inspection', hint: t('backoffice.navHints.verifications') },
           // add-plan-maestro-comercial: venta asistida «Cierre Seguro».
           { to: '/assisted-sales', label: t('commercial.bo.nav'), icon: 'transfer', hint: t('commercial.bo.navHint') },
+          // add-gama-alta-coleccion: segmentos, colección, valoraciones, depósitos y asesor.
+          { to: '/gama-alta', label: t('highEnd.backoffice.nav'), icon: 'listings', hint: t('highEnd.backoffice.rules.title') },
           // add-whatsapp-asistente: canal oficial de WhatsApp (asistente, operadores y simulador).
           { to: '/whatsapp', label: t('whatsapp.nav'), icon: 'chat', hint: t('whatsapp.navHint') },
           // add-integracion-omniabrain: contratos, facturacion, cobro y reclamos en OmniaBrain.
@@ -132,7 +134,6 @@ export function App() {
           { to: '/financing/banks', label: t('backoffice.nav.banks'), icon: 'bank', hint: t('backoffice.navHints.banks') },
           { to: '/financing/credit-applications', label: t('backoffice.nav.creditApplications'), icon: 'credit', hint: t('backoffice.navHints.creditApplications') },
           { to: '/financing/settlements', label: t('backoffice.nav.financingSettlements'), icon: 'payment', hint: t('backoffice.navHints.financingSettlements') },
-          { to: '/accesorios', label: t('parts.admin.title'), icon: 'price', hint: t('parts.admin.tabs.settlements') + ' · ' + t('parts.admin.tabs.stores') },
         ],
       },
     );
@@ -228,11 +229,11 @@ export function App() {
         <Route path="/notary-settings" element={<Staff><NotarySettingsPage /></Staff>} />
         <Route path="/safe-points" element={<Staff><SafePointsPage /></Staff>} />
         <Route path="/payments" element={<Staff><PaymentsPage canRefund={isAdmin} /></Staff>} />
-        <Route path="/accesorios" element={<Staff><PartsAdminPage /></Staff>} />
         <Route path="/verifications" element={<Staff><VerificationOrdersPage /></Staff>} />
         <Route path="/verifications/:id" element={<Staff><VerificationOrderDetailPage canRefund={isAdmin} /></Staff>} />
         <Route path="/whatsapp" element={<Staff><WhatsAppPage /></Staff>} />
         <Route path="/assisted-sales" element={<Staff><AssistedSalesPage /></Staff>} />
+        <Route path="/gama-alta" element={<Staff><HighEndAdminPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/assisted-sales/:id" element={<Staff><AssistedSaleDetailPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/integrations/omniabrain" element={<Staff><OmniaBrainPage isAdmin={isAdmin} /></Staff>} />
         <Route path="/whatsapp/:id" element={<Staff><WhatsAppPage /></Staff>} />

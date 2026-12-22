@@ -86,7 +86,8 @@ public class ListingPromotionPortAdapter implements ListingPromotionPort {
                 listing.getModel(),
                 listing.getModelYear(),
                 listing.getMileage(),
-                listing.getPrice(),
+                // add-gama-alta-coleccion: «Precio a consultar» is never published in social posts.
+                listing.isPriceOnRequest() ? null : listing.getPrice(),
                 listing.getCurrency(),
                 listing.getProvince() == null ? null : listing.getProvince().name(),
                 listing.getTransmission() == null ? null : listing.getTransmission().name(),

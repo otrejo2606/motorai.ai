@@ -383,13 +383,12 @@ class ListingSearchSqlTest {
         ListingFilter filter = ListingSearchParser.parse(request, "CRC");
         ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
 
-        assertTrue(where.sql().contains(" IN (:premiumMakes)"));
+        // add-gama-alta-coleccion: «premium» is the «Gama alta» segment decided by the high-end module.
+        assertTrue(where.sql().contains(" AND l.high_end"));
         assertTrue(where.sql().contains("l.seller_kind = :sellerKind"));
         assertTrue(where.sql().contains("l.stock = :stock"));
-        assertTrue(((List<?>) where.parameters().get("premiumMakes")).contains("MERCEDES-BENZ"));
         assertEquals("DEALER", where.parameters().get("sellerKind"));
         assertEquals("NEW", where.parameters().get("stock"));
-        assertTrue(where.parameters().containsKey("slugFrom"), "the make key needs the slug parameters");
 
         ListingSearchRequest unknown = new ListingSearchRequest();
         unknown.stock = "SEMI_NEW";

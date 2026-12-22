@@ -427,7 +427,8 @@ export function HomePage() {
           <span className="m-hero__quick-label">{t('home.popular')}</span>
           <Link to={searchHref({ certified: true })}>{t('home.quickCertified')}</Link>
           <Link to={searchHref({ fuels: ['ELECTRIC'] })}>{t('search.quick.electric')}</Link>
-          <Link to={searchHref({ premium: true })}>{t('search.quick.premium')}</Link>
+          {/* add-gama-alta-coleccion: el atajo «Premium» lleva a la vitrina de gama alta y colección. */}
+          <Link to="/gama-alta">{t('highEnd.nav')}</Link>
           <Link to={searchHref({ sellerKind: 'DEALER', stock: 'NEW' })}>{t('search.quick.dealerNEW')}</Link>
           <Link to={searchHref({ bodyTypes: ['SUV'] })}>{t('specs.bodyType.SUV')}</Link>
           <Link to={searchHref({ bodyTypes: ['PICKUP'] })}>{t('specs.bodyType.PICKUP')}</Link>

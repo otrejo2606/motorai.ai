@@ -134,7 +134,8 @@ public class ListingSeoPortAdapter implements ListingSeoPort {
                 keys == null ? null : keys.modelKey(),
                 listing.getModelYear(),
                 listing.getMileage(),
-                listing.getPrice(),
+                // add-gama-alta-coleccion: «Precio a consultar» never reaches the SEO pages.
+                listing.isPriceOnRequest() ? null : listing.getPrice(),
                 listing.getCurrency(),
                 listing.getProvince() == null ? null : listing.getProvince().name(),
                 listing.getTransmission() == null ? null : listing.getTransmission().name(),

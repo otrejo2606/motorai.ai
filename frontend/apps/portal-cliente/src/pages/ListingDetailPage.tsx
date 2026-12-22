@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { shareTitle, useListing, useReportVerifyClick } from '@motoria/api';
+import { shareTitle, useHighEndListing, useListing, useReportVerifyClick } from '@motoria/api';
 import {
   Alert,
   AttributeList,
@@ -39,6 +39,8 @@ import { CoveragePanel } from './coverage/CoveragePanel';
 import { ListingWarrantyBadge } from './coverage/ListingWarrantyBadge';
 import { metaDescription, usePageMeta } from '../seo';
 import { ListingQuestions } from './listing/ListingQuestions';
+import { CollectionListingView } from './highend/CollectionListingView';
+import { HighEndPanel } from './highend/HighEndPanel';
 import { RESTORE_SCROLL_STATE, cameFromSearch, readSearchResults, resultPosition, searchBackHref } from './search/searchReturn';
 
 export function ListingDetailPage() {
@@ -47,6 +49,9 @@ export function ListingDetailPage() {
   const format = useFormat(appConfig.currency);
   const blockedReason = useBlockedReason();
   const listing = useListing(id);
+  // add-gama-alta-coleccion: opciones de gama alta y ficha propia para los vehículos de colección.
+  const highEndQuery = useHighEndListing(id);
+  const highEnd = highEndQuery.data;
   const reportVerifyClick = useReportVerifyClick();
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const location = useLocation();
@@ -87,7 +92,7 @@ export function ListingDetailPage() {
       : null,
   );
 
-  if (listing.isLoading) return <Loading />;
+  if (listing.isLoading || highEndQuery.isLoading) return <Loading />;
   if (listing.error || !listing.data) {
     return (
       <>
@@ -98,6 +103,10 @@ export function ListingDetailPage() {
   }
 
   const data = listing.data;
+  if (highEnd?.collection) return <CollectionListingView listing={data} highEnd={highEnd} />;
+  // Precio a consultar: el backend no publica el precio (null).
+  const priceText =
+    data.price == null ? t('highEnd.detail.priceOnRequest') : format.price(data.price, data.currency);
   const vehicle = data.vehicle;
   const attributes = vehicle?.attributes ?? [];
   const verified = attributes.filter((attribute) => attribute.verified);
@@ -122,7 +131,7 @@ export function ListingDetailPage() {
       {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
       <ResultsNav listingId={data.id} />
       {cameFromSearchWithPosition(data.id) ? null : <p>{backToSearch}</p>}
-      <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
+      <PageTitle subtitle={priceText}>{name}</PageTitle>
       {data.publicCode ? (
         <p className="m-listing-code">
           {t('commercial.code', { code: data.publicCode })}
@@ -224,14 +233,15 @@ export function ListingDetailPage() {
           listingId={data.id}
           name={name}
           code={data.publicCode}
-          sellerWhatsapp={Boolean(data.sellerWhatsapp)}
+          sellerWhatsapp={Boolean(data.sellerWhatsapp) && !highEnd?.verifiedBuyersOnly}
           apiBaseUrl={appConfig.apiBaseUrl}
           motoriaWhatsapp={appConfig.whatsappNumber}
           onVerify={() => reportVerifyClick(data.id)}
         />
       ) : null}
+      {highEnd?.highEnd ? <HighEndPanel listing={data} highEnd={highEnd} /> : null}
       {data.status === 'PUBLISHED' ? (
-        <ShareButtons listingId={data.id} title={shareTitle(name, format.price(data.price, data.currency), data.publicCode)} />
+        <ShareButtons listingId={data.id} title={shareTitle(name, priceText, data.publicCode)} />
       ) : null}
       {data.status === 'PUBLISHED' ? (
         <div id="agendar">

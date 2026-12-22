@@ -2,9 +2,11 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { en } from './locales/en';
 import { es } from './locales/es';
+import { highEndEn, highEndEs, withHighEnd } from './locales/highEnd';
 
 export type { LocaleShape, Messages } from './locales/es';
 export { en, es };
+export { highEndEn, highEndEs };
 
 export const SUPPORTED_LANGUAGES = ['es', 'en'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
@@ -46,8 +48,9 @@ export function initI18n(defaultLanguage: string | undefined) {
     const language = detectLanguage(fallback);
     void i18n.use(initReactI18next).init({
       resources: {
-        es: { translation: es },
-        en: { translation: en },
+        // add-gama-alta-coleccion: los textos del módulo viven en su propio archivo.
+        es: { translation: withHighEnd(es, highEndEs) },
+        en: { translation: withHighEnd(en, highEndEn) },
       },
       lng: language,
       fallbackLng: fallback,

@@ -13,6 +13,7 @@ export function SiteFooter() {
       links: [
         { to: '/search', label: t('site.search') },
         { to: '/search?certified=true', label: t('site.certified') },
+        { to: '/gama-alta', label: t('highEnd.nav') },
         { to: '/verificar', label: t('site.verify') },
         { to: '/compare', label: t('site.compare') },
         { to: '/financiamiento', label: t('creditCompare.nav') },

@@ -1,8 +1,10 @@
 package ai.motoria.listing.service;
 
 import ai.motoria.common.domain.ListingStatus;
+import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.common.port.ListingContactGatePort;
 import ai.motoria.listing.domain.ContactChannel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.exception.ListingErrorCodes;
@@ -11,6 +13,7 @@ import io.quarkus.logging.Log;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.redis.datasource.RedisDataSource;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -44,6 +47,10 @@ public class ListingContactService {
     @Inject
     RedisDataSource redisDataSource;
 
+    /** add-gama-alta-coleccion: «Solo compradores verificados» closes the public exit of a listing. */
+    @Inject
+    Instance<ListingContactGatePort> contactGates;
+
     @ConfigProperty(name = "motoria.whatsapp.default-country-code", defaultValue = "506")
     String defaultCountryCode;
 
@@ -62,6 +69,21 @@ public class ListingContactService {
      */
     @Transactional
     public String sellerWhatsappUrl(UUID listingId, String clientAddress, String userAgent) {
+        for (ListingContactGatePort gate : contactGates == null ? java.util.List.<ListingContactGatePort>of() : contactGates) {
+            if (gate.verifiedBuyersOnly(listingId)) {
+                throw new ForbiddenOperationException(ListingContactGatePort.VERIFIED_BUYERS_ONLY,
+                        "Only buyers with a verified identity can contact this seller");
+            }
+        }
+        return verifiedBuyerWhatsappUrl(listingId, clientAddress, userAgent);
+    }
+
+    /**
+     * The same link for a buyer the high-end module already allowed (add-gama-alta-coleccion): it does not ask the
+     * contact gates again.
+     */
+    @Transactional
+    public String verifiedBuyerWhatsappUrl(UUID listingId, String clientAddress, String userAgent) {
         Listing listing = listingAccess.find(listingId);
         if (listing.getStatus() != ListingStatus.PUBLISHED || listing.getContactWhatsapp() == null) {
             throw new NotFoundException(ListingErrorCodes.LISTING_NO_WHATSAPP, "The listing has no WhatsApp contact");

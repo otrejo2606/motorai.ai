@@ -54,7 +54,7 @@ public class ListingSearchRequest {
     @QueryParam("category")
     public List<String> category;
 
-    /** add-atajos-agencia-premium: true = only luxury and high-end makes (ListingSegments.PREMIUM_MAKES). */
+    /** add-atajos-agencia-premium: true = only the «Gama alta» segment (add-gama-alta-coleccion, rules in the backoffice). */
     @QueryParam("premium")
     public String premium;
 

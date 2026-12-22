@@ -4,7 +4,6 @@ import ai.motoria.common.domain.GeoPoint;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
-import ai.motoria.listing.domain.ListingSegments;
 import ai.motoria.listing.domain.ListingSort;
 import ai.motoria.listing.domain.SearchOrigin;
 import ai.motoria.listing.domain.TrustLevel;
@@ -383,12 +382,10 @@ public final class ListingSearchSql {
             sql.append(" AND l.category IN (:categories)");
             parameters.put("categories", filter.categories().stream().map(Enum::name).toList());
         }
-        // Shortcuts of add-atajos-agencia-premium: always applied, never facets.
+        // Shortcuts of add-atajos-agencia-premium: always applied, never facets. «Premium» is the «Gama alta» segment
+        // of add-gama-alta-coleccion: rules managed in the backoffice, decided by the high-end module.
         if (filter.premium()) {
-            sql.append(" AND ").append(MAKE_KEY).append(" IN (:premiumMakes)");
-            parameters.put("premiumMakes", ListingSegments.PREMIUM_MAKES);
-            parameters.put("slugFrom", SLUG_FROM);
-            parameters.put("slugTo", SLUG_TO);
+            sql.append(" AND l.high_end");
         }
         if (filter.sellerKind() != null) {
             sql.append(" AND l.seller_kind = :sellerKind");

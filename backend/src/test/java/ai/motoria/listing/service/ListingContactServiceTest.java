@@ -52,6 +52,28 @@ class ListingContactServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void verifiedBuyersOnlyClosesThePublicExitButNotTheCheckedOne() throws Exception {
+        listing.changeContactWhatsapp("50688887777");
+        Field status = Listing.class.getDeclaredField("status");
+        status.setAccessible(true);
+        status.set(listing, ListingStatus.PUBLISHED);
+        when(redis.value(String.class)).thenThrow(new IllegalStateException("redis down"));
+        ai.motoria.common.port.ListingContactGatePort gate = mock(ai.motoria.common.port.ListingContactGatePort.class);
+        when(gate.verifiedBuyersOnly(listing.getId())).thenReturn(true);
+        jakarta.enterprise.inject.Instance<ai.motoria.common.port.ListingContactGatePort> gates =
+                mock(jakarta.enterprise.inject.Instance.class);
+        when(gates.iterator()).thenAnswer(invocation -> java.util.List.of(gate).iterator());
+        service.contactGates = gates;
+
+        ai.motoria.common.exception.ForbiddenOperationException closed = assertThrows(
+                ai.motoria.common.exception.ForbiddenOperationException.class,
+                () -> service.sellerWhatsappUrl(listing.getId(), "1.2.3.4", "ua"));
+        assertEquals("HIGH_END_VERIFIED_BUYERS_ONLY", closed.getCode());
+        assertTrue(service.verifiedBuyerWhatsappUrl(listing.getId(), null, null).startsWith("https://wa.me/50688887777"));
+    }
+
+    @Test
     void normalizesTheNumberOrRemovesIt() {
         assertEquals("50688887777", ListingContactService.normalize("8888-7777", "506"));
         assertEquals("50688887777", ListingContactService.normalize("+506 8888 7777", "506"));

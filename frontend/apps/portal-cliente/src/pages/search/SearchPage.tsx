@@ -59,6 +59,7 @@ import { SearchToast, type ToastMessage } from './SearchToast';
 import { SponsorCard, SponsorRail } from '../../components/sponsors/Sponsors';
 import { sponsorSlots } from '../../components/sponsors/sponsors';
 import { Fragment } from 'react';
+import { BuyTabs } from '../highend/BuyTabs';
 import './search.css';
 
 // Busqueda publica (add-busqueda-dinamica, design D9 a D13). Escritorio: panel lateral fijo y resultados en vivo (los
@@ -619,6 +620,8 @@ export function SearchPage() {
       ) : (
         <>
           <div className="m-search-hero">
+            {/* add-gama-alta-coleccion: «Gama alta y colección» como pestaña de «Comprar». */}
+            <BuyTabs />
             <PageTitle subtitle={t('search.subtitle')}>{t('search.title')}</PageTitle>
 
             <form
