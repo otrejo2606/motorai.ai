@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { shareTitle, useHighEndListing, useListing, useReportVerifyClick } from '@motoria/api';
+import { shareTitle, sortPhotosForGallery, useHighEndListing, useListing, useReportVerifyClick } from '@motoria/api';
 import {
   Alert,
   AttributeList,
@@ -48,6 +48,9 @@ import { HighEndPanel } from './highend/HighEndPanel';
 import { useDistanceKm } from '../components/location/DistanceLabel';
 import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
 import { listingCrumbs } from './listing/listingCrumbs';
+
+/** Fotos a la vista en la galería de la ficha: la principal y cuatro miniaturas. */
+const GALLERY_VISIBLE = 5;
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -119,7 +122,8 @@ export function ListingDetailPage() {
   const declaredAttributes = attributes.filter((attribute) => !attribute.verified);
   // Puede faltar si el backend todavia no tiene V11 (despliegue escalonado); entonces no se muestran las secciones.
   const equipment = data.equipment ?? null;
-  const photos = data.photos.filter((photo) => Boolean(photo.publicUrl));
+  // La portada es el frente del vehículo, no la primera toma por orden alfabético (el tablero).
+  const photos = sortPhotosForGallery(data.photos.filter((photo) => Boolean(photo.publicUrl)));
   const name = data.title || [data.brand, data.model, data.modelYear].filter(Boolean).join(' ') || t('listing.untitled');
   // Linea de metadatos del encabezado (design D24): carroceria, transmision, combustible, ubicacion y kilometraje con
   // el separador de miles del idioma (useFormat usa Intl.NumberFormat: «45 000 km» en es-CR, «45,000 km» en en-US).
@@ -142,7 +146,7 @@ export function ListingDetailPage() {
     <article className={published ? 'm-listing-with-actionbar' : undefined}>
       {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
       <ResultsNav listingId={data.id} />
-      <PageTitle subtitle={priceText}>{name}</PageTitle>
+      <PageTitle subtitle={<strong className="m-listing-price">{priceText}</strong>}>{name}</PageTitle>
       {/* add-tipo-cambio-bccr: equivalente en la otra moneda con la tasa diaria y su fluctuación a 30 días. */}
       <ExchangeRateNote price={data.price} currency={data.currency} />
       {distanceKm !== null ? (
@@ -174,8 +178,10 @@ export function ListingDetailPage() {
       {data.status === 'PUBLISHED' ? <ListingWarrantyBadge listingId={data.id} /> : null}
       {photos.length > 0 ? (
         <section className="m-listing-gallery" aria-label={t('listing.photos')}>
-          {photos.map((photo, index) => {
+          {/* Principal + máximo 4 miniaturas; el resto se ve en el visor («Ver las N fotos»). */}
+          {photos.slice(0, GALLERY_VISIBLE).map((photo, index) => {
             const label = t('photoProtocol.slots.' + photo.slot + '.label');
+            const hidden = index === GALLERY_VISIBLE - 1 ? photos.length - GALLERY_VISIBLE : 0;
             return (
               <figure key={photo.slot} className={index === 0 ? 'm-listing-gallery__main' : 'm-listing-gallery__item'}>
                 <button
@@ -186,11 +192,21 @@ export function ListingDetailPage() {
                   onClick={() => setViewerIndex(index)}
                 >
                   <img className="m-photo" src={photo.publicUrl ?? ''} alt="" loading={index === 0 ? 'eager' : 'lazy'} />
+                  {hidden > 0 ? (
+                    <span className="m-listing-gallery__more" aria-hidden="true">
+                      +{hidden}
+                    </span>
+                  ) : null}
                 </button>
                 <figcaption aria-hidden="true">{label}</figcaption>
               </figure>
             );
           })}
+          {photos.length > 1 ? (
+            <button type="button" className="m-listing-gallery__all" aria-haspopup="dialog" onClick={() => setViewerIndex(0)}>
+              {t('listing.gallery.viewAll', { count: photos.length })}
+            </button>
+          ) : null}
         </section>
       ) : null}
       <PhotoLightbox

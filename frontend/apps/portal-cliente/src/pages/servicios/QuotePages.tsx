@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
@@ -58,6 +58,19 @@ export function QuoteRequestPage() {
     if (!findingId && damages.data && damages.data.length > 0) setFindingId(damages.data[0]!.findingId);
   }, [damages.data, findingId]);
   const totalPhotos = photos.length + (damage?.photos.length ?? 0);
+  const navigate = useNavigate();
+  // Varias fotos de una vez: se suben en orden y solo hasta completar el máximo; si una falla, las demás siguen.
+  const addPhotos = async (files: File[]) => {
+    const room = Math.max(0, MAX_PHOTOS - totalPhotos);
+    for (const file of files.slice(0, room)) {
+      try {
+        const media = await upload.mutateAsync({ file, kind: 'SERVICE_PHOTO' });
+        setPhotos((list) => [...list, { id: media.id, preview: URL.createObjectURL(file) }]);
+      } catch {
+        // El error queda en upload.error y se muestra bajo las fotos.
+      }
+    }
+  };
   const minimum = damage ? 1 : MIN_PHOTOS;
   const label = (value: string, group: string) => {
     const key = group + '.' + value;
@@ -118,14 +131,11 @@ export function QuoteRequestPage() {
           <FileField
             label={upload.isPending ? t('carServices.quote.uploading') : t('carServices.quote.addPhoto')}
             accept={acceptFor('SERVICE_PHOTO')}
-            capture="environment"
+            multiple
+            buttonLabel={t('carServices.quote.choosePhotos')}
             disabled={upload.isPending}
-            onFile={(file) =>
-              upload.mutate(
-                { file, kind: 'SERVICE_PHOTO' },
-                { onSuccess: (media) => setPhotos((list) => [...list, { id: media.id, preview: URL.createObjectURL(file) }]) },
-              )
-            }
+            onFile={() => undefined}
+            onFiles={(files) => void addPhotos(files)}
           />
         ) : null}
         {upload.error ? <ErrorAlert error={upload.error} /> : null}
@@ -151,15 +161,22 @@ export function QuoteRequestPage() {
             disabled={totalPhotos < minimum || description.trim().length < 10 || !place || upload.isPending}
             loading={request.isPending}
             onClick={() =>
-              request.mutate({
-                category: 'BODY_PAINT',
-                description: description.trim(),
-                photos: photos.map((photo) => photo.id),
-                vehicle: vehicle ?? {},
-                placeCode: place,
-                inspectionId: damage ? inspectionId : null,
-                findingId: damage ? damage.findingId : null,
-              })
+              request.mutate(
+                {
+                  category: 'BODY_PAINT',
+                  description: description.trim(),
+                  photos: photos.map((photo) => photo.id),
+                  vehicle: vehicle ?? {},
+                  placeCode: place,
+                  inspectionId: damage ? inspectionId : null,
+                  findingId: damage ? damage.findingId : null,
+                },
+                {
+                  // Va directo a la cotización creada, donde llegan las respuestas de los talleres.
+                  onSuccess: (created) =>
+                    navigate('/mis-servicios/cotizaciones/' + encodeURIComponent(created.id), { state: { justSent: created.sent } }),
+                },
+              )
             }
           >
             {t('carServices.quote.send')}
@@ -211,6 +228,9 @@ export function QuoteComparePage() {
   const [chosen, setChosen] = useState<PartnerQuoteView | null>(null);
   const [slot, setSlot] = useState<ServiceSlot | null>(null);
   const data = request.data;
+  // Al llegar recién enviada la solicitud (QuoteRequestPage) se confirma a cuántos talleres fue.
+  const sentState = (useLocation().state as { justSent?: unknown } | null)?.justSent;
+  const justSent = typeof sentState === 'number' ? sentState : null;
   useBreadcrumbs(data ? { current: data.code } : null);
   if (request.isLoading) return <Loading />;
   if (request.error || !data) return <ErrorAlert error={request.error} />;
@@ -224,6 +244,7 @@ export function QuoteComparePage() {
         </p>
         <Badge tone={data.status === 'OPEN' ? 'info' : 'neutral'}>{t('carServices.quoteStatus.' + data.status)}</Badge>
       </header>
+      {justSent !== null ? <Alert tone="success">{t('carServices.quote.justSent', { count: justSent })}</Alert> : null}
       <section className="m-svc-box">
         <p>{data.description}</p>
         <div className="m-svc-thumbs m-svc-thumbs--big">

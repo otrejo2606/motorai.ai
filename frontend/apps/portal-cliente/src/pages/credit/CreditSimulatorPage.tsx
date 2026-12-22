@@ -22,6 +22,7 @@ import {
   type CreditComparisonRequest,
   type ListingDetail,
   type LoanCurrency,
+  sortPhotosForGallery,
 } from '@motoria/api';
 import {
   Button,
@@ -89,7 +90,7 @@ function CarSummary({ listing }: { listing: ListingDetail }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const name = [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || listing.title || t('listing.untitled');
-  const photo = listing.photos.find((item) => item.publicUrl)?.publicUrl;
+  const photo = sortPhotosForGallery(listing.photos).find((item) => item.publicUrl)?.publicUrl;
   const details = [
     listing.mileage !== null ? t('creditCompare.car.km', { km: format.number(listing.mileage) }) : null,
     listing.trustSeal?.status === 'ACTIVE' ? t('creditCompare.car.seal') : null,

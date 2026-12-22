@@ -7,6 +7,7 @@ import {
   type FairPrice,
   type ListingDetail,
   type ListingSummary,
+  sortPhotosForGallery,
 } from '@motoria/api';
 import { CertificationBadge, ErrorAlert, Loading, SpecFieldIcon, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
@@ -157,7 +158,7 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
   const drivetrain = summary?.drivetrain ?? detail?.equipment?.drivetrain ?? null;
 
   const photos = detail
-    ? detail.photos.filter((photo) => Boolean(photo.publicUrl))
+    ? sortPhotosForGallery(detail.photos.filter((photo) => Boolean(photo.publicUrl)))
     : summary?.coverPhotoUrl
       ? [{ slot: 'COVER', publicUrl: summary.coverPhotoUrl }]
       : [];

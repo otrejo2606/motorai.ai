@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   forwardRef,
   useId,
@@ -201,29 +202,48 @@ export interface FileFieldProps {
   accept: string;
   hint?: ReactNode;
   disabled?: boolean;
+  /** Solo para los botones que abren la cámara a propósito; un selector normal no lo lleva (deja elegir de la galería). */
   capture?: 'user' | 'environment';
   onFile: (file: File) => void;
+  /** Permite elegir varios archivos a la vez; llegan todos a onFiles (o uno por uno a onFile si no se da). */
+  multiple?: boolean;
+  onFiles?: (files: File[]) => void;
+  /** Texto del botón; por defecto «Elegir archivo» / «Elegir archivos» en el idioma del portal. */
+  buttonLabel?: ReactNode;
 }
 
-/** Selector de archivo accesible; el valor se limpia para permitir elegir el mismo archivo otra vez. */
-export function FileField({ label, accept, hint, disabled, capture, onFile }: FileFieldProps) {
+/**
+ * Selector de archivo accesible con botón propio: el control nativo muestra «Choose File / No file chosen» en el
+ * idioma del navegador, no en el del portal. El input sigue ahí (oculto a la vista, enfocable con el teclado) y el
+ * botón es su etiqueta. El valor se limpia para permitir elegir el mismo archivo otra vez.
+ */
+export function FileField({ label, accept, hint, disabled, capture, onFile, multiple, onFiles, buttonLabel }: FileFieldProps) {
   const id = useId();
+  const { t } = useTranslation();
   return (
     <FieldFrame id={id} label={label} hint={hint}>
-      <input
-        id={id}
-        type="file"
-        className="m-file"
-        accept={accept}
-        capture={capture}
-        disabled={disabled}
-        aria-describedby={hint ? id + '-hint' : undefined}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) onFile(file);
-        }}
-      />
+      <span className={disabled ? 'm-file-picker m-file-picker--disabled' : 'm-file-picker'}>
+        <input
+          id={id}
+          type="file"
+          className="m-file m-file--custom"
+          accept={accept}
+          capture={capture}
+          multiple={multiple}
+          disabled={disabled}
+          aria-describedby={hint ? id + '-hint' : undefined}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = '';
+            if (files.length === 0) return;
+            if (onFiles) onFiles(files);
+            else files.forEach((file) => onFile(file));
+          }}
+        />
+        <span className="m-btn m-btn--secondary m-file-picker__button" aria-hidden="true">
+          {buttonLabel ?? t(multiple ? 'common.chooseFiles' : 'common.chooseFile')}
+        </span>
+      </span>
     </FieldFrame>
   );
 }

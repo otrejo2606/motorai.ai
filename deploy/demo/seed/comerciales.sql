@@ -37,3 +37,19 @@ SELECT id, requested_by, created_at FROM vehicle.vehicle WHERE id IN ('c0000000-
 ON CONFLICT DO NOTHING;
 UPDATE vehicle.vehicle SET registry_data_by = requested_by
  WHERE registry_data_by IS NULL AND id IN ('c0000000-0000-4000-8000-000000000011', 'c0000000-0000-4000-8000-000000000012');
+
+-- Horarios para ver el vehículo (appointment.availability_window): sin ellos, «Agendar cita» no ofrecía ninguna hora
+-- en ningún anuncio de la demo y el comprador no tenía cómo contactar al vendedor. Cada anuncio publicado del seed
+-- recibe ventanas ficticias de lunes a sábado (entre semana 9:00–17:00, sábado 9:00–13:00, hora de Costa Rica). Va en
+-- este archivo porque corre después de los que crean anuncios (seed.sql, gama-alta.sql y este). Idempotente: el id
+-- sale del anuncio y el día, y no pisa los horarios que el vendedor haya guardado desde el portal.
+INSERT INTO appointment.availability_window (id, listing_id, seller_id, day_of_week, starts_at, ends_at, created_at, created_by, updated_at, updated_by)
+SELECT md5('demo-horario:' || l.id::text || ':' || d.day)::uuid, l.id, l.seller_id, d.day, d.starts_at, d.ends_at,
+       now(), 'demo-seed', now(), 'demo-seed'
+  FROM listing.listing l
+ CROSS JOIN (VALUES ('MONDAY', TIME '09:00', TIME '17:00'), ('TUESDAY', TIME '09:00', TIME '17:00'),
+                    ('WEDNESDAY', TIME '09:00', TIME '17:00'), ('THURSDAY', TIME '09:00', TIME '17:00'),
+                    ('FRIDAY', TIME '09:00', TIME '17:00'), ('SATURDAY', TIME '09:00', TIME '13:00')) AS d (day, starts_at, ends_at)
+ WHERE l.created_by = 'demo-seed' AND l.status = 'PUBLISHED'
+   AND NOT EXISTS (SELECT 1 FROM appointment.availability_window w WHERE w.listing_id = l.id AND w.created_by <> 'demo-seed')
+ON CONFLICT (id) DO NOTHING;

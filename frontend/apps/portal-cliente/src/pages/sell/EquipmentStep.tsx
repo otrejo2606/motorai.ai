@@ -69,9 +69,9 @@ import { QUICK_PICKS, bodyTypeFromRegistry, featureMatches, foldText } from './e
 import { TiveUploadPanel } from '../../components/TiveUploadPanel';
 
 // Paso «Equipamiento» del asistente de venta (add-caracteristicas-vehiculo, design D11 a D13 y D17 a D23): estado
-// declarado (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos en pestanas por categoria. Sin
-// botones propios de navegacion: se sale por el indicador de pasos, que antes llama a la guarda de este paso (guarda lo
-// pendiente con el PUT del bloque equipment). El layout de movil, tableta y escritorio lo pone styles.css (m-equip*).
+// declarado (marchamo y RTV), ficha tecnica y catalogo de caracteristicas con iconos en pestanas por categoria. Se
+// sale con la barra «Guardar y continuar / Volver» del pie o por el indicador de pasos; ambos llaman antes a la guarda
+// de este paso (guarda lo pendiente con el PUT del bloque equipment). El layout de movil, tableta y escritorio lo pone styles.css (m-equip*).
 
 /** Caracteristicas que se muestran como interruptor y no como baldosa (design D21). */
 const SWITCH_FEATURES: readonly VehicleFeature[] = ['REFRIGERATION_UNIT_WORKING'];
@@ -424,7 +424,7 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
   const extraLength = extraText.length;
 
   return (
-    // Sin boton de envio: se sale por el indicador de pasos (design D17); Enter en un campo no envia el formulario.
+    // Enter en un campo no envia el formulario: se guarda con la barra del pie o al salir por el indicador de pasos.
     <form className="m-form" noValidate onSubmit={(event) => event.preventDefault()}>
       <ErrorAlert error={listing.error} />
       <ErrorAlert error={save.error} />
@@ -863,6 +863,16 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
             </p>
           </section>
         </div>
+      </div>
+
+      {/* Misma barra que los demás pasos: guarda lo declarado (PUT del bloque equipment) y sigue, o vuelve. */}
+      <div className="m-actions">
+        <Button type="button" loading={save.isPending} disabled={save.isPending} onClick={() => void leaveTo('sale')}>
+          {editable && !missingData ? t('sell.sale.saveAndContinue') : t('common.continue')}
+        </Button>
+        <Button type="button" variant="secondary" disabled={save.isPending} onClick={() => void leaveTo('data')}>
+          {t('common.back')}
+        </Button>
       </div>
     </form>
   );

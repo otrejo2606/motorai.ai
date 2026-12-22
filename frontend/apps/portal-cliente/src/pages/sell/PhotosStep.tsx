@@ -55,6 +55,9 @@ function SlotCard({
   // Al adjuntar, el servidor valida el angulo en la misma solicitud y la respuesta ya trae el resultado (design D2).
   const onFile = (file: File) => {
     setMode('idle');
+    // Un error anterior (p. ej. poca resolución) no debe quedar a la vista mientras se sube la foto nueva.
+    setPhoto.reset();
+    removePhoto.reset();
     upload.mutate(
       { file, kind: 'LISTING_PHOTO', photoSlot: slot.code },
       {
@@ -111,7 +114,7 @@ function SlotCard({
         label={photo ? t('photoProtocol.replace') : t('photoProtocol.choose')}
         hint={t('photoProtocol.fileHint', { size: Math.round(limits.maxPhotoBytes / 1048576) })}
         accept={acceptFor('LISTING_PHOTO')}
-        capture="environment"
+        buttonLabel={t('photoProtocol.chooseButton')}
         disabled={busy}
         onFile={onFile}
       />

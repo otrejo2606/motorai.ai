@@ -866,6 +866,40 @@ a.m-btn {
   min-height: 44px;
 }
 
+/* Selector de archivo con botón propio (FileField): el input nativo cubre el botón, invisible pero enfocable. */
+.m-file-picker {
+  position: relative;
+  display: inline-flex;
+}
+
+.m-file--custom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.m-file--custom:disabled {
+  cursor: not-allowed;
+}
+
+.m-file-picker__button {
+  min-height: 44px;
+  pointer-events: none;
+}
+
+.m-file--custom:focus-visible + .m-file-picker__button {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-file-picker--disabled .m-file-picker__button {
+  opacity: 0.55;
+}
+
 fieldset.m-fieldset {
   border: 1px solid var(--m-color-border);
   border-radius: var(--m-radius);
@@ -2458,8 +2492,11 @@ fieldset.m-choice {
   }
 }
 
-/* Galería del anuncio: la primera foto grande, arriba, y las demás en miniatura al lado o debajo. */
+/* Galería del anuncio: la foto principal y hasta cuatro miniaturas; el resto se abre en el visor («Ver las N fotos»).
+   Móvil: principal arriba y las miniaturas en una fila de cuatro. Escritorio: principal a la izquierda y las
+   miniaturas en una cuadrícula de 2 × 2 a la derecha, de la misma altura que la principal. */
 .m-listing-gallery {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--m-space-2, 0.5rem);
@@ -2469,6 +2506,7 @@ fieldset.m-choice {
 .m-listing-gallery figure {
   margin: 0;
   position: relative;
+  min-width: 0;
 }
 
 .m-listing-gallery__main {
@@ -2485,6 +2523,10 @@ fieldset.m-choice {
   position: absolute;
   left: 0.5rem;
   bottom: 0.5rem;
+  max-width: calc(100% - 1rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   background: rgb(11 28 36 / 0.72);
@@ -2492,14 +2534,81 @@ fieldset.m-choice {
   font-size: 0.75rem;
 }
 
+/* En las miniaturas del móvil el rótulo tapaba casi toda la foto: solo lo lleva la principal. */
+.m-listing-gallery__item figcaption {
+  display: none;
+}
+
+/* El botón de cada foto es la referencia del «+N». */
+.m-listing-gallery__open {
+  position: relative;
+}
+
+/* «+N» sobre la última miniatura cuando quedan fotos sin mostrar. */
+.m-listing-gallery__more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--m-radius);
+  background: rgb(11 28 36 / 0.62);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.m-listing-gallery__all {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-listing-gallery__all:hover {
+  border-color: var(--m-color-primary);
+}
+
 @media (min-width: 900px) {
   .m-listing-gallery:has(.m-listing-gallery__item) {
-    grid-template-columns: 3fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
 
   .m-listing-gallery:has(.m-listing-gallery__item) .m-listing-gallery__main {
     grid-column: 1;
-    grid-row: span 3;
+    grid-row: 1 / span 2;
+  }
+
+  /* La principal ocupa dos filas de miniaturas: misma proporción 16:9 en todas para que las alturas cuadren. */
+  .m-listing-gallery:has(.m-listing-gallery__item) .m-listing-gallery__main .m-listing-gallery__open,
+  .m-listing-gallery:has(.m-listing-gallery__item) .m-listing-gallery__main .m-photo {
+    height: 100%;
+    max-height: none;
+  }
+
+  .m-listing-gallery__item .m-photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .m-listing-gallery__item figcaption {
+    display: block;
+  }
+
+  /* Con la cuadrícula, «Ver las N fotos» va sobre la foto principal. */
+  .m-listing-gallery:has(.m-listing-gallery__item) .m-listing-gallery__all {
+    position: absolute;
+    left: 0.75rem;
+    top: 0.75rem;
+    grid-column: auto;
+    box-shadow: var(--m-shadow-sm);
   }
 }
 
@@ -3477,4 +3586,24 @@ fieldset.m-choice {
 /* Reserva de altura mientras llega el código de la pantalla: el pie no sube y vuelve a bajar. */
 .m-route-fallback {
   min-height: 70vh;
+}
+
+/* Ficha del anuncio: el precio en tamaño de título, justo debajo del nombre. */
+.m-page-title__subtitle:has(.m-listing-price) {
+  margin-bottom: 12px;
+}
+
+.m-listing-price {
+  display: inline-block;
+  color: var(--m-color-text);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@media (min-width: 900px) {
+  .m-listing-price {
+    font-size: 2rem;
+  }
 }

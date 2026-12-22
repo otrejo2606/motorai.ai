@@ -290,3 +290,10 @@
     transition: none;
   }
 }
+
+/* Anclas de la ficha (#agendar, #preguntas): quedan debajo de la cabecera fija, no tapadas por ella. */
+#agendar,
+#preguntas,
+.m-appt-booking {
+  scroll-margin-top: 96px;
+}

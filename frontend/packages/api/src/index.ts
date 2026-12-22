@@ -48,3 +48,4 @@ export * from './auditLog';
 export * from './exchangeRate';
 export * from './fiscalStats';
 export * from './services';
+export * from './photoOrder';
