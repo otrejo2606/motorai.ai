@@ -60,4 +60,10 @@ describe('GuidedCamera (ventana modal)', () => {
     expect(document.body.style.overflow).toBe('');
     expect(document.activeElement).toBe(opener);
   });
+
+  it('en la sesión encadenada muestra el avance y ofrece salir y seguir después', () => {
+    render(<GuidedCamera slot="REAR" chain="Foto 3 de 13" onCapture={vi.fn()} onCancel={vi.fn()} onSkip={vi.fn()} />);
+    expect(screen.getByText('Foto 3 de 13')).toBeTruthy();
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toContain('Trasera');
+  });
 });

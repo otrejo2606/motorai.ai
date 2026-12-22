@@ -430,3 +430,59 @@
   font-size: 1.5rem;
   font-weight: 800;
 }
+
+/* «Mis anuncios» en móvil (menos de 700 px): una tarjeta por anuncio con la acción principal y «Más». */
+.m-mylist-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.m-mylist-card__title {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.m-mylist-card__price {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.m-mylist-card__price .m-mylist__note {
+  font-weight: 400;
+}
+
+.m-mylist-card__status,
+.m-mylist-card__trust {
+  margin: 0 0 8px;
+}
+
+.m-mylist-card__actions {
+  margin-top: 4px;
+}
+
+.m-mylist-card__actions > *,
+.m-mylist-card__more > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.m-mylist-card__more {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-mylist-card__more[hidden] {
+  display: none;
+}
+
+/* Notificación sin leer: además del borde y la negrita, fondo suave para distinguirla de un vistazo. */
+.m-notif--unread {
+  background: var(--m-review-complete-soft);
+}

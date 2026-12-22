@@ -1,8 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from 'react-oidc-context';
-import { InMemoryWebStorage, WebStorageStateStore, type User } from 'oidc-client-ts';
+import { InMemoryWebStorage, UserManager, WebStorageStateStore, type User, type UserManagerSettings } from 'oidc-client-ts';
 
 /**
  * Almacén de la sesión: sessionStorage de la pestaña, para que recargar la página (F5) no cierre la sesión.
@@ -142,26 +142,125 @@ export function useRoles(rolesClaim: string): string[] {
 }
 
 function currentReturnState(): ReturnState {
-  return { returnTo: window.location.pathname + window.location.search };
+  return { returnTo: window.location.pathname + window.location.search + window.location.hash };
 }
 
+/**
+ * Inicia sesión y vuelve a la página actual (o a `returnTo`, una ruta interna). Todos los botones «Iniciar sesión»
+ * del portal deben usar este helper: un signinRedirect() sin state deja a la persona en el inicio.
+ */
 export function useSignIn() {
   const auth = useAuth();
+  // Admite usarse directo como onClick: el evento del clic no es una ruta y se ignora.
+  return (returnTo?: unknown) => {
+    const state = typeof returnTo === 'string' ? { returnTo } : currentReturnState();
+    void auth.signinRedirect({ state });
+  };
+}
+
+/** Endpoint de registro de Keycloak, hermano del de autorización (…/protocol/openid-connect/registrations). */
+export function registrationEndpoint(authorizationEndpoint: string): string {
+  return authorizationEndpoint.replace(/\/auth(\?.*)?$/, '/registrations');
+}
+
+/**
+ * Abre el formulario de registro de Keycloak, sin pantalla propia. Si el servidor anuncia el parámetro estándar
+ * OIDC prompt=create (Keycloak 26.1 o posterior) se usa ese; si no (Keycloak 26.0 lo ignora y muestra el inicio de
+ * sesión), se envía la misma solicitud al endpoint de registro del realm. En ambos casos el retorno es el normal:
+ * /callback con el código y el state, que atiende el UserManager principal.
+ */
+export async function startSignUp(settings: UserManagerSettings, state: unknown): Promise<void> {
+  const manager = new UserManager(settings);
+  const metadata = await manager.metadataService.getMetadata();
+  const promptValues = (metadata as { prompt_values_supported?: unknown }).prompt_values_supported;
+  if (Array.isArray(promptValues) && promptValues.includes('create')) {
+    await manager.signinRedirect({ state, prompt: 'create' });
+    return;
+  }
+  const authorizationEndpoint = metadata.authorization_endpoint;
+  if (!authorizationEndpoint) {
+    await manager.signinRedirect({ state });
+    return;
+  }
+  const registration = new UserManager({
+    ...settings,
+    metadata: { ...metadata, authorization_endpoint: registrationEndpoint(authorizationEndpoint) },
+  });
+  await registration.signinRedirect({ state });
+}
+
+export function useSignUp() {
+  const auth = useAuth();
   return () => {
-    void auth.signinRedirect({ state: currentReturnState() });
+    const state = currentReturnState();
+    // Si no se pudo leer la configuración del servidor, se cae al inicio de sesión (que enlaza al registro).
+    startSignUp(auth.settings, state).catch(() => auth.signinRedirect({ state }));
   };
 }
 
 /**
- * Registro de usuarios en la pantalla de Keycloak, sin pantalla propia:
- * se usa el parametro estandar OIDC prompt=create (Keycloak lo atiende con su formulario de registro
- * si el realm tiene habilitado el registro de usuarios).
+ * Acción pendiente sencilla que se retoma al volver de iniciar sesión (por ejemplo, guardar un favorito). Vive en
+ * el sessionStorage de la pestaña, sin datos personales: solo el tipo de acción y el id público del recurso.
  */
-export function useSignUp() {
+const PENDING_ACTION_KEY = 'motoria.pendingAction';
+const PENDING_ACTION_MAX_AGE_MS = 15 * 60 * 1000;
+
+export function setPendingAction(type: string, id: string): void {
+  try {
+    window.sessionStorage.setItem(PENDING_ACTION_KEY, JSON.stringify({ type, id, at: Date.now() }));
+  } catch {
+    // Sin almacenamiento: la persona repite la acción tras iniciar sesión.
+  }
+}
+
+/** Devuelve true (y la borra) si hay una acción pendiente reciente de ese tipo para ese recurso. */
+export function takePendingAction(type: string, id: string): boolean {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_ACTION_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { type?: unknown; id?: unknown; at?: unknown };
+    const fresh = typeof parsed.at === 'number' && Date.now() - parsed.at < PENDING_ACTION_MAX_AGE_MS;
+    if (!fresh) {
+      window.sessionStorage.removeItem(PENDING_ACTION_KEY);
+      return false;
+    }
+    if (parsed.type !== type || parsed.id !== id) return false;
+    window.sessionStorage.removeItem(PENDING_ACTION_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ruta /callback. Mientras la URL trae la respuesta de Keycloak (code/state) solo se espera: el destino lo decide
+ * onSigninCallback con el returnTo guardado. Antes esta ruta navegaba al inicio en cuanto había sesión y pisaba el
+ * retorno (React Router aplica la navegación como transición, después de que la sesión ya está en el estado).
+ */
+export function SignInCallback({ fallback = '/' }: { fallback?: string }) {
   const auth = useAuth();
-  return () => {
-    void auth.signinRedirect({ state: currentReturnState(), prompt: 'create' });
-  };
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const hasResponse = params.has('code') || params.has('state') || params.has('error');
+  const waiting = hasResponse && !auth.error;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    // Red de seguridad: una URL /callback vieja o abierta a mano no debe dejar la pantalla esperando para siempre.
+    const timer = window.setTimeout(() => navigate(fallback, { replace: true }), 15000);
+    return () => window.clearTimeout(timer);
+  }, [waiting, navigate, fallback]);
+  if (auth.error) {
+    return (
+      <RequireAuth>
+        <Navigate to={fallback} replace />
+      </RequireAuth>
+    );
+  }
+  if (waiting || auth.isLoading || auth.activeNavigator) {
+    return <Loading />;
+  }
+  return <Navigate to={fallback} replace />;
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {

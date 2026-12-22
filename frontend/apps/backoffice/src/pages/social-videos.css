@@ -200,3 +200,18 @@
     align-items: start;
   }
 }
+
+/* Buscador del anuncio al crear un video. */
+.m-video-picker__results {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.m-video-picker__results .m-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}

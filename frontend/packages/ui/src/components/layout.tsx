@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, matchPath, useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES } from '@motoria/i18n';
 import { BreadcrumbProvider, ScrollToTopOnNavigate } from './navigation';
+import { useScrollableRegions } from './scrollRegions';
 
 /**
  * Selector de idioma. `compact` (cabecera del portal) muestra el código (ES, EN) para que el menú quepa en una línea;
@@ -325,6 +326,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { t } = useTranslation();
+  useScrollableRegions(t('common.scrollableTable'));
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();

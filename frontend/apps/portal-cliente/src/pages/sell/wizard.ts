@@ -1,16 +1,16 @@
 /**
- * Orden del asistente (add-consulta-credid-vehiculos): placa, datos declarados y fotos primero; luego la consulta al
- * Registro Nacional por convenio (Credid). Solo si el registro no pudo responder se pide el informe PDF (contingencia)
- * y se espera su revision; al final, la ficha verificada y el envio. El equipamiento, el marchamo, la RTV y la ficha
- * tecnica van despues de los datos declarados (add-caracteristicas-vehiculo). «Venta y citas» (traspaso con notario
- * aliado, quien lo paga y el horario para mostrar el vehiculo) va despues del equipamiento (add-citas-y-compraventa).
+ * Orden del asistente. Los diez pasos se agrupan en cuatro etapas visibles (SELL_STAGES): «Su carro» (placa y datos
+ * del anuncio), «Fotos» (las tomas del protocolo), «Detalles y precio» (equipamiento, y venta y citas) y «Verificar y
+ * enviar» (consulta al Registro Nacional por convenio; solo si el registro no pudo responder se pide el informe PDF y
+ * se espera su revision; luego la ficha verificada y el envio). Ningun paso se quito: los valores de ?step= son los
+ * mismos de siempre, y por eso un enlace guardado sigue abriendo su paso.
  */
 export const SELL_STEPS = [
   'plate',
   'data',
+  'photos',
   'equipment',
   'sale',
-  'photos',
   'lookup',
   'registry',
   'status',
@@ -40,6 +40,71 @@ export interface WizardProps {
   go: (step: SellStep, ids?: WizardIds) => void;
   /** El paso registra su guarda al montarse y la quita (null) al desmontarse. */
   registerLeaveGuard?: (guard: LeaveGuard | null) => void;
+}
+
+/**
+ * Etapas visibles del asistente. Cada etapa tiene partes; una parte agrupa los pasos que el vendedor ve como uno solo
+ * (la consulta al registro, el informe PDF de contingencia y su revision son «Registro Nacional»). La clave de la
+ * parte es su primer paso, que es tambien el que se abre al elegirla.
+ */
+export const SELL_STAGES = [
+  { key: 'car', parts: [['plate'], ['data']] },
+  { key: 'photos', parts: [['photos']] },
+  { key: 'details', parts: [['equipment'], ['sale']] },
+  { key: 'verify', parts: [['lookup', 'registry', 'status'], ['vehicle'], ['submit']] },
+] as const satisfies readonly { key: string; parts: readonly (readonly SellStep[])[] }[];
+export type SellStageKey = (typeof SELL_STAGES)[number]['key'];
+
+export interface StagePosition {
+  /** Indice de la etapa (0 a 3). */
+  stage: number;
+  /** Indice de la parte dentro de la etapa. */
+  part: number;
+  /** Partes de la etapa. */
+  parts: number;
+}
+
+/** Etapa y parte de un paso. */
+export function stagePosition(step: SellStep): StagePosition {
+  for (let stage = 0; stage < SELL_STAGES.length; stage += 1) {
+    const parts: readonly (readonly SellStep[])[] = SELL_STAGES[stage].parts;
+    const part = parts.findIndex((steps) => steps.includes(step));
+    if (part >= 0) return { stage, part, parts: parts.length };
+  }
+  return { stage: 0, part: 0, parts: 1 };
+}
+
+/** Primer paso de cada parte de una etapa. */
+export function stageEntrySteps(stage: number): SellStep[] {
+  const parts: readonly (readonly SellStep[])[] = SELL_STAGES[stage].parts;
+  return parts.map((steps) => steps[0]);
+}
+
+/**
+ * Paso que se abre al elegir una etapa en la barra: la parte mas avanzada de esa etapa que ya se puede abrir (para
+ * retomar donde se quedo) o, si ninguna se puede, la primera con su motivo de bloqueo.
+ */
+export function stageTarget(
+  stage: number,
+  ids: WizardIds,
+  current: number,
+  furthest: number,
+): { step: SellStep; block: StepBlock | null } {
+  const entries = stageEntrySteps(stage);
+  const reached = Math.max(furthest, current);
+  let open: SellStep | null = null;
+  for (const entry of entries) {
+    const index = SELL_STEPS.indexOf(entry);
+    if (stepBlock(index, ids, current, furthest) === null && (open === null || index <= reached)) open = entry;
+  }
+  if (open) return { step: open, block: null };
+  return { step: entries[0], block: stepBlock(SELL_STEPS.indexOf(entries[0]), ids, current, furthest) };
+}
+
+/** Avance total en porcentaje (0 a 100) segun la parte actual; cada etapa pesa lo mismo. */
+export function wizardProgress(step: SellStep): number {
+  const position = stagePosition(step);
+  return Math.round(((position.stage + position.part / position.parts) / SELL_STAGES.length) * 100);
 }
 
 export function isSellStep(value: string | null): value is SellStep {

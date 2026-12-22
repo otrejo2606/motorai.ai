@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useFavoriteIds, useToggleFavorite } from '@motoria/api';
-import { useErrorMessage, useSignIn } from '@motoria/ui';
+import { setPendingAction, takePendingAction, useErrorMessage, useSignIn } from '@motoria/ui';
 import '../pages/market/market.css';
 
 function HeartIcon({ filled }: { filled: boolean }) {
@@ -15,6 +15,8 @@ function HeartIcon({ filled }: { filled: boolean }) {
 
 /** Tiempo que el aviso de error queda visible antes de cerrarse solo. */
 export const FAVORITE_ERROR_TIMEOUT_MS = 6000;
+
+const PENDING_FAVORITE = 'favorite';
 
 /**
  * Corazon de favoritos (add-captacion-mercado, design D3). Con sesion, guarda o quita; el estado sale de
@@ -55,11 +57,25 @@ export function FavoriteButton({ listingId, name, compact = false }: { listingId
     );
   };
   const saved = auth.isAuthenticated && (ids.data ?? []).includes(listingId);
+
+  // Al volver de iniciar sesión se retoma el «Guardar» que la persona pulsó sin sesión (una sola vez).
+  const idsReady = auth.isAuthenticated && ids.data !== undefined;
+  useEffect(() => {
+    if (!idsReady) return;
+    if (takePendingAction(PENDING_FAVORITE, listingId) && !saved) onToggle();
+    // Solo al quedar lista la sesión y la lista de favoritos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idsReady, listingId]);
   const className = 'm-fav' + (saved ? ' m-fav--on' : '') + (compact ? ' m-fav--compact' : '');
 
   if (!auth.isAuthenticated) {
     return (
-      <button type="button" className={className} aria-label={t('market.favorites.signInToSave', { name })} onClick={signIn}>
+      <button type="button" className={className} aria-label={t('market.favorites.signInToSave', { name })}
+        onClick={() => {
+          setPendingAction(PENDING_FAVORITE, listingId);
+          signIn();
+        }}
+      >
         <HeartIcon filled={false} />
         {compact ? null : <span>{t('market.favorites.save')}</span>}
       </button>

@@ -22,6 +22,8 @@ import {
   type CreditComparisonRequest,
   type ListingDetail,
   type LoanCurrency,
+  sortPhotosForGallery,
+  useProfile,
 } from '@motoria/api';
 import {
   Button,
@@ -89,7 +91,7 @@ function CarSummary({ listing }: { listing: ListingDetail }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const name = [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') || listing.title || t('listing.untitled');
-  const photo = listing.photos.find((item) => item.publicUrl)?.publicUrl;
+  const photo = sortPhotosForGallery(listing.photos).find((item) => item.publicUrl)?.publicUrl;
   const details = [
     listing.mileage !== null ? t('creditCompare.car.km', { km: format.number(listing.mileage) }) : null,
     listing.trustSeal?.status === 'ACTIVE' ? t('creditCompare.car.seal') : null,
@@ -179,6 +181,17 @@ function Chips<T extends string | number>({
 }
 
 /** Confirmacion de la solicitud a UN banco: el comprador eligio este producto (add-comparador-credito). */
+/** Marca de un requisito de la solicitud: cumplido o pendiente, con texto para lectores de pantalla. */
+function RequirementMark({ done }: { done: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span className={done ? 'm-cmp-req m-cmp-req--done' : 'm-cmp-req'}>
+      <span aria-hidden="true">{done ? '✓ ' : '• '}</span>
+      <span className="m-visually-hidden">{t(done ? 'credit.apply.requirementDone' : 'credit.apply.requirementPending')}: </span>
+    </span>
+  );
+}
+
 function ApplyDialog({
   offer,
   comparison,
@@ -197,6 +210,8 @@ function ApplyDialog({
   const create = useCreateCreditApplication();
   const fixPath = create.error ? creditErrorFixPath(errorCode(create.error)) : null;
   const bank = offer.bankName;
+  const profile = useProfile();
+  const identityDone = profile.data ? profile.data.identityLevel !== 'LEVEL_1' : null;
   return (
     <Dialog
       open
@@ -248,6 +263,27 @@ function ApplyDialog({
         <li>{t('credit.apply.shareContact')}</li>
         <li>{t('credit.apply.shareSimulation')}</li>
       </ul>
+      {/* Los requisitos van antes del botón: antes solo aparecían como error después de confirmar. */}
+      <section className="m-cmp-requirements" aria-labelledby="m-cmp-requirements">
+        <h3 id="m-cmp-requirements" className="m-cmp-detail__title">
+          {t('credit.apply.requirementsTitle')}
+        </h3>
+        <ul>
+          <li>
+            {identityDone === null ? null : <RequirementMark done={identityDone} />}
+            {t('credit.apply.requireIdentity')}{' '}
+            {identityDone ? null : <Link to="/identity">{t('credit.apply.fixIdentity')}</Link>}
+          </li>
+          <li>
+            <RequirementMark done={comparison.hasProfile} />
+            {t('credit.apply.requireProfile')}{' '}
+            {comparison.hasProfile ? null : <Link to="/credit/profile">{t('credit.apply.fixProfile')}</Link>}
+          </li>
+          <li>
+            {t('credit.apply.requireConsent')} <Link to="/consents">{t('credit.apply.fixConsent')}</Link>
+          </li>
+        </ul>
+      </section>
       <p className="m-text-muted">{t('credit.notCic')}</p>
       <ErrorAlert error={create.error} />
       {fixPath ? (

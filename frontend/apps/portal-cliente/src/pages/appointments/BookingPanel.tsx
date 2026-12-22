@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
@@ -23,6 +23,26 @@ import './appointments.css';
  * backend responde APPOINTMENT_SLOT_TAKEN con otras horas libres y se ofrecen aqui. Hasta que Motoria confirme no se
  * comparten telefonos ni correos.
  */
+const BOOKING_HASH = '#agendar';
+
+/**
+ * Salida cuando no se puede agendar (sin horas o sin puntos seguros): la pregunta pública al vendedor, que ya existe
+ * en la ficha (#preguntas) y no expone teléfonos ni correos.
+ */
+function AskSellerInstead({ title }: { title: string }) {
+  const { t } = useTranslation();
+  return (
+    <Alert tone="info" title={title}>
+      <p>{t('appointments.booking.askInsteadBody')}</p>
+      <p>
+        <a className="m-btn m-btn--secondary" href="#preguntas">
+          {t('appointments.booking.askInsteadLink')}
+        </a>
+      </p>
+    </Alert>
+  );
+}
+
 export function BookingPanel({ listing }: { listing: ListingDetail }) {
   const { t } = useTranslation();
   const auth = useAuth();
@@ -32,16 +52,41 @@ export function BookingPanel({ listing }: { listing: ListingDetail }) {
   const panelId = useId();
   const ownListing = Boolean(listing.sellerId) && auth.user?.profile.sub === listing.sellerId;
 
+  const location = useLocation();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // El foco va al título sin desplazar la página (el desplazamiento lo hace el ancla o reveal()).
   useEffect(() => {
-    if (open) headingRef.current?.focus();
+    if (open) headingRef.current?.focus({ preventScroll: true });
   }, [open]);
+
+  // «Contactar al vendedor» (#agendar) abre el panel, lo deja a la vista bajo la cabecera fija y le da el foco.
+  // Se atiende el hash de la URL (al llegar desde la búsqueda) y cada clic en un enlace #agendar de la página,
+  // porque repetir el clic con el mismo hash no cambia la URL.
+  useEffect(() => {
+    if (ownListing) return undefined;
+    const reveal = () => {
+      setOpen(true);
+      window.requestAnimationFrame(() => {
+        sectionRef.current?.scrollIntoView({ block: 'start' });
+        headingRef.current?.focus({ preventScroll: true });
+      });
+    };
+    if (location.hash === BOOKING_HASH) reveal();
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (target && (target.getAttribute('href') ?? '').endsWith(BOOKING_HASH)) reveal();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [location.hash, location.key, ownListing]);
 
   if (ownListing) {
     return <p className="m-field__hint m-appt-booking__own">{t('appointments.booking.ownListing')}</p>;
   }
 
   return (
-    <section className="m-card m-appt-booking" aria-label={t('appointments.booking.title')}>
+    <section ref={sectionRef} className="m-card m-appt-booking" aria-label={t('appointments.booking.title')}>
       {!open ? (
         <Button className="m-appt-booking__open" aria-expanded={false} aria-controls={panelId} onClick={() => setOpen(true)}>
           {t('appointments.booking.open')}
@@ -121,7 +166,7 @@ function BookingForm({ listing }: { listing: ListingDetail }) {
     >
       {points.isLoading ? <Loading /> : null}
       <ErrorAlert error={points.error} />
-      {points.data && activePoints.length === 0 ? <Alert tone="info" title={t('appointments.booking.noPoints')} /> : null}
+      {points.data && activePoints.length === 0 ? <AskSellerInstead title={t('appointments.booking.noPoints')} /> : null}
       {activePoints.length > 0 ? (
         <fieldset className="m-fieldset" aria-labelledby={pointLegendId}>
           <legend id={pointLegendId}>{t('appointments.booking.pointLegend')}</legend>
@@ -170,10 +215,17 @@ function BookingForm({ listing }: { listing: ListingDetail }) {
           <legend id={slotLegendId}>{t('appointments.booking.slotLegend')}</legend>
           {slots.isLoading ? <p aria-live="polite">{t('appointments.booking.loadingSlots')}</p> : null}
           <ErrorAlert error={slots.error} />
-          {slots.data ? (
+          {slots.data && slotCount > 0 ? (
             <p className="m-field__hint" aria-live="polite">
-              {slotCount === 0 ? t('appointments.booking.noSlots') : t('appointments.booking.slotsCount', { count: slotCount })}
+              {t('appointments.booking.slotsCount', { count: slotCount })}
             </p>
+          ) : null}
+          {slots.data && slotCount === 0 ? (
+            <div aria-live="polite">
+              <AskSellerInstead
+                title={t(activePoints.length > 1 ? 'appointments.booking.noSlots' : 'appointments.booking.noSlotsSinglePoint')}
+              />
+            </div>
           ) : null}
           {groups.map((group) => (
             <div key={group.day} className="m-appt-day" role="group" aria-label={format.crDay(group.slots[0].startsAt)}>

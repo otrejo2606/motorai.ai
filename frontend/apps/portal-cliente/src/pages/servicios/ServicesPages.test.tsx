@@ -179,8 +179,9 @@ describe('Servicios para su carro', () => {
     show('/servicios/pack/k1?tamano=suv-grande', <PackPage />, '/servicios/pack/:id');
     const buy = await screen.findByRole('button', { name: 'Comprar el pack y pagar' });
     expect((buy as HTMLButtonElement).disabled).toBe(true);
-    const times = await screen.findAllByRole('button', { pressed: false, name: /9:00|09:00/ });
-    expect(times.length).toBe(2);
+    // Cada servicio del pack carga sus horas por separado: se espera a que estén las dos listas.
+    await waitFor(() => expect(screen.getAllByRole('button', { pressed: false, name: /9:00|09:00/ }).length).toBe(2));
+    const times = screen.getAllByRole('button', { pressed: false, name: /9:00|09:00/ });
     fireEvent.click(times[0]!);
     expect((buy as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(times[1]!);

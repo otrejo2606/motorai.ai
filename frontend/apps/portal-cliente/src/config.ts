@@ -28,6 +28,8 @@ export const uploadLimits: UploadLimits = {
 // consentimiento (Consent.currentTextVersion) vienen del backend; no se configuran aqui.
 export const appConfig = {
   apiBaseUrl: env.VITE_API_BASE_URL ?? '',
+  /** Tiempo máximo de una petición al backend, en milisegundos (VITE_API_TIMEOUT_MS; 60 s si no se indica). */
+  requestTimeoutMs: Number(env.VITE_API_TIMEOUT_MS) > 0 ? Number(env.VITE_API_TIMEOUT_MS) : 60_000,
   defaultLanguage: env.VITE_DEFAULT_LANGUAGE ?? 'es',
   country: env.VITE_DEFAULT_COUNTRY ?? 'CR',
   currency: env.VITE_CURRENCY === 'USD' ? 'USD' : 'CRC',

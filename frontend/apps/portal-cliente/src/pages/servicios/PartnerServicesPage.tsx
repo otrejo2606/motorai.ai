@@ -279,6 +279,7 @@ function BookingsTab() {
               {booking.mobile && booking.address ? ' · ' + booking.address : ''}
               {booking.wrapColor ? ' · ' + booking.wrapColor : ''}
             </p>
+            {booking.sizeDeclaredByCustomer === true ? <p className="m-svc-small">{t('carServices.vehicle.sizeDeclared')}</p> : null}
             {booking.customer ? (
               <p className="m-svc-small">{t('carServices.partner.bookings.customer', { name: booking.customer.name ?? '', phone: booking.customer.phone ?? '' })}</p>
             ) : null}

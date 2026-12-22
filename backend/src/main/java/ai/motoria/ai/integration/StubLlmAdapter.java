@@ -125,9 +125,21 @@ public class StubLlmAdapter implements LlmPort {
         String title = (registry.path("BRAND").asText("") + " " + registry.path("MODEL").asText("") + " "
                 + registry.path("YEAR").asText("")).trim();
         ObjectNode root = objectMapper.createObjectNode();
-        root.put("title", title.isEmpty() ? "Vehiculo usado" : title);
-        root.put("description", "Vehiculo con datos registrales verificados por Motoria. Kilometraje: "
-                + input.path("seller").path("mileage").asText("-") + ".");
+        root.put("title", title.isEmpty() ? "Vehículo usado" : title);
+        // Texto de ejemplo del proveedor simulado: no afirma ninguna verificación (eso lo decide la revisión de
+        // Motoria, no el redactor) y deja claro que el vendedor debe completarlo.
+        root.put("description", "Borrador de ejemplo: describa aquí el estado del vehículo, su mantenimiento y sus extras."
+                + mileageSentence(input.path("seller").path("mileage")));
         return root.toString();
+    }
+
+    /** « Kilometraje declarado: 85 000 km.» con separador de miles; vacío si el vendedor no lo indicó. */
+    static String mileageSentence(JsonNode mileage) {
+        long km = mileage == null || mileage.isMissingNode() || mileage.isNull() ? -1 : mileage.asLong(-1);
+        if (km < 0) {
+            return "";
+        }
+        String digits = String.format(java.util.Locale.ROOT, "%,d", km).replace(',', '\u00a0');
+        return " Kilometraje declarado: " + digits + " km.";
     }
 }

@@ -827,3 +827,18 @@
     font-size: 1.375rem;
   }
 }
+
+/* Requisitos de la solicitud de crédito, visibles antes de confirmar. */
+.m-cmp-requirements ul {
+  margin: 0 0 12px;
+  padding-left: 1.1rem;
+}
+
+.m-cmp-requirements li {
+  margin: 4px 0;
+}
+
+.m-cmp-req--done {
+  color: var(--m-color-success);
+  font-weight: 700;
+}

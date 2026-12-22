@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   acceptFor,
   useLatestIdentityVerification,
+  useProfile,
   useStartIdentityVerification,
   useSubmitIdentityVerification,
   useUploadFile,
@@ -67,6 +68,7 @@ export function IdentityPage() {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const latest = useLatestIdentityVerification();
+  const profile = useProfile();
   const start = useStartIdentityVerification();
   const submit = useSubmitIdentityVerification();
   const [challenge, setChallenge] = useState<IdentityChallenge | null>(null);
@@ -103,9 +105,12 @@ export function IdentityPage() {
     return () => window.clearTimeout(timer);
   }, [challenge]);
 
-  if (latest.isLoading) return <Loading />;
+  if (latest.isLoading || profile.isLoading) return <Loading />;
 
-  const status = latest.data?.status;
+  // Sin ninguna verificación registrada (el backend responde 404 a «latest») el estado sale del perfil: una cuenta
+  // cuyo nivel de identidad ya está verificado (por ejemplo, validada por Motoria) no debe ver «Verifique su identidad».
+  const verifiedByProfile = profile.data !== undefined && profile.data.identityLevel !== 'LEVEL_1';
+  const status = latest.data?.status ?? (verifiedByProfile ? 'APPROVED' : undefined);
   const onUploaded = (part: Part) => (file: File, mediaId: string) => {
     const canPreview = file.type === 'image/jpeg' || file.type === 'image/png';
     const previewUrl = canPreview ? URL.createObjectURL(file) : null;
