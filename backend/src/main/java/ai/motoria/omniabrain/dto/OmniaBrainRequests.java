@@ -16,9 +16,12 @@ public final class OmniaBrainRequests {
     private OmniaBrainRequests() {
     }
 
-    /** Manual mode: payment received outside Motoria; the electronic invoice key and link if OmniaBrain issued it. */
-    public record MarkChargePaid(@Size(max = 60) String invoiceKey, @Size(max = 1000) String invoiceUrl,
-                                 @Size(max = 300) String note) {
+    /**
+     * Manual mode: payment received outside Motoria; the reference of that payment (bank transfer, SINPE, voucher) is
+     * required so the operator's action can be reconciled; the electronic invoice key and link if OmniaBrain issued it.
+     */
+    public record MarkChargePaid(@NotBlank @Size(max = 120) String paymentReference, @Size(max = 60) String invoiceKey,
+                                 @Size(max = 1000) String invoiceUrl, @Size(max = 300) String note) {
     }
 
     /** Manual mode: refund made in OmniaBrain, with its credit note. */

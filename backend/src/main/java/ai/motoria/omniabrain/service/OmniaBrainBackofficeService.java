@@ -45,6 +45,7 @@ public class OmniaBrainBackofficeService {
     static final String ERROR_NOT_MANUAL = "OMNIABRAIN_NOT_MANUAL";
     static final String ERROR_NOT_FOUND = "OMNIABRAIN_NOT_FOUND";
     static final String ERROR_INVALID_STATE = "OMNIABRAIN_INVALID_STATE";
+    static final String ERROR_REFERENCE_REQUIRED = "OMNIABRAIN_PAYMENT_REFERENCE_REQUIRED";
 
     @Inject
     OmniaBrainSettings settings;
@@ -160,11 +161,18 @@ public class OmniaBrainBackofficeService {
     @Transactional
     public String markChargePaid(UUID chargeId, OmniaBrainRequests.MarkChargePaid request) {
         requireManual();
+        if (request.paymentReference() == null || request.paymentReference().isBlank()) {
+            throw new ai.motoria.common.exception.InvalidRequestException(ERROR_REFERENCE_REQUIRED,
+                    "The reference of the payment is required");
+        }
+        String reference = request.paymentReference().strip();
         String outcome = applyCharge(new ExternalChargeConfirmationPort.ChargeEvent("MAN-" + UUID.randomUUID(),
                 ExternalChargeConfirmationPort.Kind.PAID, chargeId, null, null, null, request.invoiceKey(),
                 httpsOrNull(request.invoiceUrl())));
         log.record(LogDirection.OPERATOR, OmniaBrainEventTypes.CHARGE_PAID, null, chargeId.toString(), outcome,
-                request.note());
+                limit("Referencia del pago: " + reference
+                        + (request.note() == null || request.note().isBlank() ? "" : " · " + request.note().strip()),
+                        500));
         return outcome;
     }
 
@@ -249,5 +257,9 @@ public class OmniaBrainBackofficeService {
             throw new BusinessRuleException(ERROR_INVALID_STATE, "The document link must start with https://");
         }
         return url.strip();
+    }
+
+    private static String limit(String text, int max) {
+        return text.length() > max ? text.substring(0, max) : text;
     }
 }

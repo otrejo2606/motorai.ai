@@ -202,8 +202,9 @@ export function useRunOmniaBrainReconciliation() {
 export function useMarkChargePaidManually() {
   const client = useApiClient();
   return useOmniaBrainMutation(
-    (input: { chargeId: Uuid; invoiceKey?: string; invoiceUrl?: string; note?: string }) =>
+    (input: { chargeId: Uuid; paymentReference: string; invoiceKey?: string; invoiceUrl?: string; note?: string }) =>
       client.post<{ outcome: string }>(BASE + '/charges/' + seg(input.chargeId) + '/mark-paid', {
+        paymentReference: input.paymentReference,
         invoiceKey: input.invoiceKey || null,
         invoiceUrl: input.invoiceUrl || null,
         note: input.note || null,

@@ -84,4 +84,22 @@ class OmniaBrainResourcesTest {
                 .then().statusCode(403);
         verify(backoffice, never()).markChargePaid(any(), any(OmniaBrainRequests.MarkChargePaid.class));
     }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "ADMIN")
+    void aPaymentRecordedByHandNeedsItsReference() {
+        UUID charge = UUID.randomUUID();
+        given().contentType("application/json").body("{\"invoiceKey\":\"506\",\"note\":\"Pago\"}")
+                .when().post("/backoffice/integrations/omniabrain/charges/" + charge + "/mark-paid")
+                .then().statusCode(400);
+        given().contentType("application/json").body("{\"paymentReference\":\"  \"}")
+                .when().post("/backoffice/integrations/omniabrain/charges/" + charge + "/mark-paid")
+                .then().statusCode(400);
+        verify(backoffice, never()).markChargePaid(any(), any(OmniaBrainRequests.MarkChargePaid.class));
+
+        when(backoffice.markChargePaid(any(), any())).thenReturn("PAID");
+        given().contentType("application/json").body("{\"paymentReference\":\"SINPE-2026-0001\"}")
+                .when().post("/backoffice/integrations/omniabrain/charges/" + charge + "/mark-paid")
+                .then().statusCode(200).body("outcome", equalTo("PAID"));
+    }
 }

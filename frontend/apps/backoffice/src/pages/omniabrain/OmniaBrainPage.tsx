@@ -545,6 +545,7 @@ function ManualChargesCard() {
   const [chargeId, setChargeId] = useState('');
   const [documentKey, setDocumentKey] = useState('');
   const [documentUrl, setDocumentUrl] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
   const [note, setNote] = useState('');
   const valid = UUID_PATTERN.test(chargeId.trim());
   return (
@@ -573,6 +574,13 @@ function ManualChargesCard() {
           onChange={(event) => setDocumentUrl(event.target.value)}
         />
         <TextField
+          label={t('omniabrain.manual.paymentReference')}
+          hint={t('omniabrain.manual.paymentReferenceHint')}
+          maxLength={120}
+          value={paymentReference}
+          onChange={(event) => setPaymentReference(event.target.value)}
+        />
+        <TextField
           label={t('omniabrain.manual.note')}
           maxLength={300}
           value={note}
@@ -582,9 +590,15 @@ function ManualChargesCard() {
           <Button
             type="button"
             loading={paid.isPending}
-            disabled={!valid}
+            disabled={!valid || !paymentReference.trim()}
             onClick={() =>
-              paid.mutate({ chargeId: chargeId.trim(), invoiceKey: documentKey.trim(), invoiceUrl: documentUrl.trim(), note })
+              paid.mutate({
+                chargeId: chargeId.trim(),
+                paymentReference: paymentReference.trim(),
+                invoiceKey: documentKey.trim(),
+                invoiceUrl: documentUrl.trim(),
+                note,
+              })
             }
           >
             {t('omniabrain.manual.markPaid')}
