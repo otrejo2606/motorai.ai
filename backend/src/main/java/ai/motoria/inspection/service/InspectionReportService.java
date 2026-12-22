@@ -101,11 +101,12 @@ public class InspectionReportService {
         Inspection inspection = inspectionAccess.find(inspectionId);
         Optional<CertificationSnapshot> certification = certificationStatusPort.findByInspection(inspectionId);
         boolean active = certification.map(value -> value.isActiveAt(Instant.now())).orElse(false);
-        if (!active && !inspectionAccess.isSeller(inspection) && !inspectionAccess.isBackoffice()) {
+        boolean privileged = inspectionAccess.isSeller(inspection) || inspectionAccess.isBackoffice();
+        if (!active && !privileged) {
             throw new NotFoundException(InspectionErrorCodes.INSPECTION_REPORT_NOT_AVAILABLE,
                     "The report is not available");
         }
-        return build(inspection, certification.orElse(null), active);
+        return build(inspection, certification.orElse(null), active, privileged);
     }
 
     @Transactional
@@ -116,7 +117,12 @@ public class InspectionReportService {
         return pdfRenderer.render(report, "en".equalsIgnoreCase(language) ? "en" : "es", tive);
     }
 
-    private InspectionReport build(Inspection inspection, CertificationSnapshot certification, boolean active) {
+    /**
+     * @param privileged seller or backoffice: includes the internal notes of the workshop on each checklist item; the
+     *                   public report (active certificate) never carries them
+     */
+    InspectionReport build(Inspection inspection, CertificationSnapshot certification, boolean active,
+                           boolean privileged) {
         UUID id = inspection.getId();
         Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(inspection.getVehicleId());
         Optional<PartnerPublicSnapshot> partner = inspection.getPartnerId() == null ? Optional.empty()
@@ -182,7 +188,7 @@ public class InspectionReportService {
                             return new InspectionReport.ChecklistLine(result.getItemCode(),
                                     item == null ? null : item.getLabelKey(),
                                     item == null ? null : item.getCategory(),
-                                    result.getResult(), result.getNotes());
+                                    result.getResult(), privileged ? result.getNotes() : null);
                         })
                         .toList(),
                 obdCodeRepository.listByInspection(id).stream()
