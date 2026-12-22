@@ -668,6 +668,7 @@ export const en: Messages = {
     ...servicesPaymentEn,
   },
   hostedPayment: {
+    aboutToExpire: 'This charge is about to expire; create a new one.',
     payWithCard: 'Pay by card',
     redirecting: 'Taking you to the secure payment page…',
     cardNotice:
@@ -1141,6 +1142,8 @@ export const en: Messages = {
     missingSlot: 'Missing photo: {{slot}}',
     fieldInvalid: 'Check the field {{field}}.',
     VALIDATION_ERROR: 'Some data is not valid. Please review the form.',
+    INVALID_REQUEST: 'The request is not valid. Check the data and try again.',
+    CONCURRENT_MODIFICATION: 'This changed while you were editing it. Please try again.',
     NOT_FOUND: 'What you are looking for was not found.',
     INVALID_STATE: 'The action is not valid in the current state.',
     RATE_LIMIT_EXCEEDED: 'Too many requests. Wait a moment and try again.',

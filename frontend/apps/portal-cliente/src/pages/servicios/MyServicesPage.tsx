@@ -89,6 +89,12 @@ function BookingRow({ booking, onRate }: { booking: ServiceBooking; onRate: () =
             {t('carServices.discountReason.' + booking.discountReason)}: −{format.price(booking.discount)}
           </p>
         ) : null}
+        {booking.refundAmount !== null && booking.refundAmount !== undefined ? (
+          <p className="m-svc-small">{t('carServices.vehicle.refundAmount', { amount: format.price(booking.refundAmount) })}</p>
+        ) : null}
+        {booking.packDiscountLost ? (
+          <p className="m-svc-small">{t('carServices.vehicle.packDiscountLost', { amount: format.price(booking.packDiscountLost) })}</p>
+        ) : null}
         {booking.rating ? <p className="m-svc-small">{t('carServices.mine.rated', { rating: booking.rating })}</p> : null}
         {cancel.error ? <ErrorAlert error={cancel.error} /> : null}
       </div>

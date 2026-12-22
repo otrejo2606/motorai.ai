@@ -7,7 +7,7 @@ import {
   type HostedCheckoutForm,
   type HostedPaymentResult,
 } from '@motoria/api';
-import { Alert, Button, Card, ErrorAlert } from '@motoria/ui';
+import { Alert, Button, Card, ErrorAlert, errorCode } from '@motoria/ui';
 
 /**
  * Pago con formulario firmado (add-pagos-cybersource). Al pulsar «Pagar con tarjeta» el backend firma los campos de un
@@ -45,7 +45,11 @@ export function HostedCheckout({ charge, retry }: { charge: Charge; retry: boole
           </Button>
         </div>
       )}
-      <ErrorAlert error={prepare.error} />
+      {errorCode(prepare.error) === 'PAYMENT_CHARGE_INVALID_STATE' ? (
+        <Alert tone="warning">{t('hostedPayment.aboutToExpire')}</Alert>
+      ) : (
+        <ErrorAlert error={prepare.error} />
+      )}
       {invalid ? <Alert tone="error">{t('hostedPayment.formError')}</Alert> : null}
     </Card>
   );

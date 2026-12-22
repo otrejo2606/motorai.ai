@@ -670,6 +670,7 @@ export const es = {
     ...servicesPaymentEs,
   },
   hostedPayment: {
+    aboutToExpire: 'Este cobro está por vencer; genere uno nuevo.',
     payWithCard: 'Pagar con tarjeta',
     redirecting: 'Le estamos llevando a la página segura de pago…',
     cardNotice:
@@ -1143,6 +1144,8 @@ export const es = {
     missingSlot: 'Falta la foto: {{slot}}',
     fieldInvalid: 'Revise el campo {{field}}.',
     VALIDATION_ERROR: 'Algunos datos no son válidos. Revise el formulario.',
+    INVALID_REQUEST: 'La solicitud no es válida. Revise los datos e intente de nuevo.',
+    CONCURRENT_MODIFICATION: 'Este dato cambió mientras usted lo editaba. Intente de nuevo.',
     NOT_FOUND: 'No se encontró lo que busca.',
     INVALID_STATE: 'La acción no es válida en el estado actual.',
     RATE_LIMIT_EXCEEDED: 'Demasiadas solicitudes. Espere un momento e intente de nuevo.',

@@ -152,6 +152,7 @@ export function VehicleHero({
             <span>{t('carServices.vehicle.pickSize')}</span>
             <select
               value={size ?? ''}
+              disabled={view?.sizeVerified === true}
               onChange={(event) => {
                 const picked = event.target.value as VehicleSize | '';
                 onChange(picked ? { garageCarId: vehicle?.garageCarId ?? null, listingId: vehicle?.listingId ?? null, size: picked } : null);
@@ -165,6 +166,7 @@ export function VehicleHero({
               ))}
             </select>
           </label>
+          {view?.sizeVerified === true ? <p className="m-svc-car__hint">{t('carServices.vehicle.sizeVerified')}</p> : null}
         </div>
         {view?.source === 'GARAGE' || view?.source === 'LISTING' ? <p className="m-svc-car__hint m-svc-car__hint--small">{t('carServices.vehicle.sizeFromBody')}</p> : null}
       </div>

@@ -44,6 +44,8 @@ export interface ServiceVehicle {
   listingId: Uuid | null;
   title: string | null;
   size: VehicleSize | null;
+  /** true si el aliado ya confirmó el tamaño al recibir el carro: el cliente no lo puede cambiar. Opcional: backends anteriores no lo envían. */
+  sizeVerified?: boolean;
   bodyType: string | null;
   photoUrl: string | null;
   color: string | null;
@@ -191,6 +193,11 @@ export interface ServiceBooking {
   partner: ServicePartner | null;
   vehicleTitle: string | null;
   size: VehicleSize;
+  /** El tamaño lo declaró el cliente y nadie lo ha confirmado. Opcional: backends anteriores no lo envían. */
+  sizeDeclaredByCustomer?: boolean;
+  /** Tras cancelar: monto que se devuelve y descuento de paquete que se pierde. Opcionales. */
+  refundAmount?: number | null;
+  packDiscountLost?: number | null;
   startsAt: string;
   endsAt: string;
   mobile: boolean;
