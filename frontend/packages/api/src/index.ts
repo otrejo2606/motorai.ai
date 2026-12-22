@@ -49,3 +49,4 @@ export * from './exchangeRate';
 export * from './vehicleReport';
 export * from './fiscalStats';
 export * from './services';
+export * from './bluebook';

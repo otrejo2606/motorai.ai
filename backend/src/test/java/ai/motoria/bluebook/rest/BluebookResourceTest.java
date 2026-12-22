@@ -114,7 +114,7 @@ class BluebookResourceTest {
 
     @Test
     void theDailyQuotaStopsHarvesting() {
-        when(values.incr(contains("quota:bluebook:"))).thenReturn(301L);
+        when(values.incr(contains("quota:bluebook:"))).thenReturn(601L);
         given().when().get("/bluebook?make=hyundai&model=tucson").then().statusCode(429)
                 .body("code", equalTo("DAILY_QUOTA_EXCEEDED"));
         given().when().get("/bluebook/models").then().statusCode(429);

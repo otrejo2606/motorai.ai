@@ -32,7 +32,7 @@ public class BluebookResource {
      * {@code GET /bluebook?make=toyota&model=hilux[&year=2018]}: figures of a model, or of one of its years.
      */
     @GET
-    @DailyQuota(value = "bluebook", defaultLimit = 300)
+    @DailyQuota(value = "bluebook", defaultLimit = 600)
     public Response guide(@QueryParam("make") String make, @QueryParam("model") String model,
                           @QueryParam("year") Integer year) {
         return cached(bluebookService.guide(make, model, year));
@@ -41,7 +41,7 @@ public class BluebookResource {
     /** Years of a model that have listings, and whether each reaches the minimum sample. */
     @GET
     @Path("/years")
-    @DailyQuota(value = "bluebook", defaultLimit = 300)
+    @DailyQuota(value = "bluebook", defaultLimit = 600)
     public Response years(@QueryParam("make") String make, @QueryParam("model") String model) {
         List<BluebookViews.YearCount> years = bluebookService.guide(make, model, null).years();
         return cached(years);
@@ -50,7 +50,7 @@ public class BluebookResource {
     /** Models with enough sample in the last daily snapshot, biggest first. */
     @GET
     @Path("/models")
-    @DailyQuota(value = "bluebook", defaultLimit = 300)
+    @DailyQuota(value = "bluebook", defaultLimit = 600)
     public Response models(@QueryParam("limit") @DefaultValue("24") int limit) {
         return cached(bluebookService.models(limit));
     }

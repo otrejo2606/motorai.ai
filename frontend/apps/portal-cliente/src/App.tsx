@@ -50,6 +50,7 @@ import { MyCoveragePage } from './pages/coverage/MyCoveragePage';
 import { MyGaragePage } from './pages/garage/MyGaragePage';
 import { SharedReportPage } from './pages/verify/SharedReportPage';
 import { VehicleReportPage } from './pages/report/VehicleReportPage';
+import { BluebookPage } from './pages/bluebook/BluebookPage';
 import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
 import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
 import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
@@ -119,6 +120,8 @@ export function App() {
         ...LANDING_SLUGS.map((slug) => ({ to: '/' + slug, label: t('landing.' + slug + '.name') })),
         { to: '/assistant', label: t('nav.assistant') },
         { to: '/compare', label: t('nav.compare') },
+        // add-bluebook: «¿Cuánto vale su carro?».
+        { to: '/guia-de-precios', label: t('bluebook.nav') },
       ],
     },
     { to: '/sell', label: t('nav.sell') },
@@ -344,6 +347,10 @@ export function App() {
         <Route path="/informe/:token" element={<SharedReportPage />} />
         {/* add-informe-vehiculo: «Informe Motoria». Por anuncio es público (solo anuncios publicados); los otros dos, del usuario. */}
         <Route path="/informe-motoria/anuncio/:id" element={<VehicleReportPage door="listing" />} />
+        {/* add-bluebook: «¿Cuánto vale su carro?». Pública; por modelo y por año es indexable cuando hay muestra suficiente. */}
+        <Route path="/guia-de-precios" element={<BluebookPage />} />
+        <Route path="/guia-de-precios/:marca/:modelo" element={<BluebookPage />} />
+        <Route path="/guia-de-precios/:marca/:modelo/:anio" element={<BluebookPage />} />
         <Route
           path="/informe-motoria/verificacion/:id"
           element={

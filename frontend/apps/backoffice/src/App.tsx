@@ -63,6 +63,7 @@ import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
 import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
 import { PartsAdminPage } from './pages/parts/PartsAdminPage';
 import { FiscalStatsPage } from './pages/fiscal/FiscalStatsPage';
+import { BluebookCoveragePage } from './pages/bluebook/BluebookCoveragePage';
 import { ServicesAdminPage } from './pages/ServicesAdminPage';
 
 function Admin({ children }: { children: ReactNode }) {
@@ -180,6 +181,8 @@ export function App() {
         { to: '/pricing/inferences', label: t('backoffice.nav.pricingInferences'), icon: 'chart', hint: t('backoffice.navHints.pricingInferences') },
         // add-valor-fiscal-estadisticas: desviacion del valor de mercado frente al valor fiscal (solo agregados).
         { to: '/pricing/fiscal-value', label: t('fiscalStats.nav'), icon: 'chart', hint: t('fiscalStats.navHint') },
+        // add-bluebook: cobertura de la guía de precios (qué modelos y años tienen muestra suficiente).
+        { to: '/pricing/bluebook', label: t('bluebook.admin.nav'), icon: 'chart', hint: t('bluebook.admin.lead') },
       ],
     });
   }
@@ -288,6 +291,7 @@ export function App() {
         <Route path="/checklist" element={<Admin><ChecklistPage /></Admin>} />
         <Route path="/pricing/inferences" element={<Staff><PricingInferencesPage /></Staff>} />
         <Route path="/pricing/fiscal-value" element={<Staff><FiscalStatsPage /></Staff>} />
+        <Route path="/pricing/bluebook" element={<Staff><BluebookCoveragePage canRun={isAdmin} /></Staff>} />
         <Route path="/pricing/reference-prices" element={<Admin><ReferencePricesPage /></Admin>} />
         <Route path="/pricing/running-costs" element={<Admin><RunningCostsPage /></Admin>} />
         <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />
