@@ -164,6 +164,8 @@ export const MEDIA_KINDS = [
   'IDENTITY_DOCUMENT',
   'NOTARY_DOCUMENT',
   'INSPECTION_PHOTO',
+  // add-servicios-carro: fotos del daño para cotizar latonería y pintura (solo las ven su dueño y los talleres).
+  'SERVICE_PHOTO',
 ] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
@@ -1192,7 +1194,8 @@ export type CertificationStatus = (typeof CERTIFICATION_STATUSES)[number];
 export const PARTNER_STATUSES = ['PENDING', 'ACTIVE', 'SUSPENDED'] as const;
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 
-export const PARTNER_KINDS = ['CAR_WASH', 'WORKSHOP', 'PHOTO_CENTER'] as const;
+// add-servicios-carro: DETAILING, BODY_PAINT (latonería y pintura), WRAP y TINT_PPF (polarizado y PPF) ofrecen servicios.
+export const PARTNER_KINDS = ['CAR_WASH', 'WORKSHOP', 'PHOTO_CENTER', 'DETAILING', 'BODY_PAINT', 'WRAP', 'TINT_PPF'] as const;
 export type PartnerKind = (typeof PARTNER_KINDS)[number];
 
 export const PARTNER_SERVICES = ['PHOTO_SESSION', 'MECHANICAL_CHECK'] as const;
@@ -1668,6 +1671,8 @@ export const CHARGE_PURPOSES = [
   'PARTS_ORDER',
   // add-gama-alta-coleccion: depósito de reserva de un vehículo de colección.
   'COLLECTION_DEPOSIT',
+  // add-servicios-carro: reserva de un servicio, pack mixto o producto con instalación.
+  'CAR_SERVICE',
 ] as const;
 export type ChargePurpose = (typeof CHARGE_PURPOSES)[number];
 
@@ -1821,6 +1826,8 @@ export const NOTIFICATION_TYPES = [
   'HIGH_END_RESERVATION',
   'HIGH_END_DEPOSIT_DECISION',
   'HIGH_END_ADVISOR_REQUEST',
+  // add-servicios-carro: reservas, cotizaciones y servicios terminados.
+  'CAR_SERVICE',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

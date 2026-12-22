@@ -200,6 +200,8 @@ public class MediaUploadService {
             // Any authenticated user may apply as a notary (add-inscripcion-notarios); the file stays private.
             case NOTARY_DOCUMENT -> currentUser.isAuthenticated();
             case INSPECTION_PHOTO -> currentUser.hasRole(Roles.PARTNER);
+            // add-servicios-carro: any signed-in customer may attach photos of a damage to a quote request; private.
+            case SERVICE_PHOTO -> currentUser.isAuthenticated();
         };
         if (!allowed) {
             throw new ForbiddenOperationException(MediaErrorCodes.MEDIA_KIND_NOT_ALLOWED, "This kind of file cannot be uploaded");

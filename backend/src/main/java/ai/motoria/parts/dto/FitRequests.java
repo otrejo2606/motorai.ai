@@ -2,6 +2,7 @@ package ai.motoria.parts.dto;
 
 import ai.motoria.parts.domain.DriveRequirement;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -50,7 +51,22 @@ public final class FitRequests {
             @Size(max = 160) String targetModel,
             @Min(1950) @Max(2100) Integer yearFrom,
             @Min(1950) @Max(2100) Integer yearTo,
-            @NotEmpty @Size(max = 12) List<@Valid @NotNull KitItem> items,
-            @Min(0) @Max(9999) int sortOrder) {
+            @NotNull @Size(max = 12) List<@Valid @NotNull KitItem> items,
+            @Min(0) @Max(9999) int sortOrder,
+            @Size(max = 6) List<@NotNull UUID> services) {
+
+        /** A kit of products only. */
+        public SaveKit(String name, String description, BigDecimal discountPct, boolean active,
+                       DriveRequirement targetDrive, List<String> targetBodyTypes, String targetMake,
+                       String targetModel, Integer yearFrom, Integer yearTo, List<KitItem> items, int sortOrder) {
+            this(name, description, discountPct, active, targetDrive, targetBodyTypes, targetMake, targetModel,
+                    yearFrom, yearTo, items, sortOrder, List.of());
+        }
+
+        /** A kit needs at least one product or (a mixed pack, add-servicios-carro) one service. */
+        @AssertTrue(message = "items")
+        public boolean isNotEmpty() {
+            return items != null && !items.isEmpty() || services != null && !services.isEmpty();
+        }
     }
 }

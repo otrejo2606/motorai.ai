@@ -75,6 +75,11 @@ public final class FitViews {
     public record KitAdmin(UUID id, String name, String description, BigDecimal discountPct, boolean active,
                            DriveRequirement targetDrive, List<String> targetBodyTypes, String targetMake,
                            String targetModel, Integer yearFrom, Integer yearTo, int sortOrder, List<KitItem> items,
-                           BigDecimal listTotal, BigDecimal discount, boolean available) {
+                           BigDecimal listTotal, BigDecimal discount, boolean available,
+                           List<KitService> services) {
+    }
+
+    /** add-servicios-carro: a service of a mixed pack, named by the services module (null when it no longer exists). */
+    public record KitService(UUID serviceId, String title) {
     }
 }

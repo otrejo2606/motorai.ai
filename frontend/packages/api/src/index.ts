@@ -2,7 +2,7 @@ export * from './types';
 export * from './equipment';
 export { ApiClient, ApiError, buildQuery, seg } from './client';
 export type { ApiClientConfig, QueryParam, QueryValue } from './client';
-export { ApiProvider, useApiClient, useUploadLimits } from './context';
+export { ApiProvider, useApiClient, useSignedIn, useUploadLimits } from './context';
 export type { ApiProviderProps } from './context';
 export {
   DEFAULT_UPLOAD_LIMITS,
@@ -47,3 +47,4 @@ export * from './csv';
 export * from './auditLog';
 export * from './exchangeRate';
 export * from './fiscalStats';
+export * from './services';

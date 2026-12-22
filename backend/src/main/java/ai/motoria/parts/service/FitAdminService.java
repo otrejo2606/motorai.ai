@@ -4,6 +4,7 @@ import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.NotFoundException;
+import ai.motoria.common.port.CarServiceCatalogPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.common.security.Roles;
 import ai.motoria.parts.domain.OfferStatus;
@@ -22,6 +23,7 @@ import ai.motoria.parts.repository.PartsKitRepository;
 import ai.motoria.parts.repository.PartsStoreRepository;
 import ai.motoria.parts.repository.WheelSpecRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -63,6 +65,10 @@ public class FitAdminService {
 
     @Inject
     CurrentUser currentUser;
+
+    /** add-servicios-carro: names the services of the mixed packs (absent in unit tests). */
+    @Inject
+    Instance<CarServiceCatalogPort> serviceCatalog;
 
     // ---------- wheel data ----------
 
@@ -190,6 +196,15 @@ public class FitAdminService {
                 throw new NotFoundException(PartsErrorCodes.PARTS_OFFER_NOT_FOUND, "Offer not found");
             }
         }
+        if (data.services() != null && !data.services().isEmpty()) {
+            // add-servicios-carro: a mixed pack only names services that exist (any status: a paused one hides it).
+            List<UUID> ids = data.services().stream().filter(java.util.Objects::nonNull)
+                    .map(PartsKit.ServiceItem::serviceId).toList();
+            Map<UUID, String> known = describeServices(ids);
+            if (ids.size() != data.services().size() || !known.keySet().containsAll(ids)) {
+                throw invalidKit("services");
+            }
+        }
         if (data.targetMake() != null && !data.targetMake().isBlank()) {
             try {
                 VehicleFit fit = new VehicleFit(data.targetMake(), data.targetModel(), null, null);
@@ -222,6 +237,9 @@ public class FitAdminService {
                 .toList()).stream().collect(Collectors.toMap(PartsStore::getId, Function.identity()));
         Map<UUID, PartBrand> brandById = brands.all().stream()
                 .collect(Collectors.toMap(PartBrand::getId, Function.identity()));
+        Set<UUID> serviceIds = new LinkedHashSet<>();
+        rows.forEach(kit -> kit.getServices().forEach(item -> serviceIds.add(item.serviceId())));
+        Map<UUID, String> serviceTitles = serviceIds.isEmpty() ? Map.of() : describeServices(serviceIds);
         List<FitViews.KitAdmin> views = new ArrayList<>();
         for (PartsKit kit : rows) {
             List<FitViews.KitItem> items = new ArrayList<>();
@@ -249,9 +267,14 @@ public class FitAdminService {
             views.add(new FitViews.KitAdmin(kit.getId(), kit.getName(), kit.getDescription(), kit.getDiscountPct(),
                     kit.isActive(), kit.getTargetDrive(), kit.getTargetBodyTypes(), kit.getTargetMake(),
                     kit.getTargetModel(), kit.getYearFrom(), kit.getYearTo(), kit.getSortOrder(), items, list,
-                    discount, available));
+                    discount, available, kit.getServices().stream().map(item -> new FitViews.KitService(
+                            item.serviceId(), serviceTitles.get(item.serviceId()))).toList()));
         }
         return views;
+    }
+
+    private Map<UUID, String> describeServices(java.util.Collection<UUID> ids) {
+        return serviceCatalog == null || !serviceCatalog.isResolvable() ? Map.of() : serviceCatalog.get().describe(ids);
     }
 
     private static FitViews.WheelSpec view(WheelSpec spec, Map<String, String> names) {
@@ -270,9 +293,11 @@ public class FitAdminService {
         List<PartsKit.Item> items = r.items() == null ? List.of() : r.items().stream()
                 .map(item -> item == null ? null : new PartsKit.Item(item.offerId(), item.quantity()))
                 .toList();
+        List<PartsKit.ServiceItem> services = r.services() == null ? List.of() : r.services().stream()
+                .map(id -> id == null ? null : new PartsKit.ServiceItem(id)).toList();
         return new PartsKit.Data(r.name(), r.description(), r.discountPct(), r.active(), r.targetDrive(),
                 r.targetBodyTypes(), r.targetMake(), r.targetModel(), r.yearFrom(), r.yearTo(), items,
-                r.sortOrder());
+                r.sortOrder(), services);
     }
 
     private static InvalidRequestException invalidSpec(String field) {

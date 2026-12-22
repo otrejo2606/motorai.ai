@@ -143,7 +143,15 @@ function CarCard({ car, garage, onEdit }: { car: GarageCar; garage: Garage; onEd
         <Link className="m-btn m-btn--secondary" to={'/accesorios/para-su-carro?carro=' + encodeURIComponent(car.id)}>
           {t('parts.fit.garageLink')}
         </Link>
+        {/* add-servicios-carro: los precios de servicios se calculan con el tamaño de este carro. */}
+        <Link className="m-btn m-btn--secondary" to={'/servicios?carro=' + encodeURIComponent(car.id)}>
+          {t('carServices.garage.services')}
+        </Link>
       </div>
+      <p className="m-field__hint m-garage-car__tip">
+        ✨ {t('carServices.garage.ceramic')}{' '}
+        <Link to={'/servicios/detailing?carro=' + encodeURIComponent(car.id)}>{t('carServices.nav')}</Link>
+      </p>
       <ErrorAlert error={remove.error} />
       <p className="m-garage-car__remove">
         <Button
@@ -298,6 +306,14 @@ function ReportsBlock({ car }: { car: GarageCar }) {
                   {link ? (
                     <Link className="m-btn m-btn--secondary" to={link}>
                       {t('garage.reports.open')}
+                    </Link>
+                  ) : null}
+                  {report.kind === 'INSPECTION' ? (
+                    <Link
+                      className="m-btn m-btn--secondary"
+                      to={'/servicios/cotizar?inspeccion=' + encodeURIComponent(report.sourceId) + '&carro=' + encodeURIComponent(car.id)}
+                    >
+                      {t('carServices.report.quote')}
                     </Link>
                   ) : null}
                   <Button

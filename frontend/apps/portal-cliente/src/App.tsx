@@ -66,6 +66,12 @@ import { CartPage } from './pages/accesorios/CartPage';
 import { ForVehiclePage } from './pages/accesorios/ForVehiclePage';
 import { MyOrdersPage } from './pages/accesorios/MyOrdersPage';
 import { StoreApplyPage, StorePage } from './pages/accesorios/StorePage';
+import { ServicesPage } from './pages/servicios/ServicesPage';
+import { ServiceDetailPage } from './pages/servicios/ServiceDetailPage';
+import { QuoteComparePage, QuoteRequestPage } from './pages/servicios/QuotePages';
+import { PackPage } from './pages/servicios/PackPage';
+import { MyServicesPage } from './pages/servicios/MyServicesPage';
+import { PartnerServicesPage } from './pages/servicios/PartnerServicesPage';
 import { LocationButton } from './components/location/LocationButton';
 import { LocationPrivacyPage } from './pages/LocationPrivacyPage';
 import { DataDeletionPage } from './pages/DataDeletionPage';
@@ -116,6 +122,8 @@ export function App() {
     { to: '/verificar', label: t('nav.verify') },
     // add-marketplace-accesorios: llantas, aros, baterías, aceites, frenos, luces, audio y más de tiendas aliadas.
     { to: '/accesorios', label: t('parts.nav') },
+    // add-servicios-carro: detailing, latonería y pintura, wrap, polarizado y PPF con aliados verificados.
+    { to: '/servicios', label: t('carServices.nav') },
   ];
   // Menu de la cuenta agrupado por actividad: compras, ventas, citas y traspasos, financiamiento, cuenta y profesionales.
   const account: NavItem[] = [];
@@ -128,6 +136,7 @@ export function App() {
       { to: '/mis-verificaciones', label: t('nav.myVerifications'), group: buying },
       { to: '/mis-respaldos', label: t('nav.myCoverage'), group: buying },
       { to: '/accesorios/pedidos', label: t('parts.navOrders'), group: buying },
+      { to: '/mis-servicios', label: t('carServices.navMine'), group: buying },
     );
   }
   if (isSeller) {
@@ -157,6 +166,7 @@ export function App() {
     account.push({ to: '/partners/apply', label: t('nav.partnerApply'), group: professional });
     if (isPartner) {
       account.push({ to: '/partner', label: t('nav.partnerPortal'), group: professional });
+      account.push({ to: '/partner/servicios', label: t('carServices.navPartner'), group: professional });
     }
     if (isBank) {
       account.push({ to: '/bank', label: t('nav.bankPortal'), group: professional });
@@ -277,6 +287,36 @@ export function App() {
           }
         />
         <Route path="/accesorios/:category" element={<CategoryPage />} />
+        {/* add-servicios-carro */}
+        <Route path="/servicios" element={<ServicesPage />} />
+        <Route path="/servicios/cotizar" element={<QuoteRequestPage />} />
+        <Route path="/servicios/servicio/:id" element={<ServiceDetailPage />} />
+        <Route path="/servicios/pack/:id" element={<PackPage />} />
+        <Route path="/servicios/:category" element={<ServicesPage />} />
+        <Route
+          path="/mis-servicios"
+          element={
+            <RequireAuth>
+              <MyServicesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/mis-servicios/cotizaciones/:id"
+          element={
+            <RequireAuth>
+              <QuoteComparePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/partner/servicios"
+          element={
+            <RequireRole anyOf={PARTNER_ROLES} rolesClaim={oidcSettings.rolesClaim}>
+              <PartnerServicesPage />
+            </RequireRole>
+          }
+        />
         <Route path="/llantas" element={<LlantasRedirect />} />
         <Route
           path="/tienda"

@@ -2,6 +2,14 @@ import type { Messages } from './es';
 import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
 import { partsErrorsEn, partsEn } from './parts.en';
 import { exchangeRateErrorsEn, exchangeRateEn } from './exchangeRate.en';
+import {
+  servicesChargePurposeEn,
+  servicesEn,
+  servicesErrorsEn,
+  servicesNotificationTypeEn,
+  servicesPartnerKindEn,
+  servicesPaymentEn,
+} from './servicios.en';
 import { locationEn } from './location.en';
 import { crumbsEn } from './crumbs.en';
 
@@ -650,6 +658,7 @@ export const en: Messages = {
     backNOTARY_FEES: 'Back to your transfer',
     paidPARTS_ORDER: 'Payment received. The store has 24 hours to confirm stock; if it does not, we refund you automatically.',
     backPARTS_ORDER: 'Go to my orders',
+    ...servicesPaymentEn,
   },
   hostedPayment: {
     payWithCard: 'Pay by card',
@@ -690,6 +699,7 @@ export const en: Messages = {
     NOTARY_FEES: 'Transfer expenses',
     PARTS_ORDER: 'Accessories and parts order',
     COLLECTION_DEPOSIT: 'Reservation deposit',
+    ...servicesChargePurposeEn,
   },
   share: {
     label: 'Share this listing',
@@ -999,6 +1009,7 @@ export const en: Messages = {
     ...creditCompareErrorsEn,
     ...partsErrorsEn,
     ...exchangeRateErrorsEn,
+    ...servicesErrorsEn,
     GARAGE_CAR_NOT_FOUND: 'We could not find that car in your garage.',
     LISTING_INVALID_WHATSAPP: 'Enter the WhatsApp number with 8 digits or with the country code.',
     LISTING_NO_WHATSAPP: 'This listing does not take WhatsApp messages.',
@@ -2941,6 +2952,7 @@ export const en: Messages = {
     CAR_WASH: 'Car wash',
     WORKSHOP: 'Workshop',
     PHOTO_CENTER: 'Photo center',
+    ...servicesPartnerKindEn,
   },
   partnerService: {
     PHOTO_SESSION: 'Certified photo session',
@@ -4850,6 +4862,7 @@ export const en: Messages = {
     HIGH_END_RESERVATION: 'Reservation with deposit',
     HIGH_END_DEPOSIT_DECISION: 'Reservation deposit',
     HIGH_END_ADVISOR_REQUEST: 'High-end advisor',
+    ...servicesNotificationTypeEn,
   },
   socialPostKind: {
     LISTING: 'Listing',
@@ -7022,4 +7035,5 @@ export const en: Messages = {
   },
   parts: partsEn,
   exchangeRate: exchangeRateEn,
+  carServices: servicesEn,
 };

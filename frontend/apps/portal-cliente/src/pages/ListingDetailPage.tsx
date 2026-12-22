@@ -38,6 +38,7 @@ import { CompareToggle, CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
 import { FinancingCard } from './credit/FinancingCard';
 import { ListingAccessories } from './accesorios/ListingAccessories';
+import { ListingServices } from './servicios/ListingServices';
 import { CoveragePanel } from './coverage/CoveragePanel';
 import { ListingWarrantyBadge } from './coverage/ListingWarrantyBadge';
 import { metaDescription, usePageMeta } from '../seo';
@@ -273,6 +274,7 @@ export function ListingDetailPage() {
       {data.status === 'PUBLISHED' ? <FairPricePanel listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <FinancingCard listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <ListingAccessories listingId={data.id} /> : null}
+      {data.status === 'PUBLISHED' ? <ListingServices listingId={data.id} /> : null}
       {data.status === 'PUBLISHED' ? <CoveragePanel origin="LISTING" listingId={data.id} category={data.category} /> : null}
 
       <Card title={t('listing.trustTitle')}>

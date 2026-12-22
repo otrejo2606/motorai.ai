@@ -7,6 +7,14 @@ import { crumbsEs } from './crumbs.es';
 
 import { partsErrorsEs, partsEs } from './parts.es';
 import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
+import {
+  servicesChargePurposeEs,
+  servicesEs,
+  servicesErrorsEs,
+  servicesNotificationTypeEs,
+  servicesPartnerKindEs,
+  servicesPaymentEs,
+} from './servicios.es';
 
 import { notaryCaseErrorsEs, notaryCaseEs } from './notaryCase.es';
 import { fiscalStatsErrorsEs, fiscalStatsEs } from './fiscalStats.es';
@@ -652,6 +660,7 @@ export const es = {
     backNOTARY_FEES: 'Volver a su traspaso',
     paidPARTS_ORDER: 'Pago recibido. La tienda tiene 24 horas para confirmar la existencia; si no confirma, le devolvemos el dinero automáticamente.',
     backPARTS_ORDER: 'Ir a mis pedidos',
+    ...servicesPaymentEs,
   },
   hostedPayment: {
     payWithCard: 'Pagar con tarjeta',
@@ -692,6 +701,7 @@ export const es = {
     NOTARY_FEES: 'Gastos del traspaso',
     PARTS_ORDER: 'Pedido de accesorios y repuestos',
     COLLECTION_DEPOSIT: 'Depósito de reserva',
+    ...servicesChargePurposeEs,
   },
   share: {
     label: 'Compartir este anuncio',
@@ -1001,6 +1011,7 @@ export const es = {
     ...creditCompareErrorsEs,
     ...partsErrorsEs,
     ...exchangeRateErrorsEs,
+    ...servicesErrorsEs,
     GARAGE_CAR_NOT_FOUND: 'No encontramos ese carro en su garaje.',
     LISTING_INVALID_WHATSAPP: 'Escriba el WhatsApp con 8 dígitos o con el código de país.',
     LISTING_NO_WHATSAPP: 'Este anuncio no recibe mensajes por WhatsApp.',
@@ -2948,6 +2959,7 @@ export const es = {
     CAR_WASH: 'Autolavado',
     WORKSHOP: 'Taller',
     PHOTO_CENTER: 'Centro de fotografía',
+    ...servicesPartnerKindEs,
   },
   partnerService: {
     PHOTO_SESSION: 'Sesión de fotos certificada',
@@ -4857,6 +4869,7 @@ export const es = {
     HIGH_END_RESERVATION: 'Reserva con depósito',
     HIGH_END_DEPOSIT_DECISION: 'Depósito de reserva',
     HIGH_END_ADVISOR_REQUEST: 'Asesor de gama alta',
+    ...servicesNotificationTypeEs,
   },
   socialPostKind: {
     LISTING: 'Anuncio',
@@ -7034,6 +7047,7 @@ export const es = {
   },
   parts: partsEs,
   exchangeRate: exchangeRateEs,
+  carServices: servicesEs,
 };
 
 /** Misma forma que el objeto de referencia, con textos de cualquier valor. */

@@ -146,13 +146,37 @@ public class OrderService {
                            Map<UUID, PartOffer> byId) {
     }
 
-    private PartsViews.Purchase placeAll(List<PartsRequests.PlaceOrder> requests) {
-        UUID buyer = currentUser.id();
-        Instant now = clock.get();
-        boolean group = requests.size() > 1;
+    /**
+     * add-servicios-carro: the products of a mixed pack or of a product with its installation, placed by the car
+     * services module under its own purchase. The orders join {@code purchaseId} and wait for the payment of the
+     * charge that module opens for products and services together; no charge is opened here.
+     */
+    @Transactional
+    public List<PartsOrder> placeForServices(UUID purchaseId, UUID buyer, List<PartsRequests.PlaceOrder> requests) {
         if (requests.isEmpty() || requests.size() > MAX_STORES_PER_PURCHASE) {
             throw invalid("orders");
         }
+        Instant now = clock.get();
+        List<Planned> plans = plans(requests, buyer, true);
+        Map<UUID, BigDecimal> discounts = kitDiscounts(plans, true);
+        List<PartsOrder> placed = new ArrayList<>();
+        for (Planned plan : plans) {
+            PartsOrder order = persistOrder(plan, buyer, discounts, now);
+            order.joinPurchase(purchaseId);
+            placed.add(order);
+            Log.infov("parts.order.placed order={0} store={1} purchase={2} (servicios)", order.getId(),
+                    order.getStoreId(), purchaseId);
+        }
+        return placed;
+    }
+
+    /** add-servicios-carro: the charge the car services module opened pays these orders. */
+    @Transactional
+    public void attachCharge(UUID purchaseId, UUID chargeId) {
+        orders.ofPurchaseForUpdate(purchaseId).forEach(order -> order.attachCharge(chargeId));
+    }
+
+    private List<Planned> plans(List<PartsRequests.PlaceOrder> requests, UUID buyer, boolean group) {
         List<Planned> plans = new ArrayList<>();
         Set<UUID> storesSeen = new HashSet<>();
         for (PartsRequests.PlaceOrder request : requests) {
@@ -163,6 +187,17 @@ public class OrderService {
             }
             plans.add(plan);
         }
+        return plans;
+    }
+
+    private PartsViews.Purchase placeAll(List<PartsRequests.PlaceOrder> requests) {
+        UUID buyer = currentUser.id();
+        Instant now = clock.get();
+        boolean group = requests.size() > 1;
+        if (requests.isEmpty() || requests.size() > MAX_STORES_PER_PURCHASE) {
+            throw invalid("orders");
+        }
+        List<Planned> plans = plans(requests, buyer, group);
         Map<UUID, BigDecimal> discounts = kitDiscounts(plans);
         List<PartsOrder> placed = new ArrayList<>();
         for (Planned plan : plans) {
@@ -334,6 +369,10 @@ public class OrderService {
      * installation nor shipping). A line marked with a kit it does not belong to is refused.
      */
     Map<UUID, BigDecimal> kitDiscounts(List<Planned> plans) {
+        return kitDiscounts(plans, false);
+    }
+
+    Map<UUID, BigDecimal> kitDiscounts(List<Planned> plans, boolean allowMixed) {
         Map<UUID, BigDecimal> discounts = new LinkedHashMap<>();
         Map<UUID, Map<UUID, Integer>> byKit = new LinkedHashMap<>();
         Map<UUID, PartOffer> inCheckout = new LinkedHashMap<>();
@@ -350,6 +389,10 @@ public class OrderService {
             PartsKit kit = kits.findById(entry.getKey());
             if (kit == null || !kit.isActive()) {
                 throw new NotFoundException(PartsErrorCodes.PARTS_KIT_NOT_FOUND, "Kit not found");
+            }
+            if (kit.isMixed() && !allowMixed) {
+                // add-servicios-carro: a pack with services is bought complete from «Servicios para su carro».
+                throw new BusinessRuleException(PartsErrorCodes.PARTS_KIT_INVALID, "The pack includes services");
             }
             Map<UUID, Integer> ordered = new LinkedHashMap<>(entry.getValue());
             Map<UUID, BigDecimal> kitDiscounts = new LinkedHashMap<>();

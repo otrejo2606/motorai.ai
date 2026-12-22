@@ -304,6 +304,10 @@ public class VehicleFitService {
             if (kitViews.size() >= MAX_KITS) {
                 break;
             }
+            if (kit.isMixed()) {
+                // add-servicios-carro: a pack with services is shown and bought from «Servicios para su carro».
+                continue;
+            }
             if (!kit.targets(profile.makeCode(), profile.modelCode(), profile.year(), profile.drivetrain(),
                     profile.bodyType())) {
                 continue;

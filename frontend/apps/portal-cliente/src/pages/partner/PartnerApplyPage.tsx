@@ -40,6 +40,8 @@ const coordinate = (limit: number) =>
     'validation.outOfRange',
   );
 
+const CAR_SERVICE_ONLY_KINDS: readonly string[] = ['DETAILING', 'BODY_PAINT', 'WRAP', 'TINT_PPF'];
+
 const schema = z
   .object({
     legalName: z.string().trim().min(3, 'validation.tooShort3').max(200, 'validation.tooLong'),
@@ -51,7 +53,7 @@ const schema = z
     longitude: coordinate(180),
     phone: z.string().trim().regex(/^[0-9+ ]{8,20}$/, 'validation.phone'),
     email: z.string().trim().email('validation.email').max(200, 'validation.tooLong'),
-    services: z.array(z.enum(PARTNER_SERVICES)).min(1, 'validation.required'),
+    services: z.array(z.enum(PARTNER_SERVICES)),
     dailyCapacity: integer(1, 200),
     bays: integer(1, 20),
     slotMinutes: integer(15, 480),
@@ -60,6 +62,10 @@ const schema = z
     workingDays: z.array(z.enum(WEEK_DAYS)).min(1, 'validation.required'),
   })
   .superRefine((values, ctx) => {
+    // add-servicios-carro: los aliados solo de servicios (detailing, latonería, wrap, polarizado) no hacen inspecciones.
+    if (values.services.length === 0 && !CAR_SERVICE_ONLY_KINDS.includes(values.kind)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['services'], message: 'validation.required' });
+    }
     if (values.openingTime >= values.closingTime) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['closingTime'], message: 'validation.closingAfterOpening' });
     }

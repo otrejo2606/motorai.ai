@@ -27,5 +27,10 @@ public enum ChargePurpose {
      * Reservation deposit of a collection vehicle (add-gama-alta-coleccion): refundable when the car does not match the
      * specialist's report, as the backoffice decides; otherwise applied to the purchase.
      */
-    COLLECTION_DEPOSIT
+    COLLECTION_DEPOSIT,
+    /**
+     * «Servicios para su carro» (add-servicios-carro): a service booked with a partner (detailing, polarizado, a quote
+     * accepted...) or a mixed pack of products and services, charged at once; the booking is confirmed only once paid.
+     */
+    CAR_SERVICE
 }

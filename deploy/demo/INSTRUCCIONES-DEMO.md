@@ -390,3 +390,39 @@ En el inicio, la tarjeta **«Comerciales y de trabajo»** (camiones, microbuses,
 anuncios ficticios: un **Isuzu NPR 2017** con furgón cerrado de 4 500 kg (placa DEMO201, Cartago) y un **Toyota Hiace
 Commuter 2015** de 15 asientos (placa DEMO202, Alajuela). Su ficha muestra el bloque comercial (uso, carrocería de
 carga, capacidad, ejes, cabina y asientos). No tienen fotos: se ve la ilustración de la carrocería.
+
+## Novedad: servicios para su carro
+
+Pestaña **Servicios** (junto a «Accesorios y repuestos»): detailing, latonería y pintura, wrap y vinil, polarizado y
+PPF con aliados verificados. Los 8 aliados del demo, sus precios, calificaciones y cotizaciones son **ficticios**
+(Lustre Norte Detailing, Brillo Tico Car Care, Carrocerías Piedra Azul, Taller El Roble, Pintura Fina Cartago,
+Vinilo Tropical Wraps, Sombra Fina Polarizados, Escudo Claro PPF).
+
+1. **Listado:** con `comprador@motoria.demo`, **Servicios**. Arriba, el carro de Mi Garaje con su tamaño («Los precios se
+   calculan para este tamaño»); puede cambiar de carro o elegir el tamaño a mano. Cada oferta muestra el precio para
+   ese tamaño, la tabla de los demás y la próxima cita. Sin sesión, elija el tamaño.
+2. **Reservar:** abra «Detailing completo» (o cualquier servicio con «Reservar»), elija día y hora y **Reservar y pagar**.
+   La hora queda retenida mientras paga; si no paga, se libera. Queda en **Mi cuenta → Mis servicios** (cancelable con
+   reembolso hasta 24 h antes, y calificable al terminar).
+3. **Latonería con fotos:** en **Mis servicios → Cotizaciones** está la solicitud **CT-DEMO01** (golpe en el Montero
+   Sport) con tres respuestas: Pintura Fina ₡168 000 en 6 días, Piedra Azul ₡185 000 en 4 días y El Roble ₡212 000 en
+   3 días. **Comparar cotizaciones** → elija una → día de entrega → pagar. Para pedir una nueva: **Cotizar con fotos**
+   (3 a 6 fotos JPEG/PNG y el cantón). Desde un informe de inspección IA propio, **Cotizar este arreglo** trae el daño
+   y sus fotos (el demo no trae daños sembrados en informes).
+4. **Wrap:** pestaña **Wrap y vinil** → «Wrap completo» de Vinilo Tropical: colores, acabados (brillante, satinado,
+   mate) y **Pedir cotización**, con la nota del Registro (sin asesoría legal).
+5. **Polarizado y PPF:** servicios normales por tamaño. Motoria no indica límites de polarizado: el texto informativo
+   está vacío y solo un ADMIN puede cargarlo, con su fuente.
+6. **Packs:** al final de Servicios, «Pack Carro Nuevo» (alfombras + polarizado + PPF), «Pack Listo para Vender»
+   (detailing antes de las fotos + sesión de fotos) y «Pack 4x4 Instalado» (Kit Aventura + instalación en Taller El
+   Roble). Se pagan en un solo cobro y solo completos, con la cita de cada servicio; sin hora libre no se cobra.
+7. **Venta cruzada:** la ficha de un anuncio publicado muestra **«Póngale su toque»**; Mi Garaje, **Servicios para este
+   carro** y el recordatorio del cerámico; en un producto instalable, **«+ Instalación en Taller El Roble»**. Con
+   `vendedor@motoria.demo` (anuncio publicado) el detailing antes de las fotos lleva el 10 % de descuento.
+8. **Aliado:** con `taller@motoria.demo` → **Mi cuenta → Servicios del aliado**: sus servicios (precio por tamaño,
+   duración, qué incluye, garantía, domicilio), sus reservas pagadas y las cotizaciones que le llegaron (sin nombre del
+   cliente hasta que pague).
+9. **Backoffice:** **Servicios** muestra reservas (con comisión y monto al aliado), cotizaciones y servicios publicados;
+   los **Parámetros** (comisión por categoría, plazo de 24 h, radio, descuento de vendedores, texto del polarizado) solo
+   los cambia `admin@motoria.demo`. Los aliados nuevos se aprueban en **Aliados**; los packs mixtos se arman en
+   **Accesorios → Kits** marcando sus servicios.
