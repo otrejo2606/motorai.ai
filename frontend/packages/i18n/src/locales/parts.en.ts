@@ -650,6 +650,13 @@ export const partsEn: LocaleShape<typeof partsEs> = {
     showPattern: 'See {{pattern}} wheels',
     cartKit: '{{name}} · −{{pct}} %',
     cartDiscount: 'Kit discount',
+    purchase: {
+      title: 'Your complete kit: {{name}}',
+      hint_one: 'It is paid in a single charge.',
+      hint_other: 'The kit comes from {{count}} stores: one order per store and a single payment. The discount applies only if you buy the whole kit; if you remove a product, everything goes at full price.',
+      storeTotal: 'This store’s order: {{total}}',
+      pay: 'Pay the complete kit · {{total}}',
+    },
     section: {
       offroad: '4x4 and off-road',
       llantas: 'Tires',
@@ -720,7 +727,7 @@ export const partsEn: LocaleShape<typeof partsEs> = {
       eyebrow: 'Kit built for your {{car}}',
       save: 'You save {{amount}} ({{pct}} %)',
       stores_one: 'From {{count}} store',
-      stores_other: 'From {{count}} stores: one order and one payment per store',
+      stores_other: 'From {{count}} stores: one order per store and a single payment',
       monthly: 'Or add it to the car loan: about {{amount}} more per month',
       build: 'Build my kit',
       inCart: 'Kit in the cart',

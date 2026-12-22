@@ -648,6 +648,13 @@ export const partsEs = {
     showPattern: 'Ver aros {{pattern}}',
     cartKit: '{{name}} · −{{pct}} %',
     cartDiscount: 'Descuento del kit',
+    purchase: {
+      title: 'Su kit completo: {{name}}',
+      hint_one: 'Se paga en un solo cobro.',
+      hint_other: 'El kit viene de {{count}} tiendas: un pedido por tienda y un solo pago. El descuento vale solo si compra el kit completo; si quita un producto, todo va a precio lleno.',
+      storeTotal: 'Pedido de esta tienda: {{total}}',
+      pay: 'Pagar el kit completo · {{total}}',
+    },
     section: {
       offroad: '4x4 y off-road',
       llantas: 'Llantas',
@@ -718,7 +725,7 @@ export const partsEs = {
       eyebrow: 'Kit armado para su {{car}}',
       save: 'Ahorra {{amount}} ({{pct}} %)',
       stores_one: 'De {{count}} tienda',
-      stores_other: 'De {{count}} tiendas: un pedido y un pago por tienda',
+      stores_other: 'De {{count}} tiendas: un pedido por tienda y un solo pago',
       monthly: 'O súmelo al crédito del carro: unos {{amount}} más por mes',
       build: 'Armar mi kit',
       inCart: 'Kit en el carrito',

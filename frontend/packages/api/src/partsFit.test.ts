@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addKitToCart, keepCompleteKits, kitLineDiscount, orderTotals, readCart, removeFromCart, updateCartEntry, type CartEntry, type PartsOffer } from './parts';
+import { addKitToCart, keepCompleteKits, kitLineDiscount, kitPurchaseStores, orderTotals, readCart, removeFromCart, updateCartEntry, type CartEntry, type PartsOffer } from './parts';
 import { boltPatternLabel, fitVehicleQuery, kitCartEntries, monthlyPayment, type FitKit } from './partsFit';
 
 const offer = (id: string, storeId: string, price: number, tire = false) =>
@@ -68,6 +68,12 @@ describe('kits de Motoria', () => {
     removeFromCart(['snorkel', 'llanta'], true);
     expect(readCart().map((entry) => [entry.offerId, entry.kitId])).toEqual([['barra', 'k1']]);
     removeFromCart(['barra']);
+  });
+
+  it('las tiendas de un kit de varias tiendas se pagan juntas', () => {
+    const entries = kitCartEntries(kit);
+    expect([...kitPurchaseStores(entries)].sort()).toEqual(['s1', 's2']);
+    expect(kitPurchaseStores(entries.filter((entry) => entry.storeId === 's1')).size).toBe(0);
   });
 
   it('keepCompleteKits deja intactas las compras sueltas', () => {

@@ -376,6 +376,37 @@ export interface PlaceOrderRequest {
   note?: string | null;
 }
 
+/** add-accesorios-compatibles: varias tiendas a la vez (un pedido por tienda y UN cobro), para un kit completo. */
+export interface PlacePurchaseRequest {
+  orders: PlaceOrderRequest[];
+}
+
+export interface PartsPurchase {
+  /** null si fue un solo pedido. */
+  id: Uuid | null;
+  orders: PartsOrder[];
+  total: number;
+  discountTotal: number;
+  checkoutUrl: string | null;
+}
+
+/**
+ * Tiendas del carrito que se pagan juntas: las de cada kit de Motoria completo que abarca varias tiendas. El descuento
+ * del kit solo vale si todo el kit va en la misma compra (un cobro); si no, todo va a precio lleno.
+ */
+export function kitPurchaseStores(entries: CartEntry[]): Set<Uuid> {
+  const storesByKit = new Map<string, Set<Uuid>>();
+  for (const entry of entries) {
+    if (!entry.kitId) continue;
+    storesByKit.set(entry.kitId, (storesByKit.get(entry.kitId) ?? new Set<Uuid>()).add(entry.storeId));
+  }
+  const together = new Set<Uuid>();
+  for (const stores of storesByKit.values()) {
+    if (stores.size > 1) stores.forEach((store) => together.add(store));
+  }
+  return together;
+}
+
 export interface FitRequest {
   make: string;
   model?: string | null;
@@ -995,6 +1026,11 @@ function usePartsMutation<A, R>(fn: (args: A) => Promise<R>) {
 export function usePlacePartsOrder() {
   const client = useApiClient();
   return usePartsMutation((body: PlaceOrderRequest) => client.post<PartsOrder>('/me/parts/orders', body));
+}
+
+export function usePlacePartsPurchase() {
+  const client = useApiClient();
+  return usePartsMutation((body: PlacePurchaseRequest) => client.post<PartsPurchase>('/me/parts/orders/purchase', body));
 }
 
 export function useMyPartsOrderAction() {

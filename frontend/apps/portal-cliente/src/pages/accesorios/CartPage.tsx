@@ -6,6 +6,7 @@ import {
   PROVINCES,
   cartByStore,
   commonDeliveries,
+  kitPurchaseStores,
   orderTotals,
   removeFromCart,
   safeCheckoutUrl,
@@ -22,6 +23,7 @@ import {
 import { Alert, Button, ErrorAlert, Loading, PageTitle, SelectField, TextAreaField, TextField, useSignIn } from '@motoria/ui';
 import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
 import { ConditionBadge, LegalNote, usePartsFormat } from './partsUi';
+import { KitCheckout } from './KitCheckout';
 import './accesorios.css';
 
 const MINE = '/accesorios/pedidos';
@@ -280,6 +282,10 @@ export function CartPage() {
   const { t } = useTranslation();
   const cart = useCart();
   const groups = cartByStore(cart);
+  // add-accesorios-compatibles: las tiendas de un kit de varias tiendas se pagan juntas (un cobro).
+  const together = kitPurchaseStores(cart);
+  const kitGroups = groups.filter((group) => together.has(group.storeId));
+  const single = groups.filter((group) => !together.has(group.storeId));
   return (
     <div className="m-parts m-parts--narrow">
       <PageTitle subtitle={groups.length > 1 ? t('parts.cart.perStore') : undefined}>{t('parts.cart.title')}</PageTitle>
@@ -291,7 +297,12 @@ export function CartPage() {
           </Link>
         </div>
       ) : (
-        groups.map((group) => <StoreCheckout key={group.storeId} storeName={group.storeName} entries={group.entries} />)
+        <>
+          {kitGroups.length > 0 ? <KitCheckout groups={kitGroups} /> : null}
+          {single.map((group) => (
+            <StoreCheckout key={group.storeId} storeName={group.storeName} entries={group.entries} />
+          ))}
+        </>
       )}
       <LegalNote />
     </div>
