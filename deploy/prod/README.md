@@ -241,13 +241,15 @@ El primer arranque de Keycloak importa el realm `motoria` (ver sección 4) y tar
 3. Borre el usuario temporal. (Keycloak solo crea el temporal si no existe ningún administrador, así que no vuelve
    a aparecer.)
 4. En el realm **motoria** → *Realm settings* → *Email*: use **Test connection** para confirmar el SMTP.
-5. Restrinja la consola a sus IP con `KEYCLOAK_ADMIN_ALLOWED_CIDRS` en `.env` y `docker compose up -d caddy`.
+5. La consola (`/admin`) y el realm `master` solo responden desde `KEYCLOAK_ADMIN_ALLOWED_CIDRS` (obligatoria en
+   `.env`); desde otras IP Caddy responde 403.
 
 ### 2.8 Crear el primer usuario del equipo
 
 1. Regístrese en `https://DOMINIO` como cualquier persona (recibirá el correo de verificación).
 2. En la consola de Keycloak → realm **motoria** → *Users* → su usuario → *Role mapping*: asigne `BACKOFFICE`
-   (y `ADMIN` si corresponde). Exija **Configure OTP** a todo el personal con esos roles.
+   (y `ADMIN` si corresponde). En el siguiente inicio de sesión Keycloak le pedirá configurar el segundo factor
+   (OTP): es obligatorio para `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY` (sección 6.3).
 3. Entre a `https://admin.DOMINIO`.
 
 ### 2.9 Verificar
@@ -286,9 +288,15 @@ docker compose logs -f backend                # 4. Flyway aplica las migraciones
 
 `keycloak/motoria-realm.json` se deriva del realm del demo con estos cambios:
 
-- **Sin usuarios** (ni los de prueba ni sus contraseñas). Las cuentas nuevas reciben `BUYER` y `SELLER`.
-- Clientes `motoria-portal-cliente` (`https://DOMINIO/*`) y `motoria-backoffice` (`https://admin.DOMINIO/*`) con
-  PKCE; `motoria-backend` con el secreto `MOTORIA_OIDC_SECRET`.
+- **Sin usuarios** (ni los de prueba ni sus contraseñas). Las cuentas nuevas reciben `BUYER` y `SELLER` (sección 6.3).
+- Clientes `motoria-portal-cliente` y `motoria-backoffice` con PKCE y URIs **exactas**: retorno
+  `https://DOMINIO/callback` y `https://admin.DOMINIO/callback`, cierre de sesión solo hacia `https://DOMINIO/` y
+  `https://admin.DOMINIO/`. Ambos agregan la audiencia `motoria-backend` a sus tokens; `motoria-backend` usa el secreto
+  `MOTORIA_OIDC_SECRET`.
+- Roles `BUYER`, `SELLER`, `DEALER`, `STORE`, `BACKOFFICE`, `ADMIN`, `BANK`, `NOTARY`, `PARTNER`… y el rol interno
+  `MFA_REQUIRED` (lo heredan `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY`): el flujo de inicio de sesión
+  `motoria-browser` exige OTP a quien lo tenga.
+- Refresh tokens de un solo uso (`revokeRefreshToken`), eventos de administración con detalle.
 - Tema de inicio de sesión **motoria**, idioma español por defecto.
 - **Verificación de correo** obligatoria y recuperación de contraseña activas (requieren SMTP).
 - **Protección contra fuerza bruta:** 5 intentos fallidos, espera creciente desde 1 minuto hasta 15.
@@ -321,8 +329,8 @@ El servicio `backup` corre `backup.sh` todos los días a las 02:30 (hora de Cost
 
 - `pg_dump` en formato custom de las bases **motoria** y **keycloak**, más `globals.sql` (roles, sin contraseñas)
   y `SHA256SUMS`.
-- Cada respaldo se verifica (`pg_restore --list`) y, si `BACKUP_ENCRYPTION_PASSPHRASE` tiene valor, se cifra con
-  AES-256 antes de guardarse.
+- Cada respaldo se verifica (`pg_restore --list`) y **siempre** se cifra y autentica antes de guardarse:
+  `BACKUP_ENCRYPTION_PASSPHRASE` es obligatoria (sin ella el contenedor no arranca). Ver 6.9.
 - Se guardan en `BACKUP_DIR` (por defecto `/var/backups/motoria`) y se borran los de más de 14 días
   (`BACKUP_RETENTION_DAYS`).
 - Si `BACKUP_S3_BUCKET` tiene valor, cada respaldo se sube a `s3://BUCKET/BACKUP_S3_PREFIX/AAAA-MM-DD_HHMM/`.
@@ -365,7 +373,148 @@ Si prefiere el cron del servidor, quite el servicio `backup` y agregue en `cront
 30 2 * * * cd /opt/motoria/deploy/prod && docker compose run --rm --entrypoint backup.sh backup >> /var/log/motoria-backup.log 2>&1
 ```
 
-## 6. Lista de seguridad
+## 6. Seguridad
+
+Resumen de las defensas de esta configuración y de lo que el operador debe mantener.
+
+### 6.1 Cabeceras del navegador (CSP y otras)
+
+- El nginx de cada aplicación (portal y backoffice) pone en **todas** sus respuestas: `Content-Security-Policy`,
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy` y `Cross-Origin-Opener-Policy: same-origin` (`frontend/nginx/security-headers.inc.template`,
+  incluido en cada `location`, porque nginx no hereda `add_header` de niveles superiores).
+- La **CSP se genera al arrancar el contenedor** (`frontend/nginx/18-motoria-csp.envsh`) a partir de variables, sin
+  reconstruir la imagen: `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, sin `unsafe-inline` ni
+  `unsafe-eval` en scripts. Orígenes permitidos:
+  - Keycloak: el de `VITE_OIDC_AUTHORITY` (fijado al construir).
+  - Fotos y subidas: `MOTORIA_CSP_MEDIA_ORIGINS` o, si está vacía, los orígenes de `MOTORIA_MEDIA_PUBLIC_BASE_URL` y
+    `MOTORIA_S3_PRESIGN_ENDPOINT` (o `MOTORIA_S3_ENDPOINT`).
+  - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o las URLs de Secure Acceptance de
+    CyberSource (pruebas y producción).
+  - MediaPipe (portal, fotos guiadas): `cdn.jsdelivr.net` y `storage.googleapis.com` (`MOTORIA_CSP_MEDIAPIPE_ORIGINS`)
+    y `'wasm-unsafe-eval'` para su WebAssembly.
+  - `MOTORIA_CSP_EXTRA_CONNECT`: orígenes extra para `connect-src` (por ejemplo un colector de errores).
+  Los valores se validan (solo letras, dígitos y `: / . _ * -`): si alguno trae otra cosa, nginx no arranca.
+- `Permissions-Policy`: portal `camera=(self), geolocation=(self)`, sin micrófono ni pagos; backoffice solo
+  `microphone=(self)` (grabación de voz de los videos).
+- Caddy agrega HSTS y quita `Server`/`X-Powered-By`; CSP, `X-Frame-Options`, etc. las pone **solo si la respuesta no
+  las trae** (`?` en el Caddyfile), para no duplicar ni pisar las de nginx, el backend o Keycloak.
+- Si cambia de proveedor S3, CDN o pasarela, actualice esas variables y `docker compose up -d portal backoffice`.
+  Una violación de CSP se ve en la consola del navegador (`Refused to …`).
+
+### 6.2 Proxy, IP del cliente y trazas
+
+- Caddy es el único servicio con puertos publicados. nginx confía en `X-Forwarded-For` solo si viene de
+  `MOTORIA_NGINX_TRUSTED_PROXIES` (redes internas de Docker); en el demo, sin proxy, usa la IP de la conexión
+  (el cliente no puede falsear su IP con esa cabecera). El backend hace lo mismo con `MOTORIA_TRUSTED_PROXIES`.
+- Caddy y nginx **eliminan `traceparent`, `tracestate` y `baggage`** de las peticiones (GHSA-ccrj-gw8r-854m): el
+  backend no acepta contexto de trazas del cliente.
+- `/api/q/*` responde 404 en Caddy y en nginx. Las métricas están en la **interfaz de administración** del backend
+  (puerto 9000, `quarkus.management`), que no se publica ni se enruta; el healthcheck usa `127.0.0.1:9000/q/metrics`.
+  En producción OpenAPI y Swagger UI están apagados. (Recomendado: agregar `quarkus-smallrye-health` para tener
+  `/q/health/ready` en ese puerto.)
+- Backoffice (`admin.DOMINIO`) y consola/realm `master` de Keycloak solo desde `BACKOFFICE_ALLOWED_CIDRS` y
+  `KEYCLOAK_ADMIN_ALLOWED_CIDRS` (obligatorias; `check-env.sh` rechaza `0.0.0.0/0` y `::/0`).
+
+### 6.3 Identidad (Keycloak)
+
+- Versión **26.7.2** o posterior (corrige CVE-2026-18963 en el restablecimiento de contraseña). El demo sigue en 26.0
+  (sin datos reales); actualícelo cuando pueda descargar la imagen.
+- **Segundo factor obligatorio** para `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY`: el flujo `motoria-browser` pide OTP
+  (TOTP, 6 dígitos, 30 s) a quien tenga el rol `MFA_REQUIRED`, que esos cuatro roles heredan. Al asignar uno de
+  esos roles, el usuario debe configurar su OTP en el siguiente ingreso. El demo no exige MFA.
+  En un realm **ya importado** (cambios del JSON no se aplican solos) repita a mano en la consola: rol
+  `MFA_REQUIRED` como compuesto de los cuatro roles; copia del flujo *browser* con un subflujo condicional
+  (*Condition - User Role* = `MFA_REQUIRED` + *OTP Form*) y *Bind flow* como flujo de navegador.
+- Tokens con audiencia `motoria-backend` (mapper en ambos clientes) y el backend la exige
+  (`quarkus.oidc.token.audience`). En un realm ya importado agregue el mapper *Audience* a los dos clientes
+  **antes** de desplegar este backend, o todos los inicios de sesión fallarán con 401.
+- Refresh tokens rotativos de un solo uso; URIs de retorno exactas.
+- **Rol `SELLER` por defecto (decisión conservadora):** se pidió quitarlo de los roles por defecto y asignarlo al
+  publicar el primer anuncio, pero el backend no tiene integración con la API de administración de Keycloak y 60
+  permisos dependen de `SELLER`; quitarlo dejaría a los usuarios sin poder publicar. Se mantiene por defecto hasta
+  implementar esa asignación. Los usuarios demo de vendedor y agencia ya tienen `SELLER`/`DEALER` explícitos.
+- **Captcha en el registro (opcional):** Keycloak trae reCAPTCHA. Obtenga las llaves del sitio en Google (no hay
+  llaves en el repositorio), y en la consola → *Authentication* → flujo *registration* → *reCAPTCHA* = Required →
+  configure *Site key* y *Secret*. Agregue `https://www.google.com` y `https://www.gstatic.com` a la CSP de Keycloak
+  si la personaliza.
+
+### 6.4 Sesión en el navegador
+
+- Los tokens OIDC se guardan en `sessionStorage` (se borran al cerrar la pestaña; no se comparten entre pestañas).
+  La CSP sin scripts en línea reduce el riesgo de que un XSS los lea.
+- Al cerrar sesión se **revocan** en Keycloak el access token y el refresh token (`revokeTokensOnSignout`).
+- `returnTo` tras el inicio de sesión solo acepta rutas internas (rechaza `//`, `\` y caracteres de control).
+
+### 6.5 Dependencias del frontend
+
+- Versiones fijas (sin `^`) con las correcciones de seguridad: `react-router-dom` 7.18.8, `i18next` 26.7.2,
+  `zod` 4.6.7 (`@hookform/resolvers` 5.9.2, `react-hook-form` 7.94.0). zod corre en modo `jitless` (sin `eval`,
+  compatible con la CSP).
+- MediaPipe (fotos guiadas) se carga desde el CDN en tiempo de ejecución y no está en `node_modules`; su JavaScript y
+  su WebAssembly los pide la propia librería por URL, así que SRI no es aplicable: la CSP limita esos orígenes.
+
+### 6.6 Límites de peticiones y de tamaño
+
+- Límite por minuto atómico en Redis (`SET NX EX` + `INCR`) y **cuotas diarias por usuario** en las acciones caras
+  (respuesta 429 `DAILY_QUOTA_EXCEEDED`): recomendación de precio (`MOTORIA_QUOTA_PRICING_RECOMMENDATIONS`, 20),
+  consultas de personas (100) y vehículos (30) al registro, verificaciones de identidad (5), preguntas en anuncios
+  (20) y solicitudes de crédito (10). Ver `motoria.rate-limit.daily.*` en `application.properties`.
+- Cuerpo máximo: 2 MB por defecto; webhooks 64 KB (se rechazan por `Content-Length` antes de leerlos); subidas con
+  límites propios (videos 20 MB, grabaciones 11 MB, tarjeta TIVE 12 MB, OBD 8 MB, logos y fotos de tienda 9 MB,
+  importación del catálogo 3 MB). Respuesta 413 `MEDIA_TOO_LARGE`.
+- **Límite por IP en el borde:** la imagen oficial de Caddy no incluye `rate_limit`. Configúrelo en el balanceador o
+  firewall del proveedor (p. ej. Cloudflare *Rate limiting rules*, o `limit_req` si pone un nginx delante): sugerido
+  300 peticiones/minuto por IP a `/api/*` y 20/minuto a `id.DOMINIO/realms/motoria/login-actions/*`.
+
+### 6.7 Auditoría
+
+- Toda acción sensible (pagos y reembolsos, backoffice, comisiones, notarios, banca, crédito y administración) deja una
+  fila en `audit.audit_log`: fecha, usuario (id de Keycloak), roles, acción, ids de los recursos, IP, resultado y
+  código de error. No guarda otros datos de la petición.
+- La tabla es **solo de agregar**: un disparador rechaza `UPDATE`, `DELETE` y `TRUNCATE`. El backoffice la muestra en
+  *Configuración → Auditoría* (solo `ADMIN`, `GET /admin/audit-log`).
+- Retención: la tabla crece; para archivar, exporte por fechas (`COPY … TO`) con el superusuario y, si de verdad hay
+  que recortar, desactive el disparador en una ventana controlada y deje constancia.
+
+### 6.8 Almacenamiento S3
+
+- Cifrado en reposo SSE-S3 (`MOTORIA_S3_SSE=AES256`, activo por defecto en producción) en las subidas del backend y en
+  las URL firmadas para el navegador (que envía la cabecera `x-amz-server-side-encryption`; las reglas CORS de
+  `s3/cors.template.json` ya permiten cualquier cabecera). Déjelo vacío solo si el proveedor no soporta SSE-S3
+  (el demo con SeaweedFS lo deja vacío: acepta la cabecera pero no cifra).
+
+### 6.9 Respaldos
+
+- Cifrar y luego autenticar (`backup/crypto.sh`): AES-256-CBC con PBKDF2 (200 000 iteraciones) y HMAC-SHA256 del
+  archivo cifrado con otra llave derivada de la misma frase. Cada `*.enc` va con su `*.enc.mac`.
+- `restore.sh` comprueba la HMAC **antes** de descifrar: un respaldo alterado o la frase equivocada se rechazan.
+  Respaldos anteriores a este cambio (sin `.mac` o sin cifrar) solo con `BACKUP_ALLOW_LEGACY=1`.
+- Prueba sin base de datos: `sh backup/test-crypto.sh`.
+
+### 6.10 Imágenes
+
+- Todas las imágenes de terceros tienen versión exacta: `postgres:16.16-alpine`, `redis:7.4.12-alpine`,
+  `rabbitmq:3.13.7-alpine`, `keycloak/keycloak:26.7.2`, `caddy:2.11.5-alpine` (2.11.5 o posterior: las anteriores
+  tienen vulnerabilidades conocidas), `nginx:1.27.5-alpine` y `eclipse-temurin` en los Dockerfile.
+- Para fijarlas además por **digest** (inmutable): `docker pull caddy:2.11.5-alpine` y
+  `docker inspect --format '{{index .RepoDigests 0}}' caddy:2.11.5-alpine`, y use `caddy:2.11.5-alpine@sha256:…`
+  en el compose. Repita al actualizar.
+- **RabbitMQ:** se queda en 3.13.7 (última 3.13, sin soporte comunitario). Para pasar a 4.x (LTS) sobre el volumen
+  existente: `docker compose exec rabbitmq rabbitmqctl enable_feature_flag all`, respaldo del volumen, cambio de
+  imagen a la 4.x vigente y prueba de las colas del backend. No requiere cambios de configuración de Motoria.
+
+### 6.11 Firma digital y simuladores
+
+- El adaptador falso de firma digital de notarios solo arranca en desarrollo, pruebas o con el perfil `demo`; en
+  producción el backend no arranca si está configurado.
+
+### 6.12 Backend
+
+- CORS solo para `https://DOMINIO` y `https://admin.DOMINIO`, sin credenciales (los tokens van en `Authorization`).
+- `quarkus-smallrye-jwt` quedó solo para pruebas; la validación de tokens es la de OIDC.
+
+### 6.13 Lista de verificación
 
 - [ ] Cortafuegos con solo 22, 80 y 443 abiertos (`ufw status`). Ningún servicio salvo Caddy con `ports:`.
 - [ ] SSH solo con llave, sin contraseña ni root; `fail2ban` activo; `unattended-upgrades` activo.
@@ -373,13 +522,16 @@ Si prefiere el cron del servidor, quite el servicio `backup` y agregue en `cront
 - [ ] Llaves distintas a las del demo y a las de cualquier otro ambiente.
 - [ ] Usuario temporal de Keycloak borrado; administradores con OTP; consola restringida por IP
       (`KEYCLOAK_ADMIN_ALLOWED_CIDRS`).
-- [ ] Personal con `BACKOFFICE`/`ADMIN` con OTP. Backoffice restringido por IP si el equipo trabaja desde
-      ubicaciones fijas o VPN (`BACKOFFICE_ALLOWED_CIDRS`).
+- [ ] Personal con `BACKOFFICE`/`ADMIN`/`BANK`/`NOTARY` con OTP configurado. Backoffice restringido por IP
+      (`BACKOFFICE_ALLOWED_CIDRS`, obligatoria).
+- [ ] Cabeceras: `curl -sI https://DOMINIO | grep -iE 'content-security|x-frame|permissions'` muestra la CSP con
+      `frame-ancestors 'none'`, `X-Frame-Options: DENY` y `Permissions-Policy`.
+- [ ] Límite por IP en el balanceador o firewall (6.6) y alertas sobre 429 del backend.
 - [ ] `MOTORIA_PAYMENT_PROVIDER` distinto de `sandbox`; `MOTORIA_MAILER_MOCK=false`.
 - [ ] `MOTORIA_OMNIABRAIN_ADAPTER` distinto de `simulator`; con `http`, claves de firma propias de este ambiente.
 - [ ] Bucket privado sin acceso público; llaves S3 limitadas a sus buckets; versionado activo.
 - [ ] Respaldos cifrados y copiados fuera del servidor; prueba de restauración mensual anotada.
-- [ ] Rutas internas de Quarkus cerradas (`/api/q/*` responde 404).
+- [ ] Rutas internas de Quarkus cerradas (`/api/q/*` responde 404; el puerto 9000 no se publica).
 - [ ] Monitoreo externo de disponibilidad (por ejemplo UptimeRobot o Better Stack) sobre `https://DOMINIO` y
       `https://DOMINIO/api/catalog/makes`, con aviso por correo o WhatsApp.
 - [ ] Actualizaciones mensuales de imágenes base y del sistema operativo.
