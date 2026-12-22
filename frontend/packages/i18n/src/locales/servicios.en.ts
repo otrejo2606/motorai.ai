@@ -164,7 +164,7 @@ export const servicesEn: LocaleShape<typeof servicesEs> = {
     verified: 'Verified partner',
     rating: '{{rating}} ★ ({{count}})',
     noRating: 'No ratings yet',
-    distance: '{{km}} km away',
+    distance: '{{km, number}} km away',
     mobile: 'also at your place',
     priceFor: 'Price for {{size}}',
     priceFrom: 'From',
@@ -394,7 +394,7 @@ export const servicesEn: LocaleShape<typeof servicesEs> = {
       decline: 'Decline',
       answered: 'Answered {{amount}} in {{days}} days',
       closed: 'The request is closed.',
-      distance: '{{km}} km away',
+      distance: '{{km, number}} km away',
     },
   },
   bo: {

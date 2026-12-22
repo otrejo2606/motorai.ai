@@ -159,7 +159,7 @@ export const servicesEs = {
     verified: 'Aliado verificado',
     rating: '{{rating}} ★ ({{count}})',
     noRating: 'Sin calificaciones todavía',
-    distance: 'a {{km}} km',
+    distance: 'a {{km, number}} km',
     mobile: 'también a domicilio',
     priceFor: 'Precio para {{size}}',
     priceFrom: 'Desde',
@@ -389,7 +389,7 @@ export const servicesEs = {
       decline: 'No lo tomo',
       answered: 'Respondió {{amount}} en {{days}} días',
       closed: 'La solicitud ya cerró.',
-      distance: 'a {{km}} km',
+      distance: 'a {{km, number}} km',
     },
   },
   bo: {

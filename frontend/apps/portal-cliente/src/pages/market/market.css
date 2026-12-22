@@ -481,3 +481,8 @@
 .m-mylist-card__more[hidden] {
   display: none;
 }
+
+/* Notificación sin leer: además del borde y la negrita, fondo suave para distinguirla de un vistazo. */
+.m-notif--unread {
+  background: var(--m-review-complete-soft);
+}

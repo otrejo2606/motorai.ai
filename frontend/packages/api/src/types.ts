@@ -545,7 +545,8 @@ export interface ListingPhoto {
 }
 
 export interface ListingVehicle {
-  id: Uuid;
+  /** null en la vista pública: el backend solo lo envía al dueño y al backoffice. */
+  id: Uuid | null;
   countryCode: string;
   status: VehicleStatus;
   transferBlocked: boolean;
