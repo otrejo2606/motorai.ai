@@ -547,15 +547,15 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 ### 6.10 Imágenes
 
 - Todas las imágenes de terceros tienen versión exacta: `postgres:16.16-alpine`, `redis:7.4.12-alpine`,
-  `rabbitmq:3.13.7-alpine`, `keycloak/keycloak:26.7.2`, `caddy:2.11.5-alpine` (2.11.5 o posterior: las anteriores
+  `rabbitmq:3.13.7-alpine`, `keycloak/keycloak:26.7.2`, `caddy:2.11.9-alpine@sha256:003a9780…` (fijada por digest; 2.11.5 o posterior: las anteriores
   tienen vulnerabilidades conocidas), `nginxinc/nginx-unprivileged:1.27.5-alpine` y `eclipse-temurin` en los
   Dockerfile.
 - **Sin root en los contenedores propios:** el portal y el backoffice usan `nginxinc/nginx-unprivileged` (usuario
   nginx, uid 101, puerto interno 8080); el backend ya corre sin root; el de respaldos, como postgres (uid 70).
   Postgres, Redis, RabbitMQ y Keycloak bajan de privilegios por su cuenta; Caddy corre como root dentro de su
   contenedor para abrir 80/443 (con `no-new-privileges`).
-- Para fijarlas además por **digest** (inmutable): `docker pull caddy:2.11.5-alpine` y
-  `docker inspect --format '{{index .RepoDigests 0}}' caddy:2.11.5-alpine`, y use `caddy:2.11.5-alpine@sha256:…`
+- Para fijarlas además por **digest** (inmutable): `docker pull caddy:2.11.9-alpine` y
+  `docker inspect --format '{{index .RepoDigests 0}}' caddy:2.11.9-alpine`, y use `caddy:2.11.9-alpine@sha256:…`
   en el compose. Repita al actualizar.
 - **RabbitMQ:** se queda en 3.13.7 (última 3.13, sin soporte comunitario). Para pasar a 4.x (LTS) sobre el volumen
   existente: `docker compose exec rabbitmq rabbitmqctl enable_feature_flag all`, respaldo del volumen, cambio de
