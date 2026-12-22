@@ -183,6 +183,20 @@ export interface CaseTerms {
   feeOverrideReason: string | null;
   feeReviewStatus: FeeReviewStatus | null;
   feeReviewNote: string | null;
+  /** Aviso de precio pactado muy por debajo del valor fiscal (add-valor-fiscal-estadisticas); solo notaría y Motoria. */
+  fiscalCheck?: FiscalPriceCheck | null;
+}
+
+export type FiscalPriceCheckStatus = 'OK' | 'BELOW_FLOOR' | 'BELOW_EXPECTED';
+
+export interface FiscalPriceCheck {
+  status: FiscalPriceCheckStatus;
+  /** Precio pactado / valor fiscal. */
+  ratio: number;
+  expectedMedianRatio: number | null;
+  expectedP25Ratio: number | null;
+  samples: number | null;
+  scope: string | null;
 }
 
 export interface CaseCheck {

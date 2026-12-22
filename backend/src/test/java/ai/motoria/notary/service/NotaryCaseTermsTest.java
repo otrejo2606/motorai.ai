@@ -2,6 +2,7 @@ package ai.motoria.notary.service;
 
 import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.common.port.VehicleFiscalValuePort;
 import ai.motoria.common.port.TransferCostPort.TransferCostQuote;
 import ai.motoria.notary.domain.DraftAcceptance;
 import ai.motoria.notary.domain.TransferParty;
@@ -26,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +40,7 @@ class NotaryCaseTermsTest {
 
     private final CaseFeesService fees = mock(CaseFeesService.class);
     private final DraftAcceptanceRepository acceptances = mock(DraftAcceptanceRepository.class);
+    private final VehicleFiscalValuePort fiscalValuePort = mock(VehicleFiscalValuePort.class);
     private NotaryCaseService service;
     private TransferRequest transfer;
 
@@ -61,6 +65,7 @@ class NotaryCaseTermsTest {
         service.feesService = fees;
         service.transferRepository = mock(TransferRequestRepository.class);
         service.caseSettings = NotaryCaseSettings.defaults();
+        service.vehicleFiscalValuePort = fiscalValuePort;
         DraftService drafts = new DraftService();
         drafts.acceptanceRepository = acceptances;
         drafts.otpRepository = mock(DraftOtpRepository.class);
@@ -90,6 +95,21 @@ class NotaryCaseTermsTest {
 
         assertEquals(TransferStatus.PARTIES_REVIEW, transfer.getStatus());
         verify(accepted).invalidate(any());
+    }
+
+    @Test
+    void theFiscalValueConfirmedByTheNotaryIsKeptForTheVehicle() {
+        service.updateTerms(transfer.getId(), new TermsRequest(null, new BigDecimal("16000000"), null, null, null));
+
+        verify(fiscalValuePort).recordNotaryFiscalValue(eq(transfer.getVehicleId()), eq(new BigDecimal("16000000")),
+                any(), eq(transfer.getId().toString()));
+    }
+
+    @Test
+    void termsWithoutFiscalValueStoreNothing() {
+        service.updateTerms(transfer.getId(), new TermsRequest(null, null, TransferCostPayer.SPLIT, null, null));
+
+        verify(fiscalValuePort, never()).recordNotaryFiscalValue(any(), any(), any(), any());
     }
 
     @Test

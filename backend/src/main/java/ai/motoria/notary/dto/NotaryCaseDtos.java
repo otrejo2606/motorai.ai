@@ -1,5 +1,6 @@
 package ai.motoria.notary.dto;
 
+import ai.motoria.notary.domain.FiscalPriceCheck;
 import ai.motoria.common.domain.TransferCostPayer;
 import ai.motoria.notary.domain.CaseDocumentType;
 import ai.motoria.notary.domain.CaseStage;
@@ -60,10 +61,14 @@ public final class NotaryCaseDtos {
                             boolean consentInForce, TransferContactResponse contact) {
     }
 
-    /** {@code feeReviewStatus}: PENDING while fees outside the range of the tariff wait for the backoffice. */
+    /**
+     * {@code feeReviewStatus}: PENDING while fees outside the range of the tariff wait for the backoffice.
+     * {@code fiscalCheck}: notice of an agreed price far below the fiscal value (add-valor-fiscal-estadisticas), only for
+     * the notary and the backoffice; null for the parties or without both amounts.
+     */
     public record TermsView(BigDecimal agreedPrice, BigDecimal fiscalValue, TransferCostPayer costPayer,
                             BigDecimal feeOverride, String feeOverrideReason, String feeReviewStatus,
-                            String feeReviewNote) {
+                            String feeReviewNote, FiscalPriceCheck fiscalCheck) {
     }
 
     public record CheckView(CheckKind kind, CheckStatus status, String source, String detail, UUID evidenceDocumentId,

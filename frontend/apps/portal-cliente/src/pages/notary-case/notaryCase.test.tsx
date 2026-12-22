@@ -8,7 +8,7 @@ import { normalizeCode, shortHash, stageIndex, type CaseDetail, type CaseSummary
 import { es } from '../../../../../packages/i18n/src/locales/es';
 import { cleanDiff, changeCount, deedBlocks, deedSpans, pendingMarkers } from './deedMarkdown';
 import { defaultParty, filterCases, mmss, parseAmount, secondsLeft } from './caseLogic';
-import { OtpBoxes } from './caseParts';
+import { FiscalCheckNotice, OtpBoxes } from './caseParts';
 
 const accept = vi.fn();
 const requestCode = vi.fn();
@@ -232,5 +232,17 @@ describe('revision del borrador por la parte', () => {
     expect(screen.getByText(es.notaryCase.review.acceptedTitle.replace('{{version}}', '3'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: es.notaryCase.review.accept })).toBeNull();
     expect(base.acceptance.parties[0].state).toBe('ACCEPTED');
+  });
+
+  it('avisa al notario si el precio pactado queda muy por debajo del valor fiscal', () => {
+    const { rerender } = render(
+      <FiscalCheckNotice
+        check={{ status: 'BELOW_EXPECTED', ratio: 0.8, expectedMedianRatio: 1.25, expectedP25Ratio: 1.05, samples: 7, scope: 'BRAND_MODEL' }}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain('80 % del valor fiscal');
+    expect(screen.getByRole('status').textContent).toContain('mediana 125 % en 7 casos');
+    rerender(<FiscalCheckNotice check={{ status: 'OK', ratio: 1.1, expectedMedianRatio: null, expectedP25Ratio: null, samples: null, scope: null }} />);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 package ai.motoria.notary.service;
 
+import ai.motoria.common.port.FiscalDeviation;
 import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.ListingSaleSnapshot;
 import ai.motoria.common.port.NotarialIdentityPort;
@@ -7,12 +8,14 @@ import ai.motoria.common.port.NotarialIdentityPort.NotarialIdentity;
 import ai.motoria.common.port.OneTimeCodePort;
 import ai.motoria.common.port.TransferCostPort.TransferCostQuote;
 import ai.motoria.common.port.UserContactPort;
+import ai.motoria.common.port.VehicleFiscalValuePort;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.notary.domain.DeedDraft;
 import ai.motoria.notary.domain.DeedText;
 import ai.motoria.notary.domain.DraftAcceptance;
 import ai.motoria.notary.domain.DraftChangeRequest;
+import ai.motoria.notary.domain.FiscalPriceCheck;
 import ai.motoria.notary.domain.OtpChannel;
 import ai.motoria.notary.domain.TransferCheck;
 import ai.motoria.notary.domain.TransferDocument;
@@ -48,8 +51,10 @@ import ai.motoria.notary.repository.DraftChangeRequestRepository;
 import ai.motoria.notary.repository.DraftOtpRepository;
 import ai.motoria.notary.repository.NotaryApplicationRepository;
 import ai.motoria.notary.repository.TransferDocumentRepository;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -122,6 +127,13 @@ public class CaseViews {
 
     @Inject
     DigitalSignaturePort digitalSignaturePort;
+
+    @Inject
+    VehicleFiscalValuePort vehicleFiscalValuePort;
+
+    /** Agreed price below this share of the fiscal value: notice to the notary (add-valor-fiscal-estadisticas). */
+    @ConfigProperty(name = "motoria.notary.fiscal-warning.min-ratio", defaultValue = "0.5")
+    BigDecimal fiscalWarningMinRatio;
 
     public CaseSummary summary(TransferRequest transfer) {
         Optional<ListingSaleSnapshot> sale = listingSalePort.findSale(transfer.getListingId());
@@ -212,10 +224,42 @@ public class CaseViews {
                 seller, buyer, notary(transfer).orElse(null),
                 new TermsView(transfer.getAgreedPrice(), transfer.getFiscalValue(), transfer.getCostPayer(),
                         transfer.getFeeOverride(), transfer.getFeeOverrideReason(), transfer.getFeeReviewStatus(),
-                        transfer.getFeeReviewNote()),
+                        transfer.getFeeReviewNote(), partyView ? null : fiscalCheck(transfer, vehicleView)),
                 checkViews, documentViews, caseSettings.requiredDocuments(), draftView, acceptanceView, feesView,
                 signing, registry, changeViews, eventCount,
                 actions(transfer, role, drafts, acceptances, viewerParty, quote, charges));
+    }
+
+    /**
+     * Notice of an agreed price far below the fiscal value, against similar vehicles (add-valor-fiscal-estadisticas).
+     * Never fails the file: without statistics only the configured floor applies.
+     */
+    FiscalPriceCheck fiscalCheck(TransferRequest transfer, VehicleView vehicle) {
+        if (transfer.getAgreedPrice() == null || transfer.getFiscalValue() == null) {
+            return null;
+        }
+        Optional<FiscalDeviation> expected;
+        try {
+            expected = vehicleFiscalValuePort.expectedDeviation(transfer.getCountryCode(), vehicle.brand(),
+                    vehicle.model(), year(vehicle.year()));
+        } catch (RuntimeException exception) {
+            Log.warnv("Expected fiscal deviation not available for transfer {0}: {1}", transfer.getId(),
+                    exception.getClass().getSimpleName());
+            expected = Optional.empty();
+        }
+        return FiscalPriceCheck.evaluate(transfer.getAgreedPrice(), transfer.getFiscalValue(), expected,
+                fiscalWarningMinRatio);
+    }
+
+    private static Integer year(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value.trim().replaceFirst("\\.0+$", ""));
+        } catch (NumberFormatException exception) {
+            return null;
+        }
     }
 
     private PartyView party(TransferRequest transfer, TransferParty party, String role, TransferParty viewerParty,

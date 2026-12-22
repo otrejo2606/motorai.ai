@@ -31,11 +31,13 @@ import ai.motoria.notary.exception.TransferErrorCodes;
 import ai.motoria.notary.repository.CaseEventRepository;
 import ai.motoria.notary.repository.DraftChangeRequestRepository;
 import ai.motoria.notary.repository.TransferRequestRepository;
+import ai.motoria.common.port.VehicleFiscalValuePort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
@@ -52,6 +54,7 @@ import java.util.UUID;
 @ApplicationScoped
 public class NotaryCaseService {
 
+    private static final ZoneId CASE_ZONE = ZoneId.of("America/Costa_Rica");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, HH:mm",
             Locale.forLanguageTag("es-CR")).withZone(ZoneId.of("America/Costa_Rica"));
 
@@ -93,6 +96,9 @@ public class NotaryCaseService {
 
     @Inject
     NotaryCaseSettings caseSettings;
+
+    @Inject
+    VehicleFiscalValuePort vehicleFiscalValuePort;
 
     /**
      * @param stage null for every open file
@@ -149,6 +155,11 @@ public class NotaryCaseService {
                 : transfer.getFeeOverride() == null || request.feeOverride().compareTo(transfer.getFeeOverride()) != 0;
         boolean changed = transfer.updateTerms(request.agreedPrice(), request.fiscalValue(), request.costPayer(),
                 request.feeOverride(), request.feeOverrideReason());
+        if (request.fiscalValue() != null && request.fiscalValue().signum() > 0) {
+            // Internal datum of the vehicle for the aggregated statistics (add-valor-fiscal-estadisticas).
+            vehicleFiscalValuePort.recordNotaryFiscalValue(transfer.getVehicleId(), request.fiscalValue(),
+                    LocalDate.now(CASE_ZONE), transfer.getId().toString());
+        }
         eventLog.record(transfer, actor(), CaseAccess.NOTARY, CaseAction.TERMS_UPDATED,
                 feeChanged && transfer.getFeeOverride() != null ? "Honorarios ajustados: " + transfer.getFeeOverrideReason()
                         : null);

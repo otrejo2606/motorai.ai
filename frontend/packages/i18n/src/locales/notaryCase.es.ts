@@ -211,6 +211,10 @@ export const notaryCaseEs = {
     },
   },
   terms: {
+    fiscalCheck: {
+      BELOW_FLOOR: 'El precio pactado equivale al {{pct}} % del valor fiscal. Revise que ambos montos sean correctos antes de enviar el borrador.',
+      BELOW_EXPECTED: 'El precio pactado equivale al {{pct}} % del valor fiscal, por debajo de lo usual en vehículos similares (mediana {{median}} % en {{samples}} casos). Revise que ambos montos sean correctos.',
+    },
     edit: 'Editar precio y gastos',
     title: 'Precio, valor fiscal y gastos',
     price: 'Precio pactado (₡)',
