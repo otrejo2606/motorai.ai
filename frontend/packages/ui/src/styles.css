@@ -485,6 +485,10 @@ img {
   text-overflow: ellipsis;
 }
 
+.m-crumbs__back {
+  margin-right: 4px;
+}
+
 .m-crumbs__link:hover {
   color: var(--m-color-text);
   text-decoration: underline;
