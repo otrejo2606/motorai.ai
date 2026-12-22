@@ -164,7 +164,10 @@ export function ListingStatsPage() {
     ? detail.title || [detail.brand, detail.model, detail.modelYear].filter(Boolean).join(' ') || t('listing.untitled')
     : '';
   const nudge = priceNudge(data);
-  const hasRange = data.priceMin !== null && data.priceMax !== null;
+  // Un «rango» con los dos extremos iguales (o en cero) no es un rango: se trata como sin datos, igual que un promedio
+  // de vistas de 0, que no sirve para decir «va igual o mejor que el promedio».
+  const hasRange = data.priceMin !== null && data.priceMax !== null && data.priceMax > data.priceMin && data.priceMin > 0;
+  const hasSimilar = data.similarAvgViews30d !== null && data.similarCount > 0 && Math.round(data.similarAvgViews30d) > 0;
   const promotePath = '/my-listings/' + encodeURIComponent(data.listingId) + '/promote';
   const tiles = [
     { key: 'views7d', value: data.views7d },
@@ -215,7 +218,7 @@ export function ListingStatsPage() {
 
       <div className="m-grid">
         <Card title={t('market.stats.similarTitle')}>
-          {data.similarAvgViews30d !== null && data.similarCount > 0 ? (
+          {hasSimilar && data.similarAvgViews30d !== null ? (
             <>
               <p>
                 {t('market.stats.similarBody', {
@@ -245,7 +248,7 @@ export function ListingStatsPage() {
           ) : (
             <p>{t('market.stats.priceNoRange')}</p>
           )}
-          {data.pricePosition !== null ? (
+          {hasRange && data.pricePosition !== null ? (
             <p>
               {data.pricePosition > 0
                 ? t('market.stats.positionAbove', { percent: format.number(Math.round(data.pricePosition)) })
@@ -254,7 +257,7 @@ export function ListingStatsPage() {
                   : t('market.stats.positionCentre')}
             </p>
           ) : null}
-          {nudge ? (
+          {hasRange && nudge ? (
             <Alert tone="warning" title={t('market.stats.nudgeTitle')}>
               <p>
                 {nudge.favorites > 0

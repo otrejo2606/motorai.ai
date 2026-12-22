@@ -1,0 +1,284 @@
+/* Ficha del anuncio a dos columnas: contenido a la izquierda y panel fijo de precio y contacto a la derecha. En el
+   celular queda una sola columna (título y fotos, panel, resto) y una barra inferior fija con el precio y «Contactar». */
+
+.m-listing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'aside'
+    'body';
+  gap: 0;
+}
+
+.m-listing-layout__head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.m-listing-layout__body {
+  grid-area: body;
+  min-width: 0;
+}
+
+.m-listing-aside {
+  grid-area: aside;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 1024px) {
+  .m-listing-layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      'head aside'
+      'body aside';
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  /* Fijo bajo el encabezado del sitio; si el panel es más alto que la ventana, se desplaza por dentro. */
+  .m-listing-aside {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+.m-listing-aside__panel,
+.m-listing-aside__seller {
+  padding: 18px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+}
+
+.m-listing-aside__panel {
+  box-shadow: var(--m-shadow-sm);
+}
+
+.m-listing-aside__seller {
+  margin-top: 12px;
+}
+
+.m-listing-aside__price {
+  margin: 0;
+}
+
+.m-listing-aside .m-listing-price {
+  font-size: 2rem;
+}
+
+/* Equivalencia en la otra moneda: dato de apoyo, discreto bajo el precio. */
+.m-listing-aside .m-fx-note {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+}
+
+.m-listing-aside .m-fx-note__source {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.m-listing-aside__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 0;
+}
+
+.m-listing-aside__badges:empty {
+  display: none;
+}
+
+.m-listing-aside__monthly {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--m-color-bg);
+}
+
+.m-listing-aside__monthly a {
+  color: var(--m-color-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.m-listing-aside__monthly small,
+.m-listing-aside__hint {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.m-listing-aside__hint {
+  margin: 8px 0 0;
+}
+
+.m-listing-aside__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.m-listing-aside__actions .m-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.m-listing-aside__main {
+  min-height: 52px;
+}
+
+.m-listing-aside__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-listing-aside__tools .m-fav,
+.m-listing-aside__tools .m-compare-toggle,
+.m-listing-aside__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-listing-aside__tools .m-compare-toggle--on {
+  border-color: var(--m-selected-border);
+  background: var(--m-selected-bg);
+  color: var(--m-selected-text);
+}
+
+.m-listing-aside__tools .m-fav--on {
+  border-color: var(--m-color-danger);
+  color: var(--m-color-danger);
+}
+
+.m-listing-aside__tool:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-listing-aside .m-share {
+  margin: 12px 0 0;
+}
+
+.m-listing-aside .m-share__title {
+  font-size: 0.9375rem;
+}
+
+.m-listing-aside__seller-title {
+  margin: 0 0 6px;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.m-listing-aside__seller-kind {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.m-listing-aside__seller-facts {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.m-listing-aside__ok {
+  color: var(--m-color-success);
+  font-weight: 800;
+}
+
+.m-listing-aside .m-safety-note {
+  margin-top: 12px;
+}
+
+/* El título ya no lleva el precio debajo: el precio vive en el panel (y en la barra inferior del celular). */
+.m-listing-layout__head .m-page-title {
+  margin-bottom: 8px;
+}
+
+/* Reserva de altura mientras carga la ficha: la galería y el panel ocupan su sitio y el contenido no salta (CLS). */
+.m-listing-skeleton__title {
+  width: min(420px, 70%);
+  height: 38px;
+  margin: 8px 0 16px;
+}
+
+.m-listing-skeleton__gallery {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 520px;
+  border-radius: var(--m-radius);
+}
+
+.m-listing-skeleton__panel {
+  height: 420px;
+  border-radius: var(--m-radius);
+}
+
+.m-listing-skeleton__block {
+  height: 180px;
+  margin-top: 16px;
+  border-radius: var(--m-radius);
+}
+
+.m-listing-skeleton__title,
+.m-listing-skeleton__gallery,
+.m-listing-skeleton__panel,
+.m-listing-skeleton__block {
+  background: linear-gradient(90deg, var(--m-color-border) 25%, color-mix(in srgb, var(--m-color-border) 55%, var(--m-color-surface)) 50%, var(--m-color-border) 75%);
+  background-size: 200% 100%;
+  animation: m-listing-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes m-listing-skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-listing-skeleton__title,
+  .m-listing-skeleton__gallery,
+  .m-listing-skeleton__panel,
+  .m-listing-skeleton__block {
+    animation: none;
+  }
+}

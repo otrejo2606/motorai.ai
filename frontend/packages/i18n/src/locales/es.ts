@@ -9,6 +9,7 @@ import { landingEs } from './landing.es';
 import { partsErrorsEs, partsEs } from './parts.es';
 import { exchangeRateErrorsEs, exchangeRateEs } from './exchangeRate.es';
 import { vehicleReportEs } from './vehicleReport.es';
+import { ronda2Es } from './ronda2.es';
 import {
   servicesChargePurposeEs,
   servicesEs,
@@ -7185,6 +7186,7 @@ export const es = {
   parts: partsEs,
   exchangeRate: exchangeRateEs,
   vehicleReport: vehicleReportEs,
+  ronda2: ronda2Es,
   carServices: servicesEs,
   landing: landingEs,
 };

@@ -5,7 +5,8 @@ import { NOT_AVAILABLE_YET, useComparison, type ComparisonColumn } from '@motori
 import { Badge, CertificationBadge, EmptyState, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { COMPARE_MAX, useCompareList } from './compareList';
-import { FairPriceSummary } from './FairPricePanel';
+import { FairPriceSummary, hasFairRange } from './FairPricePanel';
+import { VerifiedList, useListingChecks } from '../listing/VerifiedBlock';
 import { listingName } from './ComparablesPanel';
 import './pricing.css';
 
@@ -76,8 +77,23 @@ export function ComparePage() {
       {
         key: 'fairPrice',
         label: t('pricing.compare.rows.fairPrice'),
-        values: text((column) => (column.fairPrice.position ?? column.fairPrice.status) + column.fairPrice.confidenceLevel),
-        cells: columns.map((column) => <FairPriceSummary key={column.listing.id} fairPrice={column.fairPrice} showFactors={false} />),
+        values: text((column) =>
+          hasFairRange(column.fairPrice) ? (column.fairPrice.position ?? column.fairPrice.status) + column.fairPrice.confidenceLevel : noData,
+        ),
+        cells: columns.map((column) =>
+          hasFairRange(column.fairPrice) ? (
+            <FairPriceSummary key={column.listing.id} fairPrice={column.fairPrice} showFactors={false} />
+          ) : (
+            noData
+          ),
+        ),
+      },
+      {
+        // La misma función de estado que la ficha («Qué está verificado»), punto por punto.
+        key: 'verified',
+        label: t('ronda2.checks.compareRow'),
+        values: text((column) => (column.listing.trustLevel ?? 'NONE') + '/' + (column.listing.certificationLevel ?? '')),
+        cells: columns.map((column) => <ColumnChecks key={column.listing.id} column={column} />),
       },
       {
         key: 'year',
@@ -297,4 +313,17 @@ export function ComparePage() {
       ) : null}
     </>
   );
+}
+
+/** «Qué está verificado» de una columna: la misma función de estado de la ficha (listingChecks). */
+function ColumnChecks({ column }: { column: ComparisonColumn }) {
+  const listing = column.listing;
+  const checks = useListingChecks(listing.id, {
+    trustLevel: listing.trustLevel,
+    // El comparador solo recibe anuncios publicados (o que lo estuvieron).
+    published: ['PUBLISHED', 'PAUSED', 'SOLD', 'EXPIRED'].includes(listing.status),
+    certificationLevel: listing.certificationLevel,
+    mileage: listing.mileage,
+  });
+  return <VerifiedList checks={checks} compact />;
 }

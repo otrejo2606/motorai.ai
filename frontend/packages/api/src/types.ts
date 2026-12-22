@@ -629,7 +629,20 @@ export interface ListingDetail {
   contactWhatsapp?: string | null;
   /** add-ubicacion-cercania: canton y punto aproximado; null si el vendedor no lo eligio. */
   place?: ListingPlace | null;
+  /**
+   * Kilometraje por verificar: explicación del vendedor sobre la diferencia. El texto solo llega al dueño y al
+   * backoffice; al público solo el estado ACCEPTED («El vendedor explicó la diferencia»).
+   */
+  mileageExplanation?: string | null;
+  mileageExplanationStatus?: MileageExplanationStatus | null;
+  mileageExplanationAt?: IsoDateTime | null;
+  /** El analista cerró la inconsistencia de kilometraje (solo dueño y backoffice). */
+  mileageReviewClosedAt?: IsoDateTime | null;
+  mileageReviewNote?: string | null;
 }
+
+/** PENDING: enviada por el vendedor, sin revisar; ACCEPTED / REJECTED: decisión del analista. */
+export type MileageExplanationStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 
 // ---------- Sello Motoria Trust Verified (add-sello-trust-verified) ----------
 

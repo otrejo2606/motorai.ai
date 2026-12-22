@@ -54,7 +54,7 @@
   display: none;
 }
 
-@media (max-width: 719px) {
+@media (max-width: 1023px) {
   .m-results-nav__steps {
     justify-content: space-between;
     width: 100%;
@@ -73,9 +73,31 @@
     background: var(--m-color-surface);
   }
 
-  .m-listing-actionbar__btn {
+  .m-listing-actionbar__price {
     display: grid;
     flex: 1 1 0;
+    align-content: center;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .m-listing-actionbar__price span {
+    color: var(--m-color-muted);
+    font-size: 0.75rem;
+  }
+
+  .m-listing-actionbar__price strong {
+    overflow: hidden;
+    font-size: 1.1875rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-listing-actionbar__btn {
+    display: grid;
+    flex: 0 1 46%;
     place-items: center;
     min-height: 48px;
     border-radius: 999px;

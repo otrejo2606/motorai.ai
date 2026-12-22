@@ -3,6 +3,7 @@ import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
 import { partsErrorsEn, partsEn } from './parts.en';
 import { exchangeRateErrorsEn, exchangeRateEn } from './exchangeRate.en';
 import { vehicleReportEn } from './vehicleReport.en';
+import { ronda2En } from './ronda2.en';
 import {
   servicesChargePurposeEn,
   servicesEn,
@@ -7173,6 +7174,7 @@ export const en: Messages = {
   parts: partsEn,
   exchangeRate: exchangeRateEn,
   vehicleReport: vehicleReportEn,
+  ronda2: ronda2En,
   carServices: servicesEn,
   landing: landingEn,
 };

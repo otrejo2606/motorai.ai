@@ -1,0 +1,132 @@
+/* «Qué está verificado»: una sola lista con estado en texto (Verificado / Pendiente / No aplica). */
+
+.m-verified__summary {
+  margin: 0 0 4px;
+}
+
+.m-checks {
+  display: grid;
+  gap: 0;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+}
+
+.m-checks__item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+}
+
+.m-checks__item + .m-checks__item {
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-checks__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--m-review-pending-soft);
+  color: var(--m-review-pending-text);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.m-checks__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.m-checks__name {
+  font-weight: 700;
+}
+
+.m-checks__detail {
+  color: var(--m-color-muted);
+  font-size: 0.9375rem;
+}
+
+.m-checks__state {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--m-review-pending-soft);
+  color: var(--m-review-pending-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m-checks__item--verified .m-checks__icon,
+.m-checks__item--verified .m-checks__state {
+  background: var(--m-review-complete-soft);
+  color: var(--m-review-complete-text);
+}
+
+.m-checks__item--pending .m-checks__icon,
+.m-checks__item--pending .m-checks__state {
+  background: var(--m-color-amber-soft);
+  color: var(--m-color-amber-text);
+}
+
+.m-checks--compact {
+  margin: 0;
+  border: 0;
+}
+
+.m-checks--compact .m-checks__item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 6px 0;
+}
+
+.m-checks--compact .m-checks__icon {
+  display: none;
+}
+
+.m-checks--compact .m-checks__name {
+  font-weight: 500;
+}
+
+.m-verified__seal {
+  margin: 12px 0 0;
+}
+
+.m-verified__seal > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.m-verified__ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-verified__ask p {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 480px) {
+  .m-checks__item {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .m-checks__state {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
