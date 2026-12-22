@@ -39,16 +39,24 @@ centro, diámetro y offset del aro, compatibilidad declarada y la nota de ajuste
 
 ### Requirement: Kits de Motoria
 El sistema DEBE (SHALL) mostrar un kit solo si todos sus productos están activos, con existencia y calzan en el carro,
-con su precio calculado en vivo, y DEBE (MUST) aplicar el descuento del kit solo si el pedido de cada tienda lleva
-todos los productos del kit de esa tienda con al menos sus unidades.
+con su precio calculado en vivo, y DEBE (MUST) aplicar el descuento del kit solo si la misma compra (un solo cobro,
+aunque sean varias tiendas) lleva todos los productos del kit con al menos sus unidades; si no, todo va a precio lleno.
 
 #### Scenario: Un producto del kit se agota
 - **WHEN** las llantas del «Kit Aventura 4x4» quedan sin existencia
 - **THEN** el kit deja de mostrarse y un pedido con ese kit se rechaza con `PARTS_KIT_UNAVAILABLE`
 
 #### Scenario: Kit incompleto
-- **WHEN** el pedido marca el kit pero lleva 2 llantas en vez de 4
-- **THEN** se rechaza con `PARTS_KIT_INVALID` y no se cobra nada
+- **WHEN** la compra marca el kit pero lleva 2 llantas en vez de 4
+- **THEN** todas las líneas del kit van a precio lleno
+
+#### Scenario: Pagar solo una tienda del kit
+- **WHEN** el comprador paga solo el pedido de la llantera de un kit que también tiene un snorkel de otra tienda
+- **THEN** ese pedido va a precio lleno
+
+#### Scenario: Cancelar un pedido de la compra antes de pagar
+- **WHEN** el comprador cancela el pedido de una tienda de una compra de kit aún sin pagar
+- **THEN** se cancelan todos los pedidos de la compra, se cierra el cobro y un pago tardío se devuelve entero
 
 ### Requirement: El descuento del kit lo asume Motoria
 El sistema DEBE (SHALL) cobrar al comprador el total con descuento y DEBE (MUST) asentar la comisión de modo que el neto

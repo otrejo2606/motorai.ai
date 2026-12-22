@@ -39,25 +39,37 @@ muestra para un vehículo solo si todos sus productos están activos, con existe
 uno calza (verde o ámbar). BACKOFFICE crea y edita kits; fijar o cambiar el descuento es solo de ADMIN
 (`PARTS_KIT_DISCOUNT_ADMIN_ONLY`), igual que las comisiones.
 
-## D5. Descuento del kit sin romper el libro
-- «Armar mi kit» agrega al carrito cada producto con `kitId` y sus unidades; el pedido de cada tienda envía `kitId`
-  por línea. El backend vuelve a validar: kit activo; todos sus productos activos y con existencia, y sus tiendas
-  activas; cada producto del kit **de esa tienda** está en el pedido con al menos sus unidades; ninguna línea marcada
-  con un producto ajeno al kit. Si no, `PARTS_KIT_NOT_FOUND`, `PARTS_KIT_UNAVAILABLE` o `PARTS_KIT_INVALID`.
+## D5. Descuento del kit: solo con el kit completo en una compra, sin romper el libro
+- **Una compra, un cobro.** «Armar mi kit» agrega al carrito cada producto con `kitId` y sus unidades. Si el kit trae
+  productos de varias tiendas, el carrito las junta en «Su kit completo» y las paga con
+  `POST /me/parts/orders/purchase`: un pedido por tienda (como siempre) y **un solo cobro** por la suma, con
+  `purchase_order.purchase_id` como agrupador y referencia del cobro. Solo en línea (no hay «pagar en la tienda» para una
+  compra de varias tiendas). Un kit de una sola tienda se compra con el pedido normal.
+- **Completo o precio lleno.** El backend junta las líneas marcadas de toda la compra: si están todos los productos del
+  kit, de todas sus tiendas, con al menos sus unidades, cada línea lleva su descuento; si falta alguno o hay menos
+  unidades, **todas** las líneas del kit van a precio lleno y pierden la marca. Pagar el pedido de una sola tienda nunca
+  da descuento.
+- **Kit no disponible = error claro.** Kit inactivo o inexistente → `PARTS_KIT_NOT_FOUND`; algún producto del kit
+  pausado, agotado (existencia menor que la del kit) o de una tienda inactiva → `PARTS_KIT_UNAVAILABLE`; una línea
+  marcada con un kit al que no pertenece → `PARTS_KIT_INVALID`. No se aparta existencia ni se abre cobro.
+- **Todo o nada al pagar.** El pago de la compra marca pagados todos sus pedidos a la vez. Si el comprador cancela un
+  pedido de la compra antes de pagar, se cancelan todos y se cierra el cobro (`closePending`); si igual llega un pago, o
+  alguno de los pedidos ya no está pendiente, no se marca ninguno, los demás vencen y el módulo de pagos devuelve el
+  cobro entero. Ningún pedido se queda con el descuento sin el resto.
+- **Después de pagar**, cada pedido sigue su vida: si una tienda rechaza o cancela, o hay devolución, se reembolsa
+  **solo ese pedido** (`refundPaid(cobro, total del pedido)`); los demás conservan su descuento porque el comprador sí
+  pagó el kit completo (la falla no es suya).
 - Descuento por línea = % del kit sobre el precio de las **unidades del kit** (las extra van a precio lleno). Se guarda
   en `purchase_order_item.discount` y en `purchase_order.discount_total`; `total = productos + servicios + envío −
-  descuento`, y ese es el monto del cobro.
-- **Lo asume Motoria**: al completarse, la línea `COMMISSION` se asienta como `−(comisión sobre precio de lista −
-  descuento)`, con `rate_pct` nulo. Como `SALE` ya va por el total cobrado, el neto de la tienda es exactamente el mismo
-  que sin kit (ej.: venta 439 000, kit 10 % sobre 439 000 → cobro 395 100; comisión 28 140 → asiento +15 760; neto
-  395 100 + 15 760 = 410 860 = 439 000 − 28 140). Si el descuento supera la comisión, el asiento es positivo (Motoria
-  paga la diferencia a la tienda en la liquidación).
-- Reembolsos y `COMMISSION_REVERSAL` revierten los mismos montos, así que el neto vuelve a cero. La penalización por
-  cancelar la tienda un pedido confirmado sigue siendo la comisión completa (el kit no la reduce).
-- No hay tipos nuevos en el libro ni cambios a sus CHECK.
-- Límite conocido: un kit de varias tiendas se valida pedido por pedido; si el comprador paga solo una tienda, esa
-  tienda recibe su parte con descuento aunque nunca compre la otra. No se revalida la compatibilidad al pagar (se valida
-  al mostrar el kit).
+  descuento`.
+- **Lo asume Motoria**: al completarse cada pedido, `COMMISSION` se asienta como `−(comisión sobre precio de lista −
+  descuento)`, con `rate_pct` nulo. Como `SALE` va por el total cobrado del pedido, el neto de cada tienda es el mismo
+  que sin kit (ej.: llantera 439 000, kit 10 % → cobro 395 100, comisión 28 140 → asiento +15 760, neto 410 860 =
+  439 000 − 28 140; tienda 4x4 189 000 → 170 100, comisión 18 900 − 18 900 = 0, neto 170 100). Las ventas de la compra
+  suman exactamente el cobro único.
+- Reembolsos y `COMMISSION_REVERSAL` revierten los mismos montos; la penalización por cancelar la tienda un pedido
+  confirmado sigue siendo la comisión completa. No hay tipos nuevos en el libro ni cambios a sus CHECK.
+- No se revalida la compatibilidad del vehículo al pagar (se valida al mostrar el kit); sí la disponibilidad.
 
 ## D6. Cuota en el crédito
 «Súmelo al crédito del carro» es un **estimado informativo**: cuota francesa del total del kit a la tasa anual más baja

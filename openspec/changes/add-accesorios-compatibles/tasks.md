@@ -17,5 +17,7 @@
       4x4»), ilustraciones SVG, `INSTRUCCIONES-DEMO.md`
 - [x] Pruebas: motor, servicio (acceso, sin placa), recursos (401/403/404), kits (precio, visibilidad, pedido,
       libro), CSV, administración; vitest de la API y de la página
-- [ ] Revalidar la compatibilidad del kit al pagar y atar los pedidos de un kit de varias tiendas (fuera de alcance)
+- [x] Compra de varias tiendas con un solo cobro (`purchase_id`, `POST /me/parts/orders/purchase`): el descuento del
+      kit solo con el kit completo; cancelar un pedido antes de pagar cancela la compra
+- [ ] Revalidar la compatibilidad del vehículo al pagar (fuera de alcance)
 - [ ] Filtro por patrón de pernos en el buscador general de aros (hoy está en «Accesorios para su carro»)

@@ -23,8 +23,9 @@ devoluciones por piezas que no calzan.
   el formulario de la tienda y en el CSV (`traccion`, `carrocerias`, `nota_ajuste`). Nueva categoría «4x4 y off-road»
   y atributo `centerBore` en aros.
 - **Kits de Motoria** (`parts.kit`): combos curados en el backoffice con precio en vivo; se muestran solo si todos sus
-  productos están activos, con existencia y calzan. «Armar mi kit» usa el flujo de pedidos existente (un pedido y un
-  pago por tienda) con descuento por kit que **asume Motoria de su comisión**.
+  productos están activos, con existencia y calzan. «Armar mi kit» paga el kit en **una compra**: un pedido por tienda
+  y un solo cobro (`POST /me/parts/orders/purchase`); el descuento vale solo con el kit completo y lo **asume Motoria de
+  su comisión**.
 - **Ficha del anuncio**: bloque «Póngale su toque a este {modelo}» con 3 sugerencias y «Súmelo al crédito del carro
   +₡X/mes» (estimado con la tasa más baja publicada en colones a 60 meses).
 - **Mi Garaje**: botón «Accesorios para este carro» (la dirección lleva el id del carro, nunca la placa).
@@ -34,7 +35,7 @@ devoluciones por piezas que no calzan.
 
 ## Impacto
 - Migración `V108__accesorios_compatibles.sql`: tablas `parts.wheel_spec` y `parts.kit`; columnas `required_drive`,
-  `body_types`, `fit_note` en `parts.offer`; `discount_total` en `parts.purchase_order`; `kit_id` y `discount` en
+  `body_types`, `fit_note` en `parts.offer`; `discount_total` y `purchase_id` en `parts.purchase_order`; `kit_id` y `discount` en
   `parts.purchase_order_item`; categoría `off-road`; `centerBore` en el esquema de aros. No cambia ningún CHECK
   existente (los tipos del libro siguen siendo `SALE`, `COMMISSION`, `REFUND`, `COMMISSION_REVERSAL`).
 - Seed `deploy/demo/seed/accesorios-compatibles.sql` (después de `parts.sql`), ilustraciones SVG en

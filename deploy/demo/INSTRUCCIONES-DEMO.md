@@ -338,8 +338,9 @@ imágenes son ilustraciones.
    **Accesorios para este carro**. La dirección lleva solo el id del carro, nunca la placa. Si el carro no tiene la
    tracción en la ficha, la página le pregunta «¿Qué tracción tiene su carro?».
 4. **Armar mi kit:** el botón pone en el carrito el snorkel, 4 llantas A/T y la barra LED marcados con el kit. Son dos
-   tiendas, así que hay dos pedidos y dos pagos; cada uno muestra «Descuento del kit» (10 %). Si quita un producto o baja
-   una cantidad, el kit queda como compra suelta. El descuento lo asume Motoria de su comisión: la tienda recibe lo mismo
+   tiendas, y el carrito las junta en «Su kit completo»: dos pedidos y **un solo pago** con el «Descuento del kit»
+   (10 %). Si quita un producto o baja una cantidad, el kit queda como compra suelta, cada tienda se paga aparte y todo
+   va a precio lleno. Si cancela uno de los pedidos antes de pagar, se cancela la compra entera. El descuento lo asume Motoria de su comisión: la tienda recibe lo mismo
    que sin kit.
 5. **Tiendas:** en el formulario de un producto, «Para qué carros es» (tracción que exige, carrocerías y nota de
    ajuste). El CSV acepta las columnas `traccion`, `carrocerias` y `nota_ajuste` (la plantilla trae un ejemplo).
