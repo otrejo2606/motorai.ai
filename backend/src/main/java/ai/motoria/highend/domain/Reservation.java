@@ -109,6 +109,17 @@ public class Reservation extends AuditableEntity {
         }
     }
 
+    /**
+     * The deposit was paid but another buyer's deposit reserved the listing first: cancelled (the payment module
+     * refunds it). It records the payment, so it does not count as a reservation left unpaid (no cool-down).
+     */
+    public void cancelOutbid(Instant now) {
+        if (status == ReservationStatus.PENDING_PAYMENT) {
+            status = ReservationStatus.CANCELLED;
+            paidAt = now;
+        }
+    }
+
     /** The reservation time passed: the listing is free again, the deposit waits for the backoffice's decision. */
     public boolean expireIfDue(Instant now) {
         if (status == ReservationStatus.ACTIVE && reservedUntil != null && !reservedUntil.isAfter(now)) {

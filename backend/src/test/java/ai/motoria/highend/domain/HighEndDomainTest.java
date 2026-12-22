@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,9 +43,29 @@ class HighEndDomainTest {
         segment.reviewCollection(true, null, "bo", Instant.now());
         assertTrue(segment.isCollection());
         assertTrue(segment.premium());
-        segment.markCollection();
-        assertEquals(CollectionStatus.APPROVED, segment.getCollectionStatus(), "editing the data keeps the approval");
+        segment.markCollection(false, segment.getCollectionModelYear());
+        assertEquals(CollectionStatus.APPROVED, segment.getCollectionStatus(), "saving the same data keeps the approval");
+        segment.markCollection(true, segment.getCollectionModelYear());
+        assertEquals(CollectionStatus.PENDING, segment.getCollectionStatus(),
+                "a change of the declaration goes back to the backoffice");
+        assertNull(segment.getCollectionReviewedAt());
         segment.unmarkCollection();
+        assertFalse(segment.isCollection());
+    }
+
+    @Test
+    void aChangeOfTheModelYearSendsAnApprovedMarkBackToReview() {
+        ListingSegment segment = ListingSegment.create(UUID.randomUUID(), UUID.randomUUID());
+        segment.markCollection(true, 1978);
+        segment.reviewCollection(true, null, "bo", Instant.now());
+        segment.markCollection(false, 1975);
+        assertEquals(CollectionStatus.PENDING, segment.getCollectionStatus(), "the year declared changed");
+
+        segment.reviewCollection(true, null, "bo", Instant.now());
+        assertFalse(segment.checkModelYear(1975));
+        assertEquals(CollectionStatus.APPROVED, segment.getCollectionStatus());
+        assertTrue(segment.checkModelYear(1990), "the listing's year was edited after the approval");
+        assertEquals(CollectionStatus.PENDING, segment.getCollectionStatus());
         assertFalse(segment.isCollection());
     }
 

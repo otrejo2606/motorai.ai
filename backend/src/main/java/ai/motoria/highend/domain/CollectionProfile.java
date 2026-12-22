@@ -87,8 +87,13 @@ public class CollectionProfile extends AuditableEntity {
                               String conditionSummary, Integer ownersCount, String ownerStory) {
     }
 
-    /** The seller's declaration; a change of what the registry checks sends chassis and VIN back to declared. */
-    public void declare(Declaration declaration) {
+    /**
+     * The seller's declaration; a change of what the registry checks sends chassis and VIN back to declared.
+     *
+     * @return whether anything of the declaration changed (an approved collection mark then goes back to review)
+     */
+    public boolean declare(Declaration declaration) {
+        java.util.List<Object> before = declared();
         engineDescription = trim(declaration.engineDescription());
         engineOriginal = declaration.engineOriginal();
         numbersMatching = declaration.numbersMatching();
@@ -102,6 +107,13 @@ public class CollectionProfile extends AuditableEntity {
         conditionSummary = trim(declaration.conditionSummary());
         ownersCount = declaration.ownersCount();
         ownerStory = trim(declaration.ownerStory());
+        return !before.equals(declared());
+    }
+
+    private java.util.List<Object> declared() {
+        return java.util.Arrays.asList(engineDescription, engineOriginal, numbersMatching, gearboxDescription,
+                gearboxOriginal, factoryPaint, paintColor, restorationLevel, restorationYear, conditionSummary,
+                ownersCount, ownerStory);
     }
 
     /** The backoffice compared chassis and VIN with the National Registry. */

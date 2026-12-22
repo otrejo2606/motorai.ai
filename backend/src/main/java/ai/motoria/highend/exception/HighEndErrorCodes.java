@@ -19,6 +19,10 @@ public final class HighEndErrorCodes {
     public static final String HIGH_END_ALREADY_RESERVED = "HIGH_END_ALREADY_RESERVED";
     /** The seller cannot reserve or ask about their own listing. HTTP 409. */
     public static final String HIGH_END_OWN_LISTING = "HIGH_END_OWN_LISTING";
+    /** The buyer already has a reservation waiting for its payment (one at a time). */
+    public static final String HIGH_END_PENDING_RESERVATION = "HIGH_END_PENDING_RESERVATION";
+    /** A reservation of the buyer closed without payment a short while ago: wait before reserving again. */
+    public static final String HIGH_END_RESERVATION_COOLDOWN = "HIGH_END_RESERVATION_COOLDOWN";
     /** No payment provider is configured. HTTP 503. */
     public static final String HIGH_END_PAYMENTS_UNAVAILABLE = "HIGH_END_PAYMENTS_UNAVAILABLE";
     /** The deposit is not waiting for a decision. HTTP 409. */

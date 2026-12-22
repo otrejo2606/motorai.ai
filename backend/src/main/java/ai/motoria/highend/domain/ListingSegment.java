@@ -81,6 +81,10 @@ public class ListingSegment extends AuditableEntity {
     @Column(name = "evaluated_at")
     private Instant evaluatedAt;
 
+    /** Model year of the listing when the seller marked (or last declared) the collection vehicle. */
+    @Column(name = "collection_model_year")
+    private Integer collectionModelYear;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -122,10 +126,49 @@ public class ListingSegment extends AuditableEntity {
 
     /** The seller marks the vehicle as a collection one: it waits for the backoffice. */
     public void markCollection() {
-        if (collectionStatus != CollectionStatus.APPROVED) {
-            collectionStatus = CollectionStatus.PENDING;
-            collectionNote = null;
+        markCollection(true, collectionModelYear);
+    }
+
+    /**
+     * The seller marks or declares again the collection vehicle. Any change of the declaration or of the model year
+     * sends an approved mark back to the backoffice (PENDING): what was approved is not what is shown anymore.
+     */
+    public void markCollection(boolean declarationChanged, Integer modelYear) {
+        boolean yearChanged = !java.util.Objects.equals(collectionModelYear, modelYear);
+        if (collectionStatus != CollectionStatus.APPROVED || declarationChanged || yearChanged) {
+            backToReview();
         }
+        collectionModelYear = modelYear;
+    }
+
+    /**
+     * The listing's model year changed after the mark (an edit of the listing): an approved or rejected mark goes back
+     * to review. A mark stored before the year was recorded only records it.
+     */
+    public boolean checkModelYear(Integer modelYear) {
+        if (collectionStatus == CollectionStatus.NONE) {
+            return false;
+        }
+        if (collectionModelYear == null) {
+            collectionModelYear = modelYear;
+            return false;
+        }
+        if (java.util.Objects.equals(collectionModelYear, modelYear)) {
+            return false;
+        }
+        collectionModelYear = modelYear;
+        if (collectionStatus == CollectionStatus.PENDING) {
+            return false;
+        }
+        backToReview();
+        return true;
+    }
+
+    private void backToReview() {
+        collectionStatus = CollectionStatus.PENDING;
+        collectionNote = null;
+        collectionReviewedBy = null;
+        collectionReviewedAt = null;
     }
 
     /** The seller withdraws the mark (also an approved one). */
@@ -228,6 +271,10 @@ public class ListingSegment extends AuditableEntity {
 
     public Instant getCollectionReviewedAt() {
         return collectionReviewedAt;
+    }
+
+    public Integer getCollectionModelYear() {
+        return collectionModelYear;
     }
 
     public Instant getEvaluatedAt() {

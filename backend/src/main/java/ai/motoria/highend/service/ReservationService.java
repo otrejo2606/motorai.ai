@@ -23,7 +23,9 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +61,10 @@ public class ReservationService {
     @Inject
     HighEndNotifier notifier;
 
+    /** After a reservation closed without payment the buyer waits this long before reserving again. */
+    @ConfigProperty(name = "motoria.high-end.reservation.unpaid-cooldown", defaultValue = "PT6H")
+    Duration unpaidCooldown = Duration.ofHours(6);
+
     @Transactional
     public HighEndViews.DepositCheckout reserve(UUID buyerId, UUID listingId) {
         ListingSegmentPort.Facts facts = listings.facts(listingId).orElseThrow(SegmentService::listingNotFound);
@@ -77,18 +83,29 @@ public class ReservationService {
             throw new DependencyUnavailableException(HighEndErrorCodes.HIGH_END_PAYMENTS_UNAVAILABLE,
                     "Online payments are not available now");
         }
-        Optional<Reservation> holding = reservations.holding(segment.getListingId());
-        if (holding.isPresent()) {
-            Reservation current = holding.get();
-            if (current.getBuyerId().equals(buyerId) && current.getStatus() == ReservationStatus.PENDING_PAYMENT) {
-                // The same buyer comes back to pay: the same checkout.
-                ChargeSnapshot charge = chargePort.find(current.getChargeId()).orElse(null);
-                if (charge != null && "PENDING".equals(charge.status())) {
-                    return checkout(current, charge);
-                }
-            }
+        Instant now = Instant.now();
+        if (reservations.holding(segment.getListingId()).filter(found -> found.reservesOn(now)).isPresent()) {
             throw new InvalidStateException(HighEndErrorCodes.HIGH_END_ALREADY_RESERVED,
                     "The vehicle is already reserved");
+        }
+        // One reservation waiting for its payment per buyer: a pending one does not block the listing for others, so
+        // the limit keeps a buyer from opening checkouts on many listings at once.
+        for (Reservation pending : reservations.pendingOf(buyerId)) {
+            if (pending.getListingId().equals(listingId)) {
+                // The same buyer comes back to pay: the same checkout.
+                ChargeSnapshot charge = pending.getChargeId() == null ? null
+                        : chargePort.find(pending.getChargeId()).orElse(null);
+                if (charge != null && "PENDING".equals(charge.status())) {
+                    return checkout(pending, charge);
+                }
+            }
+            throw new InvalidStateException(HighEndErrorCodes.HIGH_END_PENDING_RESERVATION,
+                    "You already have a reservation waiting for its payment");
+        }
+        if (reservations.unpaidSince(buyerId, now.minus(unpaidCooldown)) > 0) {
+            throw new BusinessRuleException(HighEndErrorCodes.HIGH_END_RESERVATION_COOLDOWN,
+                    "A reservation of yours closed without payment; try again later",
+                    List.of(String.valueOf(Math.max(unpaidCooldown.toHours(), 1))));
         }
         SegmentSettings settings = segmentService.settings();
         SegmentSettings.Deposit deposit = settings.depositFor(facts.currency());
@@ -111,11 +128,14 @@ public class ReservationService {
             return false;
         }
         Reservation reservation = found.get();
+        // The listing's segment is the lock every deposit of the listing takes: two deposits paid at once are decided
+        // one after the other and only the first one reserves (unique index of V104 on the ACTIVE one).
+        segments.findForUpdate(reservation.getListingId());
         Instant now = Instant.now();
         boolean taken = reservations.list("listingId = ?1 and status = ?2 and id <> ?3", reservation.getListingId(),
                 ReservationStatus.ACTIVE, reservation.getId()).stream().anyMatch(other -> other.reservesOn(now));
         if (taken) {
-            reservation.cancelUnpaid();
+            reservation.cancelOutbid(now);
             return false;
         }
         boolean paid = reservation.markPaid(chargeId, now);

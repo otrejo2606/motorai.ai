@@ -123,6 +123,9 @@ public class SegmentService {
             segments.persist(segment);
         }
         segment.applyDecision(SegmentRuleSet.decide(evaluation, segment.getOverride()), Instant.now());
+        if (segment.checkModelYear(facts.modelYear())) {
+            Log.infov("high_end.collection.back_to_review listing={0} reason=model_year", facts.listingId());
+        }
         publish(segment);
         return segment;
     }
@@ -192,11 +195,11 @@ public class SegmentService {
             profiles.persist(created);
             return created;
         });
-        profile.declare(new CollectionProfile.Declaration(request.engineDescription(), request.engineOriginal(),
+        boolean changed = profile.declare(new CollectionProfile.Declaration(request.engineDescription(), request.engineOriginal(),
                 request.numbersMatching(), request.gearboxDescription(), request.gearboxOriginal(),
                 request.factoryPaint(), request.paintColor(), request.restorationLevel(), request.restorationYear(),
                 request.conditionSummary(), request.ownersCount(), request.ownerStory()));
-        segment.markCollection();
+        segment.markCollection(changed, facts.modelYear());
         publish(segment);
         return segment;
     }

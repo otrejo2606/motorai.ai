@@ -14,8 +14,9 @@ public enum ReservationStatus {
     REFUNDED,
     APPLIED;
 
+    /** Only a paid reservation holds the listing; one waiting for its payment does not block other buyers. */
     public boolean holdsTheListing() {
-        return this == PENDING_PAYMENT || this == ACTIVE;
+        return this == ACTIVE;
     }
 
     public boolean awaitsDecision() {

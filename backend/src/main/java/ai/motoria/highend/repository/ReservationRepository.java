@@ -18,16 +18,28 @@ import java.util.UUID;
 @ApplicationScoped
 public class ReservationRepository implements PanacheRepositoryBase<Reservation, UUID> {
 
-    static final List<ReservationStatus> HOLDING = List.of(ReservationStatus.PENDING_PAYMENT, ReservationStatus.ACTIVE);
-
     public Optional<Reservation> findForUpdate(UUID id) {
         return findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     }
 
-    /** The reservation that holds the listing now (waiting for its payment or active), if any. */
+    /**
+     * The reservation that holds the listing now: only an ACTIVE (paid) one. A reservation waiting for its payment
+     * does not block other buyers; the first deposit paid wins and the others are refunded.
+     */
     public Optional<Reservation> holding(UUID listingId) {
-        return find("listingId = ?1 and status in ?2", Sort.descending("createdAt"), listingId, HOLDING)
-                .firstResultOptional();
+        return find("listingId = ?1 and status = ?2", Sort.descending("createdAt"), listingId,
+                ReservationStatus.ACTIVE).firstResultOptional();
+    }
+
+    /** The buyer's reservations waiting for their payment (at most one, unique index of V104). */
+    public List<Reservation> pendingOf(UUID buyerId) {
+        return list("buyerId = ?1 and status = ?2", buyerId, ReservationStatus.PENDING_PAYMENT);
+    }
+
+    /** Reservations of the buyer closed without payment since a moment (cool-down before reserving again). */
+    public long unpaidSince(UUID buyerId, Instant since) {
+        return count("buyerId = ?1 and status = ?2 and paidAt is null and updatedAt >= ?3", buyerId,
+                ReservationStatus.CANCELLED, since);
     }
 
     public List<Reservation> activeOf(Collection<UUID> listingIds) {
