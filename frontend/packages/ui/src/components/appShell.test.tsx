@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { initI18n } from '@motoria/i18n';
-import { AppShell, type NavItem } from './layout';
+import { AppShell, Wordmark, type NavItem } from './layout';
 
 beforeAll(async () => {
   localStorage.clear();
@@ -64,5 +64,28 @@ describe('AppShell: menú principal de una línea', () => {
     fireEvent.click(account);
     fireEvent.pointerDown(screen.getByText('contenido'));
     expect(account.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Wordmark: «motor» + «ia» destacado', () => {
+  it('la cabecera dibuja «ia» aparte y el enlace se sigue leyendo «Motoria»', () => {
+    render(
+      <MemoryRouter>
+        <AppShell brand="Motoria" nav={nav}>
+          <p>contenido</p>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const brand = document.querySelector('.m-header__brand') as HTMLElement;
+    expect(brand.textContent).toBe('Motoria');
+    expect(brand.querySelector('.m-wordmark__ia')?.textContent).toBe('ia');
+  });
+
+  it('con sufijo («Motoria Backoffice») destaca solo «ia»; otro nombre queda igual', () => {
+    const { container, rerender } = render(<Wordmark name="Motoria Backoffice" />);
+    expect(container.textContent).toBe('Motoria Backoffice');
+    expect(container.querySelector('.m-wordmark__ia')?.textContent).toBe('ia');
+    rerender(<Wordmark name="Otra marca" />);
+    expect(container.querySelector('.m-wordmark__ia')).toBeNull();
   });
 });

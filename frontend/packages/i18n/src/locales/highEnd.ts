@@ -92,7 +92,6 @@ export const highEndEs = {
     depositBody: 'Reserve en línea por {{days}} días; se devuelve si el carro no coincide con el informe del especialista.',
   },
   detail: {
-    breadcrumb: 'Gama alta y colección',
     panelTitle: 'Gama alta',
     collectionEyebrow: 'Colección y clásicos',
     priceOnRequest: 'Precio a consultar',
@@ -503,7 +502,6 @@ export const highEndEn: LocaleShape<typeof highEndEs> = {
     depositBody: 'Reserve online for {{days}} days; refunded if the car does not match the specialist report.',
   },
   detail: {
-    breadcrumb: 'High-end & collector',
     panelTitle: 'High-end',
     collectionEyebrow: 'Collector & classics',
     priceOnRequest: 'Price on request',

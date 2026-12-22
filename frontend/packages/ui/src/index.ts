@@ -26,7 +26,16 @@ export {
 export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
 export { Dialog } from './components/dialog';
 export type { DialogProps } from './components/dialog';
-export { AppShell, BrandMark, LanguageSwitcher, PageTitle } from './components/layout';
+export { AppShell, BrandMark, LanguageSwitcher, PageTitle, Wordmark } from './components/layout';
+export {
+  BreadcrumbProvider,
+  Breadcrumbs,
+  ScrollToTopOnNavigate,
+  applyBreadcrumbOverride,
+  useBreadcrumbOverride,
+  useBreadcrumbs,
+} from './components/navigation';
+export type { BreadcrumbOverride, Crumb } from './components/navigation';
 export type { AppShellProps, NavItem } from './components/layout';
 export { AdminIcon, AdminShell } from './components/adminShell';
 export type { AdminIconName, AdminNavGroup, AdminNavItem, AdminShellProps } from './components/adminShell';

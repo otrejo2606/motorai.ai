@@ -25,7 +25,7 @@ import {
   type PartsFilters,
   type ProductSort,
 } from '@motoria/api';
-import { EmptyState, ErrorAlert, Loading, Pagination } from '@motoria/ui';
+import { EmptyState, ErrorAlert, Loading, Pagination, useBreadcrumbs } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { CartLink } from './CartLink';
 import {
@@ -127,6 +127,18 @@ export function CategoryPage() {
   const search = usePartsSearch(code, filters, listingCar, ready);
   const title = code ? categoryName(category, code) : t('parts.title');
   usePageMeta(category || !code ? { title: title + ' · Motoria', description: t('parts.metaDescription') } : null);
+  // Migas: Inicio › Accesorios y repuestos › [categoría madre] › categoría.
+  useBreadcrumbs(
+    category
+      ? {
+          items: [
+            { label: t('crumbs.parts'), to: '/accesorios' },
+            ...(parent ? [{ label: categoryName(parent), to: '/accesorios/' + parent.code }] : []),
+            { label: title },
+          ],
+        }
+      : null,
+  );
 
   if (categories.isLoading) return <Loading />;
   if (categories.error) return <ErrorAlert error={categories.error} />;
@@ -156,15 +168,6 @@ export function CategoryPage() {
 
   return (
     <div className="m-parts">
-      <nav className="m-parts-crumbs" aria-label="breadcrumb">
-        <Link to="/accesorios">{t('parts.title')}</Link>
-        {parent ? (
-          <>
-            {' / '}
-            <Link to={'/accesorios/' + parent.code}>{categoryName(parent)}</Link>
-          </>
-        ) : null}
-      </nav>
       <header className="m-parts__head">
         <div>
           <h1>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router-dom';
-import { BrandMark, LanguageSwitcher } from './layout';
+import { BrandMark, LanguageSwitcher, Wordmark } from './layout';
+import { BreadcrumbProvider, Breadcrumbs, ScrollToTopOnNavigate, useBreadcrumbOverride } from './navigation';
 import { useMediaQuery } from './equipment';
 
 /** Iconos del menu del backoffice: trazo 24x24 con currentColor, decorativos (el texto del enlace los nombra). */
@@ -145,8 +146,17 @@ function HamburgerIcon() {
  * En pantallas anchas el boton de hamburguesa pliega el menu a solo iconos (se recuerda en el navegador);
  * en movil el menu es un panel que se abre encima del contenido y se cierra con Escape, el fondo o al navegar.
  */
-export function AdminShell({ brand, groups, actions, environment, children }: AdminShellProps) {
+export function AdminShell(props: AdminShellProps) {
+  return (
+    <BreadcrumbProvider>
+      <AdminShellFrame {...props} />
+    </BreadcrumbProvider>
+  );
+}
+
+function AdminShellFrame({ brand, groups, actions, environment, children }: AdminShellProps) {
   const { t } = useTranslation();
+  const crumbOverride = useBreadcrumbOverride();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -222,6 +232,7 @@ export function AdminShell({ brand, groups, actions, environment, children }: Ad
     .filter((item) => location.pathname === item.to || location.pathname.startsWith(item.to + '/'))
     .sort((a, b) => b.to.length - a.to.length)[0];
   const currentGroup = current ? groups.find((group) => group.items.includes(current)) : undefined;
+  const nested = current !== undefined && location.pathname.startsWith(current.to + '/');
 
   const toggle = () => {
     if (desktop) setCollapsed((value) => !value);
@@ -236,7 +247,7 @@ export function AdminShell({ brand, groups, actions, environment, children }: Ad
       <aside ref={sidebarRef} className="m-admin__sidebar" id="m-admin-nav" aria-label={t('common.mainNav')}>
         <NavLink to="/" className="m-admin__brand" title={brand}>
           <BrandMark size={24} />
-          <span className="m-admin__brand-text">{brand}</span>
+          <Wordmark name={brand} className="m-admin__brand-text" />
         </NavLink>
         <nav className="m-admin__nav">
           {groups.map((group) => (
@@ -278,7 +289,14 @@ export function AdminShell({ brand, groups, actions, environment, children }: Ad
           </button>
           <div className="m-admin__crumb">
             {currentGroup?.label ? <span className="m-admin__crumb-group">{currentGroup.label}</span> : null}
-            {current ? (
+            {current && nested ? (
+              // Página de detalle anidada (/listings/:id, /verifications/:id...): «Sección › Detalle» con enlace de
+              // vuelta a la sección; la página puede poner su título real con useBreadcrumbs({ current }).
+              <Breadcrumbs
+                className="m-admin__crumbs"
+                items={[{ label: current.label, to: current.to }, { label: crumbOverride?.current ?? t('common.breadcrumbDetail') }]}
+              />
+            ) : current ? (
               <span className="m-admin__crumb-page">
                 <AdminIcon name={current.icon} size={18} />
                 {current.label}
@@ -292,6 +310,7 @@ export function AdminShell({ brand, groups, actions, environment, children }: Ad
           </div>
         </header>
         <main id="main" className="m-admin__main" tabIndex={-1}>
+          <ScrollToTopOnNavigate />
           {children}
         </main>
       </div>

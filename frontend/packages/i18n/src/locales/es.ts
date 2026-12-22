@@ -3,6 +3,7 @@
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
+import { crumbsEs } from './crumbs.es';
 
 import { partsErrorsEs, partsEs } from './parts.es';
 
@@ -12,6 +13,7 @@ export const es = {
   notaryCase: notaryCaseEs,
   creditCompare: creditCompareEs,
   location: locationEs,
+  crumbs: crumbsEs,
   app: {
     portalName: 'Motoria',
     backofficeName: 'Motoria Backoffice',
@@ -40,6 +42,8 @@ export const es = {
     account: 'Mi cuenta',
     mainNav: 'Navegación principal',
     skipToContent: 'Saltar al contenido',
+    breadcrumb: 'Ruta de navegación',
+    breadcrumbDetail: 'Detalle',
     close: 'Cerrar',
     cancel: 'Cancelar',
     footer: 'Motoria: vehículos con datos del registro oficial.',

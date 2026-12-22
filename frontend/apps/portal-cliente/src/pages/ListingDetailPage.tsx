@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { shareTitle, useHighEndListing, useListing, useReportVerifyClick } from '@motoria/api';
 import {
@@ -18,6 +18,7 @@ import {
   TechnicalSheet,
   TrustBadge,
   useBlockedReason,
+  useBreadcrumbs,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
@@ -43,7 +44,8 @@ import { ListingQuestions } from './listing/ListingQuestions';
 import { CollectionListingView } from './highend/CollectionListingView';
 import { HighEndPanel } from './highend/HighEndPanel';
 import { useDistanceKm } from '../components/location/DistanceLabel';
-import { RESTORE_SCROLL_STATE, cameFromSearch, readSearchResults, resultPosition, searchBackHref } from './search/searchReturn';
+import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
+import { listingCrumbs } from './listing/listingCrumbs';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -58,13 +60,6 @@ export function ListingDetailPage() {
   // add-ubicacion-cercania: «a ~N km de usted» entre el punto aproximado del cantón del anuncio y el del comprador.
   const distanceKm = useDistanceKm(listing.data?.place);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const location = useLocation();
-  // Cada ficha (tambien al pasar a la anterior o la siguiente desde una busqueda) empieza arriba, salvo con #ancla.
-  useEffect(() => {
-    if (!window.location.hash) window.scrollTo({ top: 0 });
-  }, [id]);
-  const cameFromSearchWithPosition = (listingId: string) =>
-    cameFromSearch(location.state) && resultPosition(readSearchResults(), listingId) !== null;
   // «Volver a la búsqueda» lleva a la ultima busqueda de esta pestaña (filtros y pagina) y recupera el desplazamiento.
   const backToSearch = (
     <Link to={searchBackHref()} state={RESTORE_SCROLL_STATE}>
@@ -94,6 +89,11 @@ export function ListingDetailPage() {
           noindex: seoData.status !== 'PUBLISHED',
         }
       : null,
+  );
+
+  // Migas: «Inicio › Comprar › Buscar › Toyota Corolla 2019» (o la ruta de la colección) cuando el anuncio cargó.
+  useBreadcrumbs(
+    seoData && !highEndQuery.isLoading ? listingCrumbs(t, seoName || t('listing.untitled'), Boolean(highEnd?.collection)) : null,
   );
 
   if (listing.isLoading || highEndQuery.isLoading) return <Loading />;
@@ -140,7 +140,6 @@ export function ListingDetailPage() {
     <article className={published ? 'm-listing-with-actionbar' : undefined}>
       {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
       <ResultsNav listingId={data.id} />
-      {cameFromSearchWithPosition(data.id) ? null : <p>{backToSearch}</p>}
       <PageTitle subtitle={priceText}>{name}</PageTitle>
       {distanceKm !== null ? (
         <p className="m-listing-distance">

@@ -68,14 +68,6 @@ export function CollectionListingView({ listing, highEnd }: { listing: ListingDe
 
   return (
     <article className="m-he-classic">
-      <nav className="m-he-crumb" aria-label={t('highEnd.detail.breadcrumb')}>
-        <Link to="/gama-alta">{t('highEnd.detail.breadcrumb')}</Link> ›{' '}
-        <Link to="/gama-alta?seccion=coleccion" className="m-he-crumb__on">
-          {t('highEnd.tabs.COLLECTION')}
-        </Link>
-        {listing.equipment?.bodyType ? <> › {t('specs.bodyType.' + listing.equipment.bodyType)}</> : null}
-      </nav>
-
       <div className="m-he-classic__top">
         <div>
           <div className="m-he-classic__photo">
