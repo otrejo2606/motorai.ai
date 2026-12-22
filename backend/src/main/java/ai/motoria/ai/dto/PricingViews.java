@@ -18,6 +18,31 @@ public final class PricingViews {
     }
 
     /**
+     * One listing of the «Comparación de precios» as an anonymous point: nothing identifies the listing, the vehicle
+     * nor the seller.
+     *
+     * @param price     in colones (converted with the exchange rate in force when the listing is in dollars)
+     * @param converted the listing is priced in another currency and was converted
+     */
+    public record MarketPoint(BigDecimal price, Integer modelYear, Integer mileage, boolean converted) {
+    }
+
+    /**
+     * Points of the scatter charts «Por año» and «Por kilometraje» (add-informe-vehiculo).
+     *
+     * @param status       OK, or INSUFFICIENT_DATA when fewer than {@code minSample} comparables exist (no points)
+     * @param currency     always CRC
+     * @param count        comparables found (also when they were not enough)
+     * @param converted    comparables whose price was converted from dollars
+     * @param exchangeRate colones per dollar used; null when nothing was converted
+     * @param subject      this listing; null when its price cannot be expressed in colones
+     */
+    public record MarketPoints(String status, String currency, String brand, String model, Integer yearFrom,
+                               Integer yearTo, int count, int minSample, int converted, BigDecimal exchangeRate,
+                               MarketPoint subject, List<MarketPoint> points) {
+    }
+
+    /**
      * Fair price of a listing. {@code low}, {@code center}, {@code high}, {@code position} and {@code deviation} are null
      * when {@code status} is INSUFFICIENT_DATA or NO_DATA; {@code confidence} and {@code confidenceLevel} are always
      * present.

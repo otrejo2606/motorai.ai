@@ -261,6 +261,11 @@ services:
       MOTORIA_VEHICLE_REGISTRY_STUB_OWNER_ID: "100000001"
       MOTORIA_PHOTO_CLASSIFIER_PROVIDER: stub
       MOTORIA_INSPECTION_VISION_PROVIDER: stub
+      # add-informe-vehiculo: el «Informe Motoria» del demo no consulta la NHTSA de EE. UU.; el VIN y los retiros de
+      # EJEMPLO salen de la semilla (fuente DEMO). El mínimo de anuncios para comparar el kilometraje se baja a 8 SOLO
+      # en el demo, que tiene pocos anuncios (por defecto son 30).
+      MOTORIA_VIN_PROVIDER: demo
+      MOTORIA_HEALTHY_MILEAGE_MIN_SAMPLE: "8"
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -274,7 +279,7 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: motoria-demo
-    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/valor-fiscal.sql", "-f", "/seed/servicios.sql"]
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/valor-fiscal.sql", "-f", "/seed/servicios.sql", "-f", "/seed/informe-vehiculo.sql"]
     volumes:
       - ./seed/seed.sql:/seed/seed.sql:ro
       # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
@@ -294,6 +299,9 @@ services:
       # add-servicios-carro: aliados FICTICIOS de servicios (detailing, latonería, wrap, polarizado/PPF), una
       # solicitud de latonería con 3 cotizaciones y los 3 packs mixtos. Va después del marketplace (packs = kits).
       - ./seed/servicios.sql:/seed/servicios.sql:ro
+      # add-informe-vehiculo: Honda Accord DEMO301 (VIN y retiros de EJEMPLO), Hyundai Tucson DEMO302 con inconsistencia
+      # de kilometraje y 14 Tucson ficticios como comparables del kilometraje saludable y de la comparación de precios.
+      - ./seed/informe-vehiculo.sql:/seed/informe-vehiculo.sql:ro
 
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
   # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:

@@ -21,6 +21,13 @@ export function MyReportPage() {
       <ErrorAlert error={report.error} />
       {report.isLoading ? <Loading /> : null}
       {report.data ? <VerificationReportView report={report.data} /> : null}
+      {report.data && orderId ? (
+        <p>
+          <Link className="m-btn m-btn--secondary" to={'/informe-motoria/verificacion/' + encodeURIComponent(orderId)}>
+            {t('vehicleReport.link.verification')}
+          </Link>
+        </p>
+      ) : null}
       {report.data && orderId ? <CoveragePanel origin="VERIFICATION_REPORT" verificationOrderId={orderId} /> : null}
     </>
   );

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useFairPrice, type FairPrice, type PriceFactor, type PricePosition } from '@motoria/api';
 import { Badge, Card, Loading, useFormat, type Tone } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { MarketScatterPanel, PricePositionBar } from '../report/PriceComparison';
 import './pricing.css';
 
 const POSITION_TONE: Record<PricePosition, Tone | 'neutral'> = {
@@ -27,7 +28,16 @@ export function useFactorText() {
 }
 
 /** Resumen del precio justo: rango, posicion, confianza siempre visible y, si se pide, los factores. */
-export function FairPriceSummary({ fairPrice, showFactors }: { fairPrice: FairPrice; showFactors: boolean }) {
+export function FairPriceSummary({
+  fairPrice,
+  showFactors,
+  price,
+}: {
+  fairPrice: FairPrice;
+  showFactors: boolean;
+  /** Precio del anuncio: con él se dibuja la barra de posición (add-informe-vehiculo). */
+  price?: number | null;
+}) {
   const { t } = useTranslation();
   const format = useFormat(fairPrice.currency ?? appConfig.currency);
   const factorText = useFactorText();
@@ -50,6 +60,19 @@ export function FairPriceSummary({ fairPrice, showFactors }: { fairPrice: FairPr
         <p>
           <Badge tone={POSITION_TONE[fairPrice.position]}>{t('pricing.position.' + fairPrice.position)}</Badge>
         </p>
+      ) : null}
+      {hasRange && price !== undefined && price !== null ? (
+        <PricePositionBar
+          data={{
+            price,
+            low: fairPrice.low,
+            high: fairPrice.high,
+            currency: fairPrice.currency,
+            position: fairPrice.position,
+            confidenceLevel: fairPrice.confidenceLevel,
+            comparables: fairPrice.ownComparables + fairPrice.soldComparables + fairPrice.referenceCount,
+          }}
+        />
       ) : null}
       <p className="m-fair-price__confidence">{confidence}</p>
       <p>{t('pricing.estimateStatus.' + fairPrice.status, { min: fairPrice.minComparables })}</p>
@@ -103,7 +126,7 @@ export function FairPriceSummary({ fairPrice, showFactors }: { fairPrice: FairPr
 }
 
 /** Bloque del detalle del anuncio (solo anuncios publicados). */
-export function FairPricePanel({ listingId }: { listingId: string }) {
+export function FairPricePanel({ listingId, price }: { listingId: string; price?: number | null }) {
   const { t } = useTranslation();
   const fairPrice = useFairPrice(listingId);
   return (
@@ -111,7 +134,12 @@ export function FairPricePanel({ listingId }: { listingId: string }) {
       <div aria-live="polite" aria-busy={fairPrice.isLoading}>
         {fairPrice.isLoading ? <Loading /> : null}
         {fairPrice.error ? <p>{t('pricing.fairPrice.unavailable')}</p> : null}
-        {fairPrice.data ? <FairPriceSummary fairPrice={fairPrice.data} showFactors /> : null}
+        {fairPrice.data ? <FairPriceSummary fairPrice={fairPrice.data} showFactors price={price} /> : null}
+      </div>
+      {/* add-informe-vehiculo: «Comparación de precios», este vehículo frente a los demás publicados del mismo modelo. */}
+      <div className="m-fair-price__compare">
+        <h3 className="m-fair-price__factors-title">{t('vehicleReport.price.title')}</h3>
+        <MarketScatterPanel listingId={listingId} />
       </div>
     </Card>
   );
