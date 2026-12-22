@@ -305,6 +305,27 @@ services:
       # add-bluebook: anuncios e instantáneas de mercado FICTICIOS para ver la «Guía de precios».
       - ./seed/bluebook.sql:/seed/bluebook.sql:ro
 
+  # Semillas locales NO versionadas (datos reales o de terceros, p. ej. precios de referencia de mercado):
+  # carga cada *.sql de ./seed/local después de las semillas ficticias. Sin archivos no hace nada.
+  seed-local:
+    image: postgres:16-alpine
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: motoria-demo
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        for f in /seed-local/*.sql; do
+          [ -e "$$f" ] || { echo "seed-local: sin archivos"; exit 0; }
+          echo "seed-local: $$f"
+          psql -h postgres -U motoria -d motoria -v ON_ERROR_STOP=1 -q -f "$$f"
+        done
+    volumes:
+      - ./seed/local:/seed-local:ro
+
   # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
   # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:
   #   docker compose --profile videos up
