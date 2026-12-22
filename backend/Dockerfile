@@ -7,7 +7,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline -DskipTe
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17.0.21.1_2-jre-alpine-3.24
 RUN addgroup -S motoria && adduser -S -G motoria motoria
 WORKDIR /app
 COPY --from=build --chown=motoria:motoria /src/target/quarkus-app/lib/ ./lib/
