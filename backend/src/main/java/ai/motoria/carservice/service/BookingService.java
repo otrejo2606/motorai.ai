@@ -26,6 +26,7 @@ import ai.motoria.common.port.ChargeRequest;
 import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.port.PartnerAgendaPort;
+import ai.motoria.common.port.PartsForServicesPort;
 import ai.motoria.common.port.SellerListingsPort;
 import ai.motoria.common.port.UserContactPort;
 import ai.motoria.common.security.CurrentUser;
@@ -92,6 +93,9 @@ public class BookingService {
     ServiceDirectory directory;
 
     @Inject
+    PartsForServicesPort parts;
+
+    @Inject
     CurrentUser currentUser;
 
     Supplier<Instant> clock = Instant::now;
@@ -138,11 +142,12 @@ public class BookingService {
      * paid one until 24 hours before, refunded.
      * <p>
      * A pack is discounted only when it is bought complete (audit S6). Cancelling one of its paid services leaves the
-     * rest without that condition, so the rest goes back to its price without the discount and the difference is
-     * withheld from this refund: refund = paid for this booking − pack discount the remaining services lose, never
-     * below zero (what cannot be withheld stays as discount of the remaining services). The amounts are kept on the
-     * booking ({@code refundAmount}, {@code packDiscountLost}) and explained to the customer. Only the services of the
-     * pack are recalculated here: the discount of its products belongs to the marketplace orders.
+     * rest without that condition, so the rest, services and products, goes back to its price without the discount
+     * and the difference is withheld from this refund: refund = paid for this booking − pack discount the rest loses,
+     * never below zero (what cannot be withheld stays as discount of the rest: the services forfeit first, then the
+     * product orders of the marketplace through {@link PartsForServicesPort}). What the partners and the stores
+     * receive does not change. The amounts are kept on the booking ({@code refundAmount}, {@code packDiscountLost})
+     * and explained to the customer.
      */
     @Transactional
     @Audited
@@ -162,9 +167,20 @@ public class BookingService {
                         .filter(other -> !other.getId().equals(booking.getId()))
                         .filter(ServiceBooking::holdsPackDiscount).toList()
                 : List.of();
-        BigDecimal atStake = rest.stream().map(ServiceBooking::getDiscount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal servicesAtStake = rest.stream().map(ServiceBooking::getDiscount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // The product orders of the pack are locked after its bookings (the marketplace follows the same order).
+        boolean packProducts = before == BookingStatus.CONFIRMED && booking.getPurchaseId() != null
+                && booking.getKitId() != null && booking.isWithProducts();
+        BigDecimal productsAtStake = packProducts
+                ? amount(parts.packDiscountAtStake(booking.getPurchaseId(), booking.getKitId())) : BigDecimal.ZERO;
+        // Never more than what was paid for this booking; the products are whole colones, so they take only the whole
+        // part of what the services leave.
+        BigDecimal fromServices = servicesAtStake.min(booking.getTotal());
+        BigDecimal fromProducts = productsAtStake.min(booking.getTotal().subtract(fromServices)
+                .setScale(0, java.math.RoundingMode.DOWN));
         try {
-            booking.cancelByCustomer(reason, now, CANCEL_NOTICE, atStake);
+            booking.cancelByCustomer(reason, now, CANCEL_NOTICE, fromServices.add(fromProducts));
         } catch (IllegalArgumentException exception) {
             throw new BusinessRuleException(CarServiceErrorCodes.SERVICES_CANCEL_TOO_LATE,
                     "A paid booking can be cancelled until 24 hours before", List.of("24"));
@@ -180,15 +196,26 @@ public class BookingService {
             for (ServiceBooking other : rest) {
                 pending = pending.subtract(other.forfeitPackDiscount(pending));
             }
+            if (pending.signum() > 0 && packProducts) {
+                pending = pending.subtract(amount(parts.forfeitPackDiscount(booking.getPurchaseId(),
+                        booking.getKitId(), pending)));
+            }
+            if (pending.signum() != 0) {
+                // Cannot happen while the purchase is locked; if it does, more was withheld than the rest lost.
+                Log.errorv("services.booking.pack_discount_mismatch booking={0} purchase={1} unassigned={2}: manual"
+                        + " review required", booking.getId(), booking.getPurchaseId(), pending);
+            }
             Log.infov("services.booking.pack_discount_lost booking={0} purchase={1} lost={2} refund={3}",
                     booking.getId(), booking.getPurchaseId(), lost, booking.getRefundAmount());
             notifyCustomer(booking, "Reembolso de la reserva " + booking.getCode(),
                     "Usted canceló «" + booking.getServiceTitle() + "», que formaba parte de un pack. El descuento del"
-                            + " pack solo aplica al comprarlo completo, por lo que los servicios que usted conserva"
-                            + " vuelven a su precio sin descuento. Pagó " + colones(booking.getTotal())
-                            + " por esta reserva, se descuentan " + colones(lost)
-                            + " del descuento que pierde el resto del pack y se le reembolsan "
-                            + colones(booking.getRefundAmount()) + ".");
+                            + " pack solo aplica al comprarlo completo, por lo que los servicios y productos que"
+                            + " usted conserva vuelven a su precio sin descuento. Usted pagó "
+                            + colones(booking.getTotal()) + " por esta reserva, se descuentan " + colones(lost)
+                            + " del descuento que pierde el resto del pack y "
+                            + (booking.getRefundAmount().signum() > 0
+                            ? "se le reembolsan " + colones(booking.getRefundAmount()) + "."
+                            : "no queda monto por reembolsar."));
         }
         refund(booking, "Reserva cancelada por el cliente");
         notifyPartner(booking, "Reserva " + booking.getCode() + " cancelada",
@@ -394,6 +421,10 @@ public class BookingService {
     void notifyCustomer(ServiceBooking booking, String title, String body) {
         notifications.notify(booking.getCustomerId(), NotificationPort.NotificationType.CAR_SERVICE, cut(title, 160),
                 cut(body, 600), "/mis-servicios");
+    }
+
+    private static BigDecimal amount(BigDecimal value) {
+        return value == null || value.signum() <= 0 ? BigDecimal.ZERO : value;
     }
 
     static String colones(BigDecimal amount) {

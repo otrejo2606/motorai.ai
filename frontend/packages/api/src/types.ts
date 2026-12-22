@@ -1828,6 +1828,7 @@ export const NOTIFICATION_TYPES = [
   'HIGH_END_ADVISOR_REQUEST',
   // add-servicios-carro: reservas, cotizaciones y servicios terminados.
   'CAR_SERVICE',
+  'PAYMENT_REFUND_ALERT',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

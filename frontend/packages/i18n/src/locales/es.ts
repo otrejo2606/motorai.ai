@@ -4871,6 +4871,7 @@ export const es = {
     HIGH_END_RESERVATION: 'Reserva con depósito',
     HIGH_END_DEPOSIT_DECISION: 'Depósito de reserva',
     HIGH_END_ADVISOR_REQUEST: 'Asesor de gama alta',
+    PAYMENT_REFUND_ALERT: 'Devolución por atender',
     ...servicesNotificationTypeEs,
   },
   socialPostKind: {

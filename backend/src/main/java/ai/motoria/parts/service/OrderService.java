@@ -15,6 +15,7 @@ import ai.motoria.common.port.GarageVehiclesPort;
 import ai.motoria.common.port.NotificationPort;
 import ai.motoria.common.port.PartnerPublicSnapshot;
 import ai.motoria.common.port.PartnerSchedulingPort;
+import ai.motoria.common.port.ServicePackDiscountPort;
 import ai.motoria.common.port.UserContactPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.parts.domain.DeliveryOption;
@@ -65,6 +66,13 @@ import java.util.function.Supplier;
  * is cancelled and refunded. The store marks it delivered or installed; the buyer may ask to return products not
  * installed within the return window, and when the window closes the order completes and its sale, Motoria's
  * commission per category and any refund enter the store's account for the next settlement.
+ * <p>
+ * Audit S6: a kit or pack is discounted only when it is bought complete. When the BUYER gives up a paid order of a
+ * purchase (cancels it before the store confirms, or returns it), what remains of the kit in that purchase, products
+ * and services, loses its discount and the difference is withheld from the refund: refund = paid for the order − kit
+ * discount the rest loses, never below zero (what cannot be withheld stays as discount of the rest). What each store
+ * and partner receives does not change. An order closed by the store, by the deadline or by the backoffice is not the
+ * buyer's decision: it is refunded whole and the rest keeps its discount.
  */
 @ApplicationScoped
 public class OrderService {
@@ -121,6 +129,9 @@ public class OrderService {
 
     @Inject
     PartsSettings settings;
+
+    @Inject
+    ServicePackDiscountPort servicePacks;
 
     Supplier<Instant> clock = Instant::now;
 
@@ -473,8 +484,13 @@ public class OrderService {
             }
             return view(order, stores.findById(order.getStoreId()), false, now);
         }
+        PackLoss loss = packLoss(order);
         transition(() -> order.cancelByBuyer(reason, now));
         release(order);
+        if (withhold(order, loss).signum() > 0) {
+            notifyBuyer(order, "Reembolso del pedido " + order.getCode(), "Usted canceló el pedido "
+                    + order.getCode() + ", que formaba parte de un pack. " + lossExplanation(order));
+        }
         refund(order, "Cancelado por el comprador");
         notifyStore(order, "El comprador canceló el pedido " + order.getCode());
         return view(order, stores.findById(order.getStoreId()), false, now);
@@ -557,12 +573,17 @@ public class OrderService {
     }
 
     private void resolveReturn(PartsOrder order, boolean accept, String note, Instant now) {
+        // A return is the buyer's decision, like a cancellation: the rest of the kit loses its discount (audit S6).
+        PackLoss loss = accept ? packLoss(order) : PackLoss.NONE;
         transition(() -> order.resolveReturn(accept, note, now));
         if (accept) {
             release(order);
+            boolean withheld = withhold(order, loss).signum() > 0;
             refund(order, "Devolución aceptada");
             notifyBuyer(order, "Devolución del pedido " + order.getCode() + " aceptada",
-                    order.isRefundRequested() ? "Le devolvemos el pago a su medio de pago." : "Coordine con la tienda.");
+                    withheld ? "El pedido formaba parte de un pack. " + lossExplanation(order)
+                            : order.isRefundRequested() ? "Le devolvemos el pago a su medio de pago."
+                            : "Coordine con la tienda.");
         } else {
             notifyBuyer(order, "Devolución del pedido " + order.getCode() + " no aceptada",
                     note == null ? "La tienda no aceptó la devolución." : note);
@@ -597,7 +618,9 @@ public class OrderService {
                 transition(() -> order.refundCompleted(text, now));
                 StoreLedgerEntry commission = ledger.findEntry(order.getId(), LedgerKind.COMMISSION).orElse(null);
                 if (order.isPaidOnline()) {
-                    ledger.persist(StoreLedgerEntry.refund(order, now));
+                    // The exact reverse of the sale: the total may have grown since (a forfeited kit discount).
+                    ledger.persist(StoreLedgerEntry.refund(order,
+                            ledger.findEntry(order.getId(), LedgerKind.SALE).orElse(null), now));
                 }
                 if (commission != null) {
                     ledger.persist(StoreLedgerEntry.commissionReversal(commission, now));
@@ -746,6 +769,125 @@ public class OrderService {
         ledger.persist(StoreLedgerEntry.commission(order, base, rate, fee, now));
     }
 
+    // ---------- audit S6: the kit discount of what remains of a purchase ----------
+
+    /**
+     * What the rest of the purchase loses if the buyer gives this order up, decided before the order changes.
+     *
+     * @param rest     the other orders of the purchase, locked
+     * @param products kit discount to forfeit from {@code rest}
+     * @param services pack discount to forfeit from the service bookings of the purchase
+     */
+    private record PackLoss(Set<UUID> kits, List<PartsOrder> rest, BigDecimal products, BigDecimal services) {
+
+        static final PackLoss NONE = new PackLoss(Set.of(), List.of(), BigDecimal.ZERO, BigDecimal.ZERO);
+
+        BigDecimal total() {
+            return products.add(services);
+        }
+    }
+
+    /**
+     * Locks the rest of the purchase (the bookings first, then the orders: the same order as a cancellation from
+     * «Servicios para su carro», so the two cannot block each other) and measures the kit discount at stake, capped to
+     * what the buyer paid for this order. The other orders go first; the services take what is left.
+     */
+    private PackLoss packLoss(PartsOrder order) {
+        if (order.getPurchaseId() == null || !order.isPaidOnline() || order.getChargeId() == null) {
+            return PackLoss.NONE;
+        }
+        Set<UUID> kits = order.kitIds();
+        if (kits.isEmpty()) {
+            return PackLoss.NONE;
+        }
+        BigDecimal servicesAtStake = whole(servicePacks.packDiscountAtStake(order.getPurchaseId(), kits));
+        List<PartsOrder> rest = orders.ofPurchaseForUpdate(order.getPurchaseId()).stream()
+                .filter(other -> !other.getId().equals(order.getId())).filter(PartsOrder::holdsKitDiscount).toList();
+        BigDecimal productsAtStake = rest.stream().map(other -> other.kitDiscountOf(kits))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal products = productsAtStake.min(order.getTotal());
+        BigDecimal services = servicesAtStake.min(order.getTotal().subtract(products));
+        return new PackLoss(kits, rest, products, services);
+    }
+
+    /**
+     * Withholds the loss from the refund of the order just closed and makes the rest forfeit exactly that much.
+     *
+     * @return what was withheld (zero when the order is not refunded or nothing was at stake)
+     */
+    private BigDecimal withhold(PartsOrder order, PackLoss loss) {
+        if (loss.total().signum() <= 0 || !order.isRefundRequested()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal withheld = order.withholdPackDiscount(loss.total());
+        BigDecimal pending = withheld;
+        BigDecimal products = loss.products().min(withheld);
+        for (PartsOrder other : loss.rest()) {
+            BigDecimal part = other.forfeitKitDiscount(loss.kits(), products);
+            products = products.subtract(part);
+            pending = pending.subtract(part);
+        }
+        if (pending.signum() > 0) {
+            pending = pending.subtract(whole(servicePacks.forfeitPackDiscount(order.getPurchaseId(), loss.kits(),
+                    pending)));
+        }
+        if (pending.signum() != 0) {
+            // Cannot happen while the purchase is locked; if it does, the buyer was withheld more than the rest lost.
+            Log.errorv("parts.order.pack_discount_mismatch order={0} purchase={1} unassigned={2}: manual review"
+                    + " required", order.getId(), order.getPurchaseId(), pending);
+        }
+        Log.infov("parts.order.pack_discount_lost order={0} purchase={1} lost={2} refund={3}", order.getId(),
+                order.getPurchaseId(), withheld, order.getRefundAmount());
+        return withheld;
+    }
+
+    private static String lossExplanation(PartsOrder order) {
+        return "El descuento del pack solo aplica al comprarlo completo, por lo que los productos y servicios que"
+                + " usted conserva vuelven a su precio sin descuento. Usted pagó " + colones(order.getTotal())
+                + " por este pedido, se descuentan " + colones(order.getPackDiscountLost())
+                + " del descuento que pierde el resto del pack y "
+                + (order.getRefundAmount().signum() > 0
+                ? "se le reembolsan " + colones(order.getRefundAmount()) + " a su medio de pago."
+                : "no queda monto por reembolsar.");
+    }
+
+    /**
+     * add-servicios-carro (audit S6): the kit discount the paid orders of the purchase still carry, locked. Called by
+     * the car services module when the customer cancels a service of the pack.
+     */
+    @Transactional
+    public BigDecimal kitDiscountAtStake(UUID purchaseId, java.util.Collection<UUID> kits) {
+        return orders.ofPurchaseForUpdate(purchaseId).stream().map(order -> order.kitDiscountOf(kits))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** add-servicios-carro (audit S6): the orders of the purchase forfeit up to {@code upTo} of their kit discount. */
+    @Transactional
+    public BigDecimal forfeitKitDiscount(UUID purchaseId, java.util.Collection<UUID> kits, BigDecimal upTo) {
+        BigDecimal forfeited = BigDecimal.ZERO;
+        if (upTo == null || upTo.signum() <= 0) {
+            return forfeited;
+        }
+        for (PartsOrder order : orders.ofPurchaseForUpdate(purchaseId)) {
+            BigDecimal part = order.forfeitKitDiscount(kits, upTo.subtract(forfeited));
+            if (part.signum() > 0) {
+                Log.infov("parts.order.pack_discount_forfeited order={0} purchase={1} amount={2}", order.getId(),
+                        purchaseId, part);
+            }
+            forfeited = forfeited.add(part);
+        }
+        return forfeited;
+    }
+
+    private static BigDecimal whole(BigDecimal amount) {
+        return amount == null || amount.signum() <= 0 ? BigDecimal.ZERO
+                : amount.setScale(0, java.math.RoundingMode.DOWN);
+    }
+
+    private static String colones(BigDecimal amount) {
+        return "₡" + amount.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+
     // ---------- internals ----------
 
     private void release(PartsOrder order) {
@@ -776,8 +918,9 @@ public class OrderService {
         }
         try {
             if (order.getPurchaseId() != null) {
-                // The charge paid several orders: give back only this one.
-                chargePort.refundPaid(order.getChargeId(), order.getTotal(), reason);
+                // The charge paid several orders: give back only this one, less the kit discount its cancellation
+                // by the buyer makes the rest of the purchase lose.
+                chargePort.refundPaid(order.getChargeId(), order.getRefundAmount(), reason);
             } else {
                 chargePort.refundPaid(order.getChargeId(), reason);
             }

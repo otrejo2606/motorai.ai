@@ -91,6 +91,7 @@ class OrderKitTest {
         service.notifications = mock(NotificationPort.class);
         service.userContacts = mock(UserContactPort.class);
         service.currentUser = mock(CurrentUser.class);
+        service.servicePacks = mock(ai.motoria.common.port.ServicePackDiscountPort.class);
         service.settings = PartsSettings.of(new BigDecimal("10"), PartsSettings.CommissionBase.PRODUCTS,
                 BigDecimal.valueOf(30_000));
         service.clock = () -> NOW;
@@ -335,5 +336,77 @@ class OrderKitTest {
         assertEquals(new BigDecimal("-28140.00"), commission.getAmount(), "no sale, no discount to give");
         verify(service.chargePort).refundPaid(eq(orders.get(0).getChargeId()), eq(new BigDecimal("395100")),
                 anyString());
+    }
+
+    // ---------- audit S6: the buyer gives up one order of a kit of several stores ----------
+
+    @Test
+    void cancellingAPaidOrderOfAKitWithholdsTheDiscountTheOtherStoresOrderLoses() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        assertTrue(service.paid(purchase.id(), orders.get(0).getChargeId()));
+
+        PartsViews.Order cancelled = service.cancelMine(orders.get(1).getId(), "Cambié de idea");
+
+        // The snorkel cost 170 100; the tire store's order loses its 43 900 of kit discount.
+        assertEquals(new BigDecimal("43900"), cancelled.packDiscountLost());
+        assertEquals(new BigDecimal("126200"), cancelled.refundAmount());
+        verify(service.chargePort).refundPaid(eq(orders.get(0).getChargeId()), eq(new BigDecimal("126200")),
+                anyString());
+        assertEquals(new BigDecimal("439000"), orders.get(0).getTotal(), "the rest at its price without discount");
+        assertEquals(0, orders.get(0).getDiscountTotal().signum());
+        assertEquals(new BigDecimal("43900"), orders.get(0).getPackDiscountForfeited());
+        orders.get(0).getItems().forEach(item -> assertEquals(0, item.getDiscount().signum()));
+        verify(service.servicePacks, never()).forfeitPackDiscount(any(), any(), any());
+
+        // The store receives the same as with the kit and as without it: 439 000 − 28 140 of fee.
+        complete(orders.get(0));
+        when(service.orders.returnWindowClosed(any())).thenReturn(List.of(orders.get(0)));
+        service.clock = () -> NOW.plus(Duration.ofDays(7));
+        assertEquals(1, service.completeDelivered());
+        assertEquals(new BigDecimal("410860.00"), net(store.getId()));
+        StoreLedgerEntry commission = booked.stream().filter(entry -> entry.getKind() == LedgerKind.COMMISSION)
+                .findFirst().orElseThrow();
+        assertEquals(new BigDecimal("-28140.00"), commission.getAmount(), "Motoria no longer gives a discount away");
+    }
+
+    @Test
+    void theRefundsOfEveryOrderOfAKitAddUpToTheOneCharge() {
+        PartsViews.Purchase purchase = wholeKit(4);
+        List<PartsOrder> orders = placed();
+        assertTrue(service.paid(purchase.id(), orders.get(0).getChargeId()));
+
+        PartsViews.Order first = service.cancelMine(orders.get(1).getId(), null);
+        PartsViews.Order second = service.cancelMine(orders.get(0).getId(), null);
+
+        assertEquals(new BigDecimal("439000"), second.refundAmount(), "what the order costs now");
+        assertEquals(0, second.packDiscountLost().signum());
+        assertEquals(purchase.total(), first.refundAmount().add(second.refundAmount()));
+    }
+
+    @Test
+    void anOrderWithoutKitInThePurchaseNeitherLosesNorWithholdsAnything() {
+        PartOffer loose = PartsTestData.item(other.getId(), "interior", 60_000, true, List.of());
+        when(service.offers.findById(loose.getId())).thenReturn(loose);
+        PartsStore third = PartsStore.apply(UUID.randomUUID(), new PartsStore.Profile("Tercera tienda ficticia",
+                "Tercera SA", "3101000007", StoreKind.ACCESSORIES, "HEREDIA", "Heredia", "Calle 3", "2222-0003",
+                "c@example.cr", null));
+        third.approve(null, "bo", NOW);
+        PartOffer extra = PartsTestData.item(third.getId(), "interior", 25_000, true, List.of());
+        when(service.offers.findById(extra.getId())).thenReturn(extra);
+        when(service.stores.findById(third.getId())).thenReturn(third);
+        PartsViews.Purchase purchase = service.placePurchase(new PartsRequests.PlacePurchase(List.of(
+                cart(DeliveryOption.PICKUP, null, line(tires, 4), line(mats, 1)),
+                cart(DeliveryOption.PICKUP, null, line(elsewhere, 1)),
+                cart(DeliveryOption.PICKUP, null, new PartsRequests.CartItem(extra.getId(), 1, false, false, null)))));
+        List<PartsOrder> orders = placed();
+        assertTrue(service.paid(purchase.id(), orders.get(0).getChargeId()));
+
+        PartsViews.Order cancelled = service.cancelMine(orders.get(2).getId(), null);
+
+        assertEquals(new BigDecimal("25000"), cancelled.refundAmount(), "an order outside the kit breaks no kit");
+        assertEquals(0, cancelled.packDiscountLost().signum());
+        assertEquals(new BigDecimal("395100"), orders.get(0).getTotal(), "the kit keeps its discount");
+        verify(service.servicePacks, never()).packDiscountAtStake(any(), any());
     }
 }

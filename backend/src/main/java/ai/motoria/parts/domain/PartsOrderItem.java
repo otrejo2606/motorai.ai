@@ -65,7 +65,8 @@ public class PartsOrderItem {
     @Column(name = "kit_id", updatable = false)
     private UUID kitId;
 
-    @Column(name = "discount", nullable = false, precision = 14, scale = 0, updatable = false)
+    /** Lowered when the kit stops being complete and this line forfeits (part of) its discount (audit S6). */
+    @Column(name = "discount", nullable = false, precision = 14, scale = 0)
     private BigDecimal discount = BigDecimal.ZERO;
 
     protected PartsOrderItem() {
@@ -116,6 +117,16 @@ public class PartsOrderItem {
         item.kitId = draft.kitId();
         item.discount = discount;
         return item;
+    }
+
+    /** Gives up at most {@code upTo} (whole colones) of the kit discount of the line; returns what it gave up. */
+    BigDecimal forfeitDiscount(BigDecimal upTo) {
+        if (upTo == null || upTo.signum() <= 0 || getDiscount().signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal part = getDiscount().min(upTo.setScale(0, java.math.RoundingMode.DOWN));
+        this.discount = getDiscount().subtract(part);
+        return part;
     }
 
     private static BigDecimal zero(BigDecimal value) {

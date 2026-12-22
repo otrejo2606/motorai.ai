@@ -83,6 +83,17 @@ public class StoreLedgerEntry extends AuditableEntity {
         return entry(order, LedgerKind.REFUND, order.getTotal(), null, order.getTotal().negate(), at);
     }
 
+    /**
+     * The refund of a completed order as the exact reverse of its SALE. The total of an order may have grown after the
+     * sale was booked (it forfeited a kit discount, audit S6): that difference never was the store's.
+     */
+    public static StoreLedgerEntry refund(PartsOrder order, StoreLedgerEntry sale, Instant at) {
+        if (sale == null) {
+            return refund(order, at);
+        }
+        return entry(order, LedgerKind.REFUND, sale.baseAmount, null, sale.amount.negate(), at);
+    }
+
     public static StoreLedgerEntry commissionReversal(StoreLedgerEntry commission, Instant at) {
         StoreLedgerEntry entry = new StoreLedgerEntry();
         entry.id = UUID.randomUUID();
