@@ -107,3 +107,79 @@ export function useSearchReturnMemory(url: string, ready: boolean, restore: bool
     return () => window.cancelAnimationFrame(frame);
   }, [ready]);
 }
+
+// Navegacion entre resultados desde la ficha («← N resultados» y «‹ Anterior · k de N · Siguiente ›»): la busqueda
+// guarda los anuncios visibles de su pagina, su desplazamiento (offset) y el total. Solo aparece si se llego desde una
+// busqueda (estado de navegacion FROM_SEARCH_STATE); un enlace compartido abre la ficha sin esa barra.
+
+const RESULTS_KEY = 'motoria.searchResults';
+
+export interface SearchResults {
+  url: string;
+  ids: string[];
+  /** Posicion (desde 0) del primer anuncio de la pagina en el total de resultados. */
+  offset: number;
+  total: number;
+}
+
+export function parseSearchResults(raw: string | null): SearchResults | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const { url, ids, offset, total } = parsed as Record<string, unknown>;
+    if (!isSearchUrl(url) || !Array.isArray(ids)) return null;
+    const cleanIds = ids.filter((id): id is string => typeof id === 'string' && /^[0-9A-Za-z-]{1,64}$/.test(id));
+    const safeOffset = typeof offset === 'number' && Number.isInteger(offset) && offset >= 0 ? offset : 0;
+    const safeTotal = typeof total === 'number' && Number.isInteger(total) && total >= 0 ? total : cleanIds.length;
+    return { url, ids: cleanIds, offset: safeOffset, total: Math.max(safeTotal, safeOffset + cleanIds.length) };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSearchResults(value: SearchResults) {
+  try {
+    window.sessionStorage.setItem(RESULTS_KEY, JSON.stringify(value));
+  } catch {
+    // Sin almacenamiento: la ficha no muestra la barra de navegacion entre resultados.
+  }
+}
+
+export function readSearchResults(): SearchResults | null {
+  try {
+    return parseSearchResults(window.sessionStorage.getItem(RESULTS_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export interface ResultPosition {
+  /** Posicion (desde 1) del anuncio en el total. */
+  index: number;
+  total: number;
+  previousId: string | null;
+  nextId: string | null;
+  url: string;
+}
+
+/** Posicion del anuncio en la ultima busqueda; null si no esta en la pagina guardada. */
+export function resultPosition(saved: SearchResults | null, id: string | undefined): ResultPosition | null {
+  if (!saved || !id) return null;
+  const at = saved.ids.indexOf(id);
+  if (at === -1) return null;
+  return {
+    index: saved.offset + at + 1,
+    total: saved.total,
+    previousId: saved.ids[at - 1] ?? null,
+    nextId: saved.ids[at + 1] ?? null,
+    url: saved.url,
+  };
+}
+
+/** Estado de navegacion de los enlaces de la busqueda a la ficha. */
+export const FROM_SEARCH_STATE = { fromSearch: true } as const;
+
+export function cameFromSearch(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && (state as Record<string, unknown>).fromSearch === true;
+}

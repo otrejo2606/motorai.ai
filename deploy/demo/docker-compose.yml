@@ -304,6 +304,7 @@ services:
         VITE_API_BASE_URL: /api
         VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-portal-cliente
+        VITE_SPONSORS_ENABLED: "true"
     image: motoria-portal:demo
     restart: unless-stopped
     depends_on:

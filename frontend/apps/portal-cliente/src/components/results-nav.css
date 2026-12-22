@@ -1,0 +1,97 @@
+/* Ficha: barra «← N resultados · ‹ Anterior · k de N · Siguiente ›» y botones fijos del celular. */
+
+.m-results-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: -8px 0 16px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-results-nav__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--m-color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.m-results-nav__steps {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.m-results-nav__step {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--m-color-jade);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.m-results-nav__step--off {
+  color: var(--m-color-muted);
+  opacity: 0.5;
+}
+
+.m-results-nav__position {
+  color: var(--m-color-jade);
+  font-weight: 600;
+}
+
+.m-results-nav a:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-listing-actionbar {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .m-results-nav__steps {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .m-listing-actionbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--m-color-border);
+    background: var(--m-color-surface);
+  }
+
+  .m-listing-actionbar__btn {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-height: 48px;
+    border-radius: 999px;
+    background: var(--m-color-primary);
+    color: var(--m-color-primary-text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .m-listing-actionbar__btn--accent {
+    background: var(--m-color-accent);
+    color: var(--m-color-accent-text);
+  }
+
+  /* Que el pie de la pagina no quede tapado por la barra fija. */
+  .m-listing-with-actionbar {
+    padding-bottom: 80px;
+  }
+}

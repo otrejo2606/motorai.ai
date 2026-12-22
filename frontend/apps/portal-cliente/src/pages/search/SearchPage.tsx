@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import type { ListingSummary } from '@motoria/api';
 import { useTranslation } from 'react-i18next';
 import {
   LISTING_SORTS,
@@ -47,7 +48,15 @@ import {
   toggle,
   type SearchState,
 } from './searchState';
-import { useSearchReturnMemory, wantsScrollRestore } from './searchReturn';
+import { FROM_SEARCH_STATE, saveSearchResults, useSearchReturnMemory, wantsScrollRestore } from './searchReturn';
+import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard } from './openListing';
+import { useHiddenListings } from './hiddenListings';
+import { NotInterestedButton, ResultCard, listingName } from './ResultCard';
+import { DetailPanel } from './DetailPanel';
+import { SearchToast, type ToastMessage } from './SearchToast';
+import { SponsorCard, SponsorRail } from '../../components/sponsors/Sponsors';
+import { sponsorSlots } from '../../components/sponsors/sponsors';
+import { Fragment } from 'react';
 import './search.css';
 
 // Busqueda publica (add-busqueda-dinamica, design D9 a D13). Escritorio: panel lateral fijo y resultados en vivo (los
@@ -57,6 +66,10 @@ import './search.css';
 
 const DEBOUNCE_MS = 300;
 const DESKTOP_QUERY = '(min-width: 960px)';
+/** Vista dividida «lista + carro abierto al lado»: solo desde 1200 px; por debajo, tocar abre la ficha completa. */
+const SPLIT_QUERY = '(min-width: 1200px)';
+/** Columna de patrocinantes: solo desde 1680 px y sin carro abierto. */
+const SPONSOR_RAIL_QUERY = '(min-width: 1680px)';
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])';
 
 interface ActiveChip {
@@ -216,7 +229,9 @@ function FilterSheet({
   title,
   children,
   footer,
+  side = false,
 }: {
+  side?: boolean;
   open: boolean;
   onClose: () => void;
   title: string;
@@ -263,7 +278,7 @@ function FilterSheet({
   };
 
   return (
-    <div className="m-sheet" onKeyDown={onKeyDown}>
+    <div className={side ? 'm-sheet m-sheet--side' : 'm-sheet'} onKeyDown={onKeyDown}>
       <div className="m-sheet__backdrop" aria-hidden="true" onClick={onClose} />
       <div
         ref={panel}
@@ -292,12 +307,16 @@ export function SearchPage() {
   const { t } = useTranslation();
   usePageMeta({ title: t('seo.searchTitle'), description: t('seo.defaultDescription'), canonicalPath: '/search' });
   const isDesktop = useMediaQuery(DESKTOP_QUERY, true);
+  const isWide = useMediaQuery(SPLIT_QUERY, true);
+  const showSponsorRail = useMediaQuery(SPONSOR_RAIL_QUERY, false) && appConfig.sponsorsEnabled;
   const [searchParams, setSearchParams] = useSearchParams();
   const defaultCurrency = appConfig.currency;
+  const { openId, open, close } = useOpenListing();
+  const split = isWide && openId !== null;
 
   // La URL es la fuente de verdad de la consulta; draft es lo que el usuario ve mientras corre la espera de 300 ms.
   // Se comparan siempre las formas normalizadas (serializeSearch), asi el orden de los parametros de un enlace no
-  // provoca una escritura de la URL al cargar.
+  // provoca una escritura de la URL al cargar. El carro abierto (v) no es parte de la consulta: se conserva aparte.
   const urlKey = searchParams.toString();
   const urlState = useMemo(() => parseSearch(new URLSearchParams(urlKey), defaultCurrency), [urlKey, defaultCurrency]);
   const urlNormalized = useMemo(() => serializeSearch(urlState, defaultCurrency).toString(), [urlState, defaultCurrency]);
@@ -320,7 +339,10 @@ export function SearchPage() {
       const next = serializeSearch(state, defaultCurrency).toString();
       if (next === written.current) return;
       written.current = next;
-      setSearchParams(new URLSearchParams(next), { replace: mode === 'replace' });
+      const params = new URLSearchParams(next);
+      const current = new URLSearchParams(window.location.search).get(OPEN_PARAM);
+      if (current) params.set(OPEN_PARAM, current);
+      setSearchParams(params, { replace: mode === 'replace' });
     },
     [defaultCurrency, setSearchParams],
   );
@@ -343,28 +365,111 @@ export function SearchPage() {
   const facets = useListingFacets(query);
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetAvailable = !isDesktop || split;
   useEffect(() => {
-    if (isDesktop) setSheetOpen(false);
-  }, [isDesktop]);
+    if (!sheetAvailable) setSheetOpen(false);
+  }, [sheetAvailable]);
 
   const [text, setText] = useState(draft.q);
   useEffect(() => setText(draft.q), [draft.q]);
 
   const format = useFormat(defaultCurrency);
   const chips = useActiveChips(draft, facets.data);
+  if (split && draft.category !== null) {
+    chips.unshift({ key: 'category', label: t('search.section.' + draft.category), remove: { category: null } });
+  }
   const filterCount = activeFilterCount(draft);
   const total = listings.data?.total ?? null;
   const facetTotal = facets.data?.total ?? total;
   const updating = listings.isFetching && listings.isPlaceholderData;
 
+  // «No me interesa»: los anuncios ocultos (localStorage) salen de la lista; el aviso permite deshacer.
+  const hidden = useHiddenListings();
+  const items = listings.data?.items ?? [];
+  const visible = items.filter((item) => !hidden.isHidden(item.id));
+  const hiddenOnPage = items.filter((item) => hidden.isHidden(item.id)).map((item) => item.id);
+  const visibleIds = visible.map((item) => item.id);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+
   // Vuelta desde el detalle: se recuerda esta URL (filtros y pagina) y, al volver, la posicion de desplazamiento.
   const location = useLocation();
   const navigationType = useNavigationType();
+  const ready = Boolean(listings.data && !listings.isPlaceholderData) || Boolean(listings.error);
   useSearchReturnMemory(
     '/search' + (urlKey ? '?' + urlKey : ''),
-    Boolean(listings.data && !listings.isPlaceholderData) || Boolean(listings.error),
+    ready,
     navigationType === 'POP' || wantsScrollRestore(location.state),
   );
+
+  // La ficha muestra «← N resultados» y «‹ Anterior · k de N · Siguiente ›» con los anuncios de esta pagina.
+  const pageOffset = listings.data ? listings.data.page * listings.data.size : 0;
+  const visibleKey = visibleIds.join(',');
+  useEffect(() => {
+    if (!listings.data || listings.isPlaceholderData) return;
+    saveSearchResults({
+      url: '/search' + (urlKey ? '?' + urlKey : ''),
+      ids: visibleKey ? visibleKey.split(',') : [],
+      offset: pageOffset,
+      total: listings.data.total,
+    });
+  }, [listings.data, listings.isPlaceholderData, urlKey, visibleKey, pageOffset]);
+
+  const hideListing = (listing: Pick<ListingSummary, 'id'>, name: string) => {
+    if (listing.id === openId) {
+      const next = afterRemoval(visibleIds, listing.id);
+      if (next) open(next);
+      else close();
+    }
+    hidden.hide(listing.id);
+    setToast({
+      key: Date.now(),
+      text: t('searchSplit.hiddenToast', { name }),
+      note: t('searchSplit.hiddenNote'),
+      onUndo: () => hidden.unhide([listing.id]),
+    });
+  };
+
+  // Vista dividida: la tarjeta abierta queda a la vista (solo si hace falta: abrir con el raton no mueve nada).
+  const cardRefs = useRef(new Map<string, HTMLLIElement>());
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!split || !openId) return;
+    cardRefs.current.get(openId)?.scrollIntoView({ block: 'nearest' });
+    panelRef.current?.scrollTo?.({ top: 0 });
+  }, [split, openId]);
+
+  // ↑/↓ pasan al anterior/siguiente (si el foco no esta en un campo ni hay un dialogo abierto); Esc cierra el panel.
+  useSplitKeyboard(split, visibleIds, openId, open, close);
+
+  // Altura de la cabecera del sitio: la barra de filtros y el panel quedan pegados justo debajo.
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('.m-header');
+    const page = pageRef.current;
+    if (!header || !page) return undefined;
+    const apply = () => page.style.setProperty('--m-search-top', header.offsetHeight + 'px');
+    apply();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(apply);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setToast({ key: Date.now(), text: t('searchSplit.panel.shareCopied') });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setToast({ key: Date.now(), text: t('searchSplit.panel.shareFailed') });
+    }
+  };
 
   const changePage = (page: number) => {
     commit({ ...draft, page });
@@ -375,166 +480,306 @@ export function SearchPage() {
 
   const filters = <SearchFilters state={draft} facets={facets.data} onChange={update} />;
 
-  return (
-    <>
-      <div className="m-search-hero">
-        <PageTitle subtitle={t('search.subtitle')}>{t('search.title')}</PageTitle>
-
-        <form
-          className="m-search-bar"
-          role="search"
-          aria-label={t('search.searchLabel')}
-          onSubmit={(event) => {
-            event.preventDefault();
-            update({ q: text });
-          }}
-        >
-          <label className="m-visually-hidden" htmlFor="search-text">
-            {t('search.textLabel')}
-          </label>
-          <svg className="m-search-bar__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
-          </svg>
-          <input
-            id="search-text"
-            type="search"
-            className="m-input"
-            placeholder={t('search.textPlaceholder')}
-            maxLength={80}
-            autoComplete="off"
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              update({ q: event.target.value });
-            }}
-          />
-        </form>
-      </div>
-
-      {/* Seccion del catalogo (add-motos-cuadraciclos, add-casas-rodantes): carros, motos, cuadraciclos o casas rodantes; se aplica de inmediato. */}
-      <div className="m-search-quick m-search-sections" role="group" aria-label={t('search.section.label')}>
-        {([null, ...VEHICLE_FAMILIES] as const).map((family) => (
-          <button
-            key={family ?? 'ALL'}
-            type="button"
-            className={draft.category === family ? 'm-chip m-chip--on' : 'm-chip'}
-            aria-pressed={draft.category === family}
-            onClick={() => commit({ ...draft, category: family, page: 0 })}
-          >
-            {t('search.section.' + (family ?? 'ALL'))}
-          </button>
+  const resultsTitle = (
+    <h2 id="search-results-title" className="m-search-results__title" aria-live="polite">
+      {total === null ? t('search.resultsLoading') : t('search.results', { count: total, value: format.number(total) })}
+    </h2>
+  );
+  const sortSelect = (
+    <label className="m-search-sort">
+      <span>{split ? t('searchSplit.sort') : t('search.sortLabel')}</span>
+      <select
+        className="m-input"
+        value={draft.sort}
+        onChange={(event) => setDraft({ ...draft, sort: event.target.value as ListingSort, page: 0 })}
+      >
+        {LISTING_SORTS.map((sort) => (
+          <option key={sort} value={sort}>
+            {t('sort.' + sort)}
+          </option>
         ))}
-      </div>
+      </select>
+    </label>
+  );
+  const chipItems = chips.map((chip) => (
+    <li key={chip.key}>
+      <button
+        type="button"
+        className="m-search-active__chip"
+        aria-label={t('search.removeFilter', { label: chip.label })}
+        onClick={() => update(chip.remove)}
+      >
+        <span>{chip.label}</span>
+        <span aria-hidden="true">×</span>
+      </button>
+    </li>
+  ));
+  const hiddenNotice =
+    hiddenOnPage.length > 0 ? (
+      <p className="m-search-hidden">
+        {t('searchSplit.hiddenOnPage', { count: hiddenOnPage.length })} ·{' '}
+        <button type="button" className="m-search-link" onClick={() => hidden.unhide(hiddenOnPage)}>
+          {t('searchSplit.showHidden')}
+        </button>
+      </p>
+    ) : null;
+  const status = (
+    <>
+      <p className="m-visually-hidden" aria-live="polite">
+        {updating ? t('search.updating') : ''}
+      </p>
+      {listings.isLoading ? <Loading /> : null}
+      <ErrorAlert error={listings.error} />
+      {listings.data && visible.length === 0 ? (
+        <div className="m-empty">
+          <p>{t('search.noResults')}</p>
+          {filterCount > 0 ? <p>{t('search.noResultsHint')}</p> : null}
+        </div>
+      ) : null}
+    </>
+  );
+  const pagination =
+    listings.data && listings.data.items.length > 0 ? (
+      <Pagination page={listings.data.page} size={listings.data.size} total={listings.data.total} onChange={changePage} />
+    ) : null;
 
-      <div className="m-search-layout">
-        {isDesktop ? (
-          <aside className="m-search-aside" aria-labelledby="search-filters-title">
-            <div className="m-search-aside__header">
-              <h2 id="search-filters-title" className="m-search-aside__title">
-                {t('search.filtersTitle')}
-              </h2>
-              {filterCount > 0 ? (
-                <button type="button" className="m-search-link" onClick={clearAll}>
-                  {t('search.clearAll')}
-                </button>
-              ) : null}
-            </div>
-            {filters}
-          </aside>
-        ) : null}
+  const slots = appConfig.sponsorsEnabled && !showSponsorRail ? sponsorSlots(visible.length) : new Map();
 
-        <section className="m-search-results" aria-labelledby="search-results-title" aria-busy={listings.isFetching}>
-          {!isDesktop ? (
-            <div className="m-search-mobile-bar">
-              <Button
-                variant="secondary"
-                className="m-search-open"
-                aria-haspopup="dialog"
-                aria-expanded={sheetOpen}
-                onClick={() => setSheetOpen(true)}
-              >
-                {t('search.openFilters', { count: filterCount })}
-              </Button>
-            </div>
-          ) : null}
-
-          {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
-
-          <QuickChips state={draft} onChange={update} />
-
-          <div className="m-search-results__header">
-            <h2 id="search-results-title" className="m-search-results__title" aria-live="polite">
-              {total === null ? t('search.resultsLoading') : t('search.results', { count: total, value: format.number(total) })}
-            </h2>
-            <SaveSearchButton searchParams={searchParams} />
-            <label className="m-search-sort">
-              <span>{t('search.sortLabel')}</span>
-              <select
-                className="m-input"
-                value={draft.sort}
-                onChange={(event) => setDraft({ ...draft, sort: event.target.value as ListingSort, page: 0 })}
-              >
-                {LISTING_SORTS.map((sort) => (
-                  <option key={sort} value={sort}>
-                    {t('sort.' + sort)}
-                  </option>
-                ))}
-              </select>
+  return (
+    <div ref={pageRef} className={'m-search-page' + (split ? ' m-search-page--split' : '')}>
+      {split ? (
+        <div className="m-split-toolbar" role="region" aria-label={t('searchSplit.toolbarLabel')}>
+          <button
+            type="button"
+            className="m-split-toolbar__filters"
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            aria-label={t('searchSplit.filtersLabel', { count: filterCount })}
+            onClick={() => setSheetOpen(true)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            {t('searchSplit.filters')}
+            {filterCount > 0 ? <span className="m-split-toolbar__count">{filterCount}</span> : null}
+          </button>
+          <form
+            className="m-split-toolbar__search"
+            role="search"
+            aria-label={t('search.searchLabel')}
+            onSubmit={(event) => {
+              event.preventDefault();
+              update({ q: text });
+            }}
+          >
+            <label className="m-visually-hidden" htmlFor="search-text-split">
+              {t('search.textLabel')}
             </label>
+            <input
+              id="search-text-split"
+              type="search"
+              className="m-input"
+              placeholder={t('search.textPlaceholder')}
+              maxLength={80}
+              autoComplete="off"
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                update({ q: event.target.value });
+              }}
+            />
+          </form>
+          {chips.length > 0 ? (
+            <>
+              <ul className="m-search-active m-split-toolbar__chips" aria-label={t('search.activeFilters')}>
+                {chipItems}
+              </ul>
+              <button type="button" className="m-search-link m-split-toolbar__clear" onClick={clearAll}>
+                {t('search.clearAll')}
+              </button>
+            </>
+          ) : (
+            <span className="m-split-toolbar__spacer" />
+          )}
+          {sortSelect}
+        </div>
+      ) : (
+        <>
+          <div className="m-search-hero">
+            <PageTitle subtitle={t('search.subtitle')}>{t('search.title')}</PageTitle>
+
+            <form
+              className="m-search-bar"
+              role="search"
+              aria-label={t('search.searchLabel')}
+              onSubmit={(event) => {
+                event.preventDefault();
+                update({ q: text });
+              }}
+            >
+              <label className="m-visually-hidden" htmlFor="search-text">
+                {t('search.textLabel')}
+              </label>
+              <svg className="m-search-bar__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-4-4" />
+              </svg>
+              <input
+                id="search-text"
+                type="search"
+                className="m-input"
+                placeholder={t('search.textPlaceholder')}
+                maxLength={80}
+                autoComplete="off"
+                value={text}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  update({ q: event.target.value });
+                }}
+              />
+            </form>
           </div>
 
-          {chips.length > 0 ? (
-            <ul className="m-search-active" aria-label={t('search.activeFilters')}>
-              {chips.map((chip) => (
-                <li key={chip.key}>
-                  <button
-                    type="button"
-                    className="m-search-active__chip"
-                    aria-label={t('search.removeFilter', { label: chip.label })}
-                    onClick={() => update(chip.remove)}
-                  >
-                    <span>{chip.label}</span>
-                    <span aria-hidden="true">×</span>
+          {/* Seccion del catalogo (add-motos-cuadraciclos, add-casas-rodantes): carros, motos, cuadraciclos o casas rodantes; se aplica de inmediato. */}
+          <div className="m-search-quick m-search-sections" role="group" aria-label={t('search.section.label')}>
+            {([null, ...VEHICLE_FAMILIES] as const).map((family) => (
+              <button
+                key={family ?? 'ALL'}
+                type="button"
+                className={draft.category === family ? 'm-chip m-chip--on' : 'm-chip'}
+                aria-pressed={draft.category === family}
+                onClick={() => commit({ ...draft, category: family, page: 0 })}
+              >
+                {t('search.section.' + (family ?? 'ALL'))}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {split && openId ? (
+        <div className="m-split">
+          <section className="m-split__list" aria-labelledby="search-results-title" aria-busy={listings.isFetching}>
+            <div className="m-split__count">{resultsTitle}</div>
+            <p className="m-visually-hidden">{t('searchSplit.keyboardHint')}</p>
+            {hiddenNotice}
+            {status}
+            {visible.length > 0 ? (
+              <ul className={'m-split__cards' + (updating ? ' m-search-grid--updating' : '')} aria-label={t('searchSplit.listLabel')}>
+                {visible.map((listing) => (
+                  <ResultCard
+                    key={listing.id}
+                    ref={(element) => {
+                      if (element) cardRefs.current.set(listing.id, element);
+                      else cardRefs.current.delete(listing.id);
+                    }}
+                    listing={listing}
+                    selected={listing.id === openId}
+                    onOpen={open}
+                    onHide={(item) => hideListing(item, listingName(item, t('listing.untitled')))}
+                  />
+                ))}
+              </ul>
+            ) : null}
+            {pagination}
+          </section>
+          <DetailPanel
+            ref={panelRef}
+            id={openId}
+            summary={items.find((item) => item.id === openId)}
+            onHide={(id, name) => hideListing({ id }, name)}
+            onShare={() => void share()}
+          />
+        </div>
+      ) : (
+        <div className={'m-search-layout' + (showSponsorRail ? ' m-search-layout--rail' : '')}>
+          {isDesktop ? (
+            <aside className="m-search-aside" aria-labelledby="search-filters-title">
+              <div className="m-search-aside__header">
+                <h2 id="search-filters-title" className="m-search-aside__title">
+                  {t('search.filtersTitle')}
+                </h2>
+                {filterCount > 0 ? (
+                  <button type="button" className="m-search-link" onClick={clearAll}>
+                    {t('search.clearAll')}
+                  </button>
+                ) : null}
+              </div>
+              {filters}
+            </aside>
+          ) : null}
+
+          <section className="m-search-results" aria-labelledby="search-results-title" aria-busy={listings.isFetching}>
+            {!isDesktop ? (
+              <div className="m-search-mobile-bar">
+                <Button
+                  variant="secondary"
+                  className="m-search-open"
+                  aria-haspopup="dialog"
+                  aria-expanded={sheetOpen}
+                  onClick={() => setSheetOpen(true)}
+                >
+                  {t('search.openFilters', { count: filterCount })}
+                </Button>
+              </div>
+            ) : null}
+
+            {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
+
+            <QuickChips state={draft} onChange={update} />
+
+            <div className="m-search-results__header">
+              {resultsTitle}
+              <SaveSearchButton searchParams={searchParams} />
+              {sortSelect}
+            </div>
+
+            {chips.length > 0 ? (
+              <ul className="m-search-active" aria-label={t('search.activeFilters')}>
+                {chipItems}
+                <li>
+                  <button type="button" className="m-search-link" onClick={clearAll}>
+                    {t('search.clearAll')}
                   </button>
                 </li>
-              ))}
-              <li>
-                <button type="button" className="m-search-link" onClick={clearAll}>
-                  {t('search.clearAll')}
-                </button>
-              </li>
-            </ul>
-          ) : null}
+              </ul>
+            ) : null}
 
-          <p className="m-visually-hidden" aria-live="polite">
-            {updating ? t('search.updating') : ''}
-          </p>
-          {listings.isLoading ? <Loading /> : null}
-          <ErrorAlert error={listings.error} />
-          {listings.data && listings.data.items.length === 0 ? (
-            <div className="m-empty">
-              <p>{t('search.noResults')}</p>
-              {filterCount > 0 ? <p>{t('search.noResultsHint')}</p> : null}
-            </div>
-          ) : null}
-          {listings.data && listings.data.items.length > 0 ? (
-            <div className={updating ? 'm-search-grid m-search-grid--updating' : 'm-search-grid'}>
-              {listings.data.items.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
-              ))}
-            </div>
-          ) : null}
-          {listings.data && listings.data.items.length > 0 ? (
-            <Pagination page={listings.data.page} size={listings.data.size} total={listings.data.total} onChange={changePage} />
-          ) : null}
-          <CompareTray />
-        </section>
-      </div>
+            {hiddenNotice}
+            {status}
+            {visible.length > 0 ? (
+              <div className={updating ? 'm-search-grid m-search-grid--updating' : 'm-search-grid'}>
+                {visible.map((listing, index) => {
+                  const name = listingName(listing, t('listing.untitled'));
+                  const sponsor = slots.get(index);
+                  return (
+                    <Fragment key={listing.id}>
+                      <ListingCard
+                        listing={listing}
+                        onOpen={isWide ? open : undefined}
+                        linkState={FROM_SEARCH_STATE}
+                        extraActions={
+                          <NotInterestedButton name={name} className="m-fav m-fav--compact" onClick={() => hideListing(listing, name)} />
+                        }
+                      />
+                      {sponsor ? <SponsorCard sponsor={sponsor} /> : null}
+                    </Fragment>
+                  );
+                })}
+              </div>
+            ) : null}
+            {pagination}
+            <CompareTray />
+          </section>
 
-      {!isDesktop ? (
+          {showSponsorRail ? <SponsorRail /> : null}
+        </div>
+      )}
+
+      {sheetAvailable ? (
         <FilterSheet
           open={sheetOpen}
+          side={split}
           onClose={() => setSheetOpen(false)}
           title={t('search.filtersTitle')}
           footer={
@@ -553,6 +798,7 @@ export function SearchPage() {
           {filters}
         </FilterSheet>
       ) : null}
-    </>
+      <SearchToast toast={toast} onDismiss={dismissToast} />
+    </div>
   );
 }

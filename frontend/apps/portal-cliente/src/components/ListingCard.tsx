@@ -1,3 +1,4 @@
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ListingSummary } from '@motoria/api';
@@ -52,7 +53,22 @@ export function FeaturedBadge({ className = 'm-lcard__featured' }: { className?:
  * Tarjeta de un anuncio en la busqueda y el inicio. Todo el bloque es clicable (enlace estirado sobre el titulo) y el
  * boton de comparar queda por encima. El precio domina; los datos clave van con icono y a lo sumo dos etiquetas.
  */
-export function ListingCard({ listing }: { listing: ListingSummary }) {
+export interface ListingCardProps {
+  listing: ListingSummary;
+  /** Busqueda en computadora: un clic normal abre el carro en el panel lateral en vez de navegar a la ficha. */
+  onOpen?: (id: string) => void;
+  /** Estado de navegacion del enlace a la ficha (p. ej. para la barra «k de N»). */
+  linkState?: unknown;
+  /** Acciones extra junto al corazon (p. ej. «No me interesa»). */
+  extraActions?: ReactNode;
+}
+
+/** Clic normal (sin teclas modificadoras ni boton central): se puede interceptar para abrir el panel lateral. */
+export function isPlainClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+export function ListingCard({ listing, onOpen, linkState, extraActions }: ListingCardProps) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const name =
@@ -90,7 +106,17 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         ) : null}
         {eyebrow ? <p className="m-lcard__eyebrow">{eyebrow}</p> : null}
         <h3 className="m-lcard__title">
-          <Link className="m-lcard__link" to={'/listings/' + encodeURIComponent(listing.id)}>
+          <Link
+            className="m-lcard__link"
+            to={'/listings/' + encodeURIComponent(listing.id)}
+            state={linkState}
+            onClick={(event) => {
+              if (onOpen && isPlainClick(event)) {
+                event.preventDefault();
+                onOpen(listing.id);
+              }
+            }}
+          >
             {name}
           </Link>
         </h3>
@@ -129,6 +155,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         <div className="m-lcard__actions">
           <CompareToggle listingId={listing.id} name={name} />
           <FavoriteButton listingId={listing.id} name={name} compact />
+          {extraActions}
         </div>
       </div>
     </article>

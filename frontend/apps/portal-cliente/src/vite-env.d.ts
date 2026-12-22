@@ -17,6 +17,7 @@ interface ImportMetaEnv {
   readonly VITE_MEDIAPIPE_MODEL_URL?: string;
   readonly VITE_AR_ENABLED?: string;
   readonly VITE_MOTORIA_WHATSAPP?: string;
+  readonly VITE_SPONSORS_ENABLED?: string;
 }
 
 interface ImportMeta {

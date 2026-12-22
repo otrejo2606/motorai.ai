@@ -1,14 +1,7 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  listingReviewModules,
-  shareTitle,
-  useInspectionReport,
-  useListing,
-  useReportVerifyClick,
-  type ListingTrustSeal,
-} from '@motoria/api';
+import { shareTitle, useListing, useReportVerifyClick } from '@motoria/api';
 import {
   Alert,
   AttributeList,
@@ -24,7 +17,6 @@ import {
   PublicationStatusCard,
   TechnicalSheet,
   TrustBadge,
-  TrustSealPanel,
   useBlockedReason,
   useFormat,
 } from '@motoria/ui';
@@ -34,6 +26,8 @@ import { PhotoLightbox } from '../components/PhotoLightbox';
 import { ShareButtons } from '../components/ShareButtons';
 import { ContactButtons } from '../components/ContactButtons';
 import { FavoriteButton } from '../components/FavoriteButton';
+import { ListingSealModules } from '../components/ListingSealModules';
+import { MobileListingActions, ResultsNav } from '../components/ResultsNav';
 import { PriceDropBadge } from '../components/PriceDrop';
 import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
@@ -43,7 +37,7 @@ import { FinancingCard } from './credit/FinancingCard';
 import { CoveragePanel } from './coverage/CoveragePanel';
 import { ListingWarrantyBadge } from './coverage/ListingWarrantyBadge';
 import { metaDescription, usePageMeta } from '../seo';
-import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
+import { RESTORE_SCROLL_STATE, cameFromSearch, readSearchResults, resultPosition, searchBackHref } from './search/searchReturn';
 
 export function ListingDetailPage() {
   const { id } = useParams();
@@ -53,6 +47,13 @@ export function ListingDetailPage() {
   const listing = useListing(id);
   const reportVerifyClick = useReportVerifyClick();
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const location = useLocation();
+  // Cada ficha (tambien al pasar a la anterior o la siguiente desde una busqueda) empieza arriba, salvo con #ancla.
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo({ top: 0 });
+  }, [id]);
+  const cameFromSearchWithPosition = (listingId: string) =>
+    cameFromSearch(location.state) && resultPosition(readSearchResults(), listingId) !== null;
   // «Volver a la búsqueda» lleva a la ultima busqueda de esta pestaña (filtros y pagina) y recupera el desplazamiento.
   const backToSearch = (
     <Link to={searchBackHref()} state={RESTORE_SCROLL_STATE}>
@@ -113,11 +114,12 @@ export function ListingDetailPage() {
     data.mileage !== null ? t('listing.mileageValue', { value: format.number(data.mileage) }) : null,
   ].filter((item): item is string => Boolean(item));
 
+  const published = data.status === 'PUBLISHED';
   return (
-    <article>
-      <p>
-        {backToSearch}
-      </p>
+    <article className={published ? 'm-listing-with-actionbar' : undefined}>
+      {/* Desde una busqueda: «← N resultados» y «‹ Anterior · k de N · Siguiente ›»; si no, el enlace de siempre. */}
+      <ResultsNav listingId={data.id} />
+      {cameFromSearchWithPosition(data.id) ? null : <p>{backToSearch}</p>}
       <PageTitle subtitle={format.price(data.price, data.currency)}>{name}</PageTitle>
       {data.publicCode ? (
         <p className="m-listing-code">
@@ -387,15 +389,7 @@ export function ListingDetailPage() {
 
       {data.status === 'PUBLISHED' ? <ComparablesPanel listingId={data.id} /> : null}
       <CompareTray />
+      {published ? <MobileListingActions listingId={data.id} sellerWhatsapp={Boolean(data.sellerWhatsapp)} /> : null}
     </article>
   );
-}
-
-/**
- * Sello y modulos de la ficha (add-sello-trust-verified D8): fecha y fuente por modulo, ambar para observaciones y
- * verde solo para revisiones completas. Los danos con foto vienen del informe de la inspeccion certificada.
- */
-function ListingSealModules({ seal, inspectionId }: { seal: ListingTrustSeal; inspectionId: string | null }) {
-  const report = useInspectionReport(inspectionId ?? undefined);
-  return <TrustSealPanel seal={seal} modules={listingReviewModules(seal, report.data)} />;
 }
