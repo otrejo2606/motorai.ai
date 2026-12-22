@@ -402,6 +402,9 @@ export function HomePage() {
               {t('home.heroTitleStart')} <mark className="m-hero__mark">{t('home.heroTitleEnd')}</mark>
             </h1>
             <p className="m-hero__body">{partnersLive ? t('home.heroBodyLive') : t('home.heroBody')}</p>
+            {/* El buscador va dentro del hero, antes de los accesos: visible sin desplazarse en escritorio y cerca
+                del inicio en el celular. */}
+            <HeroSearch />
             {/* Plan maestro, seccion 9: el mismo acceso para quien busca opciones y para quien ya encontro un carro;
                 Mi Garaje es el tercer punto de entrada, para quien ya tiene carro. */}
             <ul className="m-hero__ctas m-hero__entries">
@@ -427,27 +430,12 @@ export function HomePage() {
                 </Link>
               </li>
             </ul>
-            <ul className="m-hero__proof">
-              {(['verified', 'insured', 'warranty'] as const).map((key) => (
-                <li key={key}>
-                  <span className="m-hero__proof-mark" aria-hidden="true">
-                    <Check size={14} />
-                  </span>
-                  <span>
-                    <strong>{t('home.proof.' + key)}</strong>
-                    <span>{t('home.proof.' + key + 'Body')}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="m-hero__note">{t('home.proof.note')}</p>
           </div>
           <HeroPhones listings={featured} />
         </div>
       </section>
 
       <div className="m-hero__search-wrap">
-        <HeroSearch />
         <div className="m-hero__quick">
           <span className="m-hero__quick-label">{t('home.popular')}</span>
           <Link to={searchHref({ certified: true })}>{t('home.quickCertified')}</Link>
@@ -468,30 +456,21 @@ export function HomePage() {
             </div>
           ))}
         </dl>
+        <ul className="m-hero__proof m-hero__proof--light">
+          {(['verified', 'insured', 'warranty'] as const).map((key) => (
+            <li key={key}>
+              <span className="m-hero__proof-mark" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span>
+                <strong>{t('home.proof.' + key)}</strong>
+                <span>{t('home.proof.' + key + 'Body')}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="m-hero__note m-hero__note--light">{t('home.proof.note')}</p>
       </div>
-
-      <section className="m-home-cover" aria-labelledby="home-cover-title">
-        <div className="m-home-cover__inner">
-          <p className="m-home-eyebrow">{t('home.cover.eyebrow')}</p>
-          <h2 id="home-cover-title" className="m-home-cover__title">
-            {t('home.cover.title')}
-          </h2>
-          <p className="m-home-cover__body">{t('home.cover.body')}</p>
-          <ul className="m-home-cover__cards">
-            {(['insurance', 'warranty', 'claim'] as const).map((key) => (
-              <li key={key} className="m-home-cover__card">
-                <span className="m-home-cover__icon">{COVER_ICONS[key]}</span>
-                <h3 className="m-home-cover__card-title">{t('home.cover.' + key + 'Title')}</h3>
-                <p className="m-home-cover__card-body">{t('home.cover.' + key + 'Body')}</p>
-                <span className="m-home-cover__status">
-                  {partnersLive ? t('coverage.home.statusLive') : t('home.cover.status')}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="m-home-cover__legal">{t('home.cover.legal')}</p>
-        </div>
-      </section>
 
       <FeaturedStrip id="home-promoted-title" wrapperClassName="m-home-section" />
 
@@ -501,6 +480,8 @@ export function HomePage() {
           {HOME_BODY_TYPES.map((type) => {
             const section = HOME_SECTIONS[type];
             const count = section ? undefined : bodyCounts.get(type);
+            // Con los conteos ya cargados, una categoría sin anuncios no se ofrece en el inicio.
+            if (!section && facets.data && (count ?? 0) === 0) return null;
             return (
               <li key={type}>
                 <Link
@@ -533,7 +514,9 @@ export function HomePage() {
               icon: <BodyTypeIcon value="TRUCK" size={40} />,
               count: sumCounts(bodyCounts, WORK_BODY_TYPES),
             },
-          ].map((tile) => (
+          ]
+            .filter((tile) => !facets.data || (tile.count ?? 0) > 0)
+            .map((tile) => (
             <li key={tile.key}>
               <Link className="m-home-type" to={tile.href}>
                 <span className="m-home-type__icon">{tile.icon}</span>
@@ -569,6 +552,30 @@ export function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {/* «Después de la compra» (seguro y garantía, hoy con aliados en negociación): después de categorías y destacados. */}
+      <section className="m-home-cover" aria-labelledby="home-cover-title">
+        <div className="m-home-cover__inner">
+          <p className="m-home-eyebrow">{t('home.cover.eyebrow')}</p>
+          <h2 id="home-cover-title" className="m-home-cover__title">
+            {t('home.cover.title')}
+          </h2>
+          <p className="m-home-cover__body">{t('home.cover.body')}</p>
+          <ul className="m-home-cover__cards">
+            {(['insurance', 'warranty', 'claim'] as const).map((key) => (
+              <li key={key} className="m-home-cover__card">
+                <span className="m-home-cover__icon">{COVER_ICONS[key]}</span>
+                <h3 className="m-home-cover__card-title">{t('home.cover.' + key + 'Title')}</h3>
+                <p className="m-home-cover__card-body">{t('home.cover.' + key + 'Body')}</p>
+                <span className="m-home-cover__status">
+                  {partnersLive ? t('coverage.home.statusLive') : t('home.cover.status')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="m-home-cover__legal">{t('home.cover.legal')}</p>
+        </div>
+      </section>
 
       <section className="m-home-band" aria-labelledby="home-band-title">
         <div className="m-home-band__inner">
