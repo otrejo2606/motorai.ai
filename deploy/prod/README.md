@@ -487,6 +487,8 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 - Toda acción sensible (pagos y reembolsos, backoffice, comisiones, notarios, banca, crédito y administración) deja una
   fila en `audit.audit_log`: fecha, usuario (id de Keycloak), roles, acción, ids de los recursos, IP, resultado y
   código de error. No guarda otros datos de la petición.
+- El resultado es el real: dentro de una transacción la fila se escribe al terminar (`OK` solo si confirmó; si se
+  revirtió, `FAIL` con el código del error o `ROLLBACK`). Fuera de una transacción se escribe de inmediato.
 - La tabla es **solo de agregar**: un disparador rechaza `UPDATE`, `DELETE` y `TRUNCATE`. El backoffice la muestra en
   *Configuración → Auditoría* (solo `ADMIN`, `GET /admin/audit-log`).
 - Retención: la tabla crece; para archivar, exporte por fechas (`COPY … TO`) con el superusuario y, si de verdad hay

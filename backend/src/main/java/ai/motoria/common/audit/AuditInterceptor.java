@@ -62,13 +62,13 @@ public class AuditInterceptor {
         try {
             Object result = context.proceed();
             Log.infov("AUDIT OK | user={0} | action={1}", actor, action);
-            record(context, actor, action, "OK", null);
+            record(context, actor, action, AuditEntry.OK, null);
             return result;
         } catch (Exception exception) {
             String code = exception instanceof MotoriaException motoria ? motoria.getCode()
                     : exception.getClass().getSimpleName();
             Log.warnv("AUDIT FAIL | user={0} | action={1} | error={2}", actor, action, code);
-            record(context, actor, action, "FAIL", code);
+            record(context, actor, action, AuditEntry.FAIL, code);
             throw exception;
         } finally {
             DEPTH.remove();
