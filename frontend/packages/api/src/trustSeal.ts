@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
 import { useApiClient } from './context';
-import type { ListingTrustSeal, Page, SuspendedTrustSeal, TrustSealReview, TrustSealStatus, Uuid } from './types';
+import type { ListingTrustSeal, Page, SuspendedTrustSeal, TrustSealReview, TrustSealStatus, TrustSealSuspensionReason, Uuid } from './types';
 
 // Sello «Motoria Trust Verified» (add-sello-trust-verified). El backend lo calcula al momento de la consulta; el
 // portal vuelve a revisar la fecha para que una pagina abierta mucho tiempo no siga mostrando un sello vencido.
@@ -52,6 +52,9 @@ export function trustSealCodeKey(code: string): string {
   }
 }
 
+/** Clave de i18n de un motivo de suspension: el motivo o MECHANICAL_RISK_TIVE (defecto de la tarjeta TIVE). */
+export type TrustSealSuspensionKey = TrustSealSuspensionReason | 'MECHANICAL_RISK_TIVE';
+
 /** Origen de un riesgo mecanico del sello: el taller aliado o la tarjeta TIVE de DEKRA (sin codigos, es publico). */
 export type MechanicalRiskSource = 'WORKSHOP' | 'TIVE_DEKRA';
 
@@ -71,12 +74,12 @@ export function mechanicalRiskSourcesOf(codes: readonly string[] | null | undefi
  * del taller. Usa mechanicalRiskSources (publico) o, en su defecto, los codigos criticos (vendedor y backoffice).
  */
 export function trustSealSuspensionKeys(seal: {
-  suspensionReasons?: readonly string[] | null;
+  suspensionReasons?: readonly TrustSealSuspensionReason[] | null;
   criticalReasons?: readonly string[] | null;
   mechanicalRiskSources?: readonly MechanicalRiskSource[] | null;
-}): string[] {
+}): TrustSealSuspensionKey[] {
   const sources = seal.mechanicalRiskSources?.length ? seal.mechanicalRiskSources : mechanicalRiskSourcesOf(seal.criticalReasons);
-  const keys: string[] = [];
+  const keys: TrustSealSuspensionKey[] = [];
   for (const reason of seal.suspensionReasons ?? []) {
     if (reason === 'MECHANICAL_RISK' && sources.includes('TIVE_DEKRA')) {
       if (sources.includes('WORKSHOP')) keys.push(reason);

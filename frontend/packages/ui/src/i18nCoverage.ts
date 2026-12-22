@@ -11,7 +11,7 @@ import type {
   RuleEvent,
   RuleMode,
   TrustSealStatus,
-  TrustSealSuspensionReason,
+  TrustSealSuspensionKey,
   ReviewModuleKey,
   ReviewModuleTone,
   ReviewSource,
@@ -217,7 +217,7 @@ export const I18N_CATALOG_COVERAGE: {
   creditSettlementStatus: Same<keyof Messages['credit']['settlement']['status'], FinancingSettlementStatus>;
   /** add-sello-trust-verified y add-orden-verificacion. */
   trustSealStatus: Same<keyof Messages['trustSeal']['status'], TrustSealStatus>;
-  trustSealSuspension: Same<keyof Messages['trustSeal']['suspension'], TrustSealSuspensionReason>;
+  trustSealSuspension: Same<keyof Messages['trustSeal']['suspension'], TrustSealSuspensionKey>;
   reviewModuleKey: Same<keyof Messages['reviewModules']['module'], ReviewModuleKey>;
   reviewModuleTone: Same<keyof Messages['reviewModules']['tone'], ReviewModuleTone>;
   reviewSource: Same<keyof Messages['reviewModules']['source'], ReviewSource>;
