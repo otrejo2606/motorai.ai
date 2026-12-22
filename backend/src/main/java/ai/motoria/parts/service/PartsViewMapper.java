@@ -76,7 +76,8 @@ final class PartsViewMapper {
                 store == null ? null : store.getName(), store != null && store.isPayInStore(), offer.getProvince(),
                 offer.getCanton(), offer.getDescription(), sponsored, bestSeller,
                 internal ? offer.getModerationNote() : null, internal ? offer.getSponsoredFrom() : null,
-                internal ? offer.getSponsoredUntil() : null, offer.getUpdatedAt());
+                internal ? offer.getSponsoredUntil() : null, offer.getUpdatedAt(), offer.getRequiredDrive(),
+                offer.getBodyTypes(), offer.getFitNote());
     }
 
     static PartsViews.Store store(PartsStore store, List<String> operators, long activeOffers) {
@@ -108,13 +109,13 @@ final class PartsViewMapper {
                 o.getStoreNote(), o.getReason(), o.getReturnReason(), o.isRefundRequested(), o.returnable(now),
                 o.getCreatedAt(), o.getPaidAt(), o.getConfirmBy(), o.getConfirmedAt(), o.getDeliveredAt(),
                 o.getReturnUntil(), o.getReturnRequestedAt(), o.getCompletedAt(), o.getClosedAt(), commission,
-                o.getStoreCancelledAt());
+                o.getStoreCancelledAt(), o.getDiscountTotal());
     }
 
     static PartsViews.OrderItem item(PartsOrderItem i) {
         return new PartsViews.OrderItem(i.getId(), i.getOfferId(), i.getCategory(), i.getTitle(), i.getCondition(),
                 i.getQuantity(), i.getUnitPrice(), i.isInstall(), i.getInstallPrice(), i.isAlignment(),
-                i.getAlignmentPrice(), i.getLineProducts(), i.getLineServices());
+                i.getAlignmentPrice(), i.getLineProducts(), i.getLineServices(), i.getKitId(), i.getDiscount());
     }
 
     static PartsViews.LedgerLine line(StoreLedgerEntry entry, String orderCode) {

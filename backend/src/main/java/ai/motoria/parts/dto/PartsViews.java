@@ -2,6 +2,7 @@ package ai.motoria.parts.dto;
 
 import ai.motoria.parts.domain.AttributeDef;
 import ai.motoria.parts.domain.DeliveryOption;
+import ai.motoria.parts.domain.DriveRequirement;
 import ai.motoria.parts.domain.LedgerKind;
 import ai.motoria.parts.domain.OfferPricing;
 import ai.motoria.parts.domain.OfferStatus;
@@ -59,7 +60,8 @@ public final class PartsViews {
                         BigDecimal alignmentPrice, BigDecimal shippingPrice, BigDecimal setPrice,
                         OfferPricing.Mode setPriceMode, UUID storeId, String storeName, boolean storePayInStore,
                         String province, String canton, String description, boolean sponsored, boolean bestSeller,
-                        String moderationNote, LocalDate sponsoredFrom, LocalDate sponsoredUntil, Instant updatedAt) {
+                        String moderationNote, LocalDate sponsoredFrom, LocalDate sponsoredUntil, Instant updatedAt,
+                        DriveRequirement requiredDrive, List<String> bodyTypes, String fitNote) {
     }
 
     public record Facet(String value, int count) {
@@ -112,7 +114,7 @@ public final class PartsViews {
     public record OrderItem(UUID id, UUID offerId, String category, String title, ProductCondition condition,
                             int quantity, BigDecimal unitPrice, boolean install, BigDecimal installPrice,
                             boolean alignment, BigDecimal alignmentPrice, BigDecimal lineProducts,
-                            BigDecimal lineServices) {
+                            BigDecimal lineServices, UUID kitId, BigDecimal discount) {
     }
 
     /**
@@ -129,7 +131,8 @@ public final class PartsViews {
                         String reason, String returnReason, boolean refundRequested, boolean returnable,
                         Instant createdAt, Instant paidAt, Instant confirmBy, Instant confirmedAt,
                         Instant deliveredAt, Instant returnUntil, Instant returnRequestedAt, Instant completedAt,
-                        Instant closedAt, BigDecimal commissionAmount, Instant storeCancelledAt) {
+                        Instant closedAt, BigDecimal commissionAmount, Instant storeCancelledAt,
+                        BigDecimal discountTotal) {
     }
 
     public record LedgerLine(UUID id, UUID orderId, String orderCode, LedgerKind kind, Instant accruedAt,

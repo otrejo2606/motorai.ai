@@ -2,6 +2,7 @@ package ai.motoria.parts.dto;
 
 import ai.motoria.parts.domain.AttributeDef;
 import ai.motoria.parts.domain.DeliveryOption;
+import ai.motoria.parts.domain.DriveRequirement;
 import ai.motoria.parts.domain.PaymentMode;
 import ai.motoria.parts.domain.ProductCondition;
 import ai.motoria.parts.domain.StoreKind;
@@ -110,7 +111,10 @@ public final class PartsRequests {
             BigDecimal shippingPrice,
             @NotBlank @Size(max = 40) String province,
             @NotBlank @Size(max = 60) String canton,
-            @Size(max = 1000) String description) {
+            @Size(max = 1000) String description,
+            DriveRequirement requiredDrive,
+            @Size(max = 12) List<@Size(max = 30) String> bodyTypes,
+            @Size(max = 120) String fitNote) {
     }
 
     /** CSV text (UTF-8, comma or semicolon); {@code apply} false only validates. */
@@ -131,7 +135,13 @@ public final class PartsRequests {
     }
 
     /** A line of the cart: {@code install} at the store, {@code alignment} for tires installed at the store. */
-    public record CartItem(@NotNull UUID offerId, @Min(1) @Max(20) int quantity, boolean install, boolean alignment) {
+    public record CartItem(@NotNull UUID offerId, @Min(1) @Max(20) int quantity, boolean install, boolean alignment,
+                           UUID kitId) {
+
+        /** A line without kit. */
+        public CartItem(UUID offerId, int quantity, boolean install, boolean alignment) {
+            this(offerId, quantity, install, alignment, null);
+        }
     }
 
     /** Checkout of the products of one store (one order and one payment per store). */

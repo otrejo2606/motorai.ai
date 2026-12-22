@@ -1,5 +1,7 @@
 package ai.motoria.parts.service;
 
+import ai.motoria.parts.domain.DriveRequirement;
+import ai.motoria.parts.domain.PartOffer;
 import ai.motoria.parts.domain.VehicleFit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,7 +13,9 @@ import java.util.Set;
 /**
  * Reads the CSV of products of a store (add-marketplace-accesorios). «categoria» is the code of a category (without it
  * the row is a tire); «atributos» holds the category attributes as {@code clave=valor;clave=valor}; «compatible» the
- * vehicles as {@code MAKE.MODEL:2014-2019|MAKE}, or «universal» = si. First row: the column names (Spanish, any order;
+ * vehicles as {@code MAKE.MODEL:2014-2019|MAKE}, or «universal» = si. add-accesorios-compatibles: «traccion» (4x4,
+ * 4x4_baja or awd), «carrocerias» ({@code SUV|PICKUP}) and «nota_ajuste» (short note the buyer sees); for wheels the
+ * «atributos» carry diameter, width, bolt pattern, offset and center bore ({@code centerBore=106.1}). First row: the column names (Spanish, any order;
  * separator comma or semicolon); quoted cells with "" for a quote. Each row becomes a map from column name to value;
  * the validation of the values is done by the service with the rules of the offer.
  */
@@ -20,7 +24,8 @@ public final class OfferCsv {
     public static final List<String> COLUMNS = List.of("sku", "categoria", "condicion", "marca", "linea", "medida", "ancho", "perfil", "rin",
             "indice_carga", "indice_velocidad", "uso", "anio_dot", "garantia_meses", "precio", "existencias",
             "instalacion", "retiro", "envio", "precio_instalacion", "precio_alineacion", "precio_envio", "provincia",
-            "canton", "descripcion", "atributos", "universal", "compatible");
+            "canton", "descripcion", "atributos", "universal", "compatible", "traccion", "carrocerias",
+            "nota_ajuste");
 
     public static final Set<String> REQUIRED = Set.of("sku", "marca", "linea", "precio", "existencias", "provincia",
             "canton");
@@ -158,6 +163,36 @@ public final class OfferCsv {
             values.put(pair.substring(0, equals).strip(), pair.substring(equals + 1).strip());
         }
         return values;
+    }
+
+    /** Compatibility requirements of a row: traction, body types and the fitting note. */
+    public record Requirements(DriveRequirement drive, List<String> bodyTypes, String note) {
+
+        public void applyTo(PartOffer offer) {
+            offer.requirements(drive, bodyTypes, note);
+        }
+    }
+
+    /** @throws IllegalArgumentException «requiredDrive», «bodyTypes» or «fitNote» */
+    public static Requirements requirements(Map<String, String> values) {
+        DriveRequirement drive = DriveRequirement.parse(values.get("traccion"));
+        List<String> bodies = new ArrayList<>();
+        String text = values.getOrDefault("carrocerias", "");
+        for (String part : text.split("[|;]")) {
+            String clean = part.strip().toUpperCase(Locale.ROOT);
+            if (clean.isEmpty()) {
+                continue;
+            }
+            if (!clean.matches("[A-Z_]{2,30}")) {
+                throw new IllegalArgumentException("bodyTypes");
+            }
+            bodies.add(clean);
+        }
+        String note = values.get("nota_ajuste");
+        if (note != null && note.strip().length() > 120) {
+            throw new IllegalArgumentException("fitNote");
+        }
+        return new Requirements(drive, bodies, note);
     }
 
     /** «MITSUBISHI.OUTLANDER:2013-2021|TOYOTA» → vehicles (make, optional model and years). */

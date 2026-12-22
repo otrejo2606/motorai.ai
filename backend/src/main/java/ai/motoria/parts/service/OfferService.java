@@ -89,6 +89,7 @@ public class OfferService {
         PartOffer offer;
         try {
             offer = PartOffer.create(store.getId(), data);
+            offer.requirements(request.requiredDrive(), request.bodyTypes(), request.fitNote());
         } catch (IllegalArgumentException exception) {
             throw invalid(exception);
         }
@@ -108,6 +109,7 @@ public class OfferService {
         requireFreeSku(store.getId(), data.sku(), id);
         try {
             offer.update(data);
+            offer.requirements(request.requiredDrive(), request.bodyTypes(), request.fitNote());
         } catch (IllegalArgumentException exception) {
             throw invalid(exception);
         }
@@ -159,8 +161,14 @@ public class OfferService {
                 errors.add("skuRepeated");
             }
             OfferData data = null;
+            OfferCsv.Requirements requirements = null;
             try {
                 data = csvData(v, bySlug, directory, errors);
+            } catch (IllegalArgumentException exception) {
+                errors.add(exception.getMessage());
+            }
+            try {
+                requirements = OfferCsv.requirements(v);
             } catch (IllegalArgumentException exception) {
                 errors.add(exception.getMessage());
             }
@@ -173,6 +181,7 @@ public class OfferService {
                     PartOffer offer = existing.orElse(null);
                     if (offer == null) {
                         offer = PartOffer.create(store.getId(), data);
+                        requirements.applyTo(offer);
                         if (request.apply()) {
                             offers.persist(offer);
                         }
@@ -181,8 +190,9 @@ public class OfferService {
                     } else {
                         if (request.apply()) {
                             offer.update(data);
+                            requirements.applyTo(offer);
                         } else {
-                            PartOffer.create(store.getId(), data);
+                            requirements.applyTo(PartOffer.create(store.getId(), data));
                         }
                         updated++;
                         rows.add(new PartsViews.ImportRow(row.line(), sku, "UPDATE", List.of()));
