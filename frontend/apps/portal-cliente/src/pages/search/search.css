@@ -122,7 +122,7 @@
 .m-search-empty,
 .m-chip.m-search-empty,
 .m-swatch.m-search-empty {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 

@@ -1747,9 +1747,10 @@ fieldset.m-choice {
 }
 
 /* Muestras de color */
+/* Tantas columnas como quepan en el contenedor (panel de filtros angosto o formulario ancho), nunca menos de 72 px. */
 .m-swatches {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
 }
 
@@ -1769,6 +1770,13 @@ fieldset.m-choice {
   font-weight: 600;
   cursor: pointer;
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.m-swatch__label {
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .m-swatch__color {
@@ -2066,10 +2074,6 @@ fieldset.m-choice {
 }
 
 @media (min-width: 480px) {
-  .m-swatches {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
   .m-choice__list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -2140,10 +2144,6 @@ fieldset.m-choice {
 
   .m-choice__list {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .m-swatches {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 
   .m-equip__numbers {
