@@ -17,5 +17,7 @@ COPY --from=build --chown=motoria:motoria /src/target/quarkus-app/quarkus/ ./qua
 USER motoria
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=70 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
-HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=12 CMD wget -q -O /dev/null http://localhost:8080/catalog/makes || exit 1
+# Interfaz de administración (métricas) en 9000: no se publica; solo la usan este chequeo y la red interna.
+EXPOSE 9000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=12 CMD wget -q -O /dev/null http://127.0.0.1:9000/q/metrics || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/quarkus-run.jar"]
