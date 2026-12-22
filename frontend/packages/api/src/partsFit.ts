@@ -234,6 +234,8 @@ export interface KitAdmin {
   listTotal: number;
   discount: number;
   available: boolean;
+  /** add-servicios-carro: servicios del pack mixto (title null si el servicio ya no existe). */
+  services: { serviceId: Uuid; title: string | null }[];
 }
 
 export interface SaveKitRequest {
@@ -249,6 +251,8 @@ export interface SaveKitRequest {
   yearTo?: number | null;
   items: { offerId: Uuid; quantity: number }[];
   sortOrder: number;
+  /** add-servicios-carro: con servicios el kit es un pack mixto (solo se vende completo en /servicios). */
+  services?: Uuid[];
 }
 
 function useFitMutation<A, R>(fn: (args: A) => Promise<R>) {
