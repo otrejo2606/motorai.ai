@@ -97,6 +97,13 @@ public class BankPortalResource {
         return creditStudyService.bankApplication(id);
     }
 
+    /** Opening a sent request puts it in review (explicit action: the GET above has no side effects). */
+    @POST
+    @Path("/credit-applications/{id}/review")
+    public BankApplicationView review(@PathParam("id") UUID id) {
+        return creditStudyService.startBankReview(id);
+    }
+
     @POST
     @Path("/credit-applications/{id}/decision")
     @Consumes(MediaType.APPLICATION_JSON)

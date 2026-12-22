@@ -527,7 +527,10 @@ export function useBankCreditApplications(status: CreditApplicationStatus | '', 
   });
 }
 
-/** Abrir una solicitud SENT la pasa a IN_REVIEW: se refresca la lista. */
+/**
+ * Abrir una solicitud SENT la pasa a IN_REVIEW con una accion explicita (POST .../review; el GET no cambia nada) y se
+ * refresca la lista.
+ */
 export function useBankCreditApplication(id: Uuid | undefined) {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -535,8 +538,10 @@ export function useBankCreditApplication(id: Uuid | undefined) {
     queryKey: financingKeys.bankApplication(id ?? ''),
     queryFn: async () => {
       const data = await client.get<BankCreditApplication>('/bank/credit-applications/' + seg(id ?? ''));
+      if (data.application.status !== 'SENT') return data;
+      const reviewed = await client.post<BankCreditApplication>('/bank/credit-applications/' + seg(id ?? '') + '/review');
       void queryClient.invalidateQueries({ queryKey: ['bank', 'credit-applications', 'list'] });
-      return data;
+      return reviewed;
     },
     enabled: Boolean(id),
   });

@@ -1321,6 +1321,7 @@ export const en: Messages = {
     BANK_NAME_TAKEN: 'A bank with that name already exists.',
     BANK_OPERATOR_UNKNOWN_USER: 'There is no account with that email. The person must sign in to Motoria at least once.',
     BANK_OPERATOR_OTHER_BANK: 'That person already handles applications for another bank.',
+    BANK_INACTIVE: 'Your bank is deactivated in Motoria. Please contact the Motoria administrator.',
     NOT_BANK_OPERATOR: 'Your account is not linked to any bank. Ask the Motoria administrator to add you.',
     LOAN_PRODUCT_NOT_FOUND: 'We could not find that credit product.',
     CREDIT_LISTING_NOT_AVAILABLE: 'That vehicle is no longer available for financing.',

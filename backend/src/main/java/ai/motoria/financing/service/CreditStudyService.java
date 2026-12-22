@@ -261,10 +261,16 @@ public class CreditStudyService {
         return new PageResponse<>(items, safePage, safeSize, applicationRepository.countForBank(bankId, status));
     }
 
-    /** Opening a sent request puts it in review. */
+    /** Reading a request changes nothing (GET is safe); the portal puts it in review with {@link #startBankReview}. */
+    @Transactional
+    public BankApplicationView bankApplication(UUID applicationId) {
+        return bankView(ownBankApplication(applicationId));
+    }
+
+    /** The bank opened a sent request: SENT → IN_REVIEW (idempotent for IN_REVIEW). */
     @Transactional
     @Audited
-    public BankApplicationView bankApplication(UUID applicationId) {
+    public BankApplicationView startBankReview(UUID applicationId) {
         CreditApplication application = ownBankApplication(applicationId);
         if (application.getStatus() == CreditApplicationStatus.SENT) {
             application.startReview();

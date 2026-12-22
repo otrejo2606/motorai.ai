@@ -8,6 +8,8 @@ public final class FinancingErrorCodes {
     public static final String BANK_OPERATOR_UNKNOWN_USER = "BANK_OPERATOR_UNKNOWN_USER";
     public static final String BANK_OPERATOR_OTHER_BANK = "BANK_OPERATOR_OTHER_BANK";
     public static final String NOT_BANK_OPERATOR = "NOT_BANK_OPERATOR";
+    /** The bank of the operator was deactivated: its operators lose access to the bank portal (HTTP 403). */
+    public static final String BANK_INACTIVE = "BANK_INACTIVE";
     public static final String LOAN_PRODUCT_NOT_FOUND = "LOAN_PRODUCT_NOT_FOUND";
     public static final String LOAN_PRODUCT_INVALID = "LOAN_PRODUCT_INVALID";
     public static final String CREDIT_LISTING_NOT_AVAILABLE = "CREDIT_LISTING_NOT_AVAILABLE";

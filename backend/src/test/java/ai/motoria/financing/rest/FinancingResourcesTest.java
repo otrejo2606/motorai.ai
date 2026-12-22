@@ -131,6 +131,12 @@ class FinancingResourcesTest {
         given().contentType("application/json").body("{\"decision\":\"PREAPPROVED\",\"offeredRate\":9.5}")
                 .when().post("/bank/credit-applications/" + id + "/decision").then().statusCode(204);
         verify(creditStudyService).decide(eq(id), any(FinancingViews.DecisionRequest.class));
+        // B9: reading a request has no side effects; opening it for review is an explicit POST.
+        given().when().get("/bank/credit-applications/" + id).then().statusCode(204);
+        verify(creditStudyService).bankApplication(id);
+        verify(creditStudyService, org.mockito.Mockito.never()).startBankReview(any());
+        given().when().post("/bank/credit-applications/" + id + "/review").then().statusCode(204);
+        verify(creditStudyService).startBankReview(id);
         given().contentType("application/json").body("{\"name\":\"X\"}")
                 .when().post("/admin/financing/banks").then().statusCode(403);
     }

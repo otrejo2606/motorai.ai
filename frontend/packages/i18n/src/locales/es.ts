@@ -1322,6 +1322,7 @@ export const es = {
     BANK_NAME_TAKEN: 'Ya existe un banco con ese nombre.',
     BANK_OPERATOR_UNKNOWN_USER: 'No hay una cuenta con ese correo. La persona debe iniciar sesión en Motoria al menos una vez.',
     BANK_OPERATOR_OTHER_BANK: 'Esa persona ya atiende solicitudes de otro banco.',
+    BANK_INACTIVE: 'Su banco está desactivado en Motoria. Consulte con el administrador de Motoria.',
     NOT_BANK_OPERATOR: 'Su cuenta no está asociada a ningún banco. Pida al administrador de Motoria que lo agregue.',
     LOAN_PRODUCT_NOT_FOUND: 'No encontramos esa condición de crédito.',
     CREDIT_LISTING_NOT_AVAILABLE: 'Ese vehículo ya no está disponible para financiar.',

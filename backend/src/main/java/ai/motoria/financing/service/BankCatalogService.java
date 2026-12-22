@@ -149,9 +149,15 @@ public class BankCatalogService {
     /** The bank the signed-in operator answers for. */
     @Transactional
     public UUID myBankId() {
-        return operatorRepository.bankOf(currentUser.id())
+        UUID bankId = operatorRepository.bankOf(currentUser.id())
                 .orElseThrow(() -> new ForbiddenOperationException(FinancingErrorCodes.NOT_BANK_OPERATOR,
                         "The signed-in person does not answer for any bank"));
+        // A deactivated bank keeps its operators linked (to reactivate it later) but they lose the portal.
+        boolean active = bankRepository.findByIdOptional(bankId).map(Bank::isActive).orElse(false);
+        if (!active) {
+            throw new ForbiddenOperationException(FinancingErrorCodes.BANK_INACTIVE, "The bank is not active");
+        }
+        return bankId;
     }
 
     @Transactional
