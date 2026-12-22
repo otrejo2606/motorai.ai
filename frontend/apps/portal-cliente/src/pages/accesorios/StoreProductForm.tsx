@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  DRIVE_REQUIREMENTS,
+  FIT_BODY_TYPES,
   PRODUCT_CONDITIONS,
   PROVINCES,
   SPEED_INDEXES,
@@ -13,6 +15,7 @@ import {
   useStoreCategories,
   useUploadStorePhoto,
   type AttributeDef,
+  type DriveRequirement,
   type FitRequest,
   type PartsCategory,
   type PartsOffer,
@@ -56,6 +59,9 @@ interface Draft {
   province: string;
   canton: string;
   description: string;
+  requiredDrive: DriveRequirement | '';
+  bodyTypes: string[];
+  fitNote: string;
 }
 
 const text = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
@@ -92,6 +98,9 @@ function draftOf(offer: PartsOffer | null, store: PartsStore): Draft {
     province: offer?.province ?? store.province,
     canton: offer?.canton ?? store.canton,
     description: offer?.description ?? '',
+    requiredDrive: offer?.requiredDrive ?? '',
+    bodyTypes: offer?.bodyTypes ?? [],
+    fitNote: offer?.fitNote ?? '',
   };
 }
 
@@ -125,6 +134,9 @@ function requestOf(draft: Draft, tire: boolean): SaveOfferRequest {
     province: draft.province,
     canton: draft.canton.trim(),
     description: draft.description.trim() || null,
+    requiredDrive: draft.requiredDrive || null,
+    bodyTypes: draft.bodyTypes,
+    fitNote: draft.fitNote.trim() || null,
   };
 }
 
@@ -361,6 +373,43 @@ export function StoreProductForm({ offer, store, onClose }: { offer: PartsOffer 
                 <FitEditor onAdd={(fit) => change({ compat: [...draft.compat, fit].slice(0, 40) })} />
               </>
             ) : null}
+          </fieldset>
+        ) : null}
+        {draft.category ? (
+          <fieldset className="m-parts-form__group">
+            <legend>{t('parts.fit.form.title')}</legend>
+            <p className="m-parts__sub">{t('parts.fit.form.hint')}</p>
+            <div className="m-parts-form__row">
+              <SelectField
+                label={t('parts.fit.form.requiredDrive')}
+                value={draft.requiredDrive}
+                placeholder={t('parts.fit.form.anyDrive')}
+                options={DRIVE_REQUIREMENTS.map((value) => ({ value, label: t('parts.fit.drive.' + value) }))}
+                onChange={(event) => change({ requiredDrive: event.target.value as DriveRequirement | '' })}
+              />
+              <TextField
+                label={t('parts.fit.form.fitNote')}
+                hint={t('parts.fit.form.fitNoteHint')}
+                maxLength={120}
+                value={draft.fitNote}
+                onChange={(event) => change({ fitNote: event.target.value })}
+              />
+            </div>
+            <p className="m-parts__sub">{t('parts.fit.form.bodyTypes')}</p>
+            <div className="m-parts-form__row">
+              {FIT_BODY_TYPES.map((body) => (
+                <CheckboxField
+                  key={body}
+                  label={t('specs.bodyType.' + body)}
+                  checked={draft.bodyTypes.includes(body)}
+                  onChange={() =>
+                    change({
+                      bodyTypes: draft.bodyTypes.includes(body) ? draft.bodyTypes.filter((item) => item !== body) : [...draft.bodyTypes, body],
+                    })
+                  }
+                />
+              ))}
+            </div>
           </fieldset>
         ) : null}
         <div className="m-parts-form__row">

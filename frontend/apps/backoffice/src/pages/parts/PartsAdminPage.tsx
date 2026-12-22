@@ -58,13 +58,14 @@ import {
   TextField,
   useFormat,
 } from '@motoria/ui';
+import { FitAdmin } from './FitAdmin';
 import './parts.css';
 
 // Backoffice de «Accesorios y repuestos» (add-marketplace-accesorios): categorías con su esquema de características,
 // tiendas aliadas y sus comisiones, productos (bloqueo y patrocinio), marcas con logo, pedidos (devolución y reembolso)
 // y la liquidación quincenal con el registro de la transferencia a cada tienda.
 
-const TABS = ['summary', 'categories', 'stores', 'offers', 'brands', 'orders', 'settlements'] as const;
+const TABS = ['summary', 'categories', 'stores', 'offers', 'brands', 'orders', 'settlements', 'fit'] as const;
 type Tab = (typeof TABS)[number];
 
 function useName() {
@@ -863,6 +864,7 @@ export function PartsAdminPage({ isAdmin }: { isAdmin: boolean }) {
         {tab === 'brands' ? <Brands /> : null}
         {tab === 'orders' ? <Orders isAdmin={isAdmin} /> : null}
         {tab === 'settlements' ? <Settlements isAdmin={isAdmin} /> : null}
+        {tab === 'fit' ? <FitAdmin isAdmin={isAdmin} /> : null}
       </div>
     </>
   );
