@@ -23,6 +23,7 @@ export const crumbsEs = {
   agencies: 'Agencias',
   safetyTips: 'Consejos de seguridad',
   locationPrivacy: 'Su ubicación y privacidad',
+  dataDeletion: 'Eliminar mis datos',
   sharedReport: 'Informe del vehículo',
   report: 'Informe',
   payment: 'Pago',

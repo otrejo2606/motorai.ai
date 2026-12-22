@@ -26,6 +26,7 @@ export const crumbsEn: LocaleShape<typeof crumbsEs> = {
   agencies: 'Dealerships',
   safetyTips: 'Safety tips',
   locationPrivacy: 'Your location and privacy',
+  dataDeletion: 'Delete my data',
   sharedReport: 'Vehicle report',
   report: 'Report',
   payment: 'Payment',

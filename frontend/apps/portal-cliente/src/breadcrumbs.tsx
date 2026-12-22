@@ -63,6 +63,7 @@ export const ROUTE_CRUMBS: RouteCrumbs[] = [
   { path: '/informe/:token', crumbs: (t) => [{ label: t('crumbs.verify'), to: '/verificar' }, { label: t('crumbs.sharedReport') }] },
   { path: '/consejos-seguridad', seo: true, crumbs: (t) => [{ label: t('crumbs.safetyTips') }] },
   { path: '/ubicacion', crumbs: (t) => [{ label: t('crumbs.locationPrivacy') }] },
+  { path: '/eliminar-mis-datos', crumbs: (t) => [{ label: t('crumbs.dataDeletion') }] },
   { path: '/availability/:token', crumbs: (t) => [{ label: t('crumbs.availability') }] },
   { path: '/inspections/:id/report', crumbs: (t) => [{ label: t('crumbs.inspectionReport') }] },
   // Accesorios y repuestos (add-marketplace-accesorios).
