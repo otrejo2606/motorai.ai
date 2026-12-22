@@ -27,6 +27,7 @@ import { InspectionsPage } from './pages/InspectionsPage';
 import { InspectionReviewPage } from './pages/InspectionReviewPage';
 import { PartnersPage } from './pages/PartnersPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { ExchangeRatesPage } from './pages/ExchangeRatesPage';
 import { PartnerDetailPage } from './pages/PartnerDetailPage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { PricingInferencesPage } from './pages/PricingInferencesPage';
@@ -136,6 +137,8 @@ export function App() {
           { to: '/financing/banks', label: t('backoffice.nav.banks'), icon: 'bank', hint: t('backoffice.navHints.banks') },
           { to: '/financing/credit-applications', label: t('backoffice.nav.creditApplications'), icon: 'credit', hint: t('backoffice.navHints.creditApplications') },
           { to: '/financing/settlements', label: t('backoffice.nav.financingSettlements'), icon: 'payment', hint: t('backoffice.navHints.financingSettlements') },
+          // add-tipo-cambio-bccr: tasa diaria del BCCR, cargas y registro manual.
+          { to: '/exchange-rates', label: t('exchangeRate.bo.nav'), icon: 'chart', hint: t('exchangeRate.bo.navHint') },
           { to: '/accesorios', label: t('parts.admin.title'), icon: 'price', hint: t('parts.admin.tabs.settlements') + ' · ' + t('parts.admin.tabs.stores') },
         ],
       },
@@ -249,6 +252,7 @@ export function App() {
         <Route path="/financing/banks" element={<Staff><BanksPage canEdit={isAdmin} /></Staff>} />
         <Route path="/financing/credit-applications" element={<Staff><CreditApplicationsPage /></Staff>} />
         <Route path="/financing/settlements" element={<Staff><FinancingSettlementsPage isAdmin={isAdmin} /></Staff>} />
+        <Route path="/exchange-rates" element={<Staff><ExchangeRatesPage /></Staff>} />
         <Route path="/coverage/quotes" element={<Staff><InsuranceQuotesPage /></Staff>} />
         <Route path="/coverage/quotes/:id" element={<Staff><InsuranceQuoteDetailPage /></Staff>} />
         <Route path="/coverage/requests" element={<Staff><CoverageRequestsPage /></Staff>} />
