@@ -86,7 +86,13 @@
       },
       {
         "name": "PARTNER",
-        "description": "Rol de Motoria"
+        "description": "Rol de Motoria",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
       },
       {
         "name": "NOTARY",
@@ -100,7 +106,13 @@
       },
       {
         "name": "STORE",
-        "description": "Tienda aliada de accesorios y repuestos"
+        "description": "Tienda aliada de accesorios y repuestos",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
       },
       {
         "name": "default-roles-motoria",
@@ -125,7 +137,7 @@
       },
       {
         "name": "MFA_REQUIRED",
-        "description": "Interno: exige segundo factor (OTP) al iniciar sesión. Lo heredan ADMIN, BACKOFFICE, BANK y NOTARY."
+        "description": "Interno: exige segundo factor (OTP) al iniciar sesión. Lo heredan ADMIN, BACKOFFICE, BANK, NOTARY, STORE y PARTNER."
       }
     ]
   },

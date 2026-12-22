@@ -251,7 +251,7 @@ El primer arranque de Keycloak importa el realm `motoria` (ver sección 4) y tar
 1. Regístrese en `https://DOMINIO` como cualquier persona (recibirá el correo de verificación).
 2. En la consola de Keycloak → realm **motoria** → *Users* → su usuario → *Role mapping*: asigne `BACKOFFICE`
    (y `ADMIN` si corresponde). En el siguiente inicio de sesión Keycloak le pedirá configurar el segundo factor
-   (OTP): es obligatorio para `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY` (sección 6.3).
+   (OTP): es obligatorio para `ADMIN`, `BACKOFFICE`, `BANK`, `NOTARY`, `STORE` y `PARTNER` (sección 6.3).
 3. Entre a `https://admin.DOMINIO`.
 
 ### 2.9 Verificar
@@ -300,8 +300,8 @@ docker compose logs -f backend                # 4. Flyway aplica las migraciones
   `https://admin.DOMINIO/`. Ambos agregan la audiencia `motoria-backend` a sus tokens; `motoria-backend` usa el secreto
   `MOTORIA_OIDC_SECRET`.
 - Roles `BUYER`, `SELLER`, `DEALER`, `STORE`, `BACKOFFICE`, `ADMIN`, `BANK`, `NOTARY`, `PARTNER`… y el rol interno
-  `MFA_REQUIRED` (lo heredan `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY`): el flujo de inicio de sesión
-  `motoria-browser` exige OTP a quien lo tenga.
+  `MFA_REQUIRED` (lo heredan `ADMIN`, `BACKOFFICE`, `BANK`, `NOTARY`, `STORE` y `PARTNER`): el flujo de inicio de
+  sesión `motoria-browser` exige OTP a quien lo tenga.
 - Refresh tokens de un solo uso (`revokeRefreshToken`), eventos de administración con detalle.
 - Tema de inicio de sesión **motoria**, idioma español por defecto.
 - **Verificación de correo** obligatoria y recuperación de contraseña activas (requieren SMTP).
@@ -448,12 +448,15 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 
 - Versión **26.7.2** o posterior (corrige CVE-2026-18963 en el restablecimiento de contraseña). El demo sigue en 26.0
   (sin datos reales); actualícelo cuando pueda descargar la imagen.
-- **Segundo factor obligatorio** para `ADMIN`, `BACKOFFICE`, `BANK` y `NOTARY`: el flujo `motoria-browser` pide OTP
-  (TOTP, 6 dígitos, 30 s) a quien tenga el rol `MFA_REQUIRED`, que esos cuatro roles heredan. Al asignar uno de
-  esos roles, el usuario debe configurar su OTP en el siguiente ingreso. El demo no exige MFA.
-  En un realm **ya importado** (cambios del JSON no se aplican solos) repita a mano en la consola: rol
-  `MFA_REQUIRED` como compuesto de los cuatro roles; copia del flujo *browser* con un subflujo condicional
-  (*Condition - User Role* = `MFA_REQUIRED` + *OTP Form*) y *Bind flow* como flujo de navegador.
+- **Segundo factor obligatorio** para `ADMIN`, `BACKOFFICE`, `BANK`, `NOTARY`, `STORE` (tiendas aliadas: pedidos,
+  liquidaciones y datos de compradores) y `PARTNER` (talleres aliados: inspecciones y certificaciones): el flujo
+  `motoria-browser` pide OTP (TOTP, 6 dígitos, 30 s) a quien tenga el rol `MFA_REQUIRED`, que esos seis roles
+  heredan. Al asignar uno de esos roles, el usuario debe configurar su OTP en el siguiente ingreso. El demo no exige
+  MFA. En un realm **ya importado** (cambios del JSON no se aplican solos) repita a mano en la consola: rol
+  `MFA_REQUIRED` como compuesto de los seis roles (si ya lo tenía para los cuatro primeros, basta con *Realm roles* →
+  `STORE` y `PARTNER` → *Associated roles* → agregar `MFA_REQUIRED`); copia del flujo *browser* con un subflujo
+  condicional (*Condition - User Role* = `MFA_REQUIRED` + *OTP Form*) y *Bind flow* como flujo de navegador.
+  Avise antes a las tiendas y talleres aliados: en su siguiente ingreso deberán configurar una app de OTP.
 - Tokens con audiencia `motoria-backend` (mapper en ambos clientes) y el backend la exige
   (`quarkus.oidc.token.audience`). En un realm ya importado agregue el mapper *Audience* a los dos clientes
   **antes** de desplegar este backend, o todos los inicios de sesión fallarán con 401.
@@ -576,8 +579,8 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 - [ ] Llaves distintas a las del demo y a las de cualquier otro ambiente.
 - [ ] Usuario temporal de Keycloak borrado; administradores con OTP; consola restringida por IP
       (`KEYCLOAK_ADMIN_ALLOWED_CIDRS`).
-- [ ] Personal con `BACKOFFICE`/`ADMIN`/`BANK`/`NOTARY` con OTP configurado. Backoffice restringido por IP
-      (`BACKOFFICE_ALLOWED_CIDRS`, obligatoria).
+- [ ] Personal con `BACKOFFICE`/`ADMIN`/`BANK`/`NOTARY`/`STORE`/`PARTNER` con OTP configurado. Backoffice
+      restringido por IP (`BACKOFFICE_ALLOWED_CIDRS`, obligatoria), también su API en el dominio público (6.2).
 - [ ] Cabeceras: `curl -sI https://DOMINIO | grep -iE 'content-security|x-frame|permissions'` muestra la CSP con
       `frame-ancestors 'none'`, `X-Frame-Options: DENY` y `Permissions-Policy`.
 - [ ] Límite por IP en el balanceador o firewall (6.6) y alertas sobre 429 del backend.
