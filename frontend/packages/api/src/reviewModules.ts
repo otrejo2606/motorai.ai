@@ -1,5 +1,5 @@
 import { obdCodeTone } from './obd';
-import { newDamageParts, trustSealReviewState } from './trustSeal';
+import { newDamageParts, trustSealReviewState, trustSealSuspensionKeys } from './trustSeal';
 import type {
   InspectionReport,
   IsoDateTime,
@@ -214,7 +214,8 @@ const SUSPENSION_MODULE: Record<string, ReviewModuleKey> = {
 /** Motivos de suspension de este modulo: se muestran aunque el publico no vea los codigos. */
 function suspensionReasonsFor(seal: ListingTrustSeal, key: ReviewModuleKey): string[] {
   if (seal.status !== 'SUSPENDED') return [];
-  return (seal.suspensionReasons ?? []).filter((reason) => SUSPENSION_MODULE[reason] === key);
+  // MECHANICAL_RISK_TIVE: el riesgo mecanico viene de la tarjeta TIVE de DEKRA, no del taller.
+  return trustSealSuspensionKeys(seal).filter((reason) => SUSPENSION_MODULE[reason.replace(/_TIVE$/, '')] === key);
 }
 
 /**

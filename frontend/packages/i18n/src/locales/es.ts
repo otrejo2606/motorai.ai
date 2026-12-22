@@ -286,6 +286,7 @@ export const es = {
     suspension: {
       VIN_MISMATCH: 'El VIN no coincide entre el Registro, el anuncio y la inspección del taller.',
       MECHANICAL_RISK: 'El taller marcó un riesgo mecánico crítico.',
+      MECHANICAL_RISK_TIVE: 'La tarjeta TIVE de DEKRA reporta un defecto muy grave (riesgo mecánico).',
       REGISTRY_IMPEDIMENT: 'El Registro muestra un impedimento (gravamen, anotación, titularidad u otro).',
       NEW_DAMAGE: 'Se reportó un daño nuevo después de la última revisión.',
       CRITICAL_ALERT: 'La inspección tiene una alerta crítica.',

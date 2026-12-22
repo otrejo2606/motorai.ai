@@ -4,6 +4,7 @@ import {
   isTrustSealActive,
   trustSealCodeKey,
   trustSealReviewState,
+  trustSealSuspensionKeys,
   trustSealTone,
   type ListingTrustSeal,
   type ReviewModule,
@@ -82,7 +83,7 @@ export function TrustSealPanel({ seal, modules }: { seal: ListingTrustSeal | nul
         <div className="m-trust-panel__critical" role="status">
           <h4>{t('trustSeal.suspensionTitle')}</h4>
           <ul>
-            {(seal.suspensionReasons ?? []).map((reason) => (
+            {trustSealSuspensionKeys(seal).map((reason) => (
               <li key={reason}>{t('trustSeal.suspension.' + reason)}</li>
             ))}
           </ul>

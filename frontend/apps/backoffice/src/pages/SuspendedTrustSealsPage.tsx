@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   useLiftTrustSeal,
   useReportTrustSealDamage,
+  trustSealSuspensionKeys,
   useSuspendedTrustSeals,
   type Uuid,
 } from '@motoria/api';
@@ -64,7 +65,7 @@ export function SuspendedTrustSealsPage() {
                   <td>{item.suspendedSince ? format.date(item.suspendedSince) : '-'}</td>
                   <td>
                     <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {item.suspensionReasons.map((reason) => (
+                      {trustSealSuspensionKeys(item).map((reason) => (
                         <li key={reason}>
                           <strong>{t('trustSeal.suspension.' + reason)}</strong>
                         </li>

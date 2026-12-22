@@ -6,7 +6,7 @@ import {
   toneOf,
   verificationReportModules,
 } from './reviewModules';
-import { newDamageParts, trustSealCodeKey } from './trustSeal';
+import { newDamageParts, trustSealCodeKey, trustSealSuspensionKeys } from './trustSeal';
 import type { InspectionReport, ListingTrustSeal, VerificationReport } from './types';
 
 const NOW = new Date('2026-12-20T12:00:00Z');
@@ -126,6 +126,16 @@ describe('review modules', () => {
     expect(suspended[2].tone).toBe('critical');
     expect(suspended[2].items[0]).toEqual({ tone: 'critical', suspensionReason: 'MECHANICAL_RISK' });
     expect(suspended[0].tone).toBe('complete');
+
+    // add-lectura-tive-dekra: el defecto muy grave viene de la tarjeta TIVE de DEKRA, no del taller.
+    const tive = listingReviewModules(
+      seal({ status: 'SUSPENDED', suspensionReasons: ['MECHANICAL_RISK'], mechanicalRiskSources: ['TIVE_DEKRA'] }),
+      null,
+      NOW,
+    );
+    expect(tive[2].items[0]).toEqual({ tone: 'critical', suspensionReason: 'MECHANICAL_RISK_TIVE' });
+    expect(trustSealSuspensionKeys({ suspensionReasons: ['MECHANICAL_RISK'], criticalReasons: ['MECHANICAL_TIVE_6.2', 'MECHANICAL_OBD_P0217'] }))
+      .toEqual(['MECHANICAL_RISK', 'MECHANICAL_RISK_TIVE']);
   });
 
   it('keeps a documented scratch as an amber remark next to an active seal', () => {

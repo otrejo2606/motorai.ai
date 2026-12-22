@@ -189,7 +189,7 @@ public class TrustSealService {
                 + (vehicle.isEmpty() ? "" : ": " + vehicle);
         StringBuilder body = new StringBuilder(suspended ? "Suspendimos el sello porque " : "El sello dejó de mostrarse porque ");
         switch (seal.status()) {
-            case SUSPENDED -> body.append(suspensionText(seal.suspensionReasons()))
+            case SUSPENDED -> body.append(suspensionText(seal.suspensionReasons(), seal.criticalReasons()))
                     .append(". Un profesional revisará el caso; el sello vuelve cuando una nueva revisión lo aclare.");
             case INCOMPLETE -> body.append("ya no están completas las tres revisiones.");
             default -> {
@@ -210,8 +210,25 @@ public class TrustSealService {
     }
 
     static String suspensionText(List<TrustSealSuspensionReason> reasons) {
+        return suspensionText(reasons, List.of());
+    }
+
+    /**
+     * Text of the reasons. A mechanical risk names its source: the workshop, the DEKRA TIVE card (MECHANICAL_TIVE_*
+     * codes) or both; without codes it falls back to the workshop.
+     */
+    static String suspensionText(List<TrustSealSuspensionReason> reasons, List<String> criticalReasons) {
+        List<TrustSealSuspensionReason.MechanicalSource> sources =
+                TrustSealSuspensionReason.mechanicalSources(criticalReasons);
         List<String> parts = new ArrayList<>();
         for (TrustSealSuspensionReason reason : reasons) {
+            if (reason == TrustSealSuspensionReason.MECHANICAL_RISK
+                    && sources.contains(TrustSealSuspensionReason.MechanicalSource.TIVE_DEKRA)) {
+                parts.add("la tarjeta TIVE de DEKRA reporta un defecto muy grave");
+                if (!sources.contains(TrustSealSuspensionReason.MechanicalSource.WORKSHOP)) {
+                    continue;
+                }
+            }
             parts.add(switch (reason) {
                 case VIN_MISMATCH -> "el VIN no coincide entre el Registro, el anuncio y la inspección";
                 case MECHANICAL_RISK -> "el taller marcó un riesgo mecánico crítico";

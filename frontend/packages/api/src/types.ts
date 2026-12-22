@@ -642,6 +642,8 @@ export interface ListingTrustSeal {
   suspendedSince?: IsoDateTime | null;
   /** Lo que hizo el backoffice con la suspension (solo vendedor y backoffice). */
   review?: TrustSealProfessionalReview | null;
+  /** Quien reporto el riesgo mecanico mientras esta SUSPENDED: el taller o la tarjeta TIVE de DEKRA (publico). */
+  mechanicalRiskSources?: ('WORKSHOP' | 'TIVE_DEKRA')[];
 }
 
 export interface TrustSealProfessionalReview {

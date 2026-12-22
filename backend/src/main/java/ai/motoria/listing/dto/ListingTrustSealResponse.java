@@ -16,6 +16,8 @@ import java.util.List;
  *
  * @param criticalReasons codes of the critical alerts; only for the seller and the backoffice (null for the public)
  * @param review          what the backoffice did about the suspension; null for the public
+ * @param mechanicalRiskSources who reported the mechanical risk (workshop, DEKRA TIVE card) while SUSPENDED for
+ *                              MECHANICAL_RISK; public because it carries no codes
  */
 public record ListingTrustSealResponse(
         TrustSealStatus status,
@@ -27,7 +29,8 @@ public record ListingTrustSealResponse(
         List<String> criticalReasons,
         List<TrustSealSuspensionReason> suspensionReasons,
         Instant suspendedSince,
-        ProfessionalReview review) {
+        ProfessionalReview review,
+        List<TrustSealSuspensionReason.MechanicalSource> mechanicalRiskSources) {
 
     public record Review(Instant completedAt, Instant validUntil, boolean current) {
 
@@ -56,6 +59,7 @@ public record ListingTrustSealResponse(
                 : null;
         return new ListingTrustSealResponse(seal.status(), seal.validUntil(), Review.of(seal.registry()),
                 Review.of(seal.aiInspection()), Review.of(seal.mechanicalReview()), seal.observations(),
-                privileged ? seal.criticalReasons() : null, seal.suspensionReasons(), seal.suspendedSince(), review);
+                privileged ? seal.criticalReasons() : null, seal.suspensionReasons(), seal.suspendedSince(), review,
+                seal.isSuspended() ? TrustSealSuspensionReason.mechanicalSources(seal.criticalReasons()) : List.of());
     }
 }

@@ -45,6 +45,12 @@ DEFECT_RATING. Tolerancia de km y antigüedad máxima configurables.
 los suma a los riesgos mecánicos (también sin inspecciones de Motoria), y el anuncio los ve como `MECHANICAL_TIVE_6.2`
 → motivo existente `MECHANICAL_RISK`. No se agrega un motivo nuevo.
 
+Texto del motivo: cuando el riesgo mecánico viene de la tarjeta (`MECHANICAL_TIVE_*`), la notificación al vendedor y
+el texto visible dicen «La tarjeta TIVE de DEKRA reporta un defecto muy grave», no «el taller marcó…». La respuesta del
+sello trae `mechanicalRiskSources` (`WORKSHOP`, `TIVE_DEKRA`), sin códigos, para que el público también lo lea; si hay
+riesgo del taller y de la tarjeta, se muestran los dos. Se mantiene: solo el analista corrige los datos leídos, solo
+MUY GRAVE suspende el sello, antigüedad máxima 12 meses y tolerancia de 1000 km (valores por defecto).
+
 ## D7. Dónde se muestra
 Ficha pública (solo la confirmada, sin placa, VIN ni número de tarjeta, y solo si el anuncio está publicado o
 vendido); vendedor (pendiente, confirmada y rechazo con nota); taller (referencia, marcada si aún no está verificada);

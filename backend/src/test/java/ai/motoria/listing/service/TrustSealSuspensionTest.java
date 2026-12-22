@@ -229,4 +229,26 @@ class TrustSealSuspensionTest {
         assertTrue(text.contains("VIN"));
         assertTrue(text.contains("daño nuevo"));
     }
+
+    @Test
+    void aMechanicalRiskOfTheTiveCardNamesTheDekraTiveCard() {
+        String text = TrustSealService.suspensionText(List.of(TrustSealSuspensionReason.MECHANICAL_RISK),
+                List.of("MECHANICAL_TIVE_6.2"));
+
+        assertTrue(text.contains("tarjeta TIVE de DEKRA reporta un defecto muy grave"));
+        assertFalse(text.contains("taller"));
+    }
+
+    @Test
+    void aMechanicalRiskOfTheWorkshopAndTheTiveCardNamesBoth() {
+        String text = TrustSealService.suspensionText(List.of(TrustSealSuspensionReason.MECHANICAL_RISK),
+                List.of("MECHANICAL_TIVE_6.2", "MECHANICAL_OBD_P0217"));
+
+        assertTrue(text.contains("tarjeta TIVE de DEKRA"));
+        assertTrue(text.contains("el taller marcó"));
+        assertEquals(List.of(TrustSealSuspensionReason.MechanicalSource.WORKSHOP,
+                        TrustSealSuspensionReason.MechanicalSource.TIVE_DEKRA),
+                TrustSealSuspensionReason.mechanicalSources(List.of("MECHANICAL_TIVE_6.2", "MECHANICAL_OBD_P0217",
+                        "REGISTRY_PLEDGE")));
+    }
 }

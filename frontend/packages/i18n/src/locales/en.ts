@@ -287,6 +287,7 @@ export const en: Messages = {
     suspension: {
       VIN_MISMATCH: 'The VIN does not match between the Registry, the listing and the workshop inspection.',
       MECHANICAL_RISK: 'The workshop flagged a critical mechanical risk.',
+      MECHANICAL_RISK_TIVE: 'The DEKRA TIVE card reports a very serious defect (mechanical risk).',
       REGISTRY_IMPEDIMENT: 'The Registry shows an impediment (lien, annotation, ownership or other).',
       NEW_DAMAGE: 'A new damage was reported after the last review.',
       CRITICAL_ALERT: 'The inspection has a critical alert.',

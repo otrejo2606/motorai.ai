@@ -12,7 +12,10 @@ import java.util.Set;
 public enum TrustSealSuspensionReason {
     /** The VIN differs between the registry, the listing photos and the inspection at the workshop. */
     VIN_MISMATCH,
-    /** The workshop marked a critical mechanical risk (critical alert or damage of the partner inspection). */
+    /**
+     * The workshop marked a critical mechanical risk (critical alert or damage of the partner inspection) or the DEKRA
+     * TIVE card reports a very serious defect ({@link #MECHANICAL_TIVE_PREFIX}); see {@link #mechanicalSources}.
+     */
     MECHANICAL_RISK,
     /** The registry shows an impediment: pledge, seizure, annotation, collision or an owner that does not match. */
     REGISTRY_IMPEDIMENT,
@@ -29,6 +32,30 @@ public enum TrustSealSuspensionReason {
     public static final String INSPECTION_VIN_MISMATCH = "ALERT_VIN_MISMATCH";
     /** A damage reported by the backoffice after the last review, pending a new inspection. */
     public static final String NEW_DAMAGE_REPORTED = NEW_DAMAGE_PREFIX + "REPORTED";
+    /** Very serious defect of the DEKRA TIVE card read by the analyst (add-lectura-tive-dekra). */
+    public static final String MECHANICAL_TIVE_PREFIX = MECHANICAL_PREFIX + "TIVE_";
+
+    /** Where a mechanical risk comes from; public (no codes), so the buyer reads who reported it. */
+    public enum MechanicalSource {
+        /** Critical alert, failed checklist item or OBD code of the partner workshop inspection. */
+        WORKSHOP,
+        /** Very serious defect («muy grave») on the DEKRA TIVE card. */
+        TIVE_DEKRA
+    }
+
+    /** Sources of the MECHANICAL_RISK codes, in the order of the enum (empty when there is no mechanical risk). */
+    public static List<MechanicalSource> mechanicalSources(Collection<String> codes) {
+        Set<MechanicalSource> sources = EnumSet.noneOf(MechanicalSource.class);
+        if (codes != null) {
+            for (String code : codes) {
+                if (of(code) == MECHANICAL_RISK) {
+                    sources.add(code.startsWith(MECHANICAL_TIVE_PREFIX) ? MechanicalSource.TIVE_DEKRA
+                            : MechanicalSource.WORKSHOP);
+                }
+            }
+        }
+        return List.copyOf(sources);
+    }
 
     /** Reason of one critical code. */
     public static TrustSealSuspensionReason of(String code) {

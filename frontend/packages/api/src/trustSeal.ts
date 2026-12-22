@@ -52,6 +52,42 @@ export function trustSealCodeKey(code: string): string {
   }
 }
 
+/** Origen de un riesgo mecanico del sello: el taller aliado o la tarjeta TIVE de DEKRA (sin codigos, es publico). */
+export type MechanicalRiskSource = 'WORKSHOP' | 'TIVE_DEKRA';
+
+/** Origen de cada codigo MECHANICAL_*: MECHANICAL_TIVE_* viene de la tarjeta TIVE de DEKRA; el resto, del taller. */
+export function mechanicalRiskSourcesOf(codes: readonly string[] | null | undefined): MechanicalRiskSource[] {
+  const sources = new Set<MechanicalRiskSource>();
+  for (const code of codes ?? []) {
+    if (!code.startsWith('MECHANICAL_') || code === 'MECHANICAL_ALERT_VIN_MISMATCH') continue;
+    sources.add(code.startsWith('MECHANICAL_TIVE_') ? 'TIVE_DEKRA' : 'WORKSHOP');
+  }
+  return (['WORKSHOP', 'TIVE_DEKRA'] as const).filter((source) => sources.has(source));
+}
+
+/**
+ * Claves de i18n (bajo trustSeal.suspension) de los motivos de la suspension. MECHANICAL_RISK dice de donde viene:
+ * MECHANICAL_RISK_TIVE cuando la tarjeta TIVE de DEKRA reporta un defecto muy grave, y ambas si tambien hay riesgo
+ * del taller. Usa mechanicalRiskSources (publico) o, en su defecto, los codigos criticos (vendedor y backoffice).
+ */
+export function trustSealSuspensionKeys(seal: {
+  suspensionReasons?: readonly string[] | null;
+  criticalReasons?: readonly string[] | null;
+  mechanicalRiskSources?: readonly MechanicalRiskSource[] | null;
+}): string[] {
+  const sources = seal.mechanicalRiskSources?.length ? seal.mechanicalRiskSources : mechanicalRiskSourcesOf(seal.criticalReasons);
+  const keys: string[] = [];
+  for (const reason of seal.suspensionReasons ?? []) {
+    if (reason === 'MECHANICAL_RISK' && sources.includes('TIVE_DEKRA')) {
+      if (sources.includes('WORKSHOP')) keys.push(reason);
+      keys.push('MECHANICAL_RISK_TIVE');
+    } else {
+      keys.push(reason);
+    }
+  }
+  return keys;
+}
+
 /** Tono del estado en el backoffice. */
 export function trustSealTone(status: TrustSealStatus): 'success' | 'warning' | 'error' | 'neutral' {
   switch (status) {
