@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { usePurchaseServices, useServicePack, type ServiceSlot, type Uuid } from '@motoria/api';
-import { Alert, Button, ErrorAlert, Loading, useBreadcrumbs } from '@motoria/ui';
+import { Alert, Button, ErrorAlert, Loading, useBreadcrumbs, useSignIn } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { HowItWorks, SlotPicker, VehicleHero, useGoToCheckout, useServiceVehicleRef, useServicesFormat } from './servicesUi';
 import './servicios.css';
@@ -15,6 +15,7 @@ import './servicios.css';
 export function PackPage() {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signIn = useSignIn();
   const { id } = useParams();
   const [vehicle, setVehicle] = useServiceVehicleRef();
   const pack = useServicePack(id, vehicle);
@@ -119,7 +120,7 @@ export function PackPage() {
                 {t('carServices.pack.buy')}
               </Button>
             ) : (
-              <Button onClick={() => void auth.signinRedirect()}>{t('carServices.detail.signIn')}</Button>
+              <Button onClick={() => signIn()}>{t('carServices.detail.signIn')}</Button>
             )}
             <p className="m-svc-muted m-svc-small">{t('carServices.detail.holdNote')}</p>
           </section>

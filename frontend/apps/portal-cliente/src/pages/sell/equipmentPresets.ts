@@ -1,5 +1,5 @@
 import type { BodyType, Drivetrain, VehicleAttributeView, VehicleFeature } from '@motoria/api';
-import { en, es } from '@motoria/i18n';
+import { es, i18n } from '@motoria/i18n';
 
 /**
  * «Seleccion rapida» del paso de equipamiento (add-caracteristicas-vehiculo, design D13): lo tipico de cada carroceria.
@@ -154,6 +154,18 @@ export const QUICK_PICKS: Partial<Record<BodyType, readonly VehicleFeature[]>> =
   ],
 };
 
+/**
+ * Textos del idioma activo para los sinónimos. El inglés se descarga aparte; cuando el portal está en inglés ya está
+ * cargado en i18n, y si no, valen los del español.
+ */
+function keywordSource(language: string): Pick<typeof es, 'featureKeywords' | 'drivetrainKeywords'> {
+  if (language.startsWith('en')) {
+    const bundle = i18n.getResourceBundle('en', 'translation') as typeof es | undefined;
+    if (bundle?.featureKeywords && bundle.drivetrainKeywords) return bundle;
+  }
+  return es;
+}
+
 /** Quita tildes sin expresiones con escapes: descarta los signos diacriticos combinados (U+0300 a U+036F). */
 export function foldText(value: string): string {
   return Array.from(value.normalize('NFD'))
@@ -171,14 +183,14 @@ export function foldText(value: string): string {
  * tipado y no con t(), para que un codigo sin sinonimos no devuelva la clave como texto.
  */
 export function featureKeywords(language: string, feature: VehicleFeature): string {
-  const map: Partial<Record<VehicleFeature, string>> = language.startsWith('en') ? en.featureKeywords : es.featureKeywords;
+  const map: Partial<Record<VehicleFeature, string>> = keywordSource(language).featureKeywords;
   return map[feature] ?? '';
 }
 
 /** true si el texto buscado (ya pasado por foldText) aparece en el nombre o en los sinonimos de una traccion. */
 export function drivetrainMatches(drivetrain: Drivetrain, folded: string, label: string, language: string): boolean {
   if (folded === '') return false;
-  const keywords = language.startsWith('en') ? en.drivetrainKeywords : es.drivetrainKeywords;
+  const keywords = keywordSource(language).drivetrainKeywords;
   return foldText(label).includes(folded) || foldText(keywords[drivetrain]).includes(folded);
 }
 

@@ -38,7 +38,19 @@ export interface ApiClientConfig {
    * Keycloak cambió sus claves). La app la descarta para que la persona vuelva a navegar como visitante.
    */
   onUnauthorized?: () => void;
+  /**
+   * Intenta renovar la sesión sin sacar a la persona de la página (signinSilent) cuando el backend rechaza el token.
+   * Devuelve el token nuevo, o undefined si no se pudo. Se llama una sola vez por petición rechazada.
+   */
+  refreshAccessToken?: () => Promise<string | undefined>;
+  /** Tiempo máximo de una petición JSON en milisegundos (60 s por defecto; 0 lo desactiva). */
+  timeoutMs?: number;
+  /** Tiempo máximo cuando el cuerpo es un archivo (audio, etc.): 5 minutos por defecto; 0 lo desactiva. */
+  uploadTimeoutMs?: number;
 }
+
+export const DEFAULT_TIMEOUT_MS = 60_000;
+export const DEFAULT_UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
 /** Métodos que se pueden repetir sin token tras un 401: solo lecturas, nunca una escritura. */
 const RETRY_ANONYMOUS = new Set(['GET', 'HEAD']);
@@ -85,35 +97,94 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken: () => string | undefined;
   private readonly onUnauthorized: (() => void) | undefined;
+  private readonly refreshAccessToken: (() => Promise<string | undefined>) | undefined;
+  private readonly timeoutMs: number;
+  private readonly uploadTimeoutMs: number;
+  /** Renovación en curso, compartida por las peticiones que fallan a la vez. */
+  private refreshing: Promise<string | undefined> | null = null;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/[/]+$/, '');
     this.getAccessToken = config.getAccessToken;
     this.onUnauthorized = config.onUnauthorized;
+    this.refreshAccessToken = config.refreshAccessToken;
+    this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.uploadTimeoutMs = config.uploadTimeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+  }
+
+  /** Una sola renovación a la vez; nunca lanza: sin token nuevo devuelve undefined. */
+  private refreshOnce(): Promise<string | undefined> {
+    if (!this.refreshAccessToken) return Promise.resolve(undefined);
+    if (!this.refreshing) {
+      const refresh = this.refreshAccessToken;
+      this.refreshing = (async () => {
+        try {
+          return await refresh();
+        } catch {
+          return undefined;
+        } finally {
+          this.refreshing = null;
+        }
+      })();
+    }
+    return this.refreshing;
+  }
+
+  /** fetch con límite de tiempo (AbortController): una petición colgada termina en TIMEOUT y no en espera infinita. */
+  private async fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+    if (!(timeoutMs > 0) || typeof AbortController === 'undefined') {
+      return fetch(url, init);
+    }
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } catch (error) {
+      if (timedOut) throw new ApiError(0, 'TIMEOUT');
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**
-   * Hace la petición; si se envió un token y el backend responde 401, avisa que la sesión ya no vale y, si es una
-   * lectura, la repite una vez sin token: el catálogo público no debe fallar por una sesión vieja guardada.
+   * Hace la petición; si se envió un token y el backend responde 401, primero intenta renovar la sesión una vez
+   * (signinSilent) y repite la petición con el token nuevo. Si no se pudo renovar (o el token nuevo también se
+   * rechaza), avisa que la sesión ya no vale y, si es una lectura, la repite una vez sin token: el catálogo público
+   * no debe fallar por una sesión vieja guardada. Un 401 significa que el backend no procesó la petición, así que
+   * repetir una escritura con el token nuevo no la duplica.
    */
   private async send(method: string, url: string, init: { headers: Record<string, string>; body?: string | Blob }): Promise<Response> {
     const token = this.getAccessToken();
-    const headers = { ...init.headers };
-    if (token) {
-      headers['Authorization'] = 'Bearer ' + token;
-    }
-    const doFetch = (h: Record<string, string>) =>
-      fetch(url, { method, headers: h, body: init.body, credentials: 'omit', cache: 'no-store' });
+    const timeoutMs = typeof init.body === 'string' || init.body === undefined ? this.timeoutMs : this.uploadTimeoutMs;
+    const doFetch = (bearer: string | undefined) => {
+      const headers = { ...init.headers };
+      if (bearer) {
+        headers['Authorization'] = 'Bearer ' + bearer;
+      }
+      return this.fetchWithTimeout(url, { method, headers, body: init.body, credentials: 'omit', cache: 'no-store' }, timeoutMs);
+    };
     let response: Response;
     try {
-      response = await doFetch(headers);
+      response = await doFetch(token);
       if (response.status === 401 && token) {
-        this.onUnauthorized?.();
-        if (RETRY_ANONYMOUS.has(method)) {
-          response = await doFetch(init.headers);
+        const renewed = await this.refreshOnce();
+        if (renewed && renewed !== token) {
+          response = await doFetch(renewed);
+        }
+        if (response.status === 401) {
+          this.onUnauthorized?.();
+          if (RETRY_ANONYMOUS.has(method)) {
+            response = await doFetch(undefined);
+          }
         }
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
       throw new ApiError(0, 'NETWORK_ERROR');
     }
     return response;

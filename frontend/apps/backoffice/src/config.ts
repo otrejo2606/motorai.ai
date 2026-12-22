@@ -29,6 +29,8 @@ const threshold = Number(env.VITE_CONFIDENCE_WARNING);
 export const appConfig = {
   environmentLabel: env.VITE_ENVIRONMENT_LABEL ?? '',
   apiBaseUrl: env.VITE_API_BASE_URL ?? '',
+  /** Tiempo máximo de una petición al backend, en milisegundos (VITE_API_TIMEOUT_MS; 60 s si no se indica). */
+  requestTimeoutMs: Number(env.VITE_API_TIMEOUT_MS) > 0 ? Number(env.VITE_API_TIMEOUT_MS) : 60_000,
   defaultLanguage: env.VITE_DEFAULT_LANGUAGE ?? 'es',
   country: env.VITE_DEFAULT_COUNTRY ?? 'CR',
   currency: env.VITE_CURRENCY ?? 'CRC',

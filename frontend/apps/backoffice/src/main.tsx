@@ -6,8 +6,8 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
 import { ApiError, ApiProvider } from '@motoria/api';
-import { initI18n } from '@motoria/i18n';
-import { MotoriaAuthProvider } from '@motoria/ui';
+import { initI18n, whenI18nReady } from '@motoria/i18n';
+import { ErrorBoundary, MotoriaAuthProvider } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
 import { appConfig, oidcSettings, uploadLimits } from './config';
@@ -33,12 +33,21 @@ function ApiRoot() {
   const discardSession = () => {
     if (auth.user) void auth.removeUser();
   };
+  // Antes de descartarla se intenta renovar una vez en silencio (refresh token): un token vencido a media tarea no
+  // debe sacar a la persona de lo que estaba haciendo.
+  const renewSession = async () => {
+    if (!auth.user) return undefined;
+    const renewed = await auth.signinSilent();
+    return renewed?.access_token;
+  };
   return (
     <ApiProvider
       baseUrl={appConfig.apiBaseUrl}
       accessToken={auth.user?.access_token}
       uploadLimits={uploadLimits}
       onUnauthorized={discardSession}
+      refreshAccessToken={renewSession}
+      requestTimeoutMs={appConfig.requestTimeoutMs}
     >
       <QueryClientProvider client={queryClient}>
         <App />
@@ -49,13 +58,19 @@ function ApiRoot() {
 
 const container = document.getElementById('root');
 if (container) {
-  createRoot(container).render(
-    <StrictMode>
-      <BrowserRouter>
-        <MotoriaAuthProvider settings={oidcSettings}>
-          <ApiRoot />
-        </MotoriaAuthProvider>
-      </BrowserRouter>
-    </StrictMode>,
-  );
+  // Con el idioma inicial en inglés, sus textos se descargan aparte: se espera para no pintar en español y cambiar.
+  void whenI18nReady().then(() => {
+    createRoot(container).render(
+      <StrictMode>
+        {/* Límite exterior: cubre también el armazón (cabecera, menú); cada ruta tiene además el suyo. */}
+        <ErrorBoundary>
+          <BrowserRouter>
+            <MotoriaAuthProvider settings={oidcSettings}>
+              <ApiRoot />
+            </MotoriaAuthProvider>
+          </BrowserRouter>
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+  });
 }

@@ -969,9 +969,17 @@ export const es = {
       noListing: 'Sin anuncio',
     },
   },
+  errorBoundary: {
+    title: 'Algo salió mal',
+    body: 'Esta pantalla no se pudo mostrar. Recargue la página; si el problema sigue, vuelva al inicio e inténtelo de nuevo en unos minutos.',
+    reload: 'Recargar la página',
+    home: 'Ir al inicio',
+  },
   notFound: {
     title: 'Página no encontrada',
     back: 'Ir al inicio',
+    backofficeBody: 'La dirección que abrió no existe en el backoffice. Revise el enlace o use el menú.',
+    backofficeBack: 'Ir al tablero',
   },
   validation: {
     amountFormat: 'Use solo números, con punto o espacio para los miles y coma o punto para hasta dos decimales.',
@@ -1112,6 +1120,7 @@ export const es = {
     NOT_LISTING_OWNER: 'Solo el vendedor dueño del anuncio puede hacer esto.',
     UNKNOWN: 'Ocurrió un error inesperado. Intente de nuevo.',
     NETWORK_ERROR: 'No hay conexión con el servidor. Revise su conexión e intente de nuevo.',
+    TIMEOUT: 'El servidor tardó demasiado en responder. Intente de nuevo en un momento.',
     UNAUTHORIZED: 'Su sesión expiró. Inicie sesión de nuevo.',
     FORBIDDEN: 'No tiene permiso para realizar esta acción.',
     CONFLICT: 'El registro cambió mientras tanto. Recargue e intente de nuevo.',

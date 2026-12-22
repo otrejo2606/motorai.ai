@@ -13,7 +13,7 @@ import {
   type VehicleRef,
   type WrapFinish,
 } from '@motoria/api';
-import { Alert, Button, ErrorAlert, Loading, TextAreaField, TextField, useBreadcrumbs, useBuyerLocation } from '@motoria/ui';
+import { Alert, Button, ErrorAlert, Loading, TextAreaField, TextField, useBreadcrumbs, useBuyerLocation, useSignIn } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { PlacePicker } from './PlacePicker';
 import {
@@ -36,6 +36,7 @@ import './servicios.css';
 function BookingBox({ service, vehicle }: { service: ServiceCard; vehicle: VehicleRef | null }) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signIn = useSignIn();
   const format = useServicesFormat();
   const book = useBookService();
   const goToCheckout = useGoToCheckout();
@@ -99,7 +100,7 @@ function BookingBox({ service, vehicle }: { service: ServiceCard; vehicle: Vehic
           {t('carServices.detail.pay')}
         </Button>
       ) : (
-        <Button onClick={() => void auth.signinRedirect()}>{t('carServices.detail.signIn')}</Button>
+        <Button onClick={() => signIn()}>{t('carServices.detail.signIn')}</Button>
       )}
       <p className="m-svc-muted m-svc-small">{t('carServices.detail.holdNote')}</p>
       <p className="m-svc-muted m-svc-small">{t('carServices.detail.cancelNote')}</p>
@@ -110,6 +111,7 @@ function BookingBox({ service, vehicle }: { service: ServiceCard; vehicle: Vehic
 function WrapQuoteBox({ service, vehicle }: { service: ServiceCard; vehicle: VehicleRef | null }) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signIn = useSignIn();
   const request = useRequestQuote();
   const { code } = useBuyerLocation();
   const [color, setColor] = useState(service.colors[0]?.hex ?? '');
@@ -171,7 +173,7 @@ function WrapQuoteBox({ service, vehicle }: { service: ServiceCard; vehicle: Veh
           {t('carServices.detail.sendQuote')}
         </Button>
       ) : (
-        <Button onClick={() => void auth.signinRedirect()}>{t('carServices.quote.signIn')}</Button>
+        <Button onClick={() => signIn()}>{t('carServices.quote.signIn')}</Button>
       )}
       <p className="m-svc-note">{t('carServices.list.wrapNote')}</p>
       <p className="m-svc-muted m-svc-small">{t('carServices.quote.privacy')}</p>

@@ -1,82 +1,99 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { AppShell, AuthButtons, Loading, RequireAuth, RequireRole, SignOutButton, initialsOf, useRoles, type NavItem } from '@motoria/ui';
+import {
+  AppShell,
+  AuthButtons,
+  ErrorBoundary,
+  RequireAuth,
+  RequireRole,
+  RouteSuspense,
+  SignInCallback,
+  SignOutButton,
+  initialsOf,
+  lazyNamed,
+  useRoles,
+  type NavItem,
+} from '@motoria/ui';
 import { BANK_ROLES, DATA_DELETION_PATH, DEALER_ROLES, PARTNER_ROLES, SELLER_ROLES, oidcSettings } from './config';
-import { SearchPage } from './pages/search/SearchPage';
 import { HomePage } from './pages/home/HomePage';
-import { PaymentPage } from './pages/payments/PaymentPage';
-import { MyPaymentsPage } from './pages/payments/MyPaymentsPage';
 import { SiteFooter } from './components/SiteFooter';
-import { CertificationPage } from './pages/certify/CertificationPage';
-import { InspectionReportPage } from './pages/certify/InspectionReportPage';
-import { PartnerApplyPage } from './pages/partner/PartnerApplyPage';
-import { PartnerAppointmentsPage } from './pages/partner/PartnerAppointmentsPage';
-import { PartnerCapturePage } from './pages/partner/PartnerCapturePage';
-import { ListingDetailPage } from './pages/ListingDetailPage';
-import { SafetyTipsPage } from './pages/SafetyTipsPage';
-import { MyListingsPage } from './pages/MyListingsPage';
-import { PromotePage } from './pages/promote/PromotePage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ConsentsPage } from './pages/ConsentsPage';
-import { IdentityPage } from './pages/IdentityPage';
-import { SellPage } from './pages/sell/SellPage';
-import { NotaryApplicationPage } from './pages/notary/NotaryApplicationPage';
-import { NotaryTransfersPage } from './pages/notary/NotaryTransfersPage';
-import { NotaryCasesPage } from './pages/notary-case/NotaryCasesPage';
-import { NotaryCasePage } from './pages/notary-case/NotaryCasePage';
-import { NotaryTemplatesPage } from './pages/notary-case/NotaryTemplatesPage';
-import { PartyReviewPage } from './pages/notary-case/PartyReviewPage';
-import { MyAppointmentsPage } from './pages/appointments/MyAppointmentsPage';
-import { MyTransfersPage } from './pages/appointments/MyTransfersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { AssistantPage } from './pages/pricing/AssistantPage';
-import { ComparePage } from './pages/pricing/ComparePage';
-import { VerifyPage } from './pages/verify/VerifyPage';
 import { NotificationBell } from './pages/market/NotificationBell';
-import { NotificationsPage } from './pages/market/NotificationsPage';
 import { ReferralCapture } from './pages/market/ReferralCapture';
-import { FavoritesPage } from './pages/market/FavoritesPage';
-import { AlertsPage } from './pages/market/AlertsPage';
-import { ReferralsPage } from './pages/market/ReferralsPage';
-import { ListingStatsPage } from './pages/market/ListingStatsPage';
-import { AssistedSalePage } from './pages/market/AssistedSalePage';
-import { AgenciesPage } from './pages/agencies/AgenciesPage';
-import { DealerImportPage } from './pages/market/DealerImportPage';
-import { AvailabilityPage } from './pages/market/AvailabilityPage';
-import { MyVerificationsPage } from './pages/verify/MyVerificationsPage';
-import { MyReportPage } from './pages/verify/MyReportPage';
-import { MyCoveragePage } from './pages/coverage/MyCoveragePage';
-import { MyGaragePage } from './pages/garage/MyGaragePage';
-import { SharedReportPage } from './pages/verify/SharedReportPage';
-import { CreditSimulatorPage } from './pages/credit/CreditSimulatorPage';
-import { FinancialProfilePage } from './pages/credit/FinancialProfilePage';
-import { MyCreditApplicationsPage } from './pages/credit/MyCreditApplicationsPage';
-import { BankPortalPage } from './pages/bank/BankPortalPage';
-import { BankApplicationPage } from './pages/bank/BankApplicationPage';
-import { CarrosRedirect } from './pages/search/CarrosRedirect';
 import { RouteMetaDefaults } from './seo';
 import { PortalBreadcrumbs } from './breadcrumbs';
-import { HighEndPage } from './pages/highend/HighEndPage';
-import { CategoryLandingPage } from './pages/categorias/CategoryLandingPage';
 import { LANDING_SLUGS } from './pages/categorias/categoryLandings';
-import { SellerHighEndPage } from './pages/highend/SellerHighEndCard';
-import { AccessoriesHomePage } from './pages/accesorios/AccessoriesHomePage';
-import { CategoryPage } from './pages/accesorios/CategoryPage';
-import { ProductPage } from './pages/accesorios/ProductPage';
-import { CartPage } from './pages/accesorios/CartPage';
-import { ForVehiclePage } from './pages/accesorios/ForVehiclePage';
-import { MyOrdersPage } from './pages/accesorios/MyOrdersPage';
-import { StoreApplyPage, StorePage } from './pages/accesorios/StorePage';
-import { ServicesPage } from './pages/servicios/ServicesPage';
-import { ServiceDetailPage } from './pages/servicios/ServiceDetailPage';
-import { QuoteComparePage, QuoteRequestPage } from './pages/servicios/QuotePages';
-import { PackPage } from './pages/servicios/PackPage';
-import { MyServicesPage } from './pages/servicios/MyServicesPage';
-import { PartnerServicesPage } from './pages/servicios/PartnerServicesPage';
 import { LocationButton } from './components/location/LocationButton';
-import { LocationPrivacyPage } from './pages/LocationPrivacyPage';
-import { DataDeletionPage } from './pages/DataDeletionPage';
+
+// Cada pantalla se descarga al visitar su ruta (React.lazy): el paquete inicial solo trae el armazón y el inicio.
+const SearchPage = lazyNamed(() => import('./pages/search/SearchPage'), 'SearchPage');
+const PaymentPage = lazyNamed(() => import('./pages/payments/PaymentPage'), 'PaymentPage');
+const MyPaymentsPage = lazyNamed(() => import('./pages/payments/MyPaymentsPage'), 'MyPaymentsPage');
+const CertificationPage = lazyNamed(() => import('./pages/certify/CertificationPage'), 'CertificationPage');
+const InspectionReportPage = lazyNamed(() => import('./pages/certify/InspectionReportPage'), 'InspectionReportPage');
+const PartnerApplyPage = lazyNamed(() => import('./pages/partner/PartnerApplyPage'), 'PartnerApplyPage');
+const PartnerAppointmentsPage = lazyNamed(() => import('./pages/partner/PartnerAppointmentsPage'), 'PartnerAppointmentsPage');
+const PartnerCapturePage = lazyNamed(() => import('./pages/partner/PartnerCapturePage'), 'PartnerCapturePage');
+const ListingDetailPage = lazyNamed(() => import('./pages/ListingDetailPage'), 'ListingDetailPage');
+const SafetyTipsPage = lazyNamed(() => import('./pages/SafetyTipsPage'), 'SafetyTipsPage');
+const MyListingsPage = lazyNamed(() => import('./pages/MyListingsPage'), 'MyListingsPage');
+const PromotePage = lazyNamed(() => import('./pages/promote/PromotePage'), 'PromotePage');
+const ProfilePage = lazyNamed(() => import('./pages/ProfilePage'), 'ProfilePage');
+const ConsentsPage = lazyNamed(() => import('./pages/ConsentsPage'), 'ConsentsPage');
+const IdentityPage = lazyNamed(() => import('./pages/IdentityPage'), 'IdentityPage');
+const SellPage = lazyNamed(() => import('./pages/sell/SellPage'), 'SellPage');
+const NotaryApplicationPage = lazyNamed(() => import('./pages/notary/NotaryApplicationPage'), 'NotaryApplicationPage');
+const NotaryTransfersPage = lazyNamed(() => import('./pages/notary/NotaryTransfersPage'), 'NotaryTransfersPage');
+const NotaryCasesPage = lazyNamed(() => import('./pages/notary-case/NotaryCasesPage'), 'NotaryCasesPage');
+const NotaryCasePage = lazyNamed(() => import('./pages/notary-case/NotaryCasePage'), 'NotaryCasePage');
+const NotaryTemplatesPage = lazyNamed(() => import('./pages/notary-case/NotaryTemplatesPage'), 'NotaryTemplatesPage');
+const PartyReviewPage = lazyNamed(() => import('./pages/notary-case/PartyReviewPage'), 'PartyReviewPage');
+const MyAppointmentsPage = lazyNamed(() => import('./pages/appointments/MyAppointmentsPage'), 'MyAppointmentsPage');
+const MyTransfersPage = lazyNamed(() => import('./pages/appointments/MyTransfersPage'), 'MyTransfersPage');
+const AssistantPage = lazyNamed(() => import('./pages/pricing/AssistantPage'), 'AssistantPage');
+const ComparePage = lazyNamed(() => import('./pages/pricing/ComparePage'), 'ComparePage');
+const VerifyPage = lazyNamed(() => import('./pages/verify/VerifyPage'), 'VerifyPage');
+const NotificationsPage = lazyNamed(() => import('./pages/market/NotificationsPage'), 'NotificationsPage');
+const FavoritesPage = lazyNamed(() => import('./pages/market/FavoritesPage'), 'FavoritesPage');
+const AlertsPage = lazyNamed(() => import('./pages/market/AlertsPage'), 'AlertsPage');
+const ReferralsPage = lazyNamed(() => import('./pages/market/ReferralsPage'), 'ReferralsPage');
+const ListingStatsPage = lazyNamed(() => import('./pages/market/ListingStatsPage'), 'ListingStatsPage');
+const AssistedSalePage = lazyNamed(() => import('./pages/market/AssistedSalePage'), 'AssistedSalePage');
+const AgenciesPage = lazyNamed(() => import('./pages/agencies/AgenciesPage'), 'AgenciesPage');
+const DealerImportPage = lazyNamed(() => import('./pages/market/DealerImportPage'), 'DealerImportPage');
+const AvailabilityPage = lazyNamed(() => import('./pages/market/AvailabilityPage'), 'AvailabilityPage');
+const MyVerificationsPage = lazyNamed(() => import('./pages/verify/MyVerificationsPage'), 'MyVerificationsPage');
+const MyReportPage = lazyNamed(() => import('./pages/verify/MyReportPage'), 'MyReportPage');
+const MyCoveragePage = lazyNamed(() => import('./pages/coverage/MyCoveragePage'), 'MyCoveragePage');
+const MyGaragePage = lazyNamed(() => import('./pages/garage/MyGaragePage'), 'MyGaragePage');
+const SharedReportPage = lazyNamed(() => import('./pages/verify/SharedReportPage'), 'SharedReportPage');
+const CreditSimulatorPage = lazyNamed(() => import('./pages/credit/CreditSimulatorPage'), 'CreditSimulatorPage');
+const FinancialProfilePage = lazyNamed(() => import('./pages/credit/FinancialProfilePage'), 'FinancialProfilePage');
+const MyCreditApplicationsPage = lazyNamed(() => import('./pages/credit/MyCreditApplicationsPage'), 'MyCreditApplicationsPage');
+const BankPortalPage = lazyNamed(() => import('./pages/bank/BankPortalPage'), 'BankPortalPage');
+const BankApplicationPage = lazyNamed(() => import('./pages/bank/BankApplicationPage'), 'BankApplicationPage');
+const CarrosRedirect = lazyNamed(() => import('./pages/search/CarrosRedirect'), 'CarrosRedirect');
+const HighEndPage = lazyNamed(() => import('./pages/highend/HighEndPage'), 'HighEndPage');
+const CategoryLandingPage = lazyNamed(() => import('./pages/categorias/CategoryLandingPage'), 'CategoryLandingPage');
+const SellerHighEndPage = lazyNamed(() => import('./pages/highend/SellerHighEndCard'), 'SellerHighEndPage');
+const AccessoriesHomePage = lazyNamed(() => import('./pages/accesorios/AccessoriesHomePage'), 'AccessoriesHomePage');
+const CategoryPage = lazyNamed(() => import('./pages/accesorios/CategoryPage'), 'CategoryPage');
+const ProductPage = lazyNamed(() => import('./pages/accesorios/ProductPage'), 'ProductPage');
+const CartPage = lazyNamed(() => import('./pages/accesorios/CartPage'), 'CartPage');
+const ForVehiclePage = lazyNamed(() => import('./pages/accesorios/ForVehiclePage'), 'ForVehiclePage');
+const MyOrdersPage = lazyNamed(() => import('./pages/accesorios/MyOrdersPage'), 'MyOrdersPage');
+const StoreApplyPage = lazyNamed(() => import('./pages/accesorios/StorePage'), 'StoreApplyPage');
+const StorePage = lazyNamed(() => import('./pages/accesorios/StorePage'), 'StorePage');
+const ServicesPage = lazyNamed(() => import('./pages/servicios/ServicesPage'), 'ServicesPage');
+const ServiceDetailPage = lazyNamed(() => import('./pages/servicios/ServiceDetailPage'), 'ServiceDetailPage');
+const QuoteComparePage = lazyNamed(() => import('./pages/servicios/QuotePages'), 'QuoteComparePage');
+const QuoteRequestPage = lazyNamed(() => import('./pages/servicios/QuotePages'), 'QuoteRequestPage');
+const PackPage = lazyNamed(() => import('./pages/servicios/PackPage'), 'PackPage');
+const MyServicesPage = lazyNamed(() => import('./pages/servicios/MyServicesPage'), 'MyServicesPage');
+const PartnerServicesPage = lazyNamed(() => import('./pages/servicios/PartnerServicesPage'), 'PartnerServicesPage');
+const LocationPrivacyPage = lazyNamed(() => import('./pages/LocationPrivacyPage'), 'LocationPrivacyPage');
+const DataDeletionPage = lazyNamed(() => import('./pages/DataDeletionPage'), 'DataDeletionPage');
 
 /** /llantas (enlaces anteriores) lleva a la categoría Llantas con los mismos parámetros. */
 function LlantasRedirect() {
@@ -216,6 +233,8 @@ export function App() {
       <RouteMetaDefaults />
       {/* Migas de pan arriba del título de cada página interna (no en el inicio). */}
       <PortalBreadcrumbs />
+      <ErrorBoundary resetKey={location.pathname}>
+      <RouteSuspense>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/search" element={<SearchPage />} />
@@ -488,20 +507,8 @@ export function App() {
             </RequireRole>
           }
         />
-        <Route
-          path="/callback"
-          element={
-            auth.error ? (
-              <RequireAuth>
-                <Navigate to="/" replace />
-              </RequireAuth>
-            ) : auth.isAuthenticated ? (
-              <Navigate to="/" replace />
-            ) : (
-              <Loading />
-            )
-          }
-        />
+        {/* El retorno tras iniciar sesión lo decide MotoriaAuthProvider (returnTo); esta ruta solo espera. */}
+        <Route path="/callback" element={<SignInCallback fallback="/" />} />
         <Route
           path="/sell"
           element={
@@ -617,6 +624,8 @@ export function App() {
         />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </RouteSuspense>
+      </ErrorBoundary>
     </AppShell>
   );
 }

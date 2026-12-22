@@ -16,7 +16,7 @@ import {
   type ServiceSlot,
   type Uuid,
 } from '@motoria/api';
-import { Alert, Badge, Button, ErrorAlert, FileField, Loading, TextAreaField, useBreadcrumbs, useBuyerLocation } from '@motoria/ui';
+import { Alert, Badge, Button, ErrorAlert, FileField, Loading, TextAreaField, useBreadcrumbs, useBuyerLocation, useSignIn } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { PlacePicker } from './PlacePicker';
 import { RatingLabel, SlotPicker, VehicleHero, useGoToCheckout, useServiceVehicleRef, useServicesFormat } from './servicesUi';
@@ -37,6 +37,7 @@ const MIN_PHOTOS = 3;
 export function QuoteRequestPage() {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signIn = useSignIn();
   const [params] = useSearchParams();
   const inspectionId = params.get('inspeccion');
   const [vehicle, setVehicle] = useServiceVehicleRef();
@@ -68,7 +69,7 @@ export function QuoteRequestPage() {
       <div className="m-svc m-svc--narrow">
         <h1>{t('carServices.quote.title')}</h1>
         <p className="m-svc-muted">{t('carServices.quote.subtitle', { hours: info.data?.quoteResponseHours ?? 24 })}</p>
-        <Button onClick={() => void auth.signinRedirect()}>{t('carServices.quote.signIn')}</Button>
+        <Button onClick={() => signIn()}>{t('carServices.quote.signIn')}</Button>
       </div>
     );
   }

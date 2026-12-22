@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useInstallations, usePurchaseServices, type Installation, type ServiceSlot } from '@motoria/api';
-import { Button, ErrorAlert } from '@motoria/ui';
+import { Button, ErrorAlert, useSignIn } from '@motoria/ui';
 import { SlotPicker, useGoToCheckout, useServicesFormat, vehicleFromParams } from './servicesUi';
 import './servicios.css';
 
@@ -12,6 +12,7 @@ import './servicios.css';
 export function InstallOffer({ offerId, quantity }: { offerId: string; quantity: number }) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signIn = useSignIn();
   const vehicle = vehicleFromParams(new URLSearchParams(window.location.search));
   const installations = useInstallations(offerId, vehicle);
   const purchase = usePurchaseServices();
@@ -60,7 +61,7 @@ export function InstallOffer({ offerId, quantity }: { offerId: string; quantity:
               {t('carServices.install.buy')}
             </Button>
           ) : (
-            <Button onClick={() => void auth.signinRedirect()}>{t('carServices.detail.signIn')}</Button>
+            <Button onClick={() => signIn()}>{t('carServices.detail.signIn')}</Button>
           )}
         </>
       ) : null}

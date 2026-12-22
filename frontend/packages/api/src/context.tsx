@@ -18,15 +18,29 @@ export interface ApiProviderProps {
   uploadLimits?: UploadLimits;
   /** La sesión guardada ya no vale (401 con token): la app la descarta. */
   onUnauthorized?: () => void;
+  /** Renueva la sesión en silencio ante un 401 (signinSilent) y devuelve el token nuevo, o undefined. */
+  refreshAccessToken?: () => Promise<string | undefined>;
+  /** Tiempo máximo de una petición JSON en milisegundos (60 s por defecto). */
+  requestTimeoutMs?: number;
   children: ReactNode;
 }
 
-export function ApiProvider({ baseUrl, accessToken, uploadLimits, onUnauthorized, children }: ApiProviderProps) {
+export function ApiProvider({
+  baseUrl,
+  accessToken,
+  uploadLimits,
+  onUnauthorized,
+  refreshAccessToken,
+  requestTimeoutMs,
+  children,
+}: ApiProviderProps) {
   const tokenRef = useRef<string | undefined>(accessToken);
   tokenRef.current = accessToken;
   const signedIn = Boolean(accessToken);
   const unauthorizedRef = useRef(onUnauthorized);
   unauthorizedRef.current = onUnauthorized;
+  const refreshRef = useRef(refreshAccessToken);
+  refreshRef.current = refreshAccessToken;
 
   const value = useMemo<ApiContextValue>(
     () => ({
@@ -34,11 +48,18 @@ export function ApiProvider({ baseUrl, accessToken, uploadLimits, onUnauthorized
         baseUrl,
         getAccessToken: () => tokenRef.current,
         onUnauthorized: () => unauthorizedRef.current?.(),
+        refreshAccessToken: async () => {
+          const renewed = await refreshRef.current?.();
+          // El token renovado se usa de inmediato, sin esperar a que React vuelva a pintar el proveedor.
+          if (renewed) tokenRef.current = renewed;
+          return renewed;
+        },
+        timeoutMs: requestTimeoutMs,
       }),
       uploadLimits: uploadLimits ?? DEFAULT_UPLOAD_LIMITS,
       signedIn,
     }),
-    [baseUrl, uploadLimits, signedIn],
+    [baseUrl, uploadLimits, signedIn, requestTimeoutMs],
   );
 
   return <ApiContext.Provider value={value}>{children}</ApiContext.Provider>;

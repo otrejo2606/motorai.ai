@@ -3452,3 +3452,29 @@ fieldset.m-choice {
 .m-admin__crumbs .m-crumbs__current {
   font-weight: 700;
 }
+
+/* Pantalla de error global (ErrorBoundary) y espera de una ruta en carga diferida. */
+.m-error-screen {
+  max-width: 34rem;
+  margin: 3rem auto;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+.m-error-screen__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+}
+.m-error-screen__body {
+  margin: 0 0 1.5rem;
+  color: var(--m-color-muted);
+}
+.m-error-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+/* Reserva de altura mientras llega el código de la pantalla: el pie no sube y vuelve a bajar. */
+.m-route-fallback {
+  min-height: 70vh;
+}

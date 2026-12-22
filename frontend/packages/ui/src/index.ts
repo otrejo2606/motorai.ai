@@ -46,10 +46,16 @@ export {
   MotoriaAuthProvider,
   RequireAuth,
   RequireRole,
+  SignInCallback,
+  registrationEndpoint,
+  setPendingAction,
+  startSignUp,
+  takePendingAction,
   useRoles,
   useSignIn,
   useSignUp,
 } from './auth';
+export { ErrorBoundary, ErrorScreen, RouteSuspense, lazyNamed } from './components/errorBoundary';
 export type { OidcSettings } from './auth';
 export { UserMenu } from './components/userMenu';
 export type { UserMenuProps } from './components/userMenu';

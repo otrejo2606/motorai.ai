@@ -22,6 +22,9 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORIT
     VITE_ENVIRONMENT_LABEL=$VITE_ENVIRONMENT_LABEL VITE_MOTORIA_WHATSAPP=$VITE_MOTORIA_WHATSAPP \
     VITE_SPONSORS_ENABLED=$VITE_SPONSORS_ENABLED VITE_MOTORIA_PRIVACY_EMAIL=$VITE_MOTORIA_PRIVACY_EMAIL
 RUN npm run build --workspace @motoria/$APP && mv apps/$APP/dist /dist
+# Copias .gz de los archivos de texto para gzip_static (nginx/default.conf): se comprimen una vez, al máximo.
+RUN find /dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.svg' -o -name '*.wasm' -o -name '*.json' \) \
+      -size +1k -exec gzip -9 -k {} \;
 
 # nginx sin privilegios (usuario nginx, uid 101; mismo nginx 1.27.5): escucha en 8080 (nginx/default.conf).
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine

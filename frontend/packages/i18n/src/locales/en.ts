@@ -967,9 +967,17 @@ export const en: Messages = {
       noListing: 'No listing',
     },
   },
+  errorBoundary: {
+    title: 'Something went wrong',
+    body: 'This screen could not be displayed. Reload the page; if the problem continues, go back to the home page and try again in a few minutes.',
+    reload: 'Reload the page',
+    home: 'Go to home',
+  },
   notFound: {
     title: 'Page not found',
     back: 'Go to home',
+    backofficeBody: 'The address you opened does not exist in the backoffice. Check the link or use the menu.',
+    backofficeBack: 'Go to the dashboard',
   },
   validation: {
     amountFormat: 'Use digits only, with a comma or space for thousands and a dot for up to two decimals.',
@@ -1110,6 +1118,7 @@ export const en: Messages = {
     NOT_LISTING_OWNER: 'Only the seller who owns the listing can do this.',
     UNKNOWN: 'An unexpected error occurred. Please try again.',
     NETWORK_ERROR: 'Cannot reach the server. Check your connection and try again.',
+    TIMEOUT: 'The server took too long to respond. Try again in a moment.',
     UNAUTHORIZED: 'Your session expired. Please sign in again.',
     FORBIDDEN: 'You are not allowed to perform this action.',
     CONFLICT: 'The record changed in the meantime. Reload and try again.',

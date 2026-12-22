@@ -1,69 +1,83 @@
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from 'react-oidc-context';
-import { AdminShell, Loading, RequireAuth, RequireRole, UserMenu, useRoles, type AdminNavGroup } from '@motoria/ui';
+import {
+  AdminShell,
+  ErrorBoundary,
+  RequireRole,
+  RouteSuspense,
+  SignInCallback,
+  UserMenu,
+  lazyNamed,
+  useRoles,
+  type AdminNavGroup,
+} from '@motoria/ui';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { ADMIN_ROLES, STAFF_ROLES, appConfig, oidcSettings } from './config';
-import { RegistryReviewsPage } from './pages/RegistryReviewsPage';
-import { RegistryReviewDetailPage } from './pages/RegistryReviewDetailPage';
-import { RegistryRequestsPage } from './pages/RegistryRequestsPage';
-import { IdentityVerificationsPage } from './pages/IdentityVerificationsPage';
-import { PersonRegistryPage } from './pages/PersonRegistryPage';
-import { ListingsQueuePage } from './pages/ListingsQueuePage';
-import { ListingReviewPage } from './pages/ListingReviewPage';
-import { PhotoProtocolPage } from './pages/PhotoProtocolPage';
-import { PhotoReviewsPage } from './pages/PhotoReviewsPage';
-import { SuspendedTrustSealsPage } from './pages/SuspendedTrustSealsPage';
-import { ListingQuestionsReviewPage } from './pages/ListingQuestionsReviewPage';
-import { TiveCardsPage } from './pages/TiveCardsPage';
-import { TiveReviewPage } from './pages/TiveReviewPage';
-import { NotariesPage } from './pages/NotariesPage';
-import { NotaryDetailPage } from './pages/NotaryDetailPage';
-import { SafePointsPage } from './pages/SafePointsPage';
-import { AppointmentsQueuePage } from './pages/AppointmentsQueuePage';
-import { TransfersQueuePage } from './pages/TransfersQueuePage';
-import { NotaryCaseDetailPage, NotarySettingsPage } from './pages/notary-cases/NotaryCaseAdminPage';
-import { InspectionsPage } from './pages/InspectionsPage';
-import { InspectionReviewPage } from './pages/InspectionReviewPage';
-import { PartnersPage } from './pages/PartnersPage';
-import { AuditLogPage } from './pages/AuditLogPage';
-import { ExchangeRatesPage } from './pages/ExchangeRatesPage';
-import { PartnerDetailPage } from './pages/PartnerDetailPage';
-import { ChecklistPage } from './pages/ChecklistPage';
-import { PricingInferencesPage } from './pages/PricingInferencesPage';
-import { ReferencePricesPage } from './pages/ReferencePricesPage';
-import { RunningCostsPage } from './pages/RunningCostsPage';
-import { CatalogPage } from './pages/CatalogPage';
-import { DtcCodesPage } from './pages/DtcCodesPage';
-import { CatalogPendingPage } from './pages/CatalogPendingPage';
-import { PaymentsPage } from './pages/PaymentsPage';
-import { VerificationOrderDetailPage } from './pages/VerificationOrderDetailPage';
-import { VerificationOrdersPage } from './pages/VerificationOrdersPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { SocialPostsPage } from './pages/SocialPostsPage';
-import { SocialPostDetailPage } from './pages/SocialPostDetailPage';
-import { SocialVideosPage } from './pages/SocialVideosPage';
-import { SocialVideoDetailPage } from './pages/SocialVideoDetailPage';
-import { BanksPage } from './pages/BanksPage';
-import { CreditApplicationsPage } from './pages/CreditApplicationsPage';
-import { FinancingSettlementsPage } from './pages/FinancingSettlementsPage';
-import { CoverageRequestsPage } from './pages/coverage/CoverageRequestsPage';
-import { CoverageRequestDetailPage } from './pages/coverage/CoverageRequestDetailPage';
-import { CoverageClaimsPage } from './pages/coverage/CoverageClaimsPage';
-import { CoverageClaimDetailPage } from './pages/coverage/CoverageClaimDetailPage';
-import { CoveragePartnersPage } from './pages/coverage/CoveragePartnersPage';
-import { IncludedWarrantiesPage } from './pages/coverage/IncludedWarrantiesPage';
-import { ReconciliationPage } from './pages/coverage/ReconciliationPage';
-import { InsuranceQuotesPage } from './pages/coverage/InsuranceQuotesPage';
-import { InsuranceQuoteDetailPage } from './pages/coverage/InsuranceQuoteDetailPage';
-import { GaragePage } from './pages/garage/GaragePage';
-import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
-import { AssistedSaleDetailPage, AssistedSalesPage } from './pages/AssistedSalesPage';
-import { OmniaBrainPage } from './pages/omniabrain/OmniaBrainPage';
-import { HighEndAdminPage } from './pages/highend/HighEndAdminPage';
-import { PartsAdminPage } from './pages/parts/PartsAdminPage';
-import { FiscalStatsPage } from './pages/fiscal/FiscalStatsPage';
-import { ServicesAdminPage } from './pages/ServicesAdminPage';
+
+// Cada pantalla se descarga al visitar su ruta (React.lazy): el paquete inicial solo trae el armazón y el inicio.
+const RegistryReviewsPage = lazyNamed(() => import('./pages/RegistryReviewsPage'), 'RegistryReviewsPage');
+const RegistryReviewDetailPage = lazyNamed(() => import('./pages/RegistryReviewDetailPage'), 'RegistryReviewDetailPage');
+const RegistryRequestsPage = lazyNamed(() => import('./pages/RegistryRequestsPage'), 'RegistryRequestsPage');
+const IdentityVerificationsPage = lazyNamed(() => import('./pages/IdentityVerificationsPage'), 'IdentityVerificationsPage');
+const PersonRegistryPage = lazyNamed(() => import('./pages/PersonRegistryPage'), 'PersonRegistryPage');
+const ListingsQueuePage = lazyNamed(() => import('./pages/ListingsQueuePage'), 'ListingsQueuePage');
+const ListingReviewPage = lazyNamed(() => import('./pages/ListingReviewPage'), 'ListingReviewPage');
+const PhotoProtocolPage = lazyNamed(() => import('./pages/PhotoProtocolPage'), 'PhotoProtocolPage');
+const PhotoReviewsPage = lazyNamed(() => import('./pages/PhotoReviewsPage'), 'PhotoReviewsPage');
+const SuspendedTrustSealsPage = lazyNamed(() => import('./pages/SuspendedTrustSealsPage'), 'SuspendedTrustSealsPage');
+const ListingQuestionsReviewPage = lazyNamed(() => import('./pages/ListingQuestionsReviewPage'), 'ListingQuestionsReviewPage');
+const TiveCardsPage = lazyNamed(() => import('./pages/TiveCardsPage'), 'TiveCardsPage');
+const TiveReviewPage = lazyNamed(() => import('./pages/TiveReviewPage'), 'TiveReviewPage');
+const NotariesPage = lazyNamed(() => import('./pages/NotariesPage'), 'NotariesPage');
+const NotaryDetailPage = lazyNamed(() => import('./pages/NotaryDetailPage'), 'NotaryDetailPage');
+const SafePointsPage = lazyNamed(() => import('./pages/SafePointsPage'), 'SafePointsPage');
+const AppointmentsQueuePage = lazyNamed(() => import('./pages/AppointmentsQueuePage'), 'AppointmentsQueuePage');
+const TransfersQueuePage = lazyNamed(() => import('./pages/TransfersQueuePage'), 'TransfersQueuePage');
+const NotaryCaseDetailPage = lazyNamed(() => import('./pages/notary-cases/NotaryCaseAdminPage'), 'NotaryCaseDetailPage');
+const NotarySettingsPage = lazyNamed(() => import('./pages/notary-cases/NotaryCaseAdminPage'), 'NotarySettingsPage');
+const InspectionsPage = lazyNamed(() => import('./pages/InspectionsPage'), 'InspectionsPage');
+const InspectionReviewPage = lazyNamed(() => import('./pages/InspectionReviewPage'), 'InspectionReviewPage');
+const PartnersPage = lazyNamed(() => import('./pages/PartnersPage'), 'PartnersPage');
+const AuditLogPage = lazyNamed(() => import('./pages/AuditLogPage'), 'AuditLogPage');
+const ExchangeRatesPage = lazyNamed(() => import('./pages/ExchangeRatesPage'), 'ExchangeRatesPage');
+const PartnerDetailPage = lazyNamed(() => import('./pages/PartnerDetailPage'), 'PartnerDetailPage');
+const ChecklistPage = lazyNamed(() => import('./pages/ChecklistPage'), 'ChecklistPage');
+const PricingInferencesPage = lazyNamed(() => import('./pages/PricingInferencesPage'), 'PricingInferencesPage');
+const ReferencePricesPage = lazyNamed(() => import('./pages/ReferencePricesPage'), 'ReferencePricesPage');
+const RunningCostsPage = lazyNamed(() => import('./pages/RunningCostsPage'), 'RunningCostsPage');
+const CatalogPage = lazyNamed(() => import('./pages/CatalogPage'), 'CatalogPage');
+const DtcCodesPage = lazyNamed(() => import('./pages/DtcCodesPage'), 'DtcCodesPage');
+const CatalogPendingPage = lazyNamed(() => import('./pages/CatalogPendingPage'), 'CatalogPendingPage');
+const PaymentsPage = lazyNamed(() => import('./pages/PaymentsPage'), 'PaymentsPage');
+const VerificationOrderDetailPage = lazyNamed(() => import('./pages/VerificationOrderDetailPage'), 'VerificationOrderDetailPage');
+const VerificationOrdersPage = lazyNamed(() => import('./pages/VerificationOrdersPage'), 'VerificationOrdersPage');
+const DashboardPage = lazyNamed(() => import('./pages/DashboardPage'), 'DashboardPage');
+const SocialPostsPage = lazyNamed(() => import('./pages/SocialPostsPage'), 'SocialPostsPage');
+const SocialPostDetailPage = lazyNamed(() => import('./pages/SocialPostDetailPage'), 'SocialPostDetailPage');
+const SocialVideosPage = lazyNamed(() => import('./pages/SocialVideosPage'), 'SocialVideosPage');
+const SocialVideoDetailPage = lazyNamed(() => import('./pages/SocialVideoDetailPage'), 'SocialVideoDetailPage');
+const BanksPage = lazyNamed(() => import('./pages/BanksPage'), 'BanksPage');
+const CreditApplicationsPage = lazyNamed(() => import('./pages/CreditApplicationsPage'), 'CreditApplicationsPage');
+const FinancingSettlementsPage = lazyNamed(() => import('./pages/FinancingSettlementsPage'), 'FinancingSettlementsPage');
+const CoverageRequestsPage = lazyNamed(() => import('./pages/coverage/CoverageRequestsPage'), 'CoverageRequestsPage');
+const CoverageRequestDetailPage = lazyNamed(() => import('./pages/coverage/CoverageRequestDetailPage'), 'CoverageRequestDetailPage');
+const CoverageClaimsPage = lazyNamed(() => import('./pages/coverage/CoverageClaimsPage'), 'CoverageClaimsPage');
+const CoverageClaimDetailPage = lazyNamed(() => import('./pages/coverage/CoverageClaimDetailPage'), 'CoverageClaimDetailPage');
+const CoveragePartnersPage = lazyNamed(() => import('./pages/coverage/CoveragePartnersPage'), 'CoveragePartnersPage');
+const IncludedWarrantiesPage = lazyNamed(() => import('./pages/coverage/IncludedWarrantiesPage'), 'IncludedWarrantiesPage');
+const ReconciliationPage = lazyNamed(() => import('./pages/coverage/ReconciliationPage'), 'ReconciliationPage');
+const InsuranceQuotesPage = lazyNamed(() => import('./pages/coverage/InsuranceQuotesPage'), 'InsuranceQuotesPage');
+const InsuranceQuoteDetailPage = lazyNamed(() => import('./pages/coverage/InsuranceQuoteDetailPage'), 'InsuranceQuoteDetailPage');
+const GaragePage = lazyNamed(() => import('./pages/garage/GaragePage'), 'GaragePage');
+const WhatsAppPage = lazyNamed(() => import('./pages/whatsapp/WhatsAppPage'), 'WhatsAppPage');
+const AssistedSaleDetailPage = lazyNamed(() => import('./pages/AssistedSalesPage'), 'AssistedSaleDetailPage');
+const AssistedSalesPage = lazyNamed(() => import('./pages/AssistedSalesPage'), 'AssistedSalesPage');
+const OmniaBrainPage = lazyNamed(() => import('./pages/omniabrain/OmniaBrainPage'), 'OmniaBrainPage');
+const HighEndAdminPage = lazyNamed(() => import('./pages/highend/HighEndAdminPage'), 'HighEndAdminPage');
+const PartsAdminPage = lazyNamed(() => import('./pages/parts/PartsAdminPage'), 'PartsAdminPage');
+const FiscalStatsPage = lazyNamed(() => import('./pages/fiscal/FiscalStatsPage'), 'FiscalStatsPage');
+const ServicesAdminPage = lazyNamed(() => import('./pages/ServicesAdminPage'), 'ServicesAdminPage');
 
 function Admin({ children }: { children: ReactNode }) {
   return (
@@ -83,7 +97,7 @@ function Staff({ children }: { children: ReactNode }) {
 
 export function App() {
   const { t } = useTranslation();
-  const auth = useAuth();
+  const location = useLocation();
   const roles = useRoles(oidcSettings.rolesClaim);
   const isAdmin = ADMIN_ROLES.some((role) => roles.includes(role));
 
@@ -207,22 +221,11 @@ export function App() {
       environment={appConfig.environmentLabel}
       actions={<UserMenu rolesClaim={oidcSettings.rolesClaim} accountUrl={oidcSettings.authority ? oidcSettings.authority + '/account' : ''} />}
     >
+      <ErrorBoundary resetKey={location.pathname}>
+      <RouteSuspense>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route
-          path="/callback"
-          element={
-            auth.error ? (
-              <RequireAuth>
-                <Navigate to="/" replace />
-              </RequireAuth>
-            ) : auth.isAuthenticated ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <Loading />
-            )
-          }
-        />
+        <Route path="/callback" element={<SignInCallback fallback="/dashboard" />} />
         <Route path="/dashboard" element={<Staff><DashboardPage groups={groups} /></Staff>} />
         <Route path="/registry-reviews" element={<Staff><RegistryReviewsPage /></Staff>} />
         <Route path="/registry-reviews/:vehicleId" element={<Staff><RegistryReviewDetailPage /></Staff>} />
@@ -293,8 +296,10 @@ export function App() {
         <Route path="/catalog" element={<Admin><CatalogPage /></Admin>} />
         <Route path="/catalog/pending" element={<Admin><CatalogPendingPage /></Admin>} />
         <Route path="/catalog/obd-codes" element={<Admin><DtcCodesPage /></Admin>} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Staff><NotFoundPage /></Staff>} />
       </Routes>
+      </RouteSuspense>
+      </ErrorBoundary>
     </AdminShell>
   );
 }
