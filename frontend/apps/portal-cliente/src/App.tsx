@@ -14,6 +14,7 @@ import { PartnerApplyPage } from './pages/partner/PartnerApplyPage';
 import { PartnerAppointmentsPage } from './pages/partner/PartnerAppointmentsPage';
 import { PartnerCapturePage } from './pages/partner/PartnerCapturePage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
+import { SafetyTipsPage } from './pages/SafetyTipsPage';
 import { MyListingsPage } from './pages/MyListingsPage';
 import { PromotePage } from './pages/promote/PromotePage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -159,6 +160,7 @@ export function App() {
         <Route path="/cuadraciclos" element={<Navigate replace to="/search?category=ATV" />} />
         <Route path="/casas-rodantes" element={<Navigate replace to="/search?category=RV" />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
+        <Route path="/consejos-seguridad" element={<SafetyTipsPage />} />
         {/* Simulador de credito: publico; la capacidad de pago aparece con sesion y perfil financiero. */}
         <Route path="/listings/:id/financing" element={<CreditSimulatorPage />} />
         <Route

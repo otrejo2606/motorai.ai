@@ -1,0 +1,17 @@
+/* Consejo corto de seguridad junto a «Contactar al vendedor». */
+.m-safety-note {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--m-surface-muted, #f1f5f9);
+  color: var(--m-text, #0f172a);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.m-safety-note svg { flex: none; margin-top: 0.1rem; color: var(--m-success, #15803d); }
+.m-safety-note p { margin: 0; }
+.m-safety-note a { font-weight: 600; }
+.m-safety-note--compact { margin: 0.5rem 1rem 0; font-size: 0.8rem; }

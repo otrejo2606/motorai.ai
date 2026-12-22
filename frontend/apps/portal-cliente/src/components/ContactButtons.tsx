@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { sellerWhatsappHref, verifyRequestHref } from '@motoria/api';
+import { SafetyTipsNote } from './SafetyTips';
 import './contact-buttons.css';
 
 export interface ContactButtonsProps {
@@ -71,6 +72,7 @@ export function ContactButtons({
           <p className="m-contact__hint">{t('commercial.contact.verifyHint')}</p>
         </li>
       </ul>
+      <SafetyTipsNote />
     </section>
   );
 }

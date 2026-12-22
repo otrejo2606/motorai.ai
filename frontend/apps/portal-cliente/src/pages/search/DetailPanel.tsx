@@ -14,6 +14,7 @@ import { appConfig } from '../../config';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { ListingSealModules } from '../../components/ListingSealModules';
 import { PhotoLightbox } from '../../components/PhotoLightbox';
+import { SafetyTipsNote } from '../../components/SafetyTips';
 import { NotInterestedButton, listingName } from './ResultCard';
 import { daysSincePublished } from './resultTags';
 import { fairPricePosition } from './fairPriceMeter';
@@ -242,6 +243,7 @@ export const DetailPanel = forwardRef<HTMLElement, DetailPanelProps>(function De
           {t('searchSplit.panel.fullListing')} <span aria-hidden="true">↗</span>
         </Link>
       </div>
+      <SafetyTipsNote compact />
 
       <div className="m-panel__body">
         {photos.length > 0 ? (
