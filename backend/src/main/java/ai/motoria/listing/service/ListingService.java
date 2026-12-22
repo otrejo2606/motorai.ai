@@ -340,7 +340,10 @@ public class ListingService {
     }
 
     private PageResponse<ListingSummaryResponse> toPage(PanacheQuery<Listing> query, int page, int size) {
-        List<ListingSummaryResponse> items = query.list().stream().map(listingMapper::toSummary).toList();
+        // Own listings and the backoffice tray: privileged cards (with the vehicle id to resume the wizard).
+        List<ListingSummaryResponse> items = query.list().stream()
+                .map(listing -> listingMapper.toSummary(listing, true))
+                .toList();
         return new PageResponse<>(items, page, size, query.count());
     }
 

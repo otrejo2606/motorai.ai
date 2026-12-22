@@ -94,6 +94,20 @@ public class VehicleRegistryLookupApplier {
             return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
                     VehicleErrorCodes.VEHICLE_REGISTRY_QUOTA_EXHAUSTED));
         }
+        if (purpose == RegistryLookupPurpose.SELLER_LOOKUP) {
+            // Each query is paid: a seller (or many sellers on one plate) cannot drain the global quota.
+            Instant today = startOfToday();
+            if (requester != null && registryLookupRepository.countRequestedBySince(requester, purpose, today)
+                    >= settings.dailyQuotaPerUser()) {
+                return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
+                        VehicleErrorCodes.VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED));
+            }
+            if (registryLookupRepository.countForVehicleSince(vehicleId, purpose, today)
+                    >= settings.dailyQuotaPerVehicle()) {
+                return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
+                        VehicleErrorCodes.VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED));
+            }
+        }
         return new Prepared(vehicle.getPlate(), null);
     }
 
@@ -167,7 +181,9 @@ public class VehicleRegistryLookupApplier {
         if (purpose != RegistryLookupPurpose.SELLER_LOOKUP || requester == null) {
             return List.of();
         }
+        // Only a verified identity number counts: a declared one proves nothing (see OwnershipPolicy).
         String sellerHash = userIdentityPort.findIdentity(requester)
+                .filter(identity -> identity.identityRank() >= VehicleService.VERIFIED_IDENTITY_RANK)
                 .map(UserIdentitySnapshot::idNumberHash)
                 .orElse(null);
         OwnershipMatch ownership = OwnershipPolicy.compare(

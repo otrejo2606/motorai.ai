@@ -24,6 +24,8 @@ public class VehicleRegistrySettings {
     static final Duration DEFAULT_AGREEMENT_MAX_AGE = Duration.ofDays(90);
     static final String DEFAULT_QUOTA_ZONE = "America/Costa_Rica";
     static final int DEFAULT_DAILY_QUOTA = 200;
+    static final int DEFAULT_DAILY_QUOTA_PER_USER = 5;
+    static final int DEFAULT_DAILY_QUOTA_PER_VEHICLE = 3;
 
     @ConfigProperty(name = "motoria.vehicle.registry.required-attributes", defaultValue = "BRAND,MODEL,YEAR,VIN,OWNER_ID_HASH")
     List<String> requiredAttributes;
@@ -50,6 +52,14 @@ public class VehicleRegistrySettings {
 
     @ConfigProperty(name = "motoria.vehicle.registry.daily-quota", defaultValue = "200")
     int dailyQuota = DEFAULT_DAILY_QUOTA;
+
+    /** Paid registry queries a seller may trigger per day, besides the global quota (0 or less: no lookups). */
+    @ConfigProperty(name = "motoria.vehicle.registry.daily-quota-per-user", defaultValue = "5")
+    int dailyQuotaPerUser = DEFAULT_DAILY_QUOTA_PER_USER;
+
+    /** Paid registry queries of one vehicle per day, whoever asks. */
+    @ConfigProperty(name = "motoria.vehicle.registry.daily-quota-per-vehicle", defaultValue = "3")
+    int dailyQuotaPerVehicle = DEFAULT_DAILY_QUOTA_PER_VEHICLE;
 
     @ConfigProperty(name = "motoria.vehicle.registry.quota-zone", defaultValue = DEFAULT_QUOTA_ZONE)
     String quotaZone;
@@ -112,6 +122,14 @@ public class VehicleRegistrySettings {
 
     public int dailyQuota() {
         return dailyQuota;
+    }
+
+    public int dailyQuotaPerUser() {
+        return dailyQuotaPerUser;
+    }
+
+    public int dailyQuotaPerVehicle() {
+        return dailyQuotaPerVehicle;
     }
 
     public ZoneId quotaZone() {

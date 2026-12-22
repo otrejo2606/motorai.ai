@@ -6,6 +6,7 @@ import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.UniqueViolations;
+import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.MediaPort;
 import ai.motoria.common.port.MediaSnapshot;
 import ai.motoria.common.port.OwnershipMatch;
@@ -40,6 +41,9 @@ public class VehicleService {
 
     static final String REGISTRY_DOCUMENT_KIND = "REGISTRY_DOCUMENT";
 
+    /** LEVEL_2: identity document checked with liveness; below it the identity number is only declared. */
+    public static final int VERIFIED_IDENTITY_RANK = 2;
+
     @Inject
     VehicleRepository vehicleRepository;
 
@@ -72,6 +76,9 @@ public class VehicleService {
 
     @Inject
     CurrentUser currentUser;
+
+    @Inject
+    ListingSalePort listingSalePort;
 
     /**
      * Returns the existing vehicle for the country and plate, or creates it in REGISTRY_PENDING.
@@ -113,9 +120,47 @@ public class VehicleService {
                 "The vehicle could not be created; try again");
     }
 
+    /** Internal read (registry checks of the listing and the analyst); never exposed to a caller as is. */
     @Transactional
     public VehicleResponse get(UUID vehicleId) {
         return toResponse(findVehicle(vehicleId));
+    }
+
+    /**
+     * Read of the caller: only who registered or last asked for the vehicle, a seller with a live listing of it, or the
+     * backoffice. Anyone else gets 404, as if the vehicle did not exist (the plate and the registry data are private).
+     */
+    @Transactional
+    public VehicleResponse getForCaller(UUID vehicleId) {
+        return toResponse(findAccessible(vehicleId));
+    }
+
+    /** Same check as {@link #findAccessible(UUID)}, in its own read transaction. */
+    @Transactional
+    public void requireAccess(UUID vehicleId) {
+        findAccessible(vehicleId);
+    }
+
+    /**
+     * @throws NotFoundException VEHICLE_NOT_FOUND when the vehicle does not exist or the caller cannot see it
+     */
+    public Vehicle findAccessible(UUID vehicleId) {
+        Vehicle vehicle = findVehicle(vehicleId);
+        if (!canAccess(vehicle)) {
+            throw new NotFoundException(VehicleErrorCodes.VEHICLE_NOT_FOUND, "Vehicle not found");
+        }
+        return vehicle;
+    }
+
+    boolean canAccess(Vehicle vehicle) {
+        if (currentUser.isBackoffice()) {
+            return true;
+        }
+        UUID callerId = currentUser.optionalId().orElse(null);
+        if (callerId == null) {
+            return false;
+        }
+        return callerId.equals(vehicle.getRequestedBy()) || listingSalePort.sellsVehicle(vehicle.getId(), callerId);
     }
 
     /**
@@ -125,7 +170,7 @@ public class VehicleService {
     @Transactional
     public VehicleResponse attachRegistryDocument(UUID vehicleId, UUID mediaId) {
         UUID callerId = currentUser.id();
-        Vehicle vehicle = findVehicle(vehicleId);
+        Vehicle vehicle = findAccessible(vehicleId);
         requireRegistryDocument(mediaId, callerId);
         attach(vehicle, mediaId, callerId);
         return toResponse(vehicle);
@@ -168,12 +213,24 @@ public class VehicleService {
                 .filter(amount -> chargePort.available())
                 .map(amount -> new FeeResponse(amount, settings.registryRequestCurrency()))
                 .orElse(null);
-        String ownerHash = vehicle.attributeValue(VehicleAttributeKey.OWNER_ID_HASH).orElse(null);
-        String callerHash = currentUser.optionalId()
-                .flatMap(userIdentityPort::findIdentity)
+        return vehicleMapper.toResponse(vehicle, fee, registryRequestRepository.existsOpen(vehicle.getId()),
+                ownerMatch(vehicle));
+    }
+
+    /**
+     * Whether the caller is the registry owner, only for a seller of the vehicle with a verified identity (a number
+     * typed in the profile proves nothing and would make this an oracle of who owns a plate). UNKNOWN otherwise.
+     */
+    OwnershipMatch ownerMatch(Vehicle vehicle) {
+        UUID callerId = currentUser.optionalId().orElse(null);
+        if (callerId == null || !listingSalePort.sellsVehicle(vehicle.getId(), callerId)) {
+            return OwnershipMatch.UNKNOWN;
+        }
+        String callerHash = userIdentityPort.findIdentity(callerId)
+                .filter(identity -> identity.identityRank() >= VERIFIED_IDENTITY_RANK)
                 .map(UserIdentitySnapshot::idNumberHash)
                 .orElse(null);
-        OwnershipMatch ownerMatch = OwnershipPolicy.compare(ownerHash, callerHash);
-        return vehicleMapper.toResponse(vehicle, fee, registryRequestRepository.existsOpen(vehicle.getId()), ownerMatch);
+        String ownerHash = vehicle.attributeValue(VehicleAttributeKey.OWNER_ID_HASH).orElse(null);
+        return OwnershipPolicy.compare(ownerHash, callerHash);
     }
 }

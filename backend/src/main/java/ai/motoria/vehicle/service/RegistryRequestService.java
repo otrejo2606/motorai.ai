@@ -69,7 +69,7 @@ public class RegistryRequestService {
             throw new BusinessRuleException(VehicleErrorCodes.REGISTRY_REQUEST_FEE_MISMATCH,
                     "The accepted fee does not match the current fee");
         }
-        Vehicle vehicle = vehicleService.findVehicle(vehicleId);
+        Vehicle vehicle = vehicleService.findAccessible(vehicleId);
         if (registryRequestRepository.existsOpen(vehicleId)) {
             throw new InvalidStateException(VehicleErrorCodes.REGISTRY_REQUEST_ALREADY_OPEN, "A request is already open");
         }

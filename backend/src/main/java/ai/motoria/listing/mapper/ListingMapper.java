@@ -70,7 +70,7 @@ public interface ListingMapper {
                 listing.getDescription(),
                 listing.getCategory(),
                 privileged ? listing.getSellerId() : null,
-                listing.getVehicleId(),
+                privileged ? listing.getVehicleId() : null,
                 privileged || !listing.isPriceOnRequest() ? listing.getPrice() : null,
                 listing.getCurrency(),
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMin() : null,
@@ -221,7 +221,15 @@ public interface ListingMapper {
                 attributes);
     }
 
+    /** Public card: never the vehicle id (it opens the vehicle record, which is only for its sellers). */
     default ListingSummaryResponse toSummary(Listing listing) {
+        return toSummary(listing, false);
+    }
+
+    /**
+     * @param privileged owner or backoffice: includes the vehicle id (to resume the sell wizard)
+     */
+    default ListingSummaryResponse toSummary(Listing listing, boolean privileged) {
         String cover = listing.findPhoto(COVER_SLOT)
                 .or(() -> listing.getPhotos().stream().findFirst())
                 .map(ListingPhoto::getPublicUrl)
@@ -240,7 +248,7 @@ public interface ListingMapper {
                 listing.getProvince(),
                 listing.getTrustLevel(),
                 cover,
-                listing.getVehicleId(),
+                privileged ? listing.getVehicleId() : null,
                 listing.getFuel(),
                 listing.getTransmission(),
                 listing.getTechnicalSpecs().drivetrain(),

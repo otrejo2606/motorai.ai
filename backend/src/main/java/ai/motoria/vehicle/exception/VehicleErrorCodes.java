@@ -17,6 +17,10 @@ public final class VehicleErrorCodes {
     public static final String VEHICLE_REGISTRY_NOT_CONFIGURED = "VEHICLE_REGISTRY_NOT_CONFIGURED";
     public static final String VEHICLE_REGISTRY_UNAVAILABLE = "VEHICLE_REGISTRY_UNAVAILABLE";
     public static final String VEHICLE_REGISTRY_QUOTA_EXHAUSTED = "VEHICLE_REGISTRY_QUOTA_EXHAUSTED";
+    /** The seller used up the registry lookups of the day (motoria.vehicle.registry.daily-quota-per-user). */
+    public static final String VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED = "VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED";
+    /** The vehicle used up the registry lookups of the day (motoria.vehicle.registry.daily-quota-per-vehicle). */
+    public static final String VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED = "VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED";
     public static final String REGISTRY_REQUEST_NOT_AVAILABLE = "REGISTRY_REQUEST_NOT_AVAILABLE";
     public static final String REGISTRY_REQUEST_FEE_MISMATCH = "REGISTRY_REQUEST_FEE_MISMATCH";
     public static final String REGISTRY_REQUEST_ALREADY_OPEN = "REGISTRY_REQUEST_ALREADY_OPEN";

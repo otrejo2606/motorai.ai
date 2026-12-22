@@ -55,10 +55,13 @@ public class VehicleRegistryLookupService {
     public RegistryLookupResponse lookup(UUID vehicleId) {
         // add-publicacion-pagada: with a publication fee the registry is queried after the payment, never before;
         // fresh registry data (or a verified document) is still shown, it costs nothing.
-        RegistryLookupResult result = run(vehicleId, currentUser.id(), RegistryLookupPurpose.SELLER_LOOKUP, false,
+        UUID requester = currentUser.id();
+        // Only a seller of the vehicle (or the backoffice) may spend a registry query on it; anyone else gets 404.
+        vehicleService.requireAccess(vehicleId);
+        RegistryLookupResult result = run(vehicleId, requester, RegistryLookupPurpose.SELLER_LOOKUP, false,
                 settings.publicationPaid());
         return new RegistryLookupResponse(result.status(), result.errorCode(), result.anomalies(),
-                vehicleService.get(vehicleId));
+                vehicleService.getForCaller(vehicleId));
     }
 
     /**

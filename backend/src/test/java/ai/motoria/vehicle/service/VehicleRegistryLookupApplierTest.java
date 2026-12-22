@@ -210,6 +210,48 @@ class VehicleRegistryLookupApplierTest {
     }
 
     @Test
+    void sellerOverTheDailyLimitShouldNotQuery() {
+        when(registryLookupRepository.countRequestedBySince(eq(seller), eq(RegistryLookupPurpose.SELLER_LOOKUP),
+                any(Instant.class))).thenReturn(5L);
+
+        VehicleRegistryLookupApplier.Prepared prepared = prepare(false);
+
+        assertFalse(prepared.callsProvider());
+        assertEquals(RegistryLookupStatus.QUOTA_EXHAUSTED, prepared.result().status());
+        assertEquals("VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED", prepared.result().errorCode());
+    }
+
+    @Test
+    void vehicleOverTheDailyLimitShouldNotQuery() {
+        when(registryLookupRepository.countForVehicleSince(eq(vehicle.getId()), eq(RegistryLookupPurpose.SELLER_LOOKUP),
+                any(Instant.class))).thenReturn(3L);
+
+        VehicleRegistryLookupApplier.Prepared prepared = prepare(false);
+
+        assertFalse(prepared.callsProvider());
+        assertEquals("VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED", prepared.result().errorCode());
+    }
+
+    @Test
+    void sellerLimitsShouldNotApplyToTheTransferRefresh() {
+        when(registryLookupRepository.countForVehicleSince(any(), any(), any(Instant.class))).thenReturn(99L);
+        when(registryLookupRepository.countRequestedBySince(any(), any(), any(Instant.class))).thenReturn(99L);
+
+        assertTrue(applier.prepare(vehicle.getId(), null, RegistryLookupPurpose.TRANSFER_BEFORE, true, "credid")
+                .callsProvider());
+    }
+
+    @Test
+    void declaredIdentityNumberShouldNotBeComparedWithTheOwner() {
+        when(userIdentityPort.findIdentity(seller))
+                .thenReturn(Optional.of(new UserIdentitySnapshot(seller, 1, "someone-else-hash", "CR")));
+
+        RegistryLookupResult result = apply(found(false), SELLER_HASH);
+
+        assertTrue(result.anomalies().isEmpty());
+    }
+
+    @Test
     void vehicleWaitingForTheAnalystCannotBeQueried() {
         vehicle.attachRegistryDocument(UUID.randomUUID(), seller, Instant.now(), Duration.ofDays(30));
 

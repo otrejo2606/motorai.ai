@@ -46,7 +46,7 @@ public class VehicleResource {
     @GET
     @Path("/{vehicleId}")
     public VehicleResponse get(@PathParam("vehicleId") UUID vehicleId) {
-        return vehicleService.get(vehicleId);
+        return vehicleService.getForCaller(vehicleId);
     }
 
     @POST
