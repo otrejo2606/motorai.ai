@@ -122,7 +122,7 @@ export function TiveReviewPage() {
       <p>
         <Link to="/tive-cards">{t('tive.bo.back')}</Link> ·{' '}
         <Link to={'/listings/' + encodeURIComponent(card.listingId)}>{t('tive.bo.openListing')}</Link> ·{' '}
-        <Badge tone="neutral">{t('tive.status.' + card.status)}</Badge> <Badge tone="neutral">{t('tive.readSource.' + (card.source ?? 'RULES'))}</Badge>
+        <Badge tone="neutral">{t('tive.status.' + card.status)}</Badge> <Badge tone={card.source === 'MANUAL' ? 'warning' : 'neutral'}>{t('tive.readSource.' + (card.source ?? 'RULES'))}</Badge>
       </p>
       {review.data.otherConfirmed ? <Alert tone="info">{t('tive.bo.otherConfirmed')}</Alert> : null}
       {card.reviewNote ? <Alert tone="info" title={t('tive.bo.noteTitle')}><p>{card.reviewNote}</p></Alert> : null}

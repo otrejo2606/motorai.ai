@@ -56,7 +56,15 @@ export function TiveUploadPanel({ listingId, showTitle = true }: { listingId: Uu
     if (!input || !read) return;
     try {
       // Una foto ya la leyo la IA en la vista previa: se envia lo leido para no preguntarle otra vez.
-      await submit.mutateAsync({ listingId, card: input, proposed: read.source === 'AI' ? read.data : null });
+      // El sello de la vista previa prueba que esos valores son los que leyó la IA del servidor.
+      const ai = read.source === 'AI';
+      await submit.mutateAsync({
+        listingId,
+        card: input,
+        proposed: ai ? read.data : null,
+        inferenceId: ai ? read.inferenceId : null,
+        previewToken: ai ? read.previewToken : null,
+      });
       reset();
       setSent(true);
     } catch {

@@ -6761,6 +6761,7 @@ export const en: Messages = {
     readSource: {
       RULES: 'PDF text',
       AI: 'Photo (AI)',
+      MANUAL: 'Seller data (no AI reading)',
     },
     checkLevel: {
       OK: 'OK',

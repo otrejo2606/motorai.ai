@@ -31,10 +31,17 @@ public final class TiveViews {
     }
 
     /**
-     * @param proposed what the preview read from a photo (the AI is not asked twice); ignored for a PDF with text,
-     *                 which the rules read again
+     * @param proposed     what the preview read from a photo (the AI is not asked twice); ignored for a PDF with text,
+     *                     which the rules read again
+     * @param inferenceId  the AI inference of the preview
+     * @param previewToken the server's seal over that preview: only with it, the same file and the same values the
+     *                     card counts as read by the AI; otherwise the values are the seller's (source MANUAL)
      */
-    public record SubmitRequest(@NotNull @Valid CardInput card, TiveData proposed) {
+    public record SubmitRequest(@NotNull @Valid CardInput card, TiveData proposed, UUID inferenceId,
+                                @Size(max = 100) String previewToken) {
+        public SubmitRequest(CardInput card, TiveData proposed) {
+            this(card, proposed, null, null);
+        }
     }
 
     public record DataRequest(@NotNull TiveData data) {
@@ -82,9 +89,16 @@ public final class TiveViews {
      *
      * @param source RULES (text of a PDF) or AI (photo or scanned PDF)
      */
+    /** {@code inferenceId} and {@code previewToken}: to send back with the card when it was read by the AI. */
     public record Preview(String fileName, String contentType, int sizeBytes, String source, boolean aiUsed,
                           String aiError, TiveData data, List<CheckView> checks, TiveCheckLevel worstCheck,
-                          AssessmentView assessment) {
+                          AssessmentView assessment, UUID inferenceId, String previewToken) {
+        public Preview(String fileName, String contentType, int sizeBytes, String source, boolean aiUsed,
+                       String aiError, TiveData data, List<CheckView> checks, TiveCheckLevel worstCheck,
+                       AssessmentView assessment) {
+            this(fileName, contentType, sizeBytes, source, aiUsed, aiError, data, checks, worstCheck, assessment, null,
+                    null);
+        }
     }
 
     /**

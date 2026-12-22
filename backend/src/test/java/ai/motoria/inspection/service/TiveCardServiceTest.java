@@ -35,6 +35,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.times;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -131,22 +133,51 @@ class TiveCardServiceTest {
         assertThrows(ForbiddenOperationException.class, () -> service.preview(LISTING, input("01-favorable.txt")));
     }
 
+    private static TiveViews.Preview photoPreview(TiveCardService service) {
+        when(service.readerPort.read(any())).thenReturn(new TiveReaderPort.TiveReading(true, null, UUID.randomUUID(),
+                Map.of("plate", "tve 202", "odometerKm", "60.125 Km", "validUntil", "noviembre 2027"),
+                List.of(new TiveReaderPort.Defect("8.3", "Llantas", "(8.3.4) Desgaste", "leve")), List.of()));
+        return service.preview(LISTING, input("06-foto-tive.png"));
+    }
+
     @Test
     void submitKeepsTheFileAsEvidenceAndDoesNotAskTheAiTwice() {
         TiveCardService service = service(SELLER, "DRAFT");
-        TiveData proposed = TiveCardParser.parse(new String(resource("02-favorable-leves.txt")));
+        TiveViews.Preview preview = photoPreview(service);
+        assertNotNull(preview.inferenceId());
+        assertNotNull(preview.previewToken());
 
-        TiveViews.Card card = service.submit(LISTING, new TiveViews.SubmitRequest(input("06-foto-tive.png"), proposed));
+        TiveViews.Card card = service.submit(LISTING, new TiveViews.SubmitRequest(input("06-foto-tive.png"),
+                preview.data(), preview.inferenceId(), preview.previewToken()));
 
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
         verify(service.mediaPort).storeGeneratedFile(key.capture(), any(), eq("image/png"));
         assertTrue(key.getValue().startsWith("generated/listing-tive/" + LISTING + "/"));
         assertFalse(key.getValue().contains("06-foto"));
-        verify(service.readerPort, never()).read(any());
-        verify(service.repository).persist(any(TiveCard.class));
+        verify(service.readerPort, times(1)).read(any());
+        ArgumentCaptor<TiveCard> stored = ArgumentCaptor.forClass(TiveCard.class);
+        verify(service.repository).persist(stored.capture());
         assertEquals(TiveCardStatus.PENDING_REVIEW, card.status());
         assertEquals("AI", card.source());
+        assertEquals(preview.inferenceId(), stored.getValue().getAiInferenceId());
         assertEquals("TVE202", card.data().plate());
+    }
+
+    @Test
+    void valuesWithoutTheServersPreviewOrChangedBySellerAreManual() {
+        TiveCardService service = service(SELLER, "DRAFT");
+        TiveData proposed = TiveCardParser.parse(new String(resource("02-favorable-leves.txt")));
+
+        TiveViews.Card unsealed = service.submit(LISTING, new TiveViews.SubmitRequest(input("06-foto-tive.png"),
+                proposed, UUID.randomUUID(), "00".repeat(32)));
+        assertEquals("MANUAL", unsealed.source(), "an inference id the server did not seal is not the AI's reading");
+
+        TiveViews.Preview preview = photoPreview(service);
+        TiveData edited = TiveCardParser.parse(new String(resource("02-favorable-leves.txt")));
+        TiveViews.Card changed = service.submit(LISTING, new TiveViews.SubmitRequest(input("06-foto-tive.png"),
+                edited, preview.inferenceId(), preview.previewToken()));
+        assertEquals("MANUAL", changed.source(), "values changed by the seller are not the AI's reading");
+        assertEquals("TVE202", changed.data().plate());
     }
 
     @Test

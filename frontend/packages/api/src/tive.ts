@@ -101,13 +101,17 @@ export interface TivePreview {
   checks: TiveCheck[];
   worstCheck: TiveCheckLevel;
   assessment: TiveAssessment;
+  /** Lectura de la IA sellada por el servidor: se reenvían con la tarjeta para que cuente como leída por la IA. */
+  inferenceId: Uuid | null;
+  previewToken: string | null;
 }
 
 export interface TiveCard {
   id: Uuid;
   listingId: Uuid;
   status: TiveCardStatus;
-  source: 'RULES' | 'AI' | null;
+  /** MANUAL: valores enviados por el vendedor que no son la lectura de la IA del servidor (los ve el analista). */
+  source: 'RULES' | 'AI' | 'MANUAL' | null;
   fileName: string | null;
   contentType: string | null;
   uploadedAt: IsoDateTime | null;
@@ -135,7 +139,7 @@ export interface TiveQueueItem {
   id: Uuid;
   listingId: Uuid;
   status: TiveCardStatus;
-  source: 'RULES' | 'AI';
+  source: 'RULES' | 'AI' | 'MANUAL';
   uploadedAt: IsoDateTime;
   plate: string | null;
   brand: string | null;
@@ -277,8 +281,25 @@ export function useSubmitTive() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ listingId, card, proposed }: { listingId: Uuid; card: TiveCardInput; proposed?: TiveData | null }) =>
-      client.post<TiveCard>('/listings/' + seg(listingId) + '/tive', { card, proposed: proposed ?? null }),
+    mutationFn: ({
+      listingId,
+      card,
+      proposed,
+      inferenceId,
+      previewToken,
+    }: {
+      listingId: Uuid;
+      card: TiveCardInput;
+      proposed?: TiveData | null;
+      inferenceId?: Uuid | null;
+      previewToken?: string | null;
+    }) =>
+      client.post<TiveCard>('/listings/' + seg(listingId) + '/tive', {
+        card,
+        proposed: proposed ?? null,
+        inferenceId: inferenceId ?? null,
+        previewToken: previewToken ?? null,
+      }),
     onSuccess: (_card, variables) => queryClient.invalidateQueries({ queryKey: tiveKeys.listing(variables.listingId) }),
   });
 }

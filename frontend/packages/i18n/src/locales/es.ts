@@ -6772,6 +6772,7 @@ export const es = {
     readSource: {
       RULES: 'Texto del PDF',
       AI: 'Foto (IA)',
+      MANUAL: 'Datos del vendedor (sin lectura de la IA)',
     },
     checkLevel: {
       OK: 'OK',

@@ -59,6 +59,9 @@ public class TiveCardService {
     static final String EVIDENCE_PREFIX = "generated/listing-tive/";
     static final String SOURCE_RULES = "RULES";
     static final String SOURCE_AI = "AI";
+    /** Values the seller sent that are not the server's AI reading of the preview (shown to the analyst). */
+    static final String SOURCE_MANUAL = "MANUAL";
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
     private static final ZoneId ZONE = ZoneId.of("America/Costa_Rica");
 
     @Inject
@@ -91,6 +94,12 @@ public class TiveCardService {
     @Inject
     ObjectMapper objectMapper;
 
+    /** Key of the seal of a preview read by the AI (base64); a random one per process when not configured. */
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "motoria.inspection.tive.preview-key")
+    java.util.Optional<String> previewKey = java.util.Optional.empty();
+
+    private byte[] previewSecret;
+
     /** What was read from the file, how, and the AI inference behind it. */
     record Reading(TiveData data, String source, boolean aiUsed, String aiError, UUID inferenceId) {
     }
@@ -106,9 +115,41 @@ public class TiveCardService {
         TiveViews.Expected expected = expected(listing);
         LocalDate today = today();
         List<TivePolicy.Check> checks = TivePolicy.validate(reading.data(), policyExpected(expected), settings.policy(), today);
+        String token = SOURCE_AI.equals(reading.source()) && reading.inferenceId() != null && reading.aiError() == null
+                ? previewToken(listingId, extracted.content(), reading.inferenceId(), reading.data()) : null;
         return new TiveViews.Preview(fileName(input), extracted.contentType(), extracted.content().length,
                 reading.source(), reading.aiUsed(), reading.aiError(), reading.data(), TiveViews.CheckView.of(checks),
-                TivePolicy.worst(checks), TiveViews.AssessmentView.of(TivePolicy.assess(reading.data(), settings.policy(), today)));
+                TivePolicy.worst(checks), TiveViews.AssessmentView.of(TivePolicy.assess(reading.data(), settings.policy(), today)),
+                token == null ? null : reading.inferenceId(), token);
+    }
+
+    /**
+     * Seal of what the server's AI read in a preview: listing, file, inference and the values (normalized). A submit
+     * counts as read by the AI only with the same seal.
+     */
+    String previewToken(UUID listingId, byte[] content, UUID inferenceId, TiveData data) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(previewSecret(), "HmacSHA256"));
+            String payload = listingId + "|" + sha256(content) + "|" + inferenceId + "|"
+                    + json(TiveCardParser.clean(data));
+            return java.util.HexFormat.of().formatHex(mac.doFinal(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private synchronized byte[] previewSecret() {
+        if (previewSecret == null) {
+            previewSecret = previewKey.filter(value -> !value.isBlank())
+                    .map(value -> java.util.Base64.getDecoder().decode(value.trim()))
+                    .orElseGet(() -> {
+                        byte[] random = new byte[32];
+                        RANDOM.nextBytes(random);
+                        return random;
+                    });
+        }
+        return previewSecret;
     }
 
     /**
@@ -120,7 +161,8 @@ public class TiveCardService {
     public TiveViews.Card submit(UUID listingId, TiveViews.SubmitRequest request) {
         ListingInspectionSnapshot listing = ownListing(listingId);
         TiveFileExtractor.Extracted extracted = extract(request.card());
-        Reading reading = read(listingId, extracted, request.proposed());
+        Reading reading = read(listingId, extracted, request.proposed(), request.inferenceId(),
+                request.previewToken());
         repository.listPendingOf(listingId).forEach(TiveCard::supersede);
         // Before the insert: at most one pending card per listing (partial unique index).
         repository.flush();
@@ -299,11 +341,27 @@ public class TiveCardService {
      * already read it ({@code proposed}), so the AI is not asked twice.
      */
     Reading read(UUID listingId, TiveFileExtractor.Extracted extracted, TiveData proposed) {
+        return read(listingId, extracted, proposed, null, null);
+    }
+
+    /**
+     * {@code proposed} counts as the AI's reading only with the inference and the seal of the server's preview of the
+     * same file and the same values; values without it (or changed by the seller) are stored as MANUAL, which the
+     * analyst sees.
+     */
+    Reading read(UUID listingId, TiveFileExtractor.Extracted extracted, TiveData proposed, UUID inferenceId,
+                 String token) {
         if (extracted.hasText()) {
             return new Reading(TiveCardParser.parse(extracted.text()), SOURCE_RULES, false, null, null);
         }
         if (proposed != null) {
-            return new Reading(TiveCardParser.clean(proposed), SOURCE_AI, true, null, null);
+            TiveData clean = TiveCardParser.clean(proposed);
+            boolean sealed = inferenceId != null && token != null && java.security.MessageDigest.isEqual(
+                    previewToken(listingId, extracted.content(), inferenceId, clean)
+                            .getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                    token.trim().toLowerCase(java.util.Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            return sealed ? new Reading(clean, SOURCE_AI, true, null, inferenceId)
+                    : new Reading(clean, SOURCE_MANUAL, false, null, null);
         }
         TiveReaderPort.TiveReading answer = readerPort.read(new TiveReaderPort.Request(listingId, extracted.imagesBase64()));
         if (!answer.ok()) {
