@@ -40,6 +40,17 @@ public final class PartsErrorCodes {
     public static final String PARTS_SETTLEMENT_PAID = "PARTS_SETTLEMENT_PAID";
     /** Too many orders to pay at the store still open (for the buyer, or at this store). */
     public static final String PARTS_IN_STORE_LIMIT = "PARTS_IN_STORE_LIMIT";
+    /** add-accesorios-compatibles: the vehicle (garage car of another person, unpublished listing) is not found. */
+    public static final String PARTS_VEHICLE_NOT_FOUND = "PARTS_VEHICLE_NOT_FOUND";
+    public static final String PARTS_VEHICLE_INVALID = "PARTS_VEHICLE_INVALID";
+    public static final String PARTS_WHEEL_SPEC_NOT_FOUND = "PARTS_WHEEL_SPEC_NOT_FOUND";
+    public static final String PARTS_WHEEL_SPEC_INVALID = "PARTS_WHEEL_SPEC_INVALID";
+    public static final String PARTS_KIT_NOT_FOUND = "PARTS_KIT_NOT_FOUND";
+    public static final String PARTS_KIT_INVALID = "PARTS_KIT_INVALID";
+    /** An item of the kit is paused, out of stock or its store is not active: the discount does not apply. */
+    public static final String PARTS_KIT_UNAVAILABLE = "PARTS_KIT_UNAVAILABLE";
+    /** The kit discount is money Motoria gives up: only ADMIN changes it. */
+    public static final String PARTS_KIT_DISCOUNT_ADMIN_ONLY = "PARTS_KIT_DISCOUNT_ADMIN_ONLY";
 
     private PartsErrorCodes() {
     }

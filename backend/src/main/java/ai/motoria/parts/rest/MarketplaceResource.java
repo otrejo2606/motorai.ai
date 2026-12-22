@@ -2,6 +2,7 @@ package ai.motoria.parts.rest;
 
 import ai.motoria.common.domain.TireSize;
 import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.parts.dto.FitViews;
 import ai.motoria.parts.dto.PartsRequests;
 import ai.motoria.parts.dto.PartsViews;
 import ai.motoria.parts.exception.PartsErrorCodes;
@@ -10,6 +11,7 @@ import ai.motoria.parts.service.CatalogService;
 import ai.motoria.parts.service.CategoryService;
 import ai.motoria.parts.service.ProductQuery;
 import ai.motoria.parts.service.StoreService;
+import ai.motoria.parts.service.VehicleFitService;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -52,6 +54,9 @@ public class MarketplaceResource {
 
     @Inject
     StoreService storeService;
+
+    @Inject
+    VehicleFitService fitService;
 
     @GET
     @Path("/home")
@@ -131,6 +136,35 @@ public class MarketplaceResource {
     @PermitAll
     public PartsViews.Context context(@QueryParam("listingId") UUID listingId) {
         return catalogService.context(listingId);
+    }
+
+    /**
+     * «Accesorios para su carro» (add-accesorios-compatibles) for a published listing or for make/model/year written
+     * by hand. A car of «Mi Garaje» goes through {@code /me/parts/for-vehicle/{carId}} (owner only).
+     */
+    @GET
+    @Path("/for-vehicle")
+    @PermitAll
+    public FitViews.ForVehicle forVehicle(@QueryParam("listingId") UUID listingId,
+                                          @QueryParam("make") String make,
+                                          @QueryParam("model") String model,
+                                          @QueryParam("year") Integer year,
+                                          @QueryParam("drivetrain") String drivetrain,
+                                          @QueryParam("bodyType") String bodyType,
+                                          @QueryParam("tireSize") String tireSize,
+                                          @QueryParam("section") String section,
+                                          @QueryParam("page") @DefaultValue("0") int page,
+                                          @QueryParam("size") @DefaultValue("8") int pageSize) {
+        VehicleFitService.Paging paging = new VehicleFitService.Paging(section, page, pageSize);
+        if (listingId != null) {
+            return fitService.forListing(listingId, paging);
+        }
+        if (make == null || make.isBlank()) {
+            throw new InvalidRequestException(PartsErrorCodes.PARTS_VEHICLE_INVALID, "A listing or a make is needed",
+                    List.of("make"));
+        }
+        return fitService.forManual(new VehicleFitService.Manual(make, model, year, drivetrain, bodyType, tireSize),
+                paging);
     }
 
     @POST
