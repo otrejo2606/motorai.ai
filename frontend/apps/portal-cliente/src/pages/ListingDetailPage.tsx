@@ -352,7 +352,7 @@ export function ListingDetailPage() {
       ) : null}
 
 
-      <div className="m-grid">
+      <div className="m-grid m-grid--fit">
         {/* «Tomado del registro» solo cuando de verdad hay datos que vienen del Registro. */}
         {verified.length > 0 ? (
           <Card title={t('listing.verifiedTitle')}>
