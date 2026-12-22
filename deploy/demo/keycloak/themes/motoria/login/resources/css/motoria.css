@@ -290,3 +290,129 @@ html.login-pf,
   margin: 16px 0 0;
   padding: 12px 0 0;
 }
+
+/* Iniciar sesión o crear cuenta con Google y Facebook. Keycloak solo pinta los proveedores habilitados.
+   Pautas de marca: Google, fondo blanco, borde #747775, texto #1F1F1F y la «G» a color; Facebook, fondo #1877F2
+   con la «f» y el texto en blanco. El texto «Continuar con …» sale del idioma de la página (lang). */
+#kc-social-providers {
+  margin-top: 22px;
+}
+
+#kc-social-providers h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  color: #55636a;
+  font-family: 'Inter Motoria', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+#kc-social-providers h2::before,
+#kc-social-providers h2::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #e4ded3;
+}
+
+#kc-social-providers ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#kc-social-providers li {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+#kc-social-providers a.kc-social-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-family: 'Inter Motoria', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+#kc-social-providers a.kc-social-item::after {
+  border: 0;
+}
+
+#kc-social-providers a.kc-social-item:focus-visible {
+  outline: 3px solid #132c38;
+  outline-offset: 3px;
+}
+
+#kc-social-providers .kc-social-provider-logo {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  float: none;
+  font-size: 0;
+  background: center / contain no-repeat;
+}
+
+#kc-social-providers .kc-social-provider-logo::before {
+  content: none;
+}
+
+#kc-social-providers .kc-social-provider-name {
+  left: 0;
+  color: inherit;
+  font-weight: inherit;
+}
+
+html[lang^='es'] #kc-social-providers .kc-social-provider-name::before {
+  content: 'Continuar con ';
+}
+
+html:not([lang^='es']) #kc-social-providers .kc-social-provider-name::before {
+  content: 'Continue with ';
+}
+
+#kc-social-providers a#social-google {
+  border: 1px solid #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+#kc-social-providers a#social-google:hover {
+  background: #f2f2f2;
+}
+
+#kc-social-providers #social-google .kc-social-provider-logo {
+  background-image: url('../img/google-g.svg');
+}
+
+#kc-social-providers a#social-facebook {
+  border: 1px solid #1877f2;
+  background: #1877f2;
+  color: #fff;
+}
+
+#kc-social-providers a#social-facebook:hover {
+  border-color: #0866ff;
+  background: #0866ff;
+}
+
+#kc-social-providers #social-facebook .kc-social-provider-logo {
+  width: 22px;
+  height: 22px;
+  background-image: url('../img/facebook-f.svg');
+}

@@ -368,5 +368,46 @@
   ],
   "defaultRole": {
     "name": "default-roles-motoria"
-  }
+  },
+  "firstBrokerLoginFlow": "first broker login",
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${MOTORIA_GOOGLE_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${MOTORIA_GOOGLE_CLIENT_ID:sin-configurar}",
+        "clientSecret": "${MOTORIA_GOOGLE_CLIENT_SECRET:sin-configurar}",
+        "defaultScope": "openid email profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "1"
+      }
+    },
+    {
+      "alias": "facebook",
+      "displayName": "Facebook",
+      "providerId": "facebook",
+      "enabled": "${MOTORIA_FACEBOOK_ENABLED:false}",
+      "trustEmail": false,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${MOTORIA_FACEBOOK_CLIENT_ID:sin-configurar}",
+        "clientSecret": "${MOTORIA_FACEBOOK_CLIENT_SECRET:sin-configurar}",
+        "defaultScope": "email public_profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "2"
+      }
+    }
+  ]
 }

@@ -313,6 +313,53 @@
           "userSetupAllowed": false
         }
       ]
+    },
+    {
+      "alias": "motoria-red-social-otp-por-rol",
+      "description": "Después de entrar con Google o Facebook: OTP obligatorio si el usuario tiene el rol MFA_REQUIRED (igual que con contraseña); «allow-access» deja pasar a los demás (un flujo con solo un paso condicional falso rechaza el ingreso)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "flowAlias": "motoria-red-social-otp-condicional",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "allow-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "motoria-red-social-otp-condicional",
+      "description": "OTP si el usuario tiene el rol MFA_REQUIRED (heredado de ADMIN, BACKOFFICE, BANK, NOTARY, STORE y PARTNER)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "motoria-rol-mfa-red-social"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
     }
   ],
   "authenticatorConfig": [
@@ -322,9 +369,59 @@
         "condUserRole": "MFA_REQUIRED",
         "negate": "false"
       }
+    },
+    {
+      "alias": "motoria-rol-mfa-red-social",
+      "config": {
+        "condUserRole": "MFA_REQUIRED",
+        "negate": "false"
+      }
     }
   ],
   "browserFlow": "motoria-browser",
+  "firstBrokerLoginFlow": "first broker login",
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${MOTORIA_GOOGLE_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "motoria-red-social-otp-por-rol",
+      "config": {
+        "clientId": "${MOTORIA_GOOGLE_CLIENT_ID:}",
+        "clientSecret": "${MOTORIA_GOOGLE_CLIENT_SECRET:}",
+        "defaultScope": "openid email profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "1"
+      }
+    },
+    {
+      "alias": "facebook",
+      "displayName": "Facebook",
+      "providerId": "facebook",
+      "enabled": "${MOTORIA_FACEBOOK_ENABLED:false}",
+      "trustEmail": false,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "motoria-red-social-otp-por-rol",
+      "config": {
+        "clientId": "${MOTORIA_FACEBOOK_CLIENT_ID:}",
+        "clientSecret": "${MOTORIA_FACEBOOK_CLIENT_SECRET:}",
+        "defaultScope": "email public_profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "2"
+      }
+    }
+  ],
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
