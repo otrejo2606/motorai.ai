@@ -318,11 +318,12 @@ public class BackofficePartsResource {
 
     /**
      * Registers the bank transfer that pays the store, or, for a settlement with a negative net (RECEIVABLE), the
-     * transfer by which the store paid what it owes (COLLECTED).
+     * transfer by which the store paid what it owes (COLLECTED). Only ADMIN: it records a movement of money (B2).
      */
     @Audited
     @POST
     @Path("/settlements/{id}/paid")
+    @RolesAllowed("ADMIN")
     @Consumes(MediaType.APPLICATION_JSON)
     public PartsViews.Settlement markPaid(@PathParam("id") UUID id, @Valid @NotNull PartsRequests.MarkPaid request) {
         return settlementService.markPaid(id, request);

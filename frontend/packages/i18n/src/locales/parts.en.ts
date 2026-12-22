@@ -607,6 +607,7 @@ export const partsEn: LocaleShape<typeof partsEs> = {
       generated_other: '{{count}} settlements generated.',
       empty: 'No settlements match this filter.',
       markPaid: 'Record transfer',
+      adminOnly: 'Only the administrator records the transfer or the collection of a settlement.',
       markCollected: 'Record collection',
       collectedReference: 'Collection reference (store transfer or SINPE)',
       receivableHint: 'The net is negative: the store owes Motoria. Record the collection when the store pays; this settlement is never marked paid.',

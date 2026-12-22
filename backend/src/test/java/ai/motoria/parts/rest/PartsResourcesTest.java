@@ -118,9 +118,18 @@ class PartsResourcesTest {
         given().contentType("application/json").when().post("/backoffice/parts/settlements?period=2026-12-1")
                 .then().statusCode(200);
         verify(settlementService).generateNow("2026-12-1");
+        // B2: registering the transfer moves money, only ADMIN.
+        given().contentType("application/json").body("{\"transferReference\":\"TRF-1\",\"transferDate\":\"2026-12-17\"}")
+                .when().post("/backoffice/parts/settlements/" + UUID.randomUUID() + "/paid").then().statusCode(403);
+        verify(settlementService, never()).markPaid(any(), any());
+        given().when().get("/backoffice/parts/categories").then().statusCode(200);
+    }
+
+    @Test
+    @TestSecurity(user = "admin-1", roles = "ADMIN")
+    void theAdminRecordsTheTransferOfASettlement() {
         given().contentType("application/json").body("{\"transferReference\":\"TRF-1\",\"transferDate\":\"2026-12-17\"}")
                 .when().post("/backoffice/parts/settlements/" + UUID.randomUUID() + "/paid").then().statusCode(204);
-        given().when().get("/backoffice/parts/categories").then().statusCode(200);
     }
 
     /** B2: refunds and commissions are money decisions of ADMIN. */

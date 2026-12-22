@@ -670,7 +670,7 @@ function Orders({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-function SettlementDetail({ id }: { id: string }) {
+function SettlementDetail({ id, isAdmin }: { id: string; isAdmin: boolean }) {
   const { t } = useTranslation();
   const format = useFormat('CRC');
   const detail = useAdminStoreSettlement(id);
@@ -732,6 +732,9 @@ function SettlementDetail({ id }: { id: string }) {
         <Alert tone="success">{t('parts.settlement.transfer', { reference: settlement.transferReference ?? '', date: format.date(settlement.transferDate) })}</Alert>
       ) : settlement.status === 'COLLECTED' ? (
         <Alert tone="success">{t('parts.settlement.collected', { reference: settlement.transferReference ?? '', date: format.date(settlement.transferDate) })}</Alert>
+      ) : !isAdmin ? (
+        // Registrar la transferencia mueve dinero: solo el administrador (B2).
+        <p className="m-text-muted">{t('parts.admin.settlements.adminOnly')}</p>
       ) : (
         <form
           className="m-form"
@@ -763,7 +766,7 @@ function SettlementDetail({ id }: { id: string }) {
   );
 }
 
-function Settlements() {
+function Settlements({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const format = useFormat('CRC');
   const periods = recentSettlementPeriods(new Date());
@@ -832,7 +835,7 @@ function Settlements() {
           </tbody>
         </table>
       </div>
-      {selected ? <SettlementDetail id={selected} /> : null}
+      {selected ? <SettlementDetail id={selected} isAdmin={isAdmin} /> : null}
     </>
   );
 }
@@ -859,7 +862,7 @@ export function PartsAdminPage({ isAdmin }: { isAdmin: boolean }) {
         {tab === 'offers' ? <Offers /> : null}
         {tab === 'brands' ? <Brands /> : null}
         {tab === 'orders' ? <Orders isAdmin={isAdmin} /> : null}
-        {tab === 'settlements' ? <Settlements /> : null}
+        {tab === 'settlements' ? <Settlements isAdmin={isAdmin} /> : null}
       </div>
     </>
   );

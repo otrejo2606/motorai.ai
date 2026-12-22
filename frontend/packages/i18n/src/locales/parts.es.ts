@@ -605,6 +605,7 @@ export const partsEs = {
       generated_other: '{{count}} liquidaciones generadas.',
       empty: 'No hay liquidaciones con este filtro.',
       markPaid: 'Registrar transferencia',
+      adminOnly: 'Solo el administrador registra la transferencia o el cobro de una liquidación.',
       markCollected: 'Registrar cobro',
       collectedReference: 'Referencia del cobro (transferencia o SINPE de la tienda)',
       receivableHint: 'El neto es negativo: la tienda le debe a Motoria. Registre el cobro cuando la tienda pague; esta liquidación no se marca pagada.',
