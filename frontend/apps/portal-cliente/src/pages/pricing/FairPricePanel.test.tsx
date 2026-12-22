@@ -62,4 +62,34 @@ describe('FairPriceSummary', () => {
     expect(container.textContent).toContain('Rango justo');
     expect(container.textContent).toContain('Confianza: Alta');
   });
+
+  it('con referencias de mercado da la nota de método y nunca nombra la fuente', () => {
+    const { container } = render(
+      <FairPriceSummary fairPrice={{ ...base, status: 'REFERENCE_BASED', confidenceLevel: 'MEDIUM', ownComparables: 2, soldComparables: 0, referenceCount: 4, referenceWeight: 0.6 }} showFactors price={14900000} />,
+    );
+    expect(screen.getByTestId('fair-price-method').textContent).toBe(
+      'Calculado por Motoria con anuncios publicados en Motoria y referencias de mercado de anuncios públicos de terceros.',
+    );
+    expect(screen.getByTestId('fair-price-basis').textContent).toContain('2 anuncios comparables publicados en Motoria');
+    expect(screen.getByTestId('fair-price-basis').textContent).toContain('4 referencias de mercado');
+    expect(container.textContent).toContain('No es un avalúo');
+    expect(container.textContent).not.toMatch(/crautos|Fuente|precios de referencia de [A-Z]/);
+  });
+
+  it('solo con referencias dice «basada en referencias de mercado» sin número de anuncios de Motoria', () => {
+    render(
+      <FairPriceSummary fairPrice={{ ...base, status: 'REFERENCE_BASED', confidenceLevel: 'MEDIUM', ownComparables: 0, soldComparables: 0, referenceCount: 6, referenceWeight: 1 }} showFactors price={14900000} />,
+    );
+    const basis = screen.getByTestId('fair-price-basis').textContent ?? '';
+    expect(basis).toBe('Estimación de Motoria basada en referencias de mercado.');
+    expect(basis).not.toMatch(/\d+ anuncios/);
+  });
+
+  it('los textos en inglés dicen lo mismo', async () => {
+    const { en } = await import('../../../../../packages/i18n/src/locales/en');
+    expect(en.pricing.fairPrice.method).toBe('Calculated by Motoria with listings published in Motoria and market references from third-party public listings.');
+    expect(en.pricing.fairPrice.basisReferenceOnly).toBe('Motoria estimate based on market references.');
+    expect(en.bluebook.references.askingPrice).toBe('It is an asking price, not a sale price. It is not an appraisal.');
+    expect(JSON.stringify(en.pricing.fairPrice)).not.toMatch(/\{\{sources\}\}/);
+  });
 });

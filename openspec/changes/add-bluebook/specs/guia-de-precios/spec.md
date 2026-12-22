@@ -40,7 +40,8 @@ NO DEBE (MUST NOT) incluir identificadores de anuncios, placas, vendedores ni va
 
 #### Scenario: Solo precios de referencia
 - **WHEN** no hay muestra suficiente pero existen precios de referencia vigentes
-- **THEN** la respuesta es REFERENCE_ONLY y muestra cada fuente con su fecha, aparte de las cifras de anuncios
+- **THEN** la respuesta es REFERENCE_ONLY y trae un solo agregado de las referencias (rango o promedio, cantidad y la fecha más reciente), aparte de las cifras de anuncios, sin el nombre de ninguna fuente
+- **AND** la página lo muestra como «Precio de referencia Motoria», dice «basada en referencias de mercado» y no da un número de anuncios publicados en Motoria para esa cifra
 
 #### Scenario: Cuota diaria agotada
 - **WHEN** un cliente supera la cuota diaria `bluebook`
@@ -66,6 +67,28 @@ con cifras, barra de rango, dispersión, tendencia, kilometraje típico, «Ver a
 ### Requirement: Origen de los datos
 El sistema DEBE (SHALL) construir la guía solo con anuncios de Motoria y con precios de referencia importados en el
 backoffice con fuente y fecha, y NO DEBE (MUST NOT) tomar anuncios de otros portales sin convenio o licencia.
+
+### Requirement: La fuente de los precios de referencia no es pública
+El sistema NO DEBE (MUST NOT) mostrar ni entregar al público el nombre de la fuente de los precios de referencia
+importados (`ai.reference_price.source_name`): ni en la guía `/guia-de-precios`, ni en su HTML para buscadores, ni en
+la API pública (`GET /bluebook`, `GET /pricing/listings/{id}/fair-price`). El público DEBE (SHALL) ver la cifra como
+«Precio de referencia Motoria» (estimación propia), con su fecha y la nota de método «Calculado por Motoria con
+anuncios publicados en Motoria y referencias de mercado de anuncios públicos de terceros», más «No es un avalúo» y
+«precio pedido, no de venta». El sistema NO DEBE (MUST NOT) afirmar que esas referencias son anuncios de Motoria ni
+contarlas como «N anuncios publicados en Motoria». El nombre exacto de la fuente y su fecha DEBEN (SHALL) seguir
+visibles en el backoffice (precios de referencia) y en la API de administración.
+
+#### Scenario: API pública sin nombre de fuente
+- **WHEN** alguien consulta `GET /bluebook` o el precio justo de un anuncio
+- **THEN** la respuesta no trae `sourceName`, `references` ni `referenceSources`
+
+#### Scenario: Cifra solo de referencias
+- **WHEN** la cifra pública viene solo de referencias de mercado
+- **THEN** el texto dice «basada en referencias de mercado» y no menciona un número de anuncios de Motoria
+
+#### Scenario: Backoffice
+- **WHEN** un administrador abre los precios de referencia
+- **THEN** ve el nombre exacto de la fuente y su fecha
 
 #### Scenario: Datos de demostración
 - **WHEN** la historia incluye filas de la semilla demo

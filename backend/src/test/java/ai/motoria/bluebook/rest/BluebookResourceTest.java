@@ -65,10 +65,28 @@ class BluebookResourceTest {
     private static BluebookViews.Guide guide(String status, BluebookViews.Figures figures) {
         return new BluebookViews.Guide(status, "HYUNDAI", "HYUNDAI.TUCSON", "Hyundai", "Tucson", 2019, "CAR", "CRC",
                 LocalDate.of(2026, 12, 22), figures == null ? 3 : 9, 5, figures == null ? null : "LOW",
-                figures == null ? null : "MOTORIA_LISTINGS", figures, null, null, null, List.of(),
+                figures == null ? "REFERENCE_PRICES" : "MOTORIA_LISTINGS", figures, null, null, null,
+                figures == null ? new BluebookViews.ReferenceSummary(LocalDate.of(2026, 11, 1), 3,
+                        new BigDecimal("11400000"), new BigDecimal("10900000"), new BigDecimal("12000000")) : null,
                 List.of(new BluebookViews.YearCount(2019, figures == null ? 3 : 9, figures != null)),
                 new BluebookViews.Points(status, "CRC", "Hyundai", "Tucson", 2016, 2022, 0, 5, 0, null, null,
                         List.of()));
+    }
+
+    @Test
+    void thePublicGuideNeverNamesTheSourceOfTheReferencePrices() {
+        when(service.guide("hyundai", "tucson", 2019)).thenReturn(guide("REFERENCE_ONLY", null));
+
+        String body = given().when().get("/bluebook?make=hyundai&model=tucson&year=2019").then().statusCode(200)
+                .body("status", equalTo("REFERENCE_ONLY"))
+                .body("source", equalTo("REFERENCE_PRICES"))
+                .body("reference.prices", equalTo(3))
+                .body("reference.average", equalTo(11400000))
+                .body("reference.asOf", equalTo("2026-11-01"))
+                .body("reference", not(org.hamcrest.Matchers.hasKey("sourceName")))
+                .body("$", not(org.hamcrest.Matchers.hasKey("references")))
+                .extract().asString();
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("sourceName"), body);
     }
 
     @Test

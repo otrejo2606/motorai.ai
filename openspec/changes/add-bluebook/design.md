@@ -25,7 +25,9 @@
   se informa cuántos.
 - Cifras públicas **en vivo** sobre los anuncios publicados; tendencia y vendidos, de las instantáneas.
 - Redondeo público: precios a ₡1 000 y kilometraje a 1 000 km.
-- Estados: `OK`, `REFERENCE_ONLY` (sin muestra pero con precios de referencia vigentes, con fuente y fecha) e
+- Estados: `OK`, `REFERENCE_ONLY` (sin muestra pero con precios de referencia vigentes; al público va un solo
+  agregado «Precio de referencia Motoria» con su fecha y la nota de método, sin el nombre de la fuente, que solo
+  se ve en el backoffice) e
   `INSUFFICIENT_DATA`. Nivel de muestra LOW/MEDIUM/HIGH según umbrales configurables.
 - Vendidos: solo si hay al menos `min-sold-sample`. «Precio de cierre» es el último precio publicado al marcarse
   vendido; el precio real de la compraventa (venta asistida, notaría) queda para una fase posterior.

@@ -102,7 +102,10 @@ class PricingResourceTest {
                 .statusCode(200)
                 .body("status", equalTo("INSUFFICIENT_DATA"))
                 .body("confidenceLevel", equalTo("LOW"))
-                .body("minComparables", equalTo(5));
+                .body("minComparables", equalTo(5))
+                // Pública: nunca el nombre de la fuente de los precios de referencia importados.
+                .body("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("referenceSources")))
+                .body("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("sourceName")));
     }
 
     @Test

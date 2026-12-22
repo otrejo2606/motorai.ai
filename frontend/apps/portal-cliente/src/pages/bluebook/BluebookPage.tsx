@@ -138,38 +138,31 @@ function TrendCard({ trend, vehicle }: { trend: BluebookTrend; vehicle: string }
   );
 }
 
+/**
+ * «Precio de referencia Motoria»: estimación propia a partir de referencias de mercado. Nunca se nombra la fuente de
+ * la que se importaron ni se cuentan como anuncios publicados en Motoria.
+ */
 function References({ guide }: { guide: BluebookGuide }) {
   const { t } = useTranslation();
   const format = useFormat('CRC');
-  if (guide.references.length === 0) return null;
+  const reference = guide.reference;
+  if (!reference) return null;
   const price = (value: number) => format.price(value, 'CRC');
   return (
     <Card title={t('bluebook.references.title')}>
-      <p className="m-bb-muted">{t(guide.status === 'OK' ? 'bluebook.references.lead' : 'bluebook.references.leadOnly')}</p>
-      <div className="m-table-wrap">
-        <table className="m-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('bluebook.references.source')}</th>
-              <th scope="col">{t('bluebook.references.date')}</th>
-              <th scope="col">{t('bluebook.references.price')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {guide.references.map((reference) => (
-              <tr key={reference.sourceName}>
-                <td>{reference.sourceName}</td>
-                <td>{reference.sourceDate ? format.date(reference.sourceDate) : t('bluebook.references.noDate')}</td>
-                <td>
-                  {reference.low === reference.high
-                    ? price(reference.average)
-                    : t('bluebook.references.priceRange', { low: price(reference.low), high: price(reference.high) })}{' '}
-                  <span className="m-bb-muted">({t('bluebook.references.count', { count: reference.prices })})</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div data-testid="bluebook-reference">
+        <p className="m-bb-reference__price">
+          <strong>
+            {reference.low === reference.high
+              ? price(reference.average)
+              : t('bluebook.references.priceRange', { low: price(reference.low), high: price(reference.high) })}
+          </strong>
+        </p>
+        <p>{t(guide.status === 'OK' ? 'bluebook.references.lead' : 'bluebook.references.leadOnly')}</p>
+        <p className="m-bb-muted">
+          {reference.asOf ? t('bluebook.references.asOf', { date: format.date(reference.asOf) }) + ' ' : null}
+          {t('bluebook.references.method')} {t('bluebook.references.askingPrice')}
+        </p>
       </div>
     </Card>
   );

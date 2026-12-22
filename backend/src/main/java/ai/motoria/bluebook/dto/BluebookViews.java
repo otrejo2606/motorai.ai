@@ -12,7 +12,7 @@ import java.util.List;
 public final class BluebookViews {
 
     public static final String STATUS_OK = "OK";
-    /** Not enough Motoria listings, but there are reference prices loaded with their source. */
+    /** Not enough Motoria listings, but there are market reference prices in force. */
     public static final String STATUS_REFERENCE_ONLY = "REFERENCE_ONLY";
     public static final String STATUS_INSUFFICIENT = "INSUFFICIENT_DATA";
 
@@ -31,12 +31,13 @@ public final class BluebookViews {
      * @param sampleLevel LOW, MEDIUM or HIGH; null without figures
      * @param source      MOTORIA_LISTINGS, REFERENCE_PRICES or null
      * @param figures     null below the minimum sample
+     * @param reference   aggregate of the market reference prices in force; null when there is none or no year
      * @param years       years of the model with listings, newest first
      */
     public record Guide(String status, String make, String model, String brand, String modelName, Integer year,
                         String category, String currency, LocalDate asOf, int listings, int minSample,
                         String sampleLevel, String source, Figures figures, Mileage mileage, Trend trend, Sales sales,
-                        List<ReferenceSource> references, List<YearCount> years, Points points) {
+                        ReferenceSummary reference, List<YearCount> years, Points points) {
     }
 
     /**
@@ -76,9 +77,15 @@ public final class BluebookViews {
                         LocalDate asOf) {
     }
 
-    /** Reference prices loaded from the backoffice, grouped by their declared source. */
-    public record ReferenceSource(String sourceName, LocalDate sourceDate, int prices, BigDecimal average,
-                                  BigDecimal low, BigDecimal high) {
+    /**
+     * Market reference prices in force for the model and year, as ONE aggregate. Public: it never carries the name of
+     * the source the prices were imported from (that stays in the backoffice); the portal shows it as «Precio de
+     * referencia Motoria», an estimate of Motoria, never as listings of Motoria.
+     *
+     * @param asOf   most recent date of the reference prices used; null when none declares it
+     * @param prices reference prices behind the figures (they are NOT listings published in Motoria)
+     */
+    public record ReferenceSummary(LocalDate asOf, int prices, BigDecimal average, BigDecimal low, BigDecimal high) {
     }
 
     public record YearCount(int year, int listings, boolean enough) {

@@ -115,15 +115,20 @@ export function FairPriceSummary({
               })}
             </p>
           ) : null}
-          <p>
-            {t('pricing.fairPrice.basis', {
-              own: fairPrice.ownComparables,
-              sold: fairPrice.soldComparables,
-              refs: fairPrice.referenceCount,
-            })}
+          {/* Las referencias de mercado nunca se cuentan como anuncios de Motoria ni se nombra su fuente. */}
+          <p data-testid="fair-price-basis">
+            {fairPrice.ownComparables + fairPrice.soldComparables === 0 && fairPrice.referenceCount > 0
+              ? t('pricing.fairPrice.basisReferenceOnly')
+              : fairPrice.referenceCount > 0
+                ? t('pricing.fairPrice.basis', {
+                    own: fairPrice.ownComparables,
+                    sold: fairPrice.soldComparables,
+                    refs: fairPrice.referenceCount,
+                  })
+                : t('pricing.fairPrice.basisOwnOnly', { own: fairPrice.ownComparables, sold: fairPrice.soldComparables })}
           </p>
-          {fairPrice.referenceSources && fairPrice.referenceSources.length > 0 ? (
-            <p>{t('pricing.fairPrice.sources', { sources: fairPrice.referenceSources.join(', ') })}</p>
+          {fairPrice.referenceCount > 0 ? (
+            <p data-testid="fair-price-method">{t('pricing.fairPrice.method')}</p>
           ) : fairPrice.ownComparables > 0 ? (
             <p>{t('pricing.fairPrice.sourcesOnlyOwn')}</p>
           ) : null}

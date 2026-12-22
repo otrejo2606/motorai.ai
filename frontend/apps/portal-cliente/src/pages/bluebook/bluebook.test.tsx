@@ -57,7 +57,7 @@ function guide(overrides: Partial<BluebookGuide> = {}): BluebookGuide {
       demo: false,
     },
     sales: { periodDays: 90, sold: 4, closingPriceMedian: 11_200_000, daysListedMedian: 37, asOf: '2026-12-22' },
-    references: [],
+    reference: null,
     years: [
       { year: 2020, listings: 1, enough: false },
       { year: 2019, listings: 10, enough: true },
@@ -220,17 +220,23 @@ describe('BluebookPage', () => {
     await waitFor(() => expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex'));
   });
 
-  it('con solo precios de referencia muestra su fuente y su fecha', async () => {
+  it('con solo referencias de mercado muestra el «Precio de referencia Motoria» sin nombrar la fuente ni contar anuncios', async () => {
     renderGuide('/guia-de-precios/hyundai/tucson/2019', () =>
       json(200, guide({
         status: 'REFERENCE_ONLY', listings: 2, sampleLevel: null, source: 'REFERENCE_PRICES', figures: null, mileage: null, trend: null, sales: null,
-        references: [{ sourceName: 'Guía interna 2026', sourceDate: '2026-11-01', prices: 2, average: 11_700_000, low: 11_400_000, high: 12_000_000 }],
+        reference: { asOf: '2026-11-01', prices: 2, average: 11_700_000, low: 11_400_000, high: 12_000_000 },
       })),
     );
 
-    expect(await screen.findByText('Guía interna 2026')).toBeTruthy();
-    expect(screen.getByText(/Motoria aún no tiene suficientes anuncios, pero sí estos precios de referencia/)).toBeTruthy();
+    const block = await screen.findByTestId('bluebook-reference');
+    expect(screen.getByText('Precio de referencia Motoria')).toBeTruthy();
     expect(screen.getByText(crc('11 400 000') + ' a ' + crc('12 000 000'), RAW)).toBeTruthy();
+    const text = block.textContent ?? '';
+    expect(text).toContain('basada en referencias de mercado');
+    expect(text).toContain('Calculado por Motoria con anuncios publicados en Motoria y referencias de mercado de anuncios públicos de terceros.');
+    expect(text).toContain('Es un precio pedido, no de venta. No es un avalúo.');
+    // Ni el nombre de una fuente ni un «N anuncios publicados en Motoria» para lo que son referencias.
+    expect(text).not.toMatch(/Fuente|crautos|\d+ anuncios/i);
     expect(screen.queryByTestId('bluebook-median')).toBeNull();
   });
 
