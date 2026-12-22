@@ -1,6 +1,8 @@
 package ai.motoria.parts.service;
 
 import ai.motoria.common.exception.InvalidRequestException;
+import ai.motoria.common.exception.MotoriaException;
+import ai.motoria.common.file.SafeImages;
 import ai.motoria.common.port.MediaPort;
 import ai.motoria.parts.dto.PartsRequests;
 import ai.motoria.parts.exception.PartsErrorCodes;
@@ -10,21 +12,17 @@ import jakarta.inject.Inject;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageReader;
 import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +35,8 @@ import java.util.UUID;
 public class PhotoService {
 
     static final int MAX_SIDE = 1600;
+    static final int MIN_SIDE = 200;
+    static final int MAX_SOURCE_SIDE = 8000;
 
     @Inject
     MediaPort mediaPort;
@@ -65,27 +65,18 @@ public class PhotoService {
             throw invalid();
         }
         BufferedImage source;
-        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) {
+        try {
+            // The size is checked on the header before decoding, so a small file cannot expand into a huge bitmap, and
+            // the photo is decoded subsampled close to the published size (never over about 24 MP, audit M2).
+            SafeImages.Dimensions dimensions = SafeImages.dimensions(bytes);
+            if (dimensions.width() < MIN_SIDE || dimensions.height() < MIN_SIDE) {
                 throw invalid();
             }
-            ImageReader reader = readers.next();
-            try {
-                reader.setInput(input, true, true);
-                int width = reader.getWidth(0);
-                int height = reader.getHeight(0);
-                // Checked before decoding, so a small file cannot expand into a huge bitmap.
-                if (width < 200 || height < 200 || width > 8000 || height > 8000) {
-                    throw invalid();
-                }
-                source = reader.read(0);
-            } finally {
-                reader.dispose();
-            }
+            source = SafeImages.decode(bytes, MAX_SOURCE_SIDE, (long) MAX_SOURCE_SIDE * MAX_SOURCE_SIDE,
+                    SafeImages.MAX_DECODED_PIXELS, MAX_SIDE).image();
         } catch (IOException | RuntimeException exception) {
-            if (exception instanceof InvalidRequestException invalid) {
-                throw invalid;
+            if (exception instanceof MotoriaException motoria) {
+                throw motoria;
             }
             throw invalid();
         }

@@ -1,5 +1,6 @@
 package ai.motoria.promotion.integration;
 
+import ai.motoria.common.file.SafeImages;
 import ai.motoria.promotion.domain.SocialAspect;
 
 import javax.imageio.IIOImage;
@@ -19,7 +20,6 @@ import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -488,11 +488,8 @@ public final class SocialImageRenderer {
             return null;
         }
         try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
-            if (image == null || (long) image.getWidth() * image.getHeight() > MAX_PHOTO_PIXELS) {
-                return null;
-            }
-            return image;
+            // Measured on the header before decoding (common SafeImages), never after the bitmap exists.
+            return SafeImages.decode(bytes, Integer.MAX_VALUE, MAX_PHOTO_PIXELS, SafeImages.MAX_DECODED_PIXELS, 0).image();
         } catch (IOException exception) {
             return null;
         }
