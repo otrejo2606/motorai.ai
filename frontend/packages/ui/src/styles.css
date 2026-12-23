@@ -1090,6 +1090,11 @@ fieldset.m-fieldset legend {
   }
 }
 
+/* Tarjetas que se reparten el ancho disponible: una sola ocupa toda la fila (ficha del anuncio). */
+.m-grid.m-grid--fit {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
 .m-table-wrap {
   overflow-x: auto;
 }
