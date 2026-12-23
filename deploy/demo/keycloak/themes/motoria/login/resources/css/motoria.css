@@ -428,3 +428,48 @@ html:not([lang^='es']) #kc-social-providers .kc-social-provider-name::before {
   font-weight: 700;
   text-decoration: underline;
 }
+
+/* Registro: casilla obligatoria de Términos y Política de privacidad. */
+.motoria-terms {
+  margin: 4px 0 16px;
+  padding: 0 20px;
+}
+
+.motoria-terms__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.motoria-terms__input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: currentColor;
+}
+
+#kc-register-form .motoria-terms__label {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.motoria-terms__label a,
+.motoria-terms-page a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.motoria-terms__hint {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.motoria-terms-page p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}

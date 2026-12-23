@@ -66,6 +66,7 @@ que esta modalidad no sirve para probar la CSP.
 | `06-kilometraje-por-verificar` | DEMO313: el vendedor ve el aviso y envía la explicación, el backoffice la acepta, la ficha pública dice «El vendedor explicó la diferencia» (nunca el texto) y el vendedor ve la decisión. |
 | `07-backoffice` | Sin sesión o como comprador no se entra; bandeja de anuncios → revisión de un anuncio → Informe Motoria en la vista del equipo. |
 | `08-servicios` | Reservar una hora de un servicio, pagar (simulado), verla confirmada en «Mis servicios» y cancelarla. |
+| `09-registro-y-contrasena` | Página de registro de Keycloak: la casilla de Términos y Política de privacidad es obligatoria en el navegador y en el servidor (no llega a crear la cuenta). «¿Olvidó su contraseña?» responde igual exista o no la cuenta (no envía ningún correo). |
 
 ## Qué dejan en la demo (y por qué se pueden repetir)
 
@@ -83,4 +84,6 @@ Cada prueba limpia por la misma interfaz lo que crea o tolera lo que dejó una c
   interrumpe con la inconsistencia cerrada, la siguiente la reabre al empezar.
 
 La prueba del Corolla 2015 se **omite** (no falla) si la demo no tiene cargados los precios de referencia, que salen de
-un seed local fuera del repositorio.
+un seed local fuera del repositorio. Las dos de `09-registro-y-contrasena` se omiten si el realm de Keycloak es
+anterior a la casilla de términos (una demo levantada antes de ese cambio: `deploy/demo/README.md` dice cómo
+recrearlo). Ese archivo no crea ni cambia nada, así que es el único que sí puede correrse contra producción.
