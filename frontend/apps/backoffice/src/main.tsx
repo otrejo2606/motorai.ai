@@ -7,11 +7,13 @@ import { QueryClient } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
 import { ApiError, ApiProvider, SessionQueryProvider } from '@motoria/api';
 import { initI18n, whenI18nReady } from '@motoria/i18n';
-import { ErrorBoundary, MotoriaAuthProvider } from '@motoria/ui';
+import { ErrorBoundary, MotoriaAuthProvider, configureErrorReporting } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
-import { appConfig, oidcSettings, uploadLimits } from './config';
+import { appConfig, errorReporting, oidcSettings, uploadLimits } from './config';
 
+// Reporte de errores de la interfaz (S03): no hace nada si no hay endpoint configurado.
+configureErrorReporting(errorReporting);
 initI18n(appConfig.defaultLanguage);
 
 const queryClient = new QueryClient({

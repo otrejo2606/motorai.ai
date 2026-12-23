@@ -43,6 +43,18 @@ export const appConfig = {
 } as const;
 
 /**
+ * Reporte de errores de la interfaz (S03; packages/ui/src/errorReporting.ts). Apagado si VITE_ERROR_REPORT_URL está
+ * vacía. Valor habitual: /api/client-errors (el backend de Motoria los escribe en su registro). Si se apunta a otro
+ * colector propio (URL https), su origen debe estar en connect-src de la CSP (MOTORIA_CSP_EXTRA_CONNECT).
+ * VITE_APP_VERSION es la versión de despliegue que acompaña a cada reporte.
+ */
+export const errorReporting = {
+  endpoint: (env.VITE_ERROR_REPORT_URL ?? '').trim(),
+  app: 'portal-cliente',
+  release: (env.VITE_APP_VERSION ?? '').trim() || 'dev',
+} as const;
+
+/**
  * Destinos de pago permitidos (S01), por finalidad. Orígenes https separados por espacios:
  *   - VITE_PAYMENT_FORM_ORIGINS: destino del formulario firmado de la tarjeta. Debe ser la misma lista de `form-action`
  *     en la CSP (MOTORIA_CSP_PAYMENT_ORIGINS; deploy/prod/docker-compose.yml pasa esa misma variable al build). Vacía:

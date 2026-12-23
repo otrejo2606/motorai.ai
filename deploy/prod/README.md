@@ -680,6 +680,17 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
     `MOTORIA_CSP_MEDIAPIPE_ORIGINS` la **ruta exacta** (p. ej. `https://storage.googleapis.com/mediapipe-models/`),
     que solo se agrega a `connect-src`. Vacía por defecto.
   - `MOTORIA_CSP_EXTRA_CONNECT`: orígenes extra para `connect-src` (por ejemplo un colector de errores).
+- **Errores de la interfaz**: el portal y el backoffice envían sus errores (pantallas que fallan al pintarse, errores
+  globales, promesas rechazadas y código que no se pudo descargar tras un despliegue) a `MOTORIA_ERROR_REPORT_URL`,
+  por defecto `POST /api/client-errors` del backend. La petición va **sin token**; el navegador redacta antes de
+  enviar tokens, correos, números largos (cédulas, teléfonos) y los parámetros de cualquier URL, y de la página solo
+  manda la ruta sin identificadores (`frontend/packages/ui/src/errorReporting.ts`). El backend no guarda nada: escribe
+  una línea `frontend.error` en su registro con `release` (`MOTORIA_VERSION`), `correlationId` (igual en todos los
+  reportes de una visita) y `reportId`. Límites: cuerpo de 64 KB, tamaño máximo por campo, el límite general de
+  peticiones por minuto y `MOTORIA_QUOTA_CLIENT_ERROR_REPORTS` por día y dirección (200). `MOTORIA_ERROR_REPORT_URL=off`
+  lo apaga; sin la variable de build (`VITE_ERROR_REPORT_URL` vacía, como en desarrollo y en el demo) también queda
+  apagado y los errores solo van a la consola. No hay alertas configuradas sobre esas líneas: quedan para el sistema
+  de registros que use el despliegue.
   Los valores se validan (solo letras, dígitos y `: / . _ * @ -`): si alguno trae otra cosa (comillas, `;`, `,`),
   nginx no arranca.
 - `Permissions-Policy`: portal `camera=(self), geolocation=(self)`, sin micrófono ni pagos; backoffice solo

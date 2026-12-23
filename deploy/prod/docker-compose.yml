@@ -264,6 +264,8 @@ services:
       # Cobros. "none" hasta contratar una pasarela: con "none" no se pueden pedir servicios con tarifa.
       # El simulador "sandbox" está prohibido en producción (el backend no arranca).
       MOTORIA_PAYMENT_PROVIDER: ${MOTORIA_PAYMENT_PROVIDER:-none}
+      # Reportes de errores de la interfaz (POST /client-errors) aceptados por día y por dirección de cliente.
+      MOTORIA_QUOTA_CLIENT_ERROR_REPORTS: ${MOTORIA_QUOTA_CLIENT_ERROR_REPORTS:-200}
       # CyberSource (add-pagos-cybersource), con MOTORIA_PAYMENT_PROVIDER=cybersource. Sin valores por defecto para
       # secretos; perfiles en ranuras P1 y P2 (id lógico, monedas, cuenta y claves de cada adquirente).
       MOTORIA_CYBERSOURCE_ENVIRONMENT: ${MOTORIA_CYBERSOURCE_ENVIRONMENT:-test}
@@ -384,6 +386,10 @@ services:
         VITE_PAYMENT_FORM_ORIGINS: ${MOTORIA_CSP_PAYMENT_ORIGINS:-}
         VITE_PAYMENT_CHECKOUT_ORIGINS: ${MOTORIA_PAYMENT_CHECKOUT_ORIGINS:-}
         VITE_PAYMENT_DOCUMENT_ORIGINS: ${MOTORIA_PAYMENT_DOCUMENT_ORIGINS:-}
+        # Errores de la interfaz: se envían al backend (POST /api/client-errors), que los escribe en su registro con
+        # esta versión. MOTORIA_ERROR_REPORT_URL=off lo apaga (README, sección 6.1).
+        VITE_ERROR_REPORT_URL: ${MOTORIA_ERROR_REPORT_URL:-/api/client-errors}
+        VITE_APP_VERSION: ${MOTORIA_VERSION:-latest}
     image: ${MOTORIA_IMAGE_PREFIX:-motoria}/portal:${MOTORIA_VERSION:-latest}
     environment:
       # Política de seguridad de contenido (CSP) generada al arrancar nginx (frontend/nginx/18-motoria-csp.envsh).
@@ -421,6 +427,8 @@ services:
         VITE_OIDC_AUTHORITY: https://id.${MOTORIA_DOMAIN}/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-backoffice
         VITE_ENVIRONMENT_LABEL: ${MOTORIA_ENVIRONMENT_LABEL:-}
+        VITE_ERROR_REPORT_URL: ${MOTORIA_ERROR_REPORT_URL:-/api/client-errors}
+        VITE_APP_VERSION: ${MOTORIA_VERSION:-latest}
     image: ${MOTORIA_IMAGE_PREFIX:-motoria}/backoffice:${MOTORIA_VERSION:-latest}
     environment:
       # Política de seguridad de contenido (CSP) generada al arrancar nginx (frontend/nginx/18-motoria-csp.envsh).

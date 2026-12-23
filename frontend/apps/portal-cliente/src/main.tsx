@@ -7,11 +7,13 @@ import { QueryClient } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
 import { ApiError, ApiProvider, SessionQueryProvider, configurePaymentDestinations } from '@motoria/api';
 import { initI18n, whenI18nReady } from '@motoria/i18n';
-import { BuyerLocationProvider, ErrorBoundary, MotoriaAuthProvider } from '@motoria/ui';
+import { BuyerLocationProvider, ErrorBoundary, MotoriaAuthProvider, configureErrorReporting } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
-import { appConfig, oidcSettings, paymentDestinations, uploadLimits } from './config';
+import { appConfig, errorReporting, oidcSettings, paymentDestinations, uploadLimits } from './config';
 
+// Reporte de errores de la interfaz (S03): no hace nada si no hay endpoint configurado.
+configureErrorReporting(errorReporting);
 initI18n(appConfig.defaultLanguage);
 // Procesadores de pago a los que el portal puede llevar a la persona (S01): ver config.ts.
 configurePaymentDestinations(paymentDestinations);

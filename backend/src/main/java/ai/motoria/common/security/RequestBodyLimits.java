@@ -37,7 +37,9 @@ public class RequestBodyLimits {
             Pattern.compile("/whatsapp/webhook/?"),
             Pattern.compile("/integrations/omniabrain/webhook(/.*)?"),
             Pattern.compile("/payments/webhooks/[^/]+/?"),
-            Pattern.compile("/payments/returns/[^/]+/?"));
+            Pattern.compile("/payments/returns/[^/]+/?"),
+            // Not a webhook, same small limit: error reports of the browser applications (public endpoint).
+            Pattern.compile("/client-errors/?"));
 
     static final List<Rule> UPLOADS = List.of(
             // Rendered video (18 MB) and cover from the video worker (internal network only).

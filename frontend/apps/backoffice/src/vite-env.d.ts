@@ -3,6 +3,9 @@
 interface ImportMetaEnv {
   readonly VITE_ENVIRONMENT_LABEL?: string;
   readonly VITE_API_BASE_URL?: string;
+  readonly VITE_API_TIMEOUT_MS?: string;
+  readonly VITE_ERROR_REPORT_URL?: string;
+  readonly VITE_APP_VERSION?: string;
   readonly VITE_OIDC_AUTHORITY?: string;
   readonly VITE_OIDC_CLIENT_ID?: string;
   readonly VITE_OIDC_REDIRECT_URI?: string;
