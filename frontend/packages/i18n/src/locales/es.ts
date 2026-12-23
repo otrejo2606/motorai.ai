@@ -600,6 +600,8 @@ export const es = {
       whatsapp: 'Escríbanos por WhatsApp desde su número registrado y díganos el correo de su cuenta.',
       whatsappLink: 'Escribir por WhatsApp',
       generic: 'Escríbanos por los canales de atención de Motoria desde el correo de su cuenta, con el asunto «Eliminar mis datos».',
+      configMissing:
+        'Configuración incompleta (este aviso solo se muestra fuera de producción): falta el canal para pedir la eliminación de datos. Defina VITE_MOTORIA_PRIVACY_EMAIL o VITE_MOTORIA_WHATSAPP.',
       subject: 'Eliminar mis datos',
       verify: 'Antes de borrar nada confirmaremos que la solicitud es suya, y le avisaremos cuando terminemos.',
       retention: 'Algunos registros que la ley nos obliga a conservar (por ejemplo, pagos y traspasos) se guardan solo durante el plazo legal y después se eliminan.',

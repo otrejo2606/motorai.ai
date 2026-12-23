@@ -375,7 +375,8 @@ services:
         VITE_OIDC_AUTHORITY: https://id.${MOTORIA_DOMAIN}/realms/motoria
         VITE_OIDC_CLIENT_ID: motoria-portal-cliente
         VITE_MOTORIA_WHATSAPP: ${MOTORIA_WHATSAPP:-}
-        # Correo para solicitudes de eliminación de datos (página /eliminar-mis-datos). Opcional.
+        # Canal para pedir la eliminación de datos (página /eliminar-mis-datos): hace falta este correo o
+        # MOTORIA_WHATSAPP. Sin ninguno de los dos válido, la imagen del portal no se construye.
         VITE_MOTORIA_PRIVACY_EMAIL: ${MOTORIA_PRIVACY_EMAIL:-}
         # Patrocinantes apagados en producción hasta el primer patrocinante real (ver README, sección 2.3).
         VITE_SPONSORS_ENABLED: ${MOTORIA_SPONSORS_ENABLED:-false}

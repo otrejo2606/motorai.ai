@@ -403,7 +403,8 @@ encienda. Con un proveedor encendido, la página de ingreso y la de «Crear cuen
      «Usar modo estricto para URI de redireccionamiento».
    - *Configuración de la app* → *Básica*: URL de la **política de privacidad**, de las **condiciones del servicio** y
      de las **instrucciones de eliminación de datos**: `https://DOMINIO/eliminar-mis-datos` (página pública del
-     portal; ponga en `MOTORIA_PRIVACY_EMAIL` el correo que atiende esas solicitudes). Ícono, categoría y dominio.
+     portal; ponga en `MOTORIA_PRIVACY_EMAIL` el correo que atiende esas solicitudes: la imagen del portal no se
+     construye si no hay un correo válido ahí ni un número en `MOTORIA_WHATSAPP`). Ícono, categoría y dominio.
    - **Verificación del negocio** (*Configuración del negocio* → *Centro de seguridad*) y paso de la app a modo
      **Activo/En vivo**: mientras esté en desarrollo solo pueden ingresar los usuarios de prueba de la app.
    - Copie el identificador y la clave secreta de la app a `MOTORIA_FACEBOOK_CLIENT_ID` y

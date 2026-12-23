@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card, PageTitle } from '@motoria/ui';
+import { Alert, Card, PageTitle } from '@motoria/ui';
 import { usePageMeta } from '../seo';
 import { DATA_DELETION_PATH, appConfig, oidcSettings } from '../config';
 
@@ -16,15 +16,23 @@ const GOOGLE_CONNECTIONS_URL = 'https://myaccount.google.com/connections';
  * «Eliminar sus datos» (Ley 8968): que recibe Motoria al ingresar con Google o Facebook, como quitar la conexion y
  * como pedir la supresion de la cuenta. Publica: es la URL de instrucciones de eliminacion de datos que piden Meta y
  * Google. La solicitud se atiende por correo (VITE_MOTORIA_PRIVACY_EMAIL) o WhatsApp; no hay borrado automatico.
+ *
+ * La pagina debe dar un contacto accionable: con correo y WhatsApp se ofrecen los dos enlaces. La imagen que se
+ * despliega no se construye sin al menos uno (privacyChannel.ts, vite.config.ts). Si aun asi no hay ninguno (build
+ * suelto o desarrollo), queda el texto general y, fuera de produccion, un aviso de configuracion incompleta. Motoria
+ * no tiene mensajeria de soporte dentro del portal; lo que la persona puede hacer por si misma esta en la ultima
+ * tarjeta (consentimientos, ubicacion, garaje).
  */
 export function DataDeletionPage({
   authority = oidcSettings.authority,
   privacyEmail = appConfig.privacyEmail,
   whatsappNumber = appConfig.whatsappNumber,
+  showConfigWarning = appConfig.showConfigWarnings,
 }: {
   authority?: string;
   privacyEmail?: string;
   whatsappNumber?: string;
+  showConfigWarning?: boolean;
 }) {
   const { t } = useTranslation();
   usePageMeta({ title: t('dataDeletion.title'), description: t('dataDeletion.intro'), canonicalPath: DATA_DELETION_PATH });
@@ -62,16 +70,21 @@ export function DataDeletionPage({
             <a href={`mailto:${privacyEmail}?subject=${subject}`}>{privacyEmail}</a>{' '}
             {t('dataDeletion.request.emailAfter')}
           </p>
-        ) : whatsappNumber ? (
+        ) : null}
+        {whatsappNumber ? (
           <p>
             {t('dataDeletion.request.whatsapp')}{' '}
             <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">
               {t('dataDeletion.request.whatsappLink')}
             </a>
           </p>
-        ) : (
-          <p>{t('dataDeletion.request.generic')}</p>
-        )}
+        ) : null}
+        {!privacyEmail && !whatsappNumber ? (
+          <>
+            <p>{t('dataDeletion.request.generic')}</p>
+            {showConfigWarning ? <Alert tone="error" title={t('dataDeletion.request.configMissing')} /> : null}
+          </>
+        ) : null}
         <p>{t('dataDeletion.request.verify')}</p>
         <p>{t('dataDeletion.request.retention')}</p>
         <p>{t('dataDeletion.request.law')}</p>

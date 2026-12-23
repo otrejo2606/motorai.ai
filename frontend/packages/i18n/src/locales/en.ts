@@ -598,6 +598,8 @@ export const en: Messages = {
       whatsapp: 'Message us on WhatsApp from your registered number and tell us your account email address.',
       whatsappLink: 'Message us on WhatsApp',
       generic: 'Contact Motoria support from your account email address, with the subject “Delete my data”.',
+      configMissing:
+        'Incomplete configuration (this notice is only shown outside production): the data deletion request channel is missing. Set VITE_MOTORIA_PRIVACY_EMAIL or VITE_MOTORIA_WHATSAPP.',
       subject: 'Delete my data',
       verify: 'Before deleting anything we will confirm that the request is yours, and we will let you know when we are done.',
       retention: 'Some records that the law requires us to keep (for example, payments and transfers) are kept only for the legal period and then deleted.',

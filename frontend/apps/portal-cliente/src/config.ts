@@ -1,7 +1,15 @@
 import type { UploadLimits } from '@motoria/api';
 import { DEFAULT_ROLES_CLAIM, type OidcSettings } from '@motoria/ui';
+import { PRIVACY_CHANNEL_MISSING, hasPrivacyChannel, privacyChannels } from './privacyChannel';
 
 const env = import.meta.env;
+
+// Canal para pedir la eliminación de datos (página /eliminar-mis-datos): solo valores válidos llegan a la página.
+const privacy = privacyChannels(env);
+if (!hasPrivacyChannel(privacy) && env.MODE !== 'test') {
+  // La imagen de producción no se construye sin canal (vite.config.ts); esto avisa en desarrollo y en builds sueltos.
+  console.warn(PRIVACY_CHANNEL_MISSING);
+}
 
 function megabytes(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -38,8 +46,13 @@ export const appConfig = {
   whatsappNumber: (env.VITE_MOTORIA_WHATSAPP ?? '').replace(/\D/g, ''),
   /** Espacios de patrocinantes en la busqueda (columna derecha y tarjetas intercaladas); apagado por defecto. */
   sponsorsEnabled: env.VITE_SPONSORS_ENABLED === 'true',
-  /** Correo para solicitudes de eliminacion de datos (pagina /eliminar-mis-datos); vacio = WhatsApp o texto general. */
-  privacyEmail: (env.VITE_MOTORIA_PRIVACY_EMAIL ?? '').trim(),
+  /**
+   * Correo para solicitudes de eliminacion de datos (pagina /eliminar-mis-datos); vacio si no se definio o no es un
+   * correo valido. La pagina necesita este correo o el WhatsApp de arriba (ver privacyChannel.ts).
+   */
+  privacyEmail: privacy.email ?? '',
+  /** Aviso tecnico de configuracion incompleta: solo fuera del build de produccion. */
+  showConfigWarnings: !env.PROD,
 } as const;
 
 /** Pagina publica de eliminacion de datos (URL que piden Meta y Google para el inicio de sesion con redes sociales). */

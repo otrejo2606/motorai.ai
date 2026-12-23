@@ -3,8 +3,9 @@ import { createReadStream, cpSync, existsSync, mkdirSync, readFileSync, statSync
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { checkPrivacyChannel } from './src/privacyChannel';
 
 /**
  * MediaPipe Tasks Vision servido desde el propio origen (P4: la CSP del portal no admite CDN de terceros).
@@ -80,8 +81,31 @@ function mediaPipeSelfHosted(): Plugin {
   };
 }
 
+/**
+ * Canal para pedir la eliminación de datos (/eliminar-mis-datos): hace falta VITE_MOTORIA_PRIVACY_EMAIL o
+ * VITE_MOTORIA_WHATSAPP válidos. Con MOTORIA_REQUIRE_PRIVACY_CHANNEL=true (lo pone frontend/Dockerfile: es la imagen
+ * que se despliega) el build falla si no hay ninguno; en los demás builds (desarrollo, CI) avisa.
+ */
+function privacyChannelRequired(): Plugin {
+  let env: Record<string, string> = {};
+  let building = false;
+  return {
+    name: 'motoria-privacy-channel',
+    configResolved(config) {
+      building = config.command === 'build';
+      env = loadEnv(config.mode, config.envDir || appDir, 'VITE_');
+    },
+    buildStart() {
+      if (!building) return;
+      const check = checkPrivacyChannel(env, process.env.MOTORIA_REQUIRE_PRIVACY_CHANNEL === 'true');
+      if (check.level === 'error') this.error(check.message);
+      if (check.level === 'warn') this.warn(check.message);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), mediaPipeSelfHosted()],
+  plugins: [react(), mediaPipeSelfHosted(), privacyChannelRequired()],
   server: {
     port: 5173,
     strictPort: true,
