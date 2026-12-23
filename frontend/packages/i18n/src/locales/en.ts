@@ -5002,6 +5002,12 @@ export const en: Messages = {
       },
     },
     back: 'Back to the car search',
+    eyebrow: 'Buy and sell calmly',
+    goldenTitle: 'Three rules that prevent almost every scam',
+    allTitle: 'The eight tips',
+    ctaTitle: 'Already found a car?',
+    ctaBody: 'Ask for the verification before handing over any money.',
+    ctaVerify: 'Verify a car',
   },
   notificationType: {
     COVERAGE: 'Partner cover',

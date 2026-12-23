@@ -5009,6 +5009,12 @@ export const es = {
       },
     },
     back: 'Volver a buscar carros',
+    eyebrow: 'Compre y venda con calma',
+    goldenTitle: 'Tres reglas que evitan casi todas las estafas',
+    allTitle: 'Los ocho consejos',
+    ctaTitle: '¿Ya encontró un carro?',
+    ctaBody: 'Pida la verificación antes de entregar dinero.',
+    ctaVerify: 'Verificar un carro',
   },
   notificationType: {
     COVERAGE: 'Respaldo con aliados',
