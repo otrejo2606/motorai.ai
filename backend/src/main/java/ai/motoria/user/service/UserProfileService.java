@@ -48,6 +48,9 @@ public class UserProfileService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    RegistrationConsentService registrationConsentService;
+
     @ConfigProperty(name = "motoria.media.default-country", defaultValue = "CR")
     String defaultCountry;
 
@@ -63,7 +66,11 @@ public class UserProfileService {
      */
     @Transactional
     public UserProfileResponse getMine() {
-        return toResponse(findOrCreate(currentUser.id()));
+        UserProfile profile = findOrCreate(currentUser.id());
+        // First call of a new session: the consent accepted at registration reaches the ledger before any feature
+        // asks for it (the portal loads the profile right after signing in).
+        registrationConsentService.importForCaller();
+        return toResponse(profile);
     }
 
     @Audited
