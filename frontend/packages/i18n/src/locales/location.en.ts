@@ -44,6 +44,7 @@ export const locationEn: LocaleShape<typeof locationEs> = {
   radiusAny: 'Any distance',
   radiusOption: 'Within {{km}} km',
   setForNearby: 'Enter your location to see the nearest',
+  setForNearbyShort: 'See the nearest',
   cantonMissingNotice:
     'This listing does not say its canton yet. Choose it so nearby buyers find it and see how far away it is.',
   sellHint:

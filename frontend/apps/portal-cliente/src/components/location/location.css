@@ -95,6 +95,18 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
+/* Texto corto («Ver los más cercanos») en pantallas angostas; el completo desde 640 px. */
+.m-nearby-controls__long {
+  display: none;
+}
+@media (min-width: 640px) {
+  .m-nearby-controls__long {
+    display: inline;
+  }
+  .m-nearby-controls__short {
+    display: none;
+  }
+}
 @media (min-width: 960px) {
   .m-nearby-controls__set {
     white-space: nowrap;

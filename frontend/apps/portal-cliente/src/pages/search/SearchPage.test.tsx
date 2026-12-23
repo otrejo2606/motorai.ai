@@ -251,3 +251,22 @@ describe('F07: «Ver N vehículos» en la hoja de filtros', () => {
     expect(submit(dialog).textContent).toBe('Ver 69 vehículos');
   });
 });
+
+describe('encabezado compacto de la búsqueda en móvil', () => {
+  it('conteo, orden, «Filtros (n)» y ubicación comparten el encabezado de resultados; la búsqueda sigue a la vista', async () => {
+    stub();
+    const { container } = show('/search');
+    await screen.findByText('Vehículo p0a');
+    const header = container.querySelector('.m-search-results__header') as HTMLElement;
+    expect(within(header).getByRole('heading', { level: 2 }).textContent).toBe('69 vehículos');
+    expect(within(header).getByRole('button', { name: 'Filtros (0)' })).toBeTruthy();
+    expect(within(header).getByRole('combobox', { name: 'Ordenar por' })).toBeTruthy();
+    // El texto corto es solo visual: el nombre accesible sigue diciendo para qué es.
+    expect(within(header).getByRole('button', { name: 'Indique su ubicación para ver los más cercanos' })).toBeTruthy();
+    expect(container.querySelector('.m-search-mobile-bar')).toBeNull();
+    expect(screen.getByRole('search')).toBeTruthy();
+    // Sigue abriendo la hoja de filtros.
+    fireEvent.click(within(header).getByRole('button', { name: 'Filtros (0)' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+});

@@ -196,10 +196,15 @@
 @media (max-width: 959px) {
   .m-search-quick {
     flex-wrap: nowrap;
-    margin-inline: -16px;
+    margin: 0 -16px 10px;
     padding: 2px 16px 6px;
     overflow-x: auto;
     scrollbar-width: none;
+    /* Pista de desplazamiento: el borde final se difumina, así se nota que la fila sigue. El espacio al final deja
+       salir completo al último chip de la zona difuminada. */
+    padding-inline-end: 44px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
 
   .m-search-quick .m-chip {
@@ -456,17 +461,87 @@
   opacity: 0.6;
 }
 
-/* Movil: barra con «Filtros (n)» y atajos; hoja inferior */
-.m-search-mobile-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
+/* Movil: «Filtros (n)» en el encabezado de resultados; hoja inferior */
 .m-search-open {
   min-height: 44px;
   align-self: flex-start;
+}
+
+/* Encabezado compacto de la busqueda en movil. A 360 px la primera tarjeta empezaba en y≈787: titulo en dos lineas,
+   subtitulo, y una franja para cada control (filtros, conteo, ubicacion, orden). Ahora el subtitulo se omite, el
+   titulo va en una linea y los controles comparten dos filas: [conteo | Filtros (n)] y [ubicacion | orden]. La
+   busqueda, los filtros y el conteo siguen a la vista; los objetivos tactiles conservan sus 44 px. */
+@media (max-width: 959px) {
+  .m-search-hero {
+    margin-bottom: 12px;
+  }
+
+  .m-search-hero .m-buy-tabs {
+    margin-bottom: 10px;
+  }
+
+  .m-search-hero .m-buy-tabs a {
+    line-height: 1.2;
+  }
+
+  .m-search-hero .m-page-title h1 {
+    margin-bottom: 10px;
+    font-size: 1.25rem;
+  }
+
+  .m-search-hero .m-page-title__subtitle {
+    display: none;
+  }
+
+  .m-search-bar .m-input {
+    min-height: 48px;
+  }
+
+  .m-search-results__header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  /* Orden del documento = orden visual: [conteo | Filtros (n)] y [ubicación o distancia | orden]. */
+  .m-search-results__header > .m-search-open,
+  .m-search-results__header > .m-search-sort--order {
+    justify-self: end;
+  }
+
+  .m-search-results__header > .m-search-sort,
+  .m-search-results__header > .m-nearby-controls__set {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .m-search-results__header > .m-nearby-controls,
+  .m-search-results__header > .m-nearby-controls__set {
+    justify-self: start;
+  }
+
+  .m-search-results__header .m-search-sort .m-input {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* «Guardar búsqueda» (con sesión) ocupa su propia fila. */
+  .m-search-results__header > .m-save-search,
+  .m-search-results__header > :not(.m-search-results__title, .m-search-open, .m-search-sort, .m-nearby-controls__set) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* «Ordenar por» y «Distancia» siguen siendo el nombre accesible de cada selector; a la vista basta con su valor. */
+  .m-search-results__header .m-search-sort > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .m-sheet {

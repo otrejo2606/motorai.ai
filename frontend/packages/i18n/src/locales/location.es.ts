@@ -41,6 +41,7 @@ export const locationEs = {
   radiusAny: 'Cualquier distancia',
   radiusOption: 'A menos de {{km}} km',
   setForNearby: 'Indique su ubicación para ver los más cercanos',
+  setForNearbyShort: 'Ver los más cercanos',
   cantonMissingNotice:
     'Este anuncio todavía no indica el cantón. Elíjalo para que los compradores cercanos lo encuentren y vean a qué distancia está.',
   sellHint:

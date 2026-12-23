@@ -567,7 +567,7 @@ export function SearchPage() {
   const sortSelect = (
     <>
       <NearbyControls state={draft} onChange={update} />
-      <label className="m-search-sort">
+      <label className="m-search-sort m-search-sort--order">
         <span>{split ? t('searchSplit.sort') : t('search.sortLabel')}</span>
         <select
           className="m-input"
@@ -806,8 +806,15 @@ export function SearchPage() {
           ) : null}
 
           <section className="m-search-results" aria-labelledby="search-results-title" aria-busy={listings.isFetching}>
-            {!isDesktop ? (
-              <div className="m-search-mobile-bar">
+            {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
+
+            <QuickChips state={draft} onChange={update} />
+
+            {/* En móvil «Filtros (n)» va en este encabezado, junto al conteo y el orden (antes ocupaba una franja
+                propia encima de los atajos): la primera tarjeta empieza más arriba. */}
+            <div className="m-search-results__header">
+              {resultsTitle}
+              {!isDesktop ? (
                 <Button
                   variant="secondary"
                   className="m-search-open"
@@ -817,15 +824,7 @@ export function SearchPage() {
                 >
                   {t('search.openFilters', { count: filterCount })}
                 </Button>
-              </div>
-            ) : null}
-
-            {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
-
-            <QuickChips state={draft} onChange={update} />
-
-            <div className="m-search-results__header">
-              {resultsTitle}
+              ) : null}
               <SaveSearchButton searchParams={searchParams} />
               {sortSelect}
             </div>
