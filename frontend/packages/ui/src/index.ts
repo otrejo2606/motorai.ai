@@ -55,12 +55,14 @@ export {
   RequireAuth,
   RequireRole,
   SignInCallback,
+  authLocale,
   registrationEndpoint,
   setPendingAction,
   startSignUp,
   takePendingAction,
   useRoles,
   useSignIn,
+  useSignOut,
   useSignUp,
 } from './auth';
 export { ErrorBoundary, ErrorScreen, RouteSuspense, lazyNamed } from './components/errorBoundary';

@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from 'react-oidc-context';
+import { SUPPORTED_LANGUAGES } from '@motoria/i18n';
 import { InMemoryWebStorage, UserManager, WebStorageStateStore, type User, type UserManagerSettings } from 'oidc-client-ts';
 
 /**
@@ -141,6 +142,23 @@ export function useRoles(rolesClaim: string): string[] {
   }, [user, rolesClaim]);
 }
 
+/**
+ * Idioma para las pantallas de Keycloak (inicio de sesión, registro, recuperación de contraseña, errores): el idioma
+ * activo del portal reducido a uno de los que el realm admite (es, en). Viaja en el parámetro OIDC `ui_locales`; sin
+ * él, Keycloak elige por su cookie o por el idioma del navegador y puede no coincidir con el del portal. La
+ * recuperación de contraseña se abre desde el inicio de sesión de Keycloak y hereda su idioma.
+ */
+export function authLocale(language: string | null | undefined): string {
+  const base = (language ?? '').split(/[-_]/)[0]?.toLowerCase() ?? '';
+  return (SUPPORTED_LANGUAGES as readonly string[]).includes(base) ? base : SUPPORTED_LANGUAGES[0];
+}
+
+/** `ui_locales` según el idioma activo de i18n. */
+function useAuthLocale(): string {
+  const { i18n } = useTranslation();
+  return authLocale(i18n.resolvedLanguage ?? i18n.language);
+}
+
 function currentReturnState(): ReturnState {
   return { returnTo: window.location.pathname + window.location.search + window.location.hash };
 }
@@ -151,10 +169,11 @@ function currentReturnState(): ReturnState {
  */
 export function useSignIn() {
   const auth = useAuth();
+  const locale = useAuthLocale();
   // Admite usarse directo como onClick: el evento del clic no es una ruta y se ignora.
   return (returnTo?: unknown) => {
     const state = typeof returnTo === 'string' ? { returnTo } : currentReturnState();
-    void auth.signinRedirect({ state });
+    void auth.signinRedirect({ state, ui_locales: locale });
   };
 }
 
@@ -167,34 +186,45 @@ export function registrationEndpoint(authorizationEndpoint: string): string {
  * Abre el formulario de registro de Keycloak, sin pantalla propia. Si el servidor anuncia el parámetro estándar
  * OIDC prompt=create (Keycloak 26.1 o posterior) se usa ese; si no (Keycloak 26.0 lo ignora y muestra el inicio de
  * sesión), se envía la misma solicitud al endpoint de registro del realm. En ambos casos el retorno es el normal:
- * /callback con el código y el state, que atiende el UserManager principal.
+ * /callback con el código y el state, que atiende el UserManager principal. `uiLocales` es el idioma del formulario.
  */
-export async function startSignUp(settings: UserManagerSettings, state: unknown): Promise<void> {
+export async function startSignUp(settings: UserManagerSettings, state: unknown, uiLocales?: string): Promise<void> {
+  const locale = uiLocales ? { ui_locales: uiLocales } : {};
   const manager = new UserManager(settings);
   const metadata = await manager.metadataService.getMetadata();
   const promptValues = (metadata as { prompt_values_supported?: unknown }).prompt_values_supported;
   if (Array.isArray(promptValues) && promptValues.includes('create')) {
-    await manager.signinRedirect({ state, prompt: 'create' });
+    await manager.signinRedirect({ state, prompt: 'create', ...locale });
     return;
   }
   const authorizationEndpoint = metadata.authorization_endpoint;
   if (!authorizationEndpoint) {
-    await manager.signinRedirect({ state });
+    await manager.signinRedirect({ state, ...locale });
     return;
   }
   const registration = new UserManager({
     ...settings,
     metadata: { ...metadata, authorization_endpoint: registrationEndpoint(authorizationEndpoint) },
   });
-  await registration.signinRedirect({ state });
+  await registration.signinRedirect({ state, ...locale });
 }
 
 export function useSignUp() {
   const auth = useAuth();
+  const locale = useAuthLocale();
   return () => {
     const state = currentReturnState();
     // Si no se pudo leer la configuración del servidor, se cae al inicio de sesión (que enlaza al registro).
-    startSignUp(auth.settings, state).catch(() => auth.signinRedirect({ state }));
+    startSignUp(auth.settings, state, locale).catch(() => auth.signinRedirect({ state, ui_locales: locale }));
+  };
+}
+
+/** Cierra la sesión en Keycloak; su pantalla de confirmación, si aparece, sale en el idioma del portal. */
+export function useSignOut() {
+  const auth = useAuth();
+  const locale = useAuthLocale();
+  return () => {
+    void auth.signoutRedirect({ extraQueryParams: { ui_locales: locale } });
   };
 }
 
@@ -308,12 +338,13 @@ export function AuthButtons({ allowSignUp = false, signOutInMenu = false }: { al
   const { t } = useTranslation();
   const signIn = useSignIn();
   const signUp = useSignUp();
+  const signOut = useSignOut();
   if (auth.isLoading) return null;
   if (auth.isAuthenticated) {
     // Con signOutInMenu, «Cerrar sesión» va dentro del menú de la cuenta (SignOutButton).
     if (signOutInMenu) return null;
     return (
-      <Button variant="secondary" onClick={() => void auth.signoutRedirect()}>
+      <Button variant="secondary" onClick={signOut}>
         {t('auth.signOut')}
       </Button>
     );
@@ -334,9 +365,10 @@ export function AuthButtons({ allowSignUp = false, signOutInMenu = false }: { al
 export function SignOutButton() {
   const auth = useAuth();
   const { t } = useTranslation();
+  const signOut = useSignOut();
   if (!auth.isAuthenticated) return null;
   return (
-    <button type="button" className="m-nav__link m-account__signout" onClick={() => void auth.signoutRedirect()}>
+    <button type="button" className="m-nav__link m-account__signout" onClick={signOut}>
       {t('auth.signOut')}
     </button>
   );

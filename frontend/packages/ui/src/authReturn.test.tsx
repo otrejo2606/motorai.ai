@@ -84,13 +84,14 @@ describe('useSignIn', () => {
     screen.getByText('directo').click();
     expect(authState.signinRedirect).toHaveBeenCalledWith({
       state: { returnTo: '/servicios/servicio/42?fecha=2026-01-10' },
+      ui_locales: 'es',
     });
   });
 
   it('acepta una ruta de retorno explícita', () => {
     render(<SignInProbe to="/mis-servicios" />);
     screen.getByText('con-ruta').click();
-    expect(authState.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/mis-servicios' } });
+    expect(authState.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/mis-servicios' }, ui_locales: 'es' });
   });
 });
 
