@@ -86,8 +86,19 @@
 .m-nearby-controls .m-input {
   width: auto;
 }
+/* Texto largo («Indique su ubicación para ver los más cercanos»): en móvil parte la línea en vez de salirse de la
+   pantalla (a 360 px medía ≈375 px en una sola línea); en escritorio cabe y se queda en una. */
 .m-nearby-controls__set {
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  padding-block: 4px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .m-nearby-controls__set {
+    white-space: nowrap;
+  }
 }
 @media (max-width: 720px) {
   .m-location-button {
