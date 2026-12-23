@@ -8,7 +8,7 @@ import type { Page, Uuid } from './types';
 // con fotos (latonería) o color y acabado (wrap); packs mixtos de productos y servicios en un solo cobro.
 
 /** Pestañas públicas de /servicios, en orden. INSTALLATION y PHOTO_SESSION se reservan desde productos y packs. */
-export const SERVICE_TABS = ['DETAILING', 'BODY_PAINT', 'WRAP', 'TINT_PPF'] as const;
+export const SERVICE_TABS = ['DETAILING', 'BODY_PAINT', 'WRAP', 'TINT_PPF', 'MAINTENANCE'] as const;
 export const SERVICE_CATEGORIES = [...SERVICE_TABS, 'INSTALLATION', 'PHOTO_SESSION'] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 export type ServiceTab = (typeof SERVICE_TABS)[number];
@@ -26,6 +26,8 @@ export const SERVICE_TAB_SLUGS: Record<ServiceTab, string> = {
   BODY_PAINT: 'latoneria-y-pintura',
   WRAP: 'wrap-y-vinil',
   TINT_PPF: 'polarizado-y-ppf',
+  // add-costo-de-uso: mantenimiento mecánico de talleres aliados (cambio de aceite, frenos, afinamiento...).
+  MAINTENANCE: 'mantenimiento',
 };
 
 export function serviceTabFromSlug(slug: string | undefined | null): ServiceTab | null {
@@ -95,6 +97,8 @@ export interface ServiceCard {
   nextSlot: string | null;
   /** Precio con el descuento de vendedor (detailing con anuncio publicado), si aplica. */
   sellerPrice: number | null;
+  /** Qué mantenimiento es; solo en la categoría MAINTENANCE. Opcional: backends anteriores no lo envían. */
+  maintenanceKind?: string | null;
 }
 
 export interface ServiceInfo {
@@ -409,6 +413,8 @@ export interface SaveServiceRequest {
   finishes: WrapFinish[];
   installCategories: string[];
   sortOrder: number;
+  /** Obligatorio (y solo) en la categoría MAINTENANCE. */
+  maintenanceKind?: string | null;
 }
 
 export type SaveServiceSettings = ServiceSettings;

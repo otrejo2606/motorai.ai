@@ -25,6 +25,7 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../config';
 import { formatExactAmount, parseAmount, type ParseResult } from '../forms/amounts';
+import { MaintenancePlanSection, RunningCostsConfigCard } from './MaintenancePlanSection';
 
 /**
  * Consumo y mantenimiento por marca, modelo y rango de anos, cargados por un ADMIN con su fuente (add-comparador-precio,
@@ -178,6 +179,9 @@ export function RunningCostsPage() {
       {costs.data && items.length > 0 ? (
         <Pagination page={costs.data.page} size={costs.data.size} total={costs.data.total} onChange={setPage} />
       ) : null}
+      {/* add-costo-de-uso: valores del gasto de combustible de la ficha y plan de mantenimiento de referencia. */}
+      <RunningCostsConfigCard />
+      <MaintenancePlanSection />
     </>
   );
 }

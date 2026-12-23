@@ -6,6 +6,7 @@ import { vehicleReportEn } from './vehicleReport.en';
 import { ronda2En } from './ronda2.en';
 import { legalEn } from './legal.en';
 import { bluebookEn } from './bluebook.en';
+import { runningCostsEn } from './runningCosts.en';
 import {
   servicesChargePurposeEn,
   servicesEn,
@@ -1391,6 +1392,9 @@ export const en: Messages = {
     REFERENCE_PRICE_IMPORT_INVALID: 'Some rows have errors; no row of this batch was loaded. Check the rows listed.',
     RUNNING_COST_INVALID: 'Check the years, give the consumption or the maintenance, and the currency of the maintenance.',
     RUNNING_COST_NOT_FOUND: 'The consumption or maintenance data was not found.',
+    MAINTENANCE_PLAN_INVALID:
+      'Check the line: a make and model or a size (not both), the interval, the years and the cost range.',
+    MAINTENANCE_PLAN_NOT_FOUND: 'The maintenance plan line was not found.',
     AI_INFERENCE_NOT_FOUND: 'The record was not found.',
     PRICING_USE_CASE_INVALID: 'Choose fair price or recommendation.',
     CATALOG_DTC_IMPORT_INVALID: 'The OBD code load has rows with errors.',
@@ -4507,7 +4511,8 @@ export const en: Messages = {
       },
       runningCosts: {
         title: 'Consumption and maintenance',
-        subtitle: 'Data the comparator shows when it covers the brand, model and year; otherwise it shows “No data”.',
+        subtitle:
+          'Data you load with its source. The listing page, the comparator and the report show it when it covers the make, model and year.',
         add: 'Load data',
         empty: 'No consumption or maintenance data.',
         created: 'Data loaded.',
@@ -7249,5 +7254,6 @@ export const en: Messages = {
   legal: legalEn,
   bluebook: bluebookEn,
   carServices: servicesEn,
+  runningCosts: runningCostsEn,
   landing: landingEn,
 };

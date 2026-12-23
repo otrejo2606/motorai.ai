@@ -275,6 +275,10 @@ export interface ReportRunningCost {
   currency: string | null;
   sourceName: string | null;
   sourceDate: string | null;
+  /** ADMIN o EPA (referencia de la EPA de EE. UU.); opcional: backends anteriores no lo envían. */
+  consumptionSource?: 'ADMIN' | 'EPA' | null;
+  /** La cifra de la EPA es de una versión aproximada. */
+  approximate?: boolean;
 }
 
 export interface ReportCostSection {
