@@ -109,13 +109,29 @@ describe('RunningCostsView', () => {
   it('muestra el gasto mensual con sus supuestos: kilómetros al año, precio, vigencia y fuente', () => {
     const { container } = show(full);
     const text = container.textContent ?? '';
-    expect(text).toMatch(/₡\s?70[.\s]000 al mes/);
+    expect(text).toMatch(/Cerca de ₡\s?70[.\s]000 al mes/);
     expect(text).toMatch(/Cerca de ₡\s?840[.\s]000 al año/);
     expect(text).toContain('Supuestos de este cálculo');
     expect(text).toMatch(/15[.\s]000 km recorridos al año/);
     expect(text).toMatch(/Gasolina a ₡\s?700 por litro/);
     expect(text).toContain('Precio vigente desde el');
     expect(text).toContain('Fuente del precio: Valor de ejemplo del demo.');
+  });
+
+  it('redondea el gasto estimado (miles en colones, unidades en dólares): sin precisión falsa', () => {
+    const { container, unmount } = show({ ...full, fuelCost: { ...full.fuelCost!, monthly: 77434, yearly: 929208 } });
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/Cerca de ₡\s?77[.\s]000 al mes/);
+    expect(text).toMatch(/Cerca de ₡\s?929[.\s]000 al año/);
+    expect(text).not.toMatch(/77[.\s]434/);
+    expect(text).not.toMatch(/929[.\s]208/);
+    unmount();
+
+    const usd = show({ ...full, fuelCost: { ...full.fuelCost!, currency: 'USD', pricePerUnit: 1.38, monthly: 151.47, yearly: 1817.64 } });
+    const usdText = usd.container.textContent ?? '';
+    expect(usdText).toMatch(/Cerca de USD\s151 al mes/);
+    expect(usdText).toMatch(/Cerca de USD\s1[.,\s]?818 al año/);
+    expect(usdText).not.toMatch(/151[.,]47/);
   });
 
   it('sin precio configurado muestra el consumo pero no inventa el gasto', () => {

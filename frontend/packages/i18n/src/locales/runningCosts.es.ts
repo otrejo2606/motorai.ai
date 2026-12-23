@@ -35,7 +35,7 @@ export const runningCostsEs = {
   },
   fuelCost: {
     title: 'Gasto estimado de combustible',
-    monthly: '{{amount}} al mes',
+    monthly: 'Cerca de {{amount}} al mes',
     yearly: 'Cerca de {{amount}} al año.',
     assumptions: 'Supuestos de este cálculo',
     annualKm: '{{km}} km recorridos al año.',
