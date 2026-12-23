@@ -15,6 +15,7 @@ import {
   Badge,
   Button,
   Card,
+  ComboboxField,
   ErrorAlert,
   Loading,
   PageTitle,
@@ -170,9 +171,9 @@ export function VerificationOrderDetailPage({ canRefund }: { canRefund: boolean 
                 if (partnerId) action.mutate({ kind: 'partner', partnerId });
               }}
             >
-              <SelectField
+              <ComboboxField
                 label={t('verificationTray.partner')}
-                placeholder="—"
+                placeholder={t('combobox.placeholder')}
                 options={partnerOptions}
                 value={partnerId}
                 onChange={(event) => setPartnerId(event.target.value)}

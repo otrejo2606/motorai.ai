@@ -24,7 +24,16 @@ import {
   type SaveOfferRequest,
   type TireUsage,
 } from '@motoria/api';
-import { Button, CheckboxField, Dialog, ErrorAlert, SelectField, TextAreaField, TextField } from '@motoria/ui';
+import {
+  Button,
+  CheckboxField,
+  ComboboxField,
+  Dialog,
+  ErrorAlert,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@motoria/ui';
 import { useCategoryName } from './partsUi';
 
 // Formulario de un producto de la tienda: la categoría decide las condiciones permitidas, si se usa la medida de llanta,
@@ -150,21 +159,23 @@ function FitEditor({ onAdd }: { onAdd: (fit: FitRequest) => void }) {
   const [to, setTo] = useState('');
   return (
     <div className="m-parts-form__row">
-      <SelectField
+      <ComboboxField
         label={t('parts.store.form.make')}
         value={make}
-        placeholder="—"
+        placeholder={t('combobox.placeholder')}
         options={(makes.data ?? []).map((item) => ({ value: item.code, label: item.name }))}
         onChange={(event) => {
           setMake(event.target.value);
           setModel('');
         }}
       />
-      <SelectField
+      <ComboboxField
         label={t('parts.store.form.model')}
         value={model}
-        placeholder="—"
+        placeholder={t('combobox.placeholder')}
         options={(models.data ?? []).map((item) => ({ value: item.code, label: item.name }))}
+        disabled={!make}
+        disabledHint={t('combobox.makeFirst')}
         onChange={(event) => setModel(event.target.value)}
       />
       <TextField label={t('parts.store.form.from')} inputMode="numeric" maxLength={4} value={from} onChange={(event) => setFrom(event.target.value.replace(/\D/g, ''))} />
@@ -189,12 +200,14 @@ function AttributeField({ def, value, onChange }: { def: AttributeDef; value: st
   const { t, i18n } = useTranslation();
   const label = (i18n.language === 'en' ? def.labelEn : def.labelEs) + (def.unit ? ' (' + def.unit + ')' : '');
   if (def.type === 'ENUM') {
+    // Atributos del catálogo: con más de 10 opciones, lista con autocompletar; si no, el selector nativo.
+    const Field = def.options.length > 10 ? ComboboxField : SelectField;
     return (
-      <SelectField
+      <Field
         label={label}
         required={def.required}
         value={value}
-        placeholder="—"
+        placeholder={def.options.length > 10 ? t('combobox.placeholder') : '—'}
         options={def.options.map((option) => ({ value: option, label: option }))}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -275,7 +288,7 @@ export function StoreProductForm({ offer, store, onClose }: { offer: PartsOffer 
     >
       <form className="m-parts-form" onSubmit={(event) => event.preventDefault()}>
         <div className="m-parts-form__row">
-          <SelectField
+          <ComboboxField
             label={t('parts.store.form.category')}
             required
             value={draft.category}
@@ -293,7 +306,7 @@ export function StoreProductForm({ offer, store, onClose }: { offer: PartsOffer 
             options={conditions.map((value) => ({ value, label: t('parts.condition.' + value) }))}
             onChange={(event) => change({ condition: event.target.value as ProductCondition })}
           />
-          <SelectField
+          <ComboboxField
             label={t('parts.store.form.brand')}
             required
             value={draft.brandId}
@@ -320,10 +333,10 @@ export function StoreProductForm({ offer, store, onClose }: { offer: PartsOffer 
             <TextField label={t('parts.store.form.profile')} inputMode="numeric" maxLength={2} value={draft.profile} onChange={(event) => change({ profile: event.target.value.replace(/\D/g, '') })} />
             <TextField label={t('parts.store.form.rim')} inputMode="numeric" maxLength={2} value={draft.rim} onChange={(event) => change({ rim: event.target.value.replace(/\D/g, '') })} />
             <TextField label={t('parts.store.form.loadIndex')} inputMode="numeric" maxLength={3} value={draft.loadIndex} onChange={(event) => change({ loadIndex: event.target.value.replace(/\D/g, '') })} />
-            <SelectField
+            <ComboboxField
               label={t('parts.store.form.speedIndex')}
               value={draft.speedIndex}
-              placeholder="—"
+              placeholder={t('combobox.placeholder')}
               options={SPEED_INDEXES.map((value) => ({ value, label: value }))}
               onChange={(event) => change({ speedIndex: event.target.value })}
             />

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PROVINCES, useGeoPlaces, type Province } from '@motoria/api';
-import { SelectField, useEnumOptions } from '@motoria/ui';
+import { ComboboxField, SelectField, useEnumOptions } from '@motoria/ui';
 import { cantonsOf } from './places';
 
 export interface PlaceValue {
@@ -21,7 +21,8 @@ export interface PlaceSelectsProps {
 
 /**
  * Provincia → canton → distrito (opcional), add-ubicacion-cercania. Cambiar la provincia limpia el canton y cambiar el
- * canton limpia el distrito. El distrito solo aparece si la tabla tiene distritos de ese canton.
+ * canton limpia el distrito. Canton y distrito son listas con autocompletar; cada una queda deshabilitada, con una
+ * ayuda, hasta elegir la anterior. El distrito se oculta si la tabla no tiene distritos de ese canton.
  */
 export function PlaceSelects({ value, onChange, hideProvince, cantonRequired, cantonError, cantonHint }: PlaceSelectsProps) {
   const { t } = useTranslation();
@@ -41,22 +42,27 @@ export function PlaceSelects({ value, onChange, hideProvince, cantonRequired, ca
           onChange={(event) => onChange({ province: event.target.value as Province | '', cantonCode: '', districtCode: '' })}
         />
       )}
-      <SelectField
+      <ComboboxField
         label={t('location.canton')}
         placeholder={places.isLoading ? t('common.loading') : t('location.cantonPlaceholder')}
         options={cantons.map((item) => ({ value: item.code, label: item.name }))}
         value={value.cantonCode}
+        loading={places.isLoading}
         disabled={!value.province || cantons.length === 0}
+        disabledHint={!value.province ? t('combobox.provinceFirst') : undefined}
         required={cantonRequired}
         error={cantonError}
         hint={cantonHint}
         onChange={(event) => onChange({ ...value, cantonCode: event.target.value, districtCode: '' })}
       />
-      {districts.length > 0 ? (
-        <SelectField
+      {!canton || districts.length > 0 ? (
+        <ComboboxField
           label={t('location.district')}
-          options={[{ value: '', label: t('location.anyDistrict') }, ...districts.map((item) => ({ value: item.code, label: item.name }))]}
+          placeholder={t('location.anyDistrict')}
+          options={districts.map((item) => ({ value: item.code, label: item.name }))}
           value={value.districtCode}
+          disabled={!canton}
+          disabledHint={t('combobox.cantonFirst')}
           onChange={(event) => onChange({ ...value, districtCode: event.target.value })}
         />
       ) : null}

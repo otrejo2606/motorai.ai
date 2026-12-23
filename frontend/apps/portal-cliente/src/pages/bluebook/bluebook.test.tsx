@@ -256,16 +256,24 @@ describe('BluebookPage', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('¿Cuánto vale su carro?');
     expect(await screen.findByRole('link', { name: 'Precio del Hyundai Tucson' })).toBeTruthy();
-    const model = screen.getByLabelText(/Modelo/) as HTMLSelectElement;
-    const year = screen.getByLabelText(/Año/) as HTMLSelectElement;
+    // Marca, modelo y año son listas con autocompletar: se escribe y se elige de la lista.
+    const make = screen.getByRole('combobox', { name: /Marca/ }) as HTMLInputElement;
+    const model = screen.getByRole('combobox', { name: /Modelo/ }) as HTMLInputElement;
+    const year = screen.getByRole('combobox', { name: /Año/ }) as HTMLInputElement;
+    // Los hijos quedan deshabilitados, con una ayuda, hasta elegir el padre.
     expect(model.disabled).toBe(true);
+    expect(model.placeholder).toBe('Primero elija la marca');
     expect(year.disabled).toBe(true);
-    await screen.findByRole('option', { name: 'Hyundai' });
-    fireEvent.change(screen.getByLabelText(/Marca/), { target: { value: 'HYUNDAI' } });
-    await screen.findByRole('option', { name: 'Tucson' });
-    fireEvent.change(model, { target: { value: 'HYUNDAI.TUCSON' } });
-    await screen.findByRole('option', { name: '2019 (10 anuncios)' });
-    fireEvent.change(year, { target: { value: '2019' } });
+    expect(year.placeholder).toBe('Elija primero el modelo');
+    fireEvent.change(make, { target: { value: 'hyun' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Hyundai' }));
+    expect(make.value).toBe('Hyundai');
+    expect(model.disabled).toBe(false);
+    fireEvent.change(model, { target: { value: 'tuc' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Tucson' }));
+    expect(year.disabled).toBe(false);
+    fireEvent.click(year);
+    fireEvent.click(await screen.findByRole('option', { name: '2019 (10 anuncios)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Consultar precio' }));
 
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/guia-de-precios/hyundai/tucson/2019'));

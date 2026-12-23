@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -319,7 +320,7 @@ function ReferencePriceForm({ onDone }: { onDone: (created: boolean) => void }) 
         }}
       >
         <p className="m-field__hint">{t('catalog.referencePrice.hint')}</p>
-        <SelectField
+        <ComboboxField
           label={t('catalog.fields.make')}
           placeholder={t('catalog.referencePrice.noCatalog')}
           options={(makes.data ?? []).map((make) => ({ value: make.code, label: make.name }))}
@@ -329,34 +330,34 @@ function ReferencePriceForm({ onDone }: { onDone: (created: boolean) => void }) 
             set({ catalogMake: event.target.value, catalogModel: '', catalogVersion: '', brand: make ? make.name : values.brand });
           }}
         />
-        {values.catalogMake !== '' ? (
-          <SelectField
-            label={t('catalog.fields.model')}
-            placeholder={t('catalog.referencePrice.noCatalog')}
-            options={(models.data ?? []).map((model) => ({ value: model.code, label: model.name }))}
-            value={values.catalogModel}
-            onChange={(event) => {
-              const model = models.data?.find((item) => item.code === event.target.value);
-              set({ catalogModel: event.target.value, catalogVersion: '', model: model ? model.name : values.model });
-            }}
-          />
-        ) : null}
-        {values.catalogModel !== '' ? (
-          <SelectField
-            label={t('catalog.fields.versionOptional')}
-            placeholder={t('catalog.sell.noVersion')}
-            hint={year === undefined ? t('catalog.referencePrice.yearFirst') : undefined}
-            options={(versions.data ?? []).map((version) => ({ value: version.code, label: version.name }))}
-            value={values.catalogVersion}
-            onChange={(event) => {
-              const version = versions.data?.find((item) => item.code === event.target.value);
-              set({
-                catalogVersion: event.target.value,
-                versionLabel: version && values.versionLabel.trim() === '' ? version.name : values.versionLabel,
-              });
-            }}
-          />
-        ) : null}
+        <ComboboxField
+          label={t('catalog.fields.model')}
+          placeholder={t('catalog.referencePrice.noCatalog')}
+          options={(models.data ?? []).map((model) => ({ value: model.code, label: model.name }))}
+          value={values.catalogModel}
+          disabled={values.catalogMake === ''}
+          disabledHint={t('combobox.makeFirst')}
+          onChange={(event) => {
+            const model = models.data?.find((item) => item.code === event.target.value);
+            set({ catalogModel: event.target.value, catalogVersion: '', model: model ? model.name : values.model });
+          }}
+        />
+        <ComboboxField
+          label={t('catalog.fields.versionOptional')}
+          placeholder={t('catalog.sell.noVersion')}
+          hint={year === undefined && values.catalogModel !== '' ? t('catalog.referencePrice.yearFirst') : undefined}
+          disabled={values.catalogModel === ''}
+          disabledHint={t('combobox.modelFirst')}
+          options={(versions.data ?? []).map((version) => ({ value: version.code, label: version.name }))}
+          value={values.catalogVersion}
+          onChange={(event) => {
+            const version = versions.data?.find((item) => item.code === event.target.value);
+            set({
+              catalogVersion: event.target.value,
+              versionLabel: version && values.versionLabel.trim() === '' ? version.name : values.versionLabel,
+            });
+          }}
+        />
         <TextField label={t('fields.brand')} required maxLength={80} value={values.brand} error={missing(values.brand)} onChange={(event) => set({ brand: event.target.value })} />
         <TextField label={t('fields.model')} required maxLength={80} value={values.model} error={missing(values.model)} onChange={(event) => set({ model: event.target.value })} />
         <TextField

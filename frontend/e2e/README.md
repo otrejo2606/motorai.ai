@@ -19,6 +19,10 @@ node --test --test-concurrency=1 e2e/tests/04-comprador.e2e.js
 Usan el corredor de pruebas de Node 22 (`node --test`) y la librería `playwright`; no hace falta `@playwright/test`.
 Corren en serie (`--test-concurrency=1`) porque comparten las cuentas del demo. Toda la corrida toma cerca de un minuto.
 
+Las listas con autocompletar (marca, modelo, año, cantón…) no son `<select>`: se eligen con `pickOption(page, 'Marca',
+'toyo', 'Toyota')` de `lib/harness.js` (escribe, espera la opción y la pulsa). Los selectores nativos (provincia,
+transmisión, combustible, orden) siguen con `selectOption`.
+
 Si una prueba falla deja en `frontend/e2e/artifacts/` (ignorado por git) una captura de pantalla y el árbol de
 accesibilidad de cada página abierta.
 

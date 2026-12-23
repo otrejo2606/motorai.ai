@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -229,7 +230,7 @@ function CloseForm({ sale }: { sale: AssistedSale }) {
         value={currency}
         onChange={(event) => setCurrency(event.target.value as 'CRC' | 'USD')}
       />
-      <SelectField
+      <ComboboxField
         label={t('commercial.bo.close.buyer')}
         placeholder={t('commercial.bo.close.noBuyer')}
         options={leadOptions}

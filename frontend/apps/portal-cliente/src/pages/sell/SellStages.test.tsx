@@ -141,12 +141,14 @@ describe('asistente «Vender» en cuatro etapas', () => {
     const input = screen.getByLabelText(es.sell.photos.batch.label) as HTMLInputElement;
     const files = [new File(['a'], 'atras.jpg', { type: 'image/jpeg' }), new File(['b'], 'lado.jpg', { type: 'image/jpeg' })];
     fireEvent.change(input, { target: { files } });
-    const first = (await screen.findByLabelText('Ángulo de atras.jpg')) as HTMLSelectElement;
-    const second = screen.getByLabelText('Ángulo de lado.jpg') as HTMLSelectElement;
+    // El ángulo es una lista con autocompletar: el campo muestra el nombre del ángulo elegido.
+    const first = (await screen.findByRole('combobox', { name: 'Ángulo de atras.jpg' })) as HTMLInputElement;
+    const second = screen.getByRole('combobox', { name: 'Ángulo de lado.jpg' }) as HTMLInputElement;
     // «Frente» ya está tomada: se proponen las dos pendientes, en el orden del protocolo.
-    expect([first.value, second.value]).toEqual(['REAR', 'LEFT']);
+    expect([first.value, second.value]).toEqual(['Trasera', 'Lateral izquierdo']);
     expect(screen.getByRole('button', { name: 'Subir 2 fotos' })).toBeTruthy();
-    fireEvent.change(second, { target: { value: 'REAR' } });
+    fireEvent.change(second, { target: { value: 'tras' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Trasera' }));
     expect(await screen.findByText(es.sell.photos.batch.duplicated)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Subir 2 fotos' }) as HTMLButtonElement).disabled).toBe(true);
   });

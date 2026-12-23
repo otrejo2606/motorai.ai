@@ -13,7 +13,7 @@ import {
   type GarageCar,
   type SaveGarageCarRequest,
 } from '@motoria/api';
-import { Button, Dialog, ErrorAlert, SelectField, TextField } from '@motoria/ui';
+import { Button, ComboboxField, Dialog, ErrorAlert, TextField } from '@motoria/ui';
 
 // Formulario de un carro de «Mi Garaje» (add-mi-garaje). Marca y modelo con las listas del catalogo, como en «Vender mi
 // carro» (CatalogChoiceCard): lo que no este en la lista se escribe como texto.
@@ -164,9 +164,9 @@ export function GarageCarDialog({
           onChange={(event) => change({ plate: event.target.value })}
         />
         <ErrorAlert error={makes.error} />
-        <SelectField
+        <ComboboxField
           label={t('garage.form.make')}
-          placeholder={t('common.select')}
+          placeholder={t('combobox.placeholder')}
           options={makeOptions}
           required
           value={draft.make}
@@ -181,17 +181,17 @@ export function GarageCarDialog({
             onChange={(event) => change({ makeText: event.target.value })}
           />
         ) : null}
-        {draft.make !== '' ? (
-          <SelectField
-            label={t('garage.form.model')}
-            placeholder={t('common.select')}
-            options={modelOptions}
-            required
-            value={draft.model}
-            error={fieldError('model')}
-            onChange={(event) => change({ model: event.target.value })}
-          />
-        ) : null}
+        <ComboboxField
+          label={t('garage.form.model')}
+          placeholder={t('combobox.placeholder')}
+          options={modelOptions}
+          required
+          value={draft.model}
+          disabled={draft.make === ''}
+          disabledHint={t('combobox.makeFirst')}
+          error={fieldError('model')}
+          onChange={(event) => change({ model: event.target.value })}
+        />
         {draft.model === OTHER ? (
           <TextField
             label={t('garage.form.modelText')}

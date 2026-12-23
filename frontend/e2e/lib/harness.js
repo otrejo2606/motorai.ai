@@ -203,4 +203,21 @@ function pngFile(name, width = 1280, height = 960, seed = 1) {
   return { name, mimeType: 'image/png', buffer };
 }
 
-module.exports = { config, browser, closeBrowser, openSession, withSession, signIn, demoIsUp, pngFile };
+/**
+ * Elige una opción de una lista con autocompletar (marca, modelo, año, cantón…): escribe en el campo, espera la opción
+ * y la pulsa. `option` es el nombre de la opción (texto exacto o expresión regular); por defecto, lo escrito.
+ */
+async function pickOption(page, name, text, option) {
+  const box = page.getByRole('combobox', { name, exact: true });
+  await box.click();
+  await box.fill(text);
+  const wanted = option ?? text;
+  // Dentro de la lista abierta: la página tiene además las <option> de los selectores nativos.
+  const list = page.getByRole('listbox');
+  await list.getByRole('option', typeof wanted === 'string' ? { name: wanted, exact: true } : { name: wanted }).first().click();
+  // La lista se cierra y el campo queda con el nombre elegido.
+  await page.getByRole('listbox').waitFor({ state: 'detached' });
+  return box;
+}
+
+module.exports = { config, browser, closeBrowser, openSession, withSession, signIn, demoIsUp, pngFile, pickOption };

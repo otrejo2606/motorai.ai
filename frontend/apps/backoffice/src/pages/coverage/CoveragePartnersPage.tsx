@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   Dialog,
   EmptyState,
   ErrorAlert,
@@ -345,7 +346,7 @@ function AgreementDialog({
       }
     >
       <div className="m-grid">
-        <SelectField
+        <ComboboxField
           label={t('coverage.mine.partner')}
           options={partners.map((partner) => ({ value: partner.id, label: partner.name }))}
           value={partnerId}

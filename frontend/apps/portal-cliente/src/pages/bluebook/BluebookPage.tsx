@@ -15,7 +15,18 @@ import {
   type BluebookGuide,
   type BluebookTrend,
 } from '@motoria/api';
-import { Alert, Badge, Button, Card, Loading, PageTitle, SelectField, useBreadcrumbs, useFormat, type Crumb } from '@motoria/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ComboboxField,
+  Loading,
+  PageTitle,
+  useBreadcrumbs,
+  useFormat,
+  type Crumb,
+} from '@motoria/ui';
 import { appConfig } from '../../config';
 import { metaDescription, usePageMeta } from '../../seo';
 import { searchHref } from '../home/searchLinks';
@@ -474,37 +485,40 @@ export function BluebookPage() {
 
       <Card title={t('bluebook.form.title')}>
         <form className="m-bb-form" onSubmit={submit}>
-          <SelectField
+          <ComboboxField
             label={t('bluebook.form.make')}
             placeholder={makes.isLoading ? t('bluebook.form.loadingCatalog') : t('bluebook.form.makePlaceholder')}
             options={makeOptions}
             value={makeCode}
             required
-            autoComplete="off"
+            loading={makes.isLoading}
             onChange={(event) => {
               setMakeCode(event.target.value);
               setModelCode('');
               setYear('');
             }}
           />
-          <SelectField
+          <ComboboxField
             label={t('bluebook.form.model')}
-            placeholder={makeCode ? t('bluebook.form.modelPlaceholder') : t('bluebook.form.modelDisabled')}
+            placeholder={t('bluebook.form.modelPlaceholder')}
             options={makeCode ? modelOptions : []}
             value={modelCode}
             required
+            loading={Boolean(makeCode) && models.isLoading}
             disabled={!makeCode}
+            disabledHint={t('bluebook.form.modelDisabled')}
             onChange={(event) => {
               setModelCode(event.target.value);
               setYear('');
             }}
           />
-          <SelectField
+          <ComboboxField
             label={t('bluebook.form.year')}
             placeholder={t('bluebook.form.allYears')}
             options={modelCode ? yearOptions : []}
             value={year}
             disabled={!modelCode}
+            disabledHint={t('combobox.modelFirst')}
             hint={
               modelCode && yearsOfChoice.data
                 ? t(yearsOfChoice.data.years.length > 0 ? 'bluebook.form.yearHint' : 'bluebook.form.yearHintEmpty')

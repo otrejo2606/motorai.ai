@@ -13,7 +13,17 @@ import {
   type PhotoSlot,
   type PhotoSlotCode,
 } from '@motoria/api';
-import { Alert, Badge, Button, Card, ErrorAlert, FileField, Loading, SelectField, useErrorMessage } from '@motoria/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ComboboxField,
+  ErrorAlert,
+  FileField,
+  Loading,
+  useErrorMessage,
+} from '@motoria/ui';
 import { appConfig, captureConfig } from '../../config';
 import type { WizardProps } from './wizard';
 import { ArGuide } from './capture/ArGuide';
@@ -339,7 +349,7 @@ export function PhotosStep({ listingId, go }: WizardProps) {
                 <li key={item.id} className="m-photo-batch__item">
                   <img className="m-photo-batch__thumb" src={item.url} alt={item.file.name} />
                   <div>
-                    <SelectField
+                    <ComboboxField
                       label={t('sell.photos.batch.angleOf', { name: item.file.name })}
                       placeholder={t('sell.photos.batch.chooseAngle')}
                       options={slotOptions}
