@@ -61,7 +61,7 @@ public class ListingPriceNormalizer {
         return written;
     }
 
-    @Scheduled(every = "{motoria.listing.price-normalization.every:1h}",
+    @Scheduled(every = "{motoria.listing.price-normalization.every:5m}",
             delayed = "{motoria.listing.price-normalization.delay:45s}", identity = "listing-price-normalization",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void scheduled() {

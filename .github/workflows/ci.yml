@@ -39,6 +39,9 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B verify
+      # Pruebas contra el PostgreSQL del servicio (etiqueta "postgres"): migraciones con Flyway, entidades contra el
+      # esquema, cada consulta de los repositorios y las semillas del demo. En local: backend/scripts/it-postgres.sh
+      - run: mvn -B test -Pit-postgres
 
   frontend:
     runs-on: ubuntu-latest
