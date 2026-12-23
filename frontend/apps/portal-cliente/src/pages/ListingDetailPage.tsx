@@ -45,6 +45,7 @@ import { RESTORE_SCROLL_STATE, searchBackHref } from './search/searchReturn';
 import { listingCrumbs } from './listing/listingCrumbs';
 import { ListingAside } from './listing/ListingAside';
 import { VerifiedBlock, useListingChecks } from './listing/VerifiedBlock';
+import { useAwaitingCollection } from './listing/collectionGate';
 
 /** Fotos a la vista en la galería de la ficha: la principal y cuatro miniaturas. */
 const GALLERY_VISIBLE = 5;
@@ -58,6 +59,9 @@ export function ListingDetailPage() {
   // add-gama-alta-coleccion: opciones de gama alta y ficha propia para los vehículos de colección.
   const highEndQuery = useHighEndListing(id);
   const highEnd = highEndQuery.data;
+  // La ficha no espera a esa consulta (F08), salvo un máximo acotado cuando el vehículo puede ser de colección: así
+  // su diseño propio no parpadea con el estándar. Si la consulta falla o tarda, se muestra la ficha estándar.
+  const awaitingCollection = useAwaitingCollection(id, listing.data?.modelYear, Boolean(listing.data), highEndQuery.isLoading);
   const reportVerifyClick = useReportVerifyClick();
   // add-ubicacion-cercania: «a ~N km de usted» entre el punto aproximado del cantón del anuncio y el del comprador.
   const distanceKm = useDistanceKm(listing.data?.place);
@@ -95,7 +99,7 @@ export function ListingDetailPage() {
 
   // Migas: «Inicio › Comprar › Buscar › Toyota Corolla 2019» (o la ruta de la colección) cuando el anuncio cargó.
   useBreadcrumbs(
-    seoData && !highEndQuery.isLoading ? listingCrumbs(t, seoName || t('listing.untitled'), Boolean(highEnd?.collection)) : null,
+    seoData && !awaitingCollection ? listingCrumbs(t, seoName || t('listing.untitled'), Boolean(highEnd?.collection)) : null,
   );
 
   // «Qué está verificado»: una sola función de estado (la misma del comparador), antes de cualquier retorno.
@@ -115,7 +119,7 @@ export function ListingDetailPage() {
     seoData?.status === 'PUBLISHED',
   );
 
-  if (listing.isLoading || highEndQuery.isLoading) return <ListingSkeleton />;
+  if (listing.isLoading) return <ListingSkeleton />;
   if (listing.error || !listing.data) {
     return (
       <>
@@ -126,6 +130,7 @@ export function ListingDetailPage() {
   }
 
   const data = listing.data;
+  if (awaitingCollection) return <ListingSkeleton />;
   if (highEnd?.collection) return <CollectionListingView listing={data} highEnd={highEnd} />;
   // Precio a consultar: el backend no publica el precio (null).
   const priceText =

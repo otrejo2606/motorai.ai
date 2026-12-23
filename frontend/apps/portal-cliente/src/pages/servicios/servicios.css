@@ -5,7 +5,9 @@
   --svc-mute: var(--m-color-muted, #5e6b72);
   --svc-pet: var(--m-color-primary, #132c38);
   --svc-jade: var(--m-color-jade, #007f75);
-  --svc-jade-l: #e3f2ef;
+  /* Fondo jade claro y su texto: tokens con tema (antes #e3f2ef fijo: 4,24:1 en claro y texto ilegible en oscuro). */
+  --svc-jade-l: var(--m-review-complete-soft, #e3f3f1);
+  --svc-jade-ink: var(--m-color-success-text, #00675f);
   --svc-lima: var(--m-color-accent, #c6f632);
   --svc-amb: #9a5b00;
   --svc-amb-l: #fff3dc;
@@ -190,7 +192,7 @@
   border-radius: 6px;
   padding: 3px 8px;
   background: var(--svc-jade-l);
-  color: var(--svc-jade);
+  color: var(--svc-jade-ink);
   width: fit-content;
 }
 
@@ -539,7 +541,7 @@
 
 .m-svc-ia {
   background: var(--svc-jade-l);
-  border: 1px solid #b7ded7;
+  border: 1px solid color-mix(in srgb, var(--svc-jade) 30%, var(--svc-jade-l));
   border-radius: 14px;
   padding: 12px;
   font-size: 0.8rem;
@@ -548,7 +550,7 @@
 
 .m-svc-ia b,
 .m-svc-ia a {
-  color: var(--svc-jade);
+  color: var(--svc-jade-ink);
   font-weight: 700;
 }
 
@@ -742,6 +744,20 @@
   font-size: 0.8rem;
   color: var(--svc-mute);
   margin: 8px 0 4px;
+}
+
+/* Región viva de la agenda: siempre en el DOM (para que el lector de pantalla anuncie los cambios), sin ocupar
+   espacio mientras está vacía. */
+.m-svc-slots__status {
+  margin: 0;
+}
+
+.m-svc-slots__status:not(:empty) {
+  margin: 0 0 6px;
+}
+
+.m-svc-slots .m-alert {
+  margin: 0 0 8px;
 }
 
 .m-svc-thumbs {

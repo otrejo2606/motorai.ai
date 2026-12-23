@@ -50,6 +50,20 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return Boolean(element.closest('input, textarea, select, [contenteditable="true"], [role="listbox"], [role="slider"]'));
 }
 
+/** Contenedor de la vista dividida: la lista de resultados y el panel del carro abierto. */
+export const SPLIT_SCOPE = '.m-split';
+
+/**
+ * Las flechas son de los resultados solo si el foco esta en la lista o en el panel, o si no hay foco en ningun
+ * control (body). Con el foco en la cabecera, el pie o la barra de filtros se deja el desplazamiento nativo.
+ */
+export function isResultsContext(target: EventTarget | null, scope: string = SPLIT_SCOPE): boolean {
+  if (!target || typeof (target as Element).closest !== 'function') return true;
+  const element = target as HTMLElement;
+  if (element === document.body || element === document.documentElement) return true;
+  return Boolean(element.closest(scope));
+}
+
 /** Estado de navegacion que marca la entrada del historial creada al abrir el panel. */
 const PANEL_STATE = { searchPanel: true } as const;
 
@@ -97,6 +111,7 @@ export function useOpenListing() {
 /**
  * Teclado de la vista dividida: ↑/↓ abren el anterior/siguiente de `ids` y Esc cierra el panel. No actua si el foco
  * esta en un campo, con teclas modificadoras o si hay un dialogo modal abierto (visor de fotos, cajon de filtros).
+ * Las flechas solo actuan con el foco en la lista o el panel (isResultsContext); Esc cierra desde toda la pagina.
  */
 export function useSplitKeyboard(
   enabled: boolean,
@@ -119,7 +134,7 @@ export function useSplitKeyboard(
         return;
       }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || !isResultsContext(event.target)) return;
       event.preventDefault();
       const next = neighborId(current.ids, current.openId, event.key === 'ArrowDown' ? 1 : -1);
       if (next) current.open(next);

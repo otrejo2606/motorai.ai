@@ -16,6 +16,7 @@ import {
 import { Alert, Button, ErrorAlert, Loading, TextAreaField, TextField, useSignIn } from '@motoria/ui';
 import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
 import { ConditionBadge, usePartsFormat } from './partsUi';
+import { CartProductsRetry, cartProductState } from './cartProducts';
 
 // add-accesorios-compatibles (diseño D5): un kit de Motoria con productos de varias tiendas se paga en UNA compra: un
 // pedido por tienda y un solo cobro. Así el descuento del kit solo existe si el kit se compra completo.
@@ -47,6 +48,9 @@ export function KitCheckout({ groups }: { groups: StoreGroup[] }) {
   const [note, setNote] = useState('');
 
   if (products.some((query) => query.isLoading)) return <Loading />;
+  // F15: un fallo temporal de consulta no es un producto retirado; se reintenta y solo bloquea el pago.
+  const stateOf = new Map(entries.map((entry, index) => [entry.offerId, cartProductState(products[index]!)] as const));
+  const failed = [...stateOf.values()].includes('failed');
   const offerOf = new Map(products.flatMap((query) => (query.data ? [[query.data.id, query.data] as const] : [])));
   const stores = groups.map((group) => {
     const lines: CartLine[] = group.entries.flatMap((entry) => {
@@ -60,7 +64,7 @@ export function KitCheckout({ groups }: { groups: StoreGroup[] }) {
     const delivery = chosen[group.storeId] && deliveries.includes(chosen[group.storeId]) ? chosen[group.storeId] : deliveries[0];
     return { group, lines, deliveries, delivery, totals: delivery ? orderTotals(lines, delivery) : null };
   });
-  const blocked = stores.some(
+  const blocked = failed || stores.some(
     (store) => !store.delivery || store.lines.length !== store.group.entries.length || store.lines.some((line) => line.quantity > line.offer.stock),
   );
   const total = stores.reduce((sum, store) => sum + (store.totals?.total ?? 0), 0);
@@ -104,6 +108,7 @@ export function KitCheckout({ groups }: { groups: StoreGroup[] }) {
     <section className="m-parts-box m-parts-checkout m-fit-purchase" aria-label={t('parts.fit.purchase.title', { name: kitName })}>
       <h2>{t('parts.fit.purchase.title', { name: kitName })}</h2>
       <Alert tone="info">{t('parts.fit.purchase.hint', { count: groups.length })}</Alert>
+      <CartProductsRetry products={products} />
       {stores.map((store) => (
         <div key={store.group.storeId} className="m-fit-purchase__store">
           <h3>
@@ -117,7 +122,8 @@ export function KitCheckout({ groups }: { groups: StoreGroup[] }) {
                   <div className="m-parts-line__main">
                     <Link to={'/accesorios/producto/' + entry.offerId}>{offer?.title ?? entry.title}</Link>
                     {offer ? <ConditionBadge condition={offer.condition} /> : null}
-                    {!offer || offer.status !== 'ACTIVE' ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
+                    {stateOf.get(entry.offerId) === 'gone' ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
+                    {stateOf.get(entry.offerId) === 'failed' ? <p className="m-parts-card__nofit">{t('parts.cart.loadFailedLine')}</p> : null}
                   </div>
                   <span>× {entry.quantity}</span>
                   <span className="m-parts-line__price">{offer ? format.price(offer.price * entry.quantity) : ''}</span>
@@ -129,7 +135,9 @@ export function KitCheckout({ groups }: { groups: StoreGroup[] }) {
             })}
           </ul>
           {store.deliveries.length === 0 ? (
-            <Alert tone="warning">{t('parts.cart.noDelivery')}</Alert>
+            failed ? null : (
+              <Alert tone="warning">{t('parts.cart.noDelivery')}</Alert>
+            )
           ) : (
             <fieldset className="m-parts-filter">
               <legend>{t('parts.cart.delivery')}</legend>

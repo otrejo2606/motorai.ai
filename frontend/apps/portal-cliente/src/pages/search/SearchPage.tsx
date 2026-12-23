@@ -24,6 +24,7 @@ import {
   VEHICLE_FAMILIES,
 } from '@motoria/api';
 import {
+  Alert,
   Button,
   ErrorAlert,
   Loading,
@@ -404,8 +405,37 @@ export function SearchPage() {
   }
   const filterCount = activeFilterCount(draft);
   const total = listings.data?.total ?? null;
-  const facetTotal = facets.data?.total ?? total;
   const updating = listings.isFetching && listings.isPlaceholderData;
+
+  // «Ver N vehículos» (F07): N solo se muestra si corresponde a los filtros que el usuario ve. Mientras corre la espera
+  // de 300 ms (el borrador todavía no es la URL) o llega la respuesta, el botón dice «Actualizando resultados…»; los
+  // datos anteriores que la caché conserva (placeholderData) no cuentan. Si fallan los conteos, sirve el total de los
+  // resultados, que es de la misma consulta.
+  const draftKey = useMemo(() => serializeSearch(draft, defaultCurrency).toString(), [draft, defaultCurrency]);
+  const draftPending = draftKey !== urlNormalized;
+  const freshFacetTotal = facets.data && !facets.isPlaceholderData ? facets.data.total : null;
+  const freshListingTotal = listings.data && !listings.isPlaceholderData ? listings.data.total : null;
+  const sheetTotal = draftPending ? null : (freshFacetTotal ?? freshListingTotal);
+  const sheetUpdating = sheetTotal === null && (draftPending || facets.isFetching || listings.isFetching);
+  const applyAndCloseSheet = () => {
+    // Confirmar no espera al temporizador: los filtros pendientes se aplican ya.
+    writeUrl(draft, 'replace');
+    setSheetOpen(false);
+  };
+
+  // Página fuera de rango (F06): un enlace viejo (?page=999) o anuncios retirados dejan la página pedida más allá de
+  // la última. Con el total real se va a la última página válida, reemplazando la entrada del historial.
+  const settledPage = listings.data && !listings.isPlaceholderData ? listings.data : null;
+  const lastPage = settledPage ? Math.max(0, Math.ceil(settledPage.total / Math.max(1, settledPage.size)) - 1) : null;
+  const outOfRange = settledPage !== null && lastPage !== null && settledPage.items.length === 0 && urlState.page > lastPage;
+  useEffect(() => {
+    if (!outOfRange || lastPage === null) return;
+    const fromPage = urlState.page;
+    setDraft((current) => (current.page === fromPage ? { ...current, page: lastPage } : current));
+    writeUrl({ ...urlState, page: lastPage }, 'replace');
+  }, [outOfRange, lastPage, urlState, writeUrl]);
+  // Una página en rango que llega vacía aunque hay resultados: no es «sin resultados», y necesita una salida.
+  const emptyPage = settledPage !== null && settledPage.items.length === 0 && settledPage.total > 0 && settledPage.page > 0;
 
   // «No me interesa»: los anuncios ocultos (localStorage) salen de la lista; el aviso permite deshacer.
   const hidden = useHiddenListings();
@@ -474,7 +504,8 @@ export function SearchPage() {
     panelRef.current?.scrollTo?.({ top: 0 });
   }, [split, openId]);
 
-  // ↑/↓ pasan al anterior/siguiente (si el foco no esta en un campo ni hay un dialogo abierto); Esc cierra el panel.
+  // ↑/↓ pasan al anterior/siguiente (con el foco en la lista o el panel, o sin foco; nunca en un campo ni con un
+  // dialogo abierto); Esc cierra el panel.
   useSplitKeyboard(split, visibleIds, openId, open, close);
 
   // Altura de la cabecera del sitio: la barra de filtros y el panel quedan pegados justo debajo.
@@ -513,7 +544,20 @@ export function SearchPage() {
 
   const clearAll = () => commit(clearFilters(draft));
 
-  const filters = <SearchFilters state={draft} facets={facets.data} scale={scaleFacets.data} onChange={update} />;
+  const filters = (
+    <>
+      {/* Sin conteos por un fallo (F07): se dice y se puede reintentar; los filtros siguen funcionando. */}
+      {facets.isError ? (
+        <Alert tone="error" title={t('search.facetsError')}>
+          <p>{t('search.facetsErrorHint')}</p>
+          <Button variant="secondary" loading={facets.isFetching} onClick={() => void facets.refetch()}>
+            {t('search.facetsRetry')}
+          </Button>
+        </Alert>
+      ) : null}
+      <SearchFilters state={draft} facets={facets.data} scale={scaleFacets.data} onChange={update} />
+    </>
+  );
 
   const resultsTitle = (
     <h2 id="search-results-title" className="m-search-results__title" aria-live="polite">
@@ -523,7 +567,7 @@ export function SearchPage() {
   const sortSelect = (
     <>
       <NearbyControls state={draft} onChange={update} />
-      <label className="m-search-sort">
+      <label className="m-search-sort m-search-sort--order">
         <span>{split ? t('searchSplit.sort') : t('search.sortLabel')}</span>
         <select
           className="m-input"
@@ -568,7 +612,19 @@ export function SearchPage() {
       </p>
       {listings.isLoading ? <Loading /> : null}
       <ErrorAlert error={listings.error} />
-      {listings.data && visible.length === 0 ? (
+      {outOfRange ? null : emptyPage ? (
+        <div className="m-empty">
+          <p>{t('search.pageEmpty')}</p>
+          <div className="m-empty__actions">
+            <Button variant="secondary" onClick={() => changePage(Math.max(0, draft.page - 1))}>
+              {t('common.previous')}
+            </Button>
+            <Button variant="secondary" onClick={() => changePage(0)}>
+              {t('search.firstPage')}
+            </Button>
+          </div>
+        </div>
+      ) : listings.data && visible.length === 0 ? (
         <div className="m-empty">
           <p>{t('search.noResults')}</p>
           {filterCount > 0 ? <p>{t('search.noResultsHint')}</p> : null}
@@ -750,8 +806,15 @@ export function SearchPage() {
           ) : null}
 
           <section className="m-search-results" aria-labelledby="search-results-title" aria-busy={listings.isFetching}>
-            {!isDesktop ? (
-              <div className="m-search-mobile-bar">
+            {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
+
+            <QuickChips state={draft} onChange={update} />
+
+            {/* En móvil «Filtros (n)» va en este encabezado, junto al conteo y el orden (antes ocupaba una franja
+                propia encima de los atajos): la primera tarjeta empieza más arriba. */}
+            <div className="m-search-results__header">
+              {resultsTitle}
+              {!isDesktop ? (
                 <Button
                   variant="secondary"
                   className="m-search-open"
@@ -761,15 +824,7 @@ export function SearchPage() {
                 >
                   {t('search.openFilters', { count: filterCount })}
                 </Button>
-              </div>
-            ) : null}
-
-            {draft.page === 0 ? <FeaturedStrip id="search-promoted-title" compact /> : null}
-
-            <QuickChips state={draft} onChange={update} />
-
-            <div className="m-search-results__header">
-              {resultsTitle}
+              ) : null}
               <SaveSearchButton searchParams={searchParams} />
               {sortSelect}
             </div>
@@ -827,10 +882,12 @@ export function SearchPage() {
               <Button variant="secondary" onClick={clearAll} disabled={filterCount === 0}>
                 {t('search.clear')}
               </Button>
-              <Button className="m-sheet__submit" onClick={() => setSheetOpen(false)}>
-                {facetTotal === null
-                  ? t('search.showResultsLoading')
-                  : t('search.showResults', { count: facetTotal, value: format.number(facetTotal) })}
+              <Button className="m-sheet__submit" onClick={applyAndCloseSheet} aria-live="polite">
+                {sheetTotal !== null
+                  ? t('search.showResults', { count: sheetTotal, value: format.number(sheetTotal) })
+                  : sheetUpdating
+                    ? t('search.updating')
+                    : t('search.showResultsLoading')}
               </Button>
             </>
           }

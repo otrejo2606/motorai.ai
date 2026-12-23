@@ -160,6 +160,41 @@ describe('useSplitKeyboard', () => {
     expect(closed.close).not.toHaveBeenCalled();
   });
 
+  it('F10: ↑/↓ solo actuan con el foco en la lista o el panel (o sin foco); en la cabecera se deja el desplazamiento nativo', () => {
+    const { open, close } = setup();
+    const header = document.createElement('header');
+    const brand = document.createElement('a');
+    brand.href = '/';
+    header.appendChild(brand);
+    const split = document.createElement('div');
+    split.className = 'm-split';
+    const card = document.createElement('button');
+    split.appendChild(card);
+    const footer = document.createElement('footer');
+    const link = document.createElement('a');
+    link.href = '/legal';
+    footer.appendChild(link);
+    document.body.append(header, split, footer);
+
+    const fromHeader = fireEvent.keyDown(brand, { key: 'ArrowDown' });
+    expect(open).not.toHaveBeenCalled();
+    // No se cancela: la pagina se desplaza como siempre.
+    expect(fromHeader).toBe(true);
+    fireEvent.keyDown(link, { key: 'ArrowUp' });
+    expect(open).not.toHaveBeenCalled();
+
+    const fromList = fireEvent.keyDown(card, { key: 'ArrowDown' });
+    expect(open).toHaveBeenLastCalledWith('c');
+    expect(fromList).toBe(false);
+
+    // Esc sigue cerrando el panel desde cualquier parte de la pagina.
+    fireEvent.keyDown(brand, { key: 'Escape' });
+    expect(close).toHaveBeenCalledTimes(1);
+    header.remove();
+    split.remove();
+    footer.remove();
+  });
+
   it('en el ultimo resultado ↓ no hace nada', () => {
     const open = vi.fn();
     renderHook(() => useSplitKeyboard(true, ['a', 'b'], 'b', open, vi.fn()));

@@ -168,6 +168,15 @@ function ConsumptionBlock({
   );
 }
 
+/**
+ * Un gasto estimado no se muestra con precisión falsa («₡77 434 al mes»): se redondea a la unidad que el supuesto
+ * permite sostener (miles en colones, unidades en dólares y demás monedas) y el texto dice «Cerca de».
+ */
+export function roundEstimate(amount: number, currency: string): number {
+  const step = currency === 'CRC' ? 1000 : 1;
+  return Math.round(amount / step) * step;
+}
+
 function FuelCostBlock({ cost, fuel }: { cost: RunningCostsFuelCost | null; fuel: string | null }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
@@ -188,10 +197,10 @@ function FuelCostBlock({ cost, fuel }: { cost: RunningCostsFuelCost | null; fuel
         <Icon name="wallet" />
         <div>
           <p className="m-usecost__monthly">
-            {t('runningCosts.fuelCost.monthly', { amount: format.price(cost.monthly, cost.currency) })}
+            {t('runningCosts.fuelCost.monthly', { amount: format.price(roundEstimate(cost.monthly, cost.currency), cost.currency) })}
           </p>
           <p className="m-usecost__yearly">
-            {t('runningCosts.fuelCost.yearly', { amount: format.price(cost.yearly, cost.currency) })}
+            {t('runningCosts.fuelCost.yearly', { amount: format.price(roundEstimate(cost.yearly, cost.currency), cost.currency) })}
           </p>
         </div>
       </div>

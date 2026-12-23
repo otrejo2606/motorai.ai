@@ -36,7 +36,7 @@ export const runningCostsEn: LocaleShape<typeof runningCostsEs> = {
   },
   fuelCost: {
     title: 'Estimated fuel cost',
-    monthly: '{{amount}} a month',
+    monthly: 'About {{amount}} a month',
     yearly: 'About {{amount}} a year.',
     assumptions: 'Assumptions of this estimate',
     annualKm: '{{km}} km driven a year.',

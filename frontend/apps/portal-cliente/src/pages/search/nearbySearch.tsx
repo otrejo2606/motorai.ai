@@ -59,8 +59,17 @@ export function NearbyControls({ state, onChange }: { state: SearchState; onChan
   if (near === null) {
     return (
       <>
-        <button type="button" className="m-search-link m-nearby-controls__set" onClick={() => setDialog(true)}>
-          {t('location.setForNearby')}
+        {/* En pantallas angostas se ve el texto corto; el nombre accesible es siempre el completo. */}
+        <button
+          type="button"
+          className="m-search-link m-nearby-controls__set"
+          aria-label={t('location.setForNearby')}
+          onClick={() => setDialog(true)}
+        >
+          <span className="m-nearby-controls__long">{t('location.setForNearby')}</span>
+          <span className="m-nearby-controls__short" aria-hidden="true">
+            {t('location.setForNearbyShort')}
+          </span>
         </button>
         <LocationDialog open={dialog} onClose={() => setDialog(false)} />
       </>

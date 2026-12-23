@@ -19,6 +19,7 @@ import {
   type CartLine,
   type DeliveryOption,
   type PartsOffer,
+  type PartsOrder,
 } from '@motoria/api';
 import {
   Alert,
@@ -35,6 +36,7 @@ import {
 import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
 import { ConditionBadge, LegalNote, usePartsFormat } from './partsUi';
 import { KitCheckout } from './KitCheckout';
+import { CartProductsRetry, cartProductState } from './cartProducts';
 import './accesorios.css';
 
 const MINE = '/accesorios/pedidos';
@@ -44,8 +46,44 @@ function tomorrow(): string {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 }
 
+/** Lo que el comprador necesita conservar de una reserva con pago en la tienda. */
+interface PlacedOrder {
+  id: string;
+  code: string;
+  storeName: string | null;
+}
+
+/**
+ * Confirmación de las reservas con pago en la tienda (F14). Vive en la página, no en el pedido de cada tienda: al
+ * reservar se vacían esas líneas del carrito y su StoreCheckout se desmonta, así que el resultado no puede ser suyo.
+ */
+function PlacedOrders({ orders }: { orders: PlacedOrder[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {orders.map((order) => (
+        <Alert key={order.id} tone="success" title={t('parts.cart.placedTitle', { code: order.code })}>
+          {order.storeName ? <p>{t('parts.cart.placedStore', { store: order.storeName })}</p> : null}
+          <p>{t('parts.cart.placedNext')}</p>
+          <p>
+            {t('parts.cart.placedTrack')} <Link to={MINE}>{t('parts.navOrders')}</Link>.
+          </p>
+        </Alert>
+      ))}
+    </>
+  );
+}
+
 /** El pedido de una tienda: entrega, fecha, taller aliado, forma de pago, totales y «Pagar». */
-function StoreCheckout({ storeName, entries }: { storeName: string | null; entries: CartEntry[] }) {
+function StoreCheckout({
+  storeName,
+  entries,
+  onPlaced,
+}: {
+  storeName: string | null;
+  entries: CartEntry[];
+  onPlaced: (order: PartsOrder) => void;
+}) {
   const { t } = useTranslation();
   const auth = useAuth();
   const signIn = useSignIn();
@@ -59,10 +97,12 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
   const [workshopId, setWorkshopId] = useState('');
   const [payInStore, setPayInStore] = useState(false);
   const [note, setNote] = useState('');
-  const [placedCode, setPlacedCode] = useState<string | null>(null);
   const partners = usePartners(province, '');
 
   if (products.some((query) => query.isLoading)) return <Loading />;
+  // Cada producto: disponible, retirado (404 o inactivo) o sin consultar por un fallo temporal (F15).
+  const states = products.map(cartProductState);
+  const failed = states.includes('failed');
   const offers = products.map((query) => query.data ?? null);
   const lines: CartLine[] = entries.flatMap((entry, index) => {
     const offer = offers[index];
@@ -85,7 +125,7 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
   const chosen: DeliveryOption | '' = delivery && deliveries.includes(delivery) ? delivery : deliveries[0] ?? '';
   const totals = chosen ? orderTotals(lines, chosen) : null;
   const storeAllowsInStore = available.some((offer) => offer.storePayInStore);
-  const blocked = lines.length !== entries.length || lines.some((line) => line.quantity > line.offer.stock);
+  const blocked = failed || lines.length !== entries.length || lines.some((line) => line.quantity > line.offer.stock);
 
   const submit = () => {
     if (!chosen) return;
@@ -106,14 +146,13 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
       },
       {
         onSuccess: (order) => {
+          // La confirmación se entrega a la página ANTES de vaciar las líneas: al vaciarlas este componente se desmonta.
+          if (order.paymentMode === 'IN_STORE') onPlaced(order);
           removeFromCart(
             entries.map((entry) => entry.offerId),
             true,
           );
-          if (order.paymentMode === 'IN_STORE') {
-            setPlacedCode(order.code);
-            return;
-          }
+          if (order.paymentMode === 'IN_STORE') return;
           if (order.chargeId) rememberPaymentReturn(order.chargeId, MINE);
           const url = safeCheckoutUrl(order.checkoutUrl, window.location.origin);
           if (url && url.startsWith('/')) navigate(withReturnTo(url, MINE));
@@ -124,14 +163,6 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
     );
   };
 
-  if (placedCode) {
-    return (
-      <Alert tone="success" title={t('parts.cart.placed', { code: placedCode })}>
-        <Link to={MINE}>{t('parts.navOrders')}</Link>
-      </Alert>
-    );
-  }
-
   return (
     <section className="m-parts-box m-parts-checkout" aria-label={storeName ?? ''}>
       <h2>
@@ -141,6 +172,7 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
         {entries.map((entry, index) => {
           const offer: PartsOffer | null = offers[index];
           const ok = offer && offer.status === 'ACTIVE';
+          const state = states[index];
           return (
             <li key={entry.offerId} className="m-parts-line">
               <div className="m-parts-line__main">
@@ -151,7 +183,8 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
                     {t('parts.fit.cartKit', { name: entry.kitName ?? '', pct: entry.kitDiscountPct ?? 0 })}
                   </span>
                 ) : null}
-                {!ok ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
+                {state === 'gone' ? <p className="m-parts-card__nofit">{t('parts.cart.unavailable')}</p> : null}
+                {state === 'failed' ? <p className="m-parts-card__nofit">{t('parts.cart.loadFailedLine')}</p> : null}
                 {ok && offer.installAtStore && chosen === 'STORE_INSTALL' ? (
                   <div className="m-parts-line__opts">
                     <label className="m-parts-filter__check">
@@ -189,8 +222,12 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
         })}
       </ul>
 
+      <CartProductsRetry products={products} />
       {deliveries.length === 0 ? (
-        <Alert tone="warning">{t('parts.cart.noDelivery')}</Alert>
+        // Sin entregas conocidas por un fallo de consulta no se puede afirmar que «no hay entrega en común».
+        failed ? null : (
+          <Alert tone="warning">{t('parts.cart.noDelivery')}</Alert>
+        )
       ) : (
         <div className="m-parts-checkout__form">
           <fieldset className="m-parts-filter">
@@ -298,12 +335,16 @@ export function CartPage() {
   const together = kitPurchaseStores(cart);
   const kitGroups = groups.filter((group) => together.has(group.storeId));
   const single = groups.filter((group) => !together.has(group.storeId));
+  const [placed, setPlaced] = useState<PlacedOrder[]>([]);
+  const onPlaced = (order: PartsOrder) =>
+    setPlaced((current) => [...current, { id: order.id, code: order.code, storeName: order.storeName }]);
   return (
     <div className="m-parts m-parts--narrow">
       <PageTitle subtitle={groups.length > 1 ? t('parts.cart.perStore') : undefined}>{t('parts.cart.title')}</PageTitle>
+      <PlacedOrders orders={placed} />
       {groups.length === 0 ? (
         <div className="m-parts-box">
-          <p>{t('parts.cart.empty')}</p>
+          <p>{placed.length > 0 ? t('parts.cart.emptyAfterOrder') : t('parts.cart.empty')}</p>
           <Link className="m-btn m-btn--primary m-btn--pill" to="/accesorios">
             {t('parts.cart.browse')}
           </Link>
@@ -312,7 +353,7 @@ export function CartPage() {
         <>
           {kitGroups.length > 0 ? <KitCheckout groups={kitGroups} /> : null}
           {single.map((group) => (
-            <StoreCheckout key={group.storeId} storeName={group.storeName} entries={group.entries} />
+            <StoreCheckout key={group.storeId} storeName={group.storeName} entries={group.entries} onPlaced={onPlaced} />
           ))}
         </>
       )}
