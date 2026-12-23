@@ -168,6 +168,8 @@ docker compose run --rm seed
   `motoria-private` no. Las fotos privadas se sirven con URLs prefirmadas.
 - `seed/seed.sql` y `seed/photos/`: perfiles, 26 vehículos con anuncios, fotos y precios de referencia.
 - Los portales (nginx) envían `/api/` al backend: mismo origen, sin CORS.
+- `frontend/e2e/`: pruebas de punta a punta (Playwright) que recorren este demo ya levantado; cómo correrlas y qué
+  dejan en los datos: `frontend/e2e/README.md`.
 - El emisor de los tokens es `http://localhost:8180/realms/motoria` tanto para el navegador como
   para el backend. El backend descarga las claves por la red interna (`keycloak:8180`).
 
