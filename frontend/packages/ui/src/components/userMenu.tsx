@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { AuthButtons, useRoles } from '../auth';
+import { AuthButtons, useRoles, useSignOut } from '../auth';
 import { initialsOf } from './initials';
 
 /** Roles que se muestran, del de mas alcance al de menos. */
@@ -20,6 +20,7 @@ export interface UserMenuProps {
 export function UserMenu({ rolesClaim, accountUrl }: UserMenuProps) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const signOut = useSignOut();
   const roles = useRoles(rolesClaim);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -109,7 +110,7 @@ export function UserMenu({ rolesClaim, accountUrl }: UserMenuProps) {
                 {t('userMenu.account')}
               </a>
             ) : null}
-            <button type="button" className="m-user__action m-user__action--danger" onClick={() => void auth.signoutRedirect()}>
+            <button type="button" className="m-user__action m-user__action--danger" onClick={signOut}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
               </svg>
