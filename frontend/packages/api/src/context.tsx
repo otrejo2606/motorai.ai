@@ -22,6 +22,12 @@ export interface ApiProviderProps {
   refreshAccessToken?: () => Promise<string | undefined>;
   /** Tiempo máximo de una petición JSON en milisegundos (60 s por defecto). */
   requestTimeoutMs?: number;
+  /**
+   * Identidad de la sesión (el `sub` del token) o null sin sesión. Cuando cambia, las respuestas que se pidieron con
+   * el token anterior y siguen en camino se rechazan (SESSION_CHANGED). Si no se indica, solo se distingue entre
+   * tener token y no tenerlo.
+   */
+  sessionKey?: string | null;
   children: ReactNode;
 }
 
@@ -32,11 +38,17 @@ export function ApiProvider({
   onUnauthorized,
   refreshAccessToken,
   requestTimeoutMs,
+  sessionKey,
   children,
 }: ApiProviderProps) {
   const tokenRef = useRef<string | undefined>(accessToken);
   tokenRef.current = accessToken;
   const signedIn = Boolean(accessToken);
+  const identity = sessionKey === undefined ? (signedIn ? 'signed-in' : null) : sessionKey;
+  const sessionRef = useRef({ identity, epoch: 0 });
+  if (sessionRef.current.identity !== identity) {
+    sessionRef.current = { identity, epoch: sessionRef.current.epoch + 1 };
+  }
   const unauthorizedRef = useRef(onUnauthorized);
   unauthorizedRef.current = onUnauthorized;
   const refreshRef = useRef(refreshAccessToken);
@@ -55,6 +67,7 @@ export function ApiProvider({
           return renewed;
         },
         timeoutMs: requestTimeoutMs,
+        getSessionEpoch: () => sessionRef.current.epoch,
       }),
       uploadLimits: uploadLimits ?? DEFAULT_UPLOAD_LIMITS,
       signedIn,

@@ -1154,6 +1154,7 @@ export const en: Messages = {
     UNKNOWN: 'An unexpected error occurred. Please try again.',
     NETWORK_ERROR: 'Cannot reach the server. Check your connection and try again.',
     TIMEOUT: 'The server took too long to respond. Try again in a moment.',
+    SESSION_CHANGED: 'Your session changed while the request was in progress. Check the result and try again if needed.',
     UNAUTHORIZED: 'Your session expired. Please sign in again.',
     FORBIDDEN: 'You are not allowed to perform this action.',
     CONFLICT: 'The record changed in the meantime. Reload and try again.',

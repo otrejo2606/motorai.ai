@@ -1156,6 +1156,7 @@ export const es = {
     UNKNOWN: 'Ocurrió un error inesperado. Intente de nuevo.',
     NETWORK_ERROR: 'No hay conexión con el servidor. Revise su conexión e intente de nuevo.',
     TIMEOUT: 'El servidor tardó demasiado en responder. Intente de nuevo en un momento.',
+    SESSION_CHANGED: 'Su sesión cambió mientras se procesaba la solicitud. Revise el resultado e intente de nuevo si hace falta.',
     UNAUTHORIZED: 'Su sesión expiró. Inicie sesión de nuevo.',
     FORBIDDEN: 'No tiene permiso para realizar esta acción.',
     CONFLICT: 'El registro cambió mientras tanto. Recargue e intente de nuevo.',

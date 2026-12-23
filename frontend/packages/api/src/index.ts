@@ -4,6 +4,8 @@ export { ApiClient, ApiError, buildQuery, seg } from './client';
 export type { ApiClientConfig, QueryParam, QueryValue } from './client';
 export { ApiProvider, useApiClient, useSignedIn, useUploadLimits } from './context';
 export type { ApiProviderProps } from './context';
+export { SessionQueryProvider, purgeSessionCache } from './sessionCache';
+export type { SessionQueryProviderProps } from './sessionCache';
 export {
   DEFAULT_UPLOAD_LIMITS,
   acceptFor,
