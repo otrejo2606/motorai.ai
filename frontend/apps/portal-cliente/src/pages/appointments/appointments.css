@@ -297,3 +297,15 @@
 .m-appt-booking {
   scroll-margin-top: 96px;
 }
+
+/* Varias franjas por día (paso «Venta y citas»): «Quitar franja» va debajo de sus dos horas. */
+.m-week__times + .m-week__times {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--m-color-border);
+}
+
+.m-week__remove {
+  grid-column: 1 / -1;
+  justify-self: start;
+}

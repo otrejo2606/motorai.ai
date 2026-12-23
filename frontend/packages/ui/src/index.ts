@@ -34,6 +34,8 @@ export type {
 } from './components/combobox';
 export { Dialog } from './components/dialog';
 export type { DialogProps } from './components/dialog';
+export { SaveStatus, UnsavedChangesGuard, saveStateOf } from './components/unsavedChanges';
+export type { SaveState, UnsavedChangesGuardProps } from './components/unsavedChanges';
 export { AppShell, BrandMark, LanguageSwitcher, PageTitle, Wordmark } from './components/layout';
 export {
   BreadcrumbProvider,

@@ -16,6 +16,7 @@ import {
   servicesPaymentEn,
 } from './servicios.en';
 import { locationEn } from './location.en';
+import { unsavedEn } from './unsaved.en';
 import { crumbsEn } from './crumbs.en';
 import { landingEn } from './landing.en';
 
@@ -29,6 +30,7 @@ export const en: Messages = {
   fiscalStats: fiscalStatsEn,
   creditCompare: creditCompareEn,
   location: locationEn,
+  unsaved: unsavedEn,
   crumbs: crumbsEn,
   app: {
     portalName: 'Motoria',
@@ -2583,6 +2585,17 @@ export const en: Messages = {
       blockedCount_other: '{{count}} blocked dates',
       noBlocked: 'There are no blocked dates.',
       saved: 'Sale terms and schedule saved.',
+      dayGroup: '{{day}} schedule',
+      slotGroup: 'Time slot {{number}} on {{day}}',
+      addSlot: 'Add another time slot',
+      addSlotAria: 'Add another time slot on {{day}}',
+      removeSlot: 'Remove time slot',
+      removeSlotAria: 'Remove time slot {{number}} on {{day}}',
+      overlap: 'On {{day}} some time slots overlap.',
+      availabilityUnknownTitle: 'We could not load your schedule and blocked dates.',
+      availabilityUnknownBody: 'Your saved schedule is not changed. You can save the rest of this page and retry loading it to review or change it.',
+      availabilityRetry: 'Retry',
+      savedTermsOnly: 'Sale terms saved. Your schedule was not changed because it could not be loaded.',
       saveAndContinue: 'Save and continue',
       notEditable: 'The listing is {{status}}: these terms can no longer change.',
     },

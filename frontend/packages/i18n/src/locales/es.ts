@@ -3,6 +3,7 @@
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
+import { unsavedEs } from './unsaved.es';
 import { crumbsEs } from './crumbs.es';
 import { landingEs } from './landing.es';
 
@@ -30,6 +31,7 @@ export const es = {
   fiscalStats: fiscalStatsEs,
   creditCompare: creditCompareEs,
   location: locationEs,
+  unsaved: unsavedEs,
   crumbs: crumbsEs,
   app: {
     portalName: 'Motoria',
@@ -2590,6 +2592,17 @@ export const es = {
       blockedCount_other: '{{count}} fechas bloqueadas',
       noBlocked: 'No hay fechas bloqueadas.',
       saved: 'Condiciones de venta y horario guardados.',
+      dayGroup: 'Horario del {{day}}',
+      slotGroup: 'Franja {{number}} del {{day}}',
+      addSlot: 'Agregar otra franja',
+      addSlotAria: 'Agregar otra franja el {{day}}',
+      removeSlot: 'Quitar franja',
+      removeSlotAria: 'Quitar la franja {{number}} del {{day}}',
+      overlap: 'El {{day}} hay franjas que se traslapan.',
+      availabilityUnknownTitle: 'No pudimos cargar su horario y sus fechas bloqueadas.',
+      availabilityUnknownBody: 'Su horario guardado no se modifica. Puede guardar el resto de esta página y volver a intentar la carga para revisarlo o cambiarlo.',
+      availabilityRetry: 'Reintentar',
+      savedTermsOnly: 'Condiciones de venta guardadas. Su horario no se modificó porque no se pudo cargar.',
       saveAndContinue: 'Guardar y continuar',
       notEditable: 'El anuncio está en estado {{status}}: ya no se pueden cambiar estas condiciones.',
     },
