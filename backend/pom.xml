@@ -27,6 +27,10 @@
         <mockito.junit.jupiter.version>5.3.1</mockito.junit.jupiter.version>
         <aws.sdk.version>2.28.29</aws.sdk.version>
         <pdfbox.version>3.0.3</pdfbox.version>
+        <!-- Pruebas contra un PostgreSQL real (etiqueta JUnit "postgres"): fuera del `mvn test` normal, que no necesita
+             Docker ni base de datos. Se ejecutan con scripts/it-postgres.sh (perfil it-postgres). -->
+        <motoria.test.groups></motoria.test.groups>
+        <motoria.test.excludedGroups>postgres</motoria.test.excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -229,6 +233,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>
                 <configuration>
+                    <groups>${motoria.test.groups}</groups>
+                    <excludedGroups>${motoria.test.excludedGroups}</excludedGroups>
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
@@ -237,4 +243,17 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Solo las pruebas etiquetadas "postgres" (ORM, JPQL, SQL nativo, migraciones y semillas del demo contra un
+             PostgreSQL 16 real). Necesita MOTORIA_IT_DB_URL; lo normal es lanzarlo con scripts/it-postgres.sh, que
+             levanta el contenedor temporal, exporta las variables y lo elimina al terminar. -->
+        <profile>
+            <id>it-postgres</id>
+            <properties>
+                <motoria.test.groups>postgres</motoria.test.groups>
+                <motoria.test.excludedGroups></motoria.test.excludedGroups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

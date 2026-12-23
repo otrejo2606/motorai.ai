@@ -1,5 +1,7 @@
 package ai.motoria.notification.service;
 
+import java.time.Duration;
+import io.smallrye.mutiny.Uni;
 import ai.motoria.common.port.UserContactPort;
 import ai.motoria.common.port.UserContactSnapshot;
 import ai.motoria.notification.repository.NotificationPreferenceRepository;
@@ -36,6 +38,15 @@ public class NotificationMailer {
     @ConfigProperty(name = "motoria.notification.email.enabled", defaultValue = "true")
     boolean enabled;
 
+    @ConfigProperty(name = "motoria.notification.email.retries", defaultValue = "3")
+    int retries = 3;
+
+    @ConfigProperty(name = "motoria.notification.email.retry-initial-wait", defaultValue = "PT5S")
+    Duration retryInitialWait = Duration.ofSeconds(5);
+
+    @ConfigProperty(name = "motoria.notification.email.retry-max-wait", defaultValue = "PT2M")
+    Duration retryMaxWait = Duration.ofMinutes(2);
+
     @ConfigProperty(name = "motoria.notification.portal-base-url", defaultValue = "http://localhost:5173")
     String portalBaseUrl;
 
@@ -48,9 +59,11 @@ public class NotificationMailer {
                     preferenceRepository.emailEnabled(created.userId())
                             ? userContactPort.findContact(created.userId()).map(UserContactSnapshot::email)
                             : Optional.<String>empty());
-            address.filter(value -> value != null && value.contains("@")).ifPresent(to -> mailer
-                    .send(Mail.withHtml(to, "Motoria · " + created.title(), html(created))
-                            .setText(text(created)))
+            // Audit finding 19: a send that fails (SMTP down for a moment, connection reset) is tried again with a
+            // growing wait before giving up; the message is built again on each attempt.
+            address.filter(value -> value != null && value.contains("@")).ifPresent(to -> withRetries(Uni.createFrom()
+                    .deferred(() -> mailer.send(Mail.withHtml(to, "Motoria · " + created.title(), html(created))
+                            .setText(text(created)))))
                     .subscribe().with(
                             ignored -> Log.infov("notification.email.sent notification={0}", created.notificationId()),
                             failure -> Log.warnv("notification.email.failed notification={0}: {1}",
@@ -60,6 +73,20 @@ public class NotificationMailer {
             Log.warnv("notification.email.failed notification={0}: {1}", created.notificationId(),
                     exception.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Up to {@code motoria.notification.email.retries} more attempts, waiting from {@code retry-initial-wait} up to
+     * {@code retry-max-wait} between them. In memory: a restart during the wait loses that e-mail (the notification
+     * stays in the inbox of the portal, which is the record).
+     */
+    <T> Uni<T> withRetries(Uni<T> send) {
+        if (retries <= 0) {
+            return send;
+        }
+        return send.onFailure().invoke(failure -> Log.debugv("notification.email.retry error={0}",
+                        failure.getClass().getSimpleName()))
+                .onFailure().retry().withBackOff(retryInitialWait, retryMaxWait).atMost(retries);
     }
 
     String text(NotificationInbox.NotificationCreated created) {

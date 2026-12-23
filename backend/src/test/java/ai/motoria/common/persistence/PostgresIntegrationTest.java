@@ -12,6 +12,7 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -44,17 +45,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * index of the migrations exists afterwards, the seed of the catalog is loaded and the native SQL of the search, its
  * facets and the comparables of the fair price runs against the real schema.
  *
+ * <p>Tagged {@code postgres}: left out of the normal {@code mvn test} and run with
+ * {@code backend/scripts/it-postgres.sh} (profile {@code it-postgres}), with the tests of {@code ai.motoria.postgres}.
+ *
  * <p>Runs only when {@code MOTORIA_IT_DB_URL} points to an EMPTY database used only for this test (for example a
  * service container of the CI: {@code jdbc:postgresql://localhost:5432/motoria_it}); user and password come from
  * {@code MOTORIA_IT_DB_USER} and {@code MOTORIA_IT_DB_PASSWORD}. It never cleans nor drops anything, and refuses a
  * database whose name does not end in {@code _it}.
  */
 @EnabledIfEnvironmentVariable(named = "MOTORIA_IT_DB_URL", matches = ".+")
+@Tag("postgres")
 class PostgresIntegrationTest {
 
     private static final Path MIGRATIONS = Path.of("src/main/resources/db/migration");
     private static final Pattern CHECK = Pattern.compile("CONSTRAINT ([a-z0-9_]+) CHECK");
     private static final Pattern INDEX = Pattern.compile("CREATE (?:UNIQUE )?INDEX (?:IF NOT EXISTS )?([a-z0-9_]+) ON");
+    /** Group 1: an index created; group 2: an index dropped. */
+    private static final Pattern INDEX_CHANGE = Pattern.compile(INDEX.pattern()
+            + "|DROP INDEX (?:CONCURRENTLY )?(?:IF EXISTS )?(?:[a-z0-9_]+[.])?([a-z0-9_]+)");
     private static final Pattern PARAMETER = Pattern.compile("(?<!:):([a-zA-Z][a-zA-Z0-9_]*)");
 
     private static String url;
@@ -97,10 +105,21 @@ class PostgresIntegrationTest {
         Set<String> checks = new TreeSet<>();
         Set<String> indexes = new TreeSet<>();
         try (Stream<Path> files = Files.list(MIGRATIONS)) {
-            for (Path file : files.toList()) {
+            // In version order: an index that a later migration drops on purpose (V104 drops reservation_holding_uq
+            // of V100) is not expected, unless a later one creates it again.
+            List<Path> ordered = files.sorted(java.util.Comparator.comparingInt(PostgresIntegrationTest::version))
+                    .toList();
+            for (Path file : ordered) {
                 String sql = Files.readString(file, StandardCharsets.UTF_8).replaceAll("--[^\n]*", "");
                 collect(CHECK, sql, checks);
-                collect(INDEX, sql, indexes);
+                Matcher matcher = INDEX_CHANGE.matcher(sql);
+                while (matcher.find()) {
+                    if (matcher.group(1) != null) {
+                        indexes.add(matcher.group(1));
+                    } else {
+                        indexes.remove(matcher.group(2));
+                    }
+                }
             }
         }
         Set<String> dbChecks = names("SELECT conname FROM pg_constraint WHERE contype = 'c'");
@@ -304,6 +323,11 @@ class PostgresIntegrationTest {
                 // the statement must only parse, bind and run
             }
         }
+    }
+
+    private static int version(Path file) {
+        String name = file.getFileName().toString();
+        return Integer.parseInt(name.substring(1, name.indexOf("__")));
     }
 
     private static void collect(Pattern pattern, String sql, Set<String> into) {

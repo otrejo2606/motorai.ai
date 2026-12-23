@@ -92,7 +92,18 @@ class CarServiceResourcesTest {
     @Test
     @TestSecurity(user = "11111111-1111-4111-8111-000000000002", roles = "BUYER")
     void aCustomerUsesTheirSideOnly() {
-        given().when().get("/me/services/bookings").then().statusCode(lessThan(300));
+        // Audit finding 20: the list is paged; the body is still the array and the total travels in a header.
+        when(bookingService.mine(0, 100)).thenReturn(new ai.motoria.common.dto.PageResponse<>(
+                java.util.List.of(), 0, 100, 0));
+        when(bookingService.mine(2, 25)).thenReturn(new ai.motoria.common.dto.PageResponse<>(
+                java.util.List.of(), 2, 25, 230));
+        when(quoteService.mine(0, 50)).thenReturn(new ai.motoria.common.dto.PageResponse<>(
+                java.util.List.of(), 0, 50, 7));
+        given().when().get("/me/services/bookings").then().statusCode(200)
+                .header("X-Total-Count", "0").body("size()", org.hamcrest.Matchers.is(0));
+        given().when().get("/me/services/bookings?page=2&size=25").then().statusCode(200)
+                .header("X-Total-Count", "230");
+        given().when().get("/me/services/quotes").then().statusCode(200).header("X-Total-Count", "7");
         given().when().get("/partner-portal/services/catalog").then().statusCode(403);
         given().when().get("/backoffice/services/bookings").then().statusCode(403);
         given().contentType("application/json").body("{}").when().put("/backoffice/services/settings")

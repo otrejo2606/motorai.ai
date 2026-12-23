@@ -73,6 +73,9 @@ public class ExchangeRateLoader {
             result = new Result(LoadOutcome.FAILED, from, to, 0, 0, exception.getMessage());
         }
         service.invalidate();
+        if (result.changed() > 0) {
+            service.rateChanged();
+        }
         record(trigger, startedAt, result);
         if (result.outcome() == LoadOutcome.FAILED) {
             Log.warnv("fx.load.failed trigger={0} from={1} to={2} reason={3}", trigger, from, to, result.detail());

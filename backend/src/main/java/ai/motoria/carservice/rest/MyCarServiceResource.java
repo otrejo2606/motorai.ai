@@ -1,5 +1,9 @@
 package ai.motoria.carservice.rest;
 
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.DefaultValue;
+import ai.motoria.common.dto.PageResponse;
 import ai.motoria.carservice.dto.ServiceRequests;
 import ai.motoria.carservice.dto.ServiceViews;
 import ai.motoria.carservice.service.BookingService;
@@ -56,11 +60,19 @@ public class MyCarServiceResource {
         return purchaseService.purchase(request);
     }
 
+    /**
+     * «Mis servicios», newest first. The body is still the array of bookings; {@code page} (from 0) and {@code size}
+     * (at most 100) page it and the {@value #TOTAL_HEADER} header says how many there are in all (audit finding 20).
+     */
     @GET
     @Path("/bookings")
-    public List<ServiceViews.Booking> bookings() {
-        return bookingService.mine();
+    public Response bookings(@QueryParam("page") @DefaultValue("0") int page,
+                             @QueryParam("size") @DefaultValue("100") int size) {
+        PageResponse<ServiceViews.Booking> result = bookingService.mine(page, size);
+        return Response.ok(result.items()).header(TOTAL_HEADER, result.total()).build();
     }
+
+    static final String TOTAL_HEADER = "X-Total-Count";
 
     @GET
     @Path("/bookings/{id}")
@@ -91,10 +103,13 @@ public class MyCarServiceResource {
         return quoteService.create(request);
     }
 
+    /** As {@link #bookings}: the array, paged with {@code page} and {@code size} (50 by default, at most 100). */
     @GET
     @Path("/quotes")
-    public List<ServiceViews.QuoteRequest> quotes() {
-        return quoteService.mine();
+    public Response quotes(@QueryParam("page") @DefaultValue("0") int page,
+                           @QueryParam("size") @DefaultValue("50") int size) {
+        PageResponse<ServiceViews.QuoteRequest> result = quoteService.mine(page, size);
+        return Response.ok(result.items()).header(TOTAL_HEADER, result.total()).build();
     }
 
     @GET

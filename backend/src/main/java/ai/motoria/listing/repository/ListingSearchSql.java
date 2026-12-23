@@ -114,7 +114,21 @@ public final class ListingSearchSql {
     static final String RADIUS_CONDITION = " AND l.approx_latitude BETWEEN :originMinLat AND :originMaxLat"
             + " AND l.approx_longitude BETWEEN :originMinLng AND :originMaxLng AND " + DISTANCE_KM + " <= :originRadiusKm";
 
+    /** Price that orders the search: in colones, hidden for «Precio a consultar» (its place would reveal it). */
+    static final String SORT_PRICE = "CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END";
+
     private ListingSearchSql() {
+    }
+
+    /**
+     * Column of the price range (audit finding 5, V122): the price of every listing in the currency the buyer chose.
+     * A constant chosen by the currency, never request text; an unknown currency matches nothing.
+     */
+    static String priceColumn(String currency) {
+        if ("USD".equals(currency)) {
+            return "l.price_usd";
+        }
+        return "CRC".equals(currency) ? "l.price_crc" : null;
     }
 
     private static void originParameters(SearchOrigin origin, Map<String, Object> parameters) {
@@ -149,8 +163,10 @@ public final class ListingSearchSql {
             case RELEVANCE -> "l.certification_rank DESC, l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
             case NEWEST -> "l.published_at DESC NULLS LAST, l.id";
             // «Precio a consultar» listings go last, among themselves by id: their place would reveal the price.
-            case PRICE_ASC -> "l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END ASC, l.id";
-            case PRICE_DESC -> "l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price END DESC, l.id";
+            // Audit finding 5: by the price in colones (V122), so colones and dollars are compared by value. A listing
+            // not normalized yet goes after the priced ones (NULLS LAST in both directions).
+            case PRICE_ASC -> "l.price_on_request, " + SORT_PRICE + " ASC NULLS LAST, l.id";
+            case PRICE_DESC -> "l.price_on_request, " + SORT_PRICE + " DESC NULLS LAST, l.id";
             case YEAR_DESC -> "l.model_year DESC NULLS LAST, l.id";
             case YEAR_ASC -> "l.model_year ASC NULLS LAST, l.id";
             case MILEAGE_ASC -> "l.mileage ASC, l.id";
@@ -304,13 +320,23 @@ public final class ListingSearchSql {
         return new Statement(sql.toString(), parameters);
     }
 
-    /** Minimum and maximum price per currency, without the price filter. Rows: currency, min, max, count. */
+    /** Price of a listing in the currency of the row of {@link #priceStats}. */
+    static final String STATS_PRICE = "CASE c.currency WHEN 'CRC' THEN p.price_crc ELSE p.price_usd END";
+
+    /**
+     * Minimum and maximum price in each currency, without the price filter. Rows: currency, min, max, count. Since the
+     * audit finding 5 every row covers the listings of both currencies (each one with its price in the currency of
+     * the row, V122), as the price range does; the count is the number of listings with a public price.
+     */
     public static Statement priceStats(ListingFilter filter) {
         Statement where = where(filter, Set.of(ListingFacetGroup.PRICE));
         // The range of the slider never includes a hidden price («Precio a consultar»).
-        return new Statement("SELECT l.currency, min(l.price) FILTER (WHERE NOT l.price_on_request),"
-                + " max(l.price) FILTER (WHERE NOT l.price_on_request), count(*)" + FROM_PUBLISHED + where.sql()
-                + " GROUP BY l.currency ORDER BY l.currency", where.parameters());
+        return new Statement("SELECT c.currency, min(" + STATS_PRICE + "), max(" + STATS_PRICE + "), count("
+                + STATS_PRICE + ") FROM (SELECT l.price_crc, l.price_usd" + FROM_PUBLISHED
+                + " AND NOT l.price_on_request" + where.sql() + ") p"
+                + " CROSS JOIN (VALUES ('CRC'), ('USD')) AS c(currency)"
+                + " GROUP BY c.currency HAVING count(" + STATS_PRICE + ") > 0 ORDER BY c.currency",
+                where.parameters());
     }
 
     /**
@@ -422,15 +448,20 @@ public final class ListingSearchSql {
         }
         if (filter.hasPriceRange() && !excluded.contains(ListingFacetGroup.PRICE)) {
             // «Precio a consultar»: a hidden price never answers a price range (it would reveal it).
-            sql.append(" AND l.currency = :priceCurrency AND NOT l.price_on_request");
-            parameters.put("priceCurrency", filter.currency());
-            if (filter.minPrice() != null) {
-                sql.append(" AND l.price >= :minPrice");
-                parameters.put("minPrice", filter.minPrice());
-            }
-            if (filter.maxPrice() != null) {
-                sql.append(" AND l.price <= :maxPrice");
-                parameters.put("maxPrice", filter.maxPrice());
+            // The range is in the currency the buyer chose and matches listings of both currencies by value.
+            String column = priceColumn(filter.currency());
+            if (column == null) {
+                sql.append(" AND FALSE");
+            } else {
+                sql.append(" AND NOT l.price_on_request");
+                if (filter.minPrice() != null) {
+                    sql.append(" AND ").append(column).append(" >= :minPrice");
+                    parameters.put("minPrice", filter.minPrice());
+                }
+                if (filter.maxPrice() != null) {
+                    sql.append(" AND ").append(column).append(" <= :maxPrice");
+                    parameters.put("maxPrice", filter.maxPrice());
+                }
             }
         }
         if (!excluded.contains(ListingFacetGroup.YEAR)) {

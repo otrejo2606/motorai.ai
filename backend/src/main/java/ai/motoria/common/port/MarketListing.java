@@ -90,4 +90,13 @@ public record MarketListing(
     public int featureCount() {
         return features.size();
     }
+
+    /** The same listing with its price expressed in another currency (audit finding 5: comparables by value). */
+    public MarketListing withPrice(BigDecimal newPrice, String newCurrency) {
+        return new MarketListing(id, status, countryCode, category, title, brand, model, modelYear, mileage, newPrice,
+                newCurrency, bodyType, fuel, transmission, drivetrain, usage, province, doors, seats,
+                engineDisplacementCc, origin, condition, taxPaid, inspectionCurrent, negotiable, trustLevel, features,
+                certificationLevel, certificationRank, inspectionId, sponsored, coverPhotoUrl, publishedAt,
+                statusChangedAt, catalogModelCode, catalogVersionCode);
+    }
 }

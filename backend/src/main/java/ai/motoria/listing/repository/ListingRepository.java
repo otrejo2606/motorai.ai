@@ -11,6 +11,7 @@ import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.Query;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -161,6 +162,29 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
         return update("catalogMakeCode = ?1, catalogModelCode = ?2, catalogVersionCode = ?3 where id = ?4", makeCode,
                 modelCode, versionCode, listingId);
     }
+
+    /**
+     * Audit finding 5 (V122): price in colones and in dollars of every listing still on sale, with the rate in force.
+     * Only the rows whose values differ are written, so a run without a new rate writes nothing; rows that never had
+     * the columns (loaded by SQL) are filled whatever their status. Derived data: the audit columns are not touched.
+     *
+     * @return rows written
+     */
+    public int normalizePrices(BigDecimal colonesPerDollar) {
+        return getEntityManager().createNativeQuery(NORMALIZE_PRICES)
+                .setParameter("rate", colonesPerDollar)
+                .executeUpdate();
+    }
+
+    static final String PRICE_CRC = "CASE l.currency WHEN 'CRC' THEN l.price ELSE round(l.price * :rate, 2) END";
+    static final String PRICE_USD = "CASE l.currency WHEN 'USD' THEN l.price ELSE round(l.price / :rate, 2) END";
+
+    static final String NORMALIZE_PRICES = "UPDATE listing.listing l SET price_crc = " + PRICE_CRC + ", price_usd = "
+            + PRICE_USD + ", price_fx_rate = :rate"
+            + " WHERE l.price IS NOT NULL AND l.currency IN ('CRC', 'USD')"
+            + " AND (l.price_crc IS NULL OR l.price_usd IS NULL"
+            + " OR (l.status IN ('DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'PAUSED')"
+            + " AND (l.price_crc <> " + PRICE_CRC + " OR l.price_usd <> " + PRICE_USD + ")))";
 
     private Query nativeQuery(ListingSearchSql.Statement statement) {
         // The SQL text only has the fixed fragments of ListingSearchSql; request values travel as named parameters.

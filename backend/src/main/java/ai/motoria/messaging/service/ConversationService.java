@@ -25,6 +25,7 @@ import ai.motoria.messaging.repository.MessageRepository;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -73,6 +74,9 @@ public class ConversationService {
 
     @Inject
     WhatsAppSettings settings;
+
+    @Inject
+    Event<OutboundDispatcher.Queued> outbound;
 
     public enum Outcome {
         STORED,
@@ -143,11 +147,13 @@ public class ConversationService {
     }
 
     // ---------- Outbound ----------
-    // TODO(add-whatsapp-asistente, tasks.md «Enviar los mensajes después del commit»): send after commit through an
-    // outbox with retries instead of inside the inbound transaction. Not moved to the OmniaBrain outbox: that one is
-    // signed and reconciled with OmniaBrain; WhatsApp needs its own dispatcher over messaging.message (QUEUED exists).
+    // Audit finding 12: the message is stored QUEUED here and OutboundDispatcher calls the gateway once the
+    // transaction commits; the result (SENT or FAILED) is recorded in a short transaction of its own.
 
-    /** Free-form text: only within the 24-hour window. The message is stored even when the gateway fails. */
+    /**
+     * Free-form text: only within the 24-hour window. The message is stored QUEUED and sent after the commit; it is
+     * kept even when the gateway fails.
+     */
     public Message sendText(Conversation conversation, String body, MessageAuthor author, String operator, Instant now) {
         if (!conversation.windowOpen(now)) {
             throw new BusinessRuleException(WhatsAppErrorCodes.WHATSAPP_WINDOW_CLOSED,
@@ -155,32 +161,39 @@ public class ConversationService {
         }
         Message message = Message.outbound(conversation.getId(), MessageType.TEXT, author, body, null, operator, now);
         messages.persist(message);
-        try {
-            message.accepted(gateway.sendText(conversation.getWaId(), body).providerMessageId(), now);
-        } catch (WhatsAppSendException exception) {
-            message.failed(exception.code(), now);
-            Log.warnv("whatsapp.send.failed conversation={0} code={1}", conversation.getId(), exception.code());
-        }
         conversation.outbound(now);
+        queue(new OutboundDispatcher.Queued(message.getId(), conversation.getId(), conversation.getWaId(), body, null),
+                message, now);
         return message;
     }
 
-    /** Template: allowed at any time (the caller checks the consent for proactive notices). */
+    /** Template: allowed at any time (the caller checks the consent for proactive notices). Sent after the commit. */
     public Message sendTemplate(Conversation conversation, TemplateKey key, List<String> parameters,
                                 MessageAuthor author, String operator, Instant now) {
         WhatsAppGateway.TemplateMessage template = templates.build(key, parameters);
         Message message = Message.outbound(conversation.getId(), MessageType.TEMPLATE, author,
                 String.join(" · ", template.bodyParameters()), template.name(), operator, now);
         messages.persist(message);
+        conversation.outbound(now);
+        queue(new OutboundDispatcher.Queued(message.getId(), conversation.getId(), conversation.getWaId(), null,
+                template), message, now);
+        return message;
+    }
+
+    private void queue(OutboundDispatcher.Queued queued, Message message, Instant now) {
+        if (outbound != null) {
+            // Delivered to OutboundDispatcher when this transaction commits; never when it rolls back.
+            outbound.fire(queued);
+            return;
+        }
+        // Without the container (unit tests of this class): the call is made here.
         try {
-            message.accepted(gateway.sendTemplate(conversation.getWaId(), template).providerMessageId(), now);
+            message.accepted((queued.template() == null
+                    ? gateway.sendText(queued.waId(), queued.body())
+                    : gateway.sendTemplate(queued.waId(), queued.template())).providerMessageId(), now);
         } catch (WhatsAppSendException exception) {
             message.failed(exception.code(), now);
-            Log.warnv("whatsapp.template.failed conversation={0} template={1} code={2}", conversation.getId(),
-                    template.name(), exception.code());
         }
-        conversation.outbound(now);
-        return message;
     }
 
     // ---------- Backoffice ----------

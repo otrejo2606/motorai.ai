@@ -127,10 +127,28 @@ public class BookingService {
         return view(booking, charge, false);
     }
 
+    /** The first page of «Mis servicios» with the default size. */
     @Transactional
     public List<ServiceViews.Booking> mine() {
-        return bookings.ofCustomer(currentUser.id()).stream().map(booking -> view(booking, null, false)).toList();
+        return mine(0, MINE_DEFAULT_SIZE).items();
     }
+
+    /**
+     * «Mis servicios», newest first, page by page (audit finding 20: the list used to stop at 100 bookings with no way
+     * to read the rest).
+     */
+    @Transactional
+    public PageResponse<ServiceViews.Booking> mine(int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), MINE_MAX_SIZE);
+        UUID customer = currentUser.id();
+        List<ServiceViews.Booking> items = bookings.ofCustomer(customer, safePage, safeSize).stream()
+                .map(booking -> view(booking, null, false)).toList();
+        return new PageResponse<>(items, safePage, safeSize, bookings.countOfCustomer(customer));
+    }
+
+    public static final int MINE_DEFAULT_SIZE = 100;
+    public static final int MINE_MAX_SIZE = 100;
 
     @Transactional
     public ServiceViews.Booking mineOne(UUID id) {

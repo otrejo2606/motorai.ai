@@ -23,8 +23,13 @@ public class QuoteRequestRepository implements PanacheRepositoryBase<QuoteReques
         return findById(id, LockModeType.PESSIMISTIC_WRITE);
     }
 
-    public List<QuoteRequest> ofCustomer(UUID customerId) {
-        return find("customerId", Sort.descending("createdAt"), customerId).page(Page.ofSize(50)).list();
+    /** One page of the quote requests of a customer, newest first (pages from 0). */
+    public List<QuoteRequest> ofCustomer(UUID customerId, int page, int size) {
+        return find("customerId", Sort.descending("createdAt").and("id"), customerId).page(Page.of(page, size)).list();
+    }
+
+    public long countOfCustomer(UUID customerId) {
+        return count("customerId", customerId);
     }
 
     public long openOf(UUID customerId) {

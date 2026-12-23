@@ -19,7 +19,7 @@
 - [ ] **Dueño / legal**: revisar el texto del consentimiento de avisos (Ley 8968) y el horario de atención que menciona el asistente
 - [ ] Pasar las variables `MOTORIA_WHATSAPP_*` al servicio `backend` en `deploy/prod/docker-compose.yml` y configurar la URL del webhook en Meta
 - [ ] Eximir `/whatsapp/webhook` del límite general por IP (o subirlo) antes de tener volumen
-- [ ] Enviar los mensajes después del commit (bandeja de salida con reintentos) en vez de dentro de la transacción del mensaje entrante
+- [x] Enviar los mensajes después del commit en vez de dentro de la transacción del mensaje entrante (`OutboundDispatcher`: el mensaje se guarda QUEUED, se envía al confirmar la transacción y un barrido retoma los que queden en cola). Pendiente: reintentos automáticos de un envío que Meta rechaza (hoy queda FAILED y lo ve el operador)
 - [ ] Enlazar las órdenes hechas por WhatsApp sin cuenta a la cuenta del portal cuando la persona se registre con el mismo teléfono
 - [ ] Consentimiento de avisos desde el portal (perfil) y desde el backoffice
 - [ ] Clasificador con IA (`LlmPort`) como respaldo de las reglas, con registro de costo

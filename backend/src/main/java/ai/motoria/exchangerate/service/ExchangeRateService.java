@@ -2,6 +2,7 @@ package ai.motoria.exchangerate.service;
 
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.port.ExchangeRatePort;
+import ai.motoria.common.signal.ExchangeRateChangedSignal;
 import ai.motoria.exchangerate.domain.DailyRate;
 import ai.motoria.exchangerate.domain.LoadRun;
 import ai.motoria.exchangerate.domain.RateHistory;
@@ -13,6 +14,7 @@ import ai.motoria.exchangerate.exception.ExchangeRateErrorCodes;
 import ai.motoria.exchangerate.integration.ExchangeRateSource;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 
 import java.math.BigDecimal;
@@ -46,6 +48,9 @@ public class ExchangeRateService implements ExchangeRatePort {
 
     @Inject
     ExchangeRateSource source;
+
+    @Inject
+    Event<ExchangeRateChangedSignal> rateChanged;
 
     private volatile Cached cached;
 
@@ -82,6 +87,16 @@ public class ExchangeRateService implements ExchangeRatePort {
         }
         cached = new Cached(today, expiresAt, view);
         return view;
+    }
+
+    /**
+     * Tells the modules that keep amounts converted with the daily rate (audit finding 5: the normalized price of the
+     * listings) that the stored rates changed. Call it after {@link #invalidate()}, once the rates are written.
+     */
+    public void rateChanged() {
+        if (rateChanged != null) {
+            rateChanged.fire(new ExchangeRateChangedSignal());
+        }
     }
 
     /** Drops the cached view (after a load or a manual rate in this instance). */
@@ -145,6 +160,7 @@ public class ExchangeRateService implements ExchangeRatePort {
         Instant now = Instant.now();
         store.save(List.of(new ExchangeRateSource.DayRate(request.date(), buy, sell)), RateSource.MANUAL, note, now);
         invalidate();
+        rateChanged();
         Log.infov("fx.rate.manual date={0}", request.date());
         return new ExchangeRateViews.DayRow(request.date(), buy, sell, RateSource.MANUAL.name(), note, now, null);
     }

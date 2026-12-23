@@ -30,7 +30,8 @@ class ComparableRulesTest {
         assertEquals(2018, query.yearFrom());
         assertEquals(2022, query.yearTo());
         assertEquals(subject.id(), query.excludeId());
-        assertEquals("CRC", query.currency());
+        // Audit finding 5: any currency; the service converts the comparables to the currency of the listing.
+        assertEquals(null, query.currency());
         assertTrue(query.includeSold());
         assertEquals(365, query.publishedWithinDays());
     }
