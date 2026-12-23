@@ -57,15 +57,19 @@ export {
   RequireAuth,
   RequireRole,
   SignInCallback,
+  authLocale,
   registrationEndpoint,
   setPendingAction,
   startSignUp,
   takePendingAction,
   useRoles,
   useSignIn,
+  useSignOut,
   useSignUp,
 } from './auth';
 export { ErrorBoundary, ErrorScreen, RouteSuspense, lazyNamed } from './components/errorBoundary';
+export { configureErrorReporting, isChunkLoadError, redactPath, redactText, reportError } from './errorReporting';
+export type { ErrorReport, ErrorReportKind, ErrorReportingConfig } from './errorReporting';
 export type { OidcSettings } from './auth';
 export { UserMenu } from './components/userMenu';
 export type { UserMenuProps } from './components/userMenu';

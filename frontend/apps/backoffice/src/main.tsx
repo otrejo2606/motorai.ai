@@ -3,15 +3,17 @@ import './zodConfig';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
-import { ApiError, ApiProvider } from '@motoria/api';
+import { ApiError, ApiProvider, SessionQueryProvider } from '@motoria/api';
 import { initI18n, whenI18nReady } from '@motoria/i18n';
-import { ErrorBoundary, MotoriaAuthProvider } from '@motoria/ui';
+import { ErrorBoundary, MotoriaAuthProvider, configureErrorReporting } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
-import { appConfig, oidcSettings, uploadLimits } from './config';
+import { appConfig, errorReporting, oidcSettings, uploadLimits } from './config';
 
+// Reporte de errores de la interfaz (S03): no hace nada si no hay endpoint configurado.
+configureErrorReporting(errorReporting);
 initI18n(appConfig.defaultLanguage);
 
 const queryClient = new QueryClient({
@@ -40,6 +42,9 @@ function ApiRoot() {
     const renewed = await auth.signinSilent();
     return renewed?.access_token;
   };
+  // Identidad de la sesión: al perderla o cambiar de persona se vacía la caché de consultas (SessionQueryProvider) y
+  // se descartan las respuestas que venían en camino con el token anterior.
+  const sessionKey = auth.user?.profile.sub ?? null;
   return (
     <ApiProvider
       baseUrl={appConfig.apiBaseUrl}
@@ -48,10 +53,11 @@ function ApiRoot() {
       onUnauthorized={discardSession}
       refreshAccessToken={renewSession}
       requestTimeoutMs={appConfig.requestTimeoutMs}
+      sessionKey={sessionKey}
     >
-      <QueryClientProvider client={queryClient}>
+      <SessionQueryProvider client={queryClient} sessionKey={sessionKey}>
         <App />
-      </QueryClientProvider>
+      </SessionQueryProvider>
     </ApiProvider>
   );
 }

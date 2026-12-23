@@ -23,11 +23,22 @@ ARG VITE_MOTORIA_PRIVACY_EMAIL=
 # VITE_MOTORIA_WHATSAPP. Sin ninguno, el build del portal falla (apps/portal-cliente/vite.config.ts). El backoffice no
 # lo usa. Solo para una imagen que no se va a publicar se puede pasar --build-arg MOTORIA_REQUIRE_PRIVACY_CHANNEL=false.
 ARG MOTORIA_REQUIRE_PRIVACY_CHANNEL=true
+# Destinos de pago permitidos por la SPA (orígenes https separados por espacios; vacíos = valores por defecto de
+# apps/portal-cliente/src/config.ts). VITE_PAYMENT_FORM_ORIGINS debe ser la misma lista que MOTORIA_CSP_PAYMENT_ORIGINS.
+ARG VITE_PAYMENT_FORM_ORIGINS=
+ARG VITE_PAYMENT_CHECKOUT_ORIGINS=
+ARG VITE_PAYMENT_DOCUMENT_ORIGINS=
+# Reporte de errores de la interfaz: endpoint propio (vacío = apagado) y versión de despliegue de cada reporte.
+ARG VITE_ERROR_REPORT_URL=
+ARG VITE_APP_VERSION=
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID \
     VITE_DEFAULT_LANGUAGE=$VITE_DEFAULT_LANGUAGE VITE_DEFAULT_COUNTRY=$VITE_DEFAULT_COUNTRY VITE_CURRENCY=$VITE_CURRENCY \
     VITE_ENVIRONMENT_LABEL=$VITE_ENVIRONMENT_LABEL VITE_MOTORIA_WHATSAPP=$VITE_MOTORIA_WHATSAPP \
     VITE_SPONSORS_ENABLED=$VITE_SPONSORS_ENABLED VITE_MOTORIA_PRIVACY_EMAIL=$VITE_MOTORIA_PRIVACY_EMAIL \
-    MOTORIA_REQUIRE_PRIVACY_CHANNEL=$MOTORIA_REQUIRE_PRIVACY_CHANNEL
+    MOTORIA_REQUIRE_PRIVACY_CHANNEL=$MOTORIA_REQUIRE_PRIVACY_CHANNEL \
+    VITE_PAYMENT_FORM_ORIGINS=$VITE_PAYMENT_FORM_ORIGINS VITE_PAYMENT_CHECKOUT_ORIGINS=$VITE_PAYMENT_CHECKOUT_ORIGINS \
+    VITE_PAYMENT_DOCUMENT_ORIGINS=$VITE_PAYMENT_DOCUMENT_ORIGINS \
+    VITE_ERROR_REPORT_URL=$VITE_ERROR_REPORT_URL VITE_APP_VERSION=$VITE_APP_VERSION
 RUN npm run build --workspace @motoria/$APP && mv apps/$APP/dist /dist
 # Copias .gz de los archivos de texto para gzip_static (nginx/default.conf): se comprimen una vez, al máximo.
 RUN find /dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.svg' -o -name '*.wasm' -o -name '*.json' \) \

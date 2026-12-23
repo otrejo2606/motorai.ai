@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reportError } from '../errorReporting';
 import { Loading } from './feedback';
 import { Button } from './forms';
 
@@ -52,8 +53,10 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Sin servicio de reporte de errores configurado: queda en la consola para el soporte.
+    // Siempre queda en la consola para el soporte; además se reporta si la app configuró un endpoint
+    // (configureErrorReporting): con la versión de despliegue, un id de correlación y sin datos personales.
     console.error('Error de interfaz', error, info.componentStack);
+    reportError(error, { kind: 'render', componentStack: info.componentStack });
   }
 
   render() {

@@ -1,4 +1,4 @@
-import type { UploadLimits } from '@motoria/api';
+import { DEFAULT_PAYMENT_FORM_ORIGINS, parseOriginList, type PaymentDestinations, type UploadLimits } from '@motoria/api';
 import { DEFAULT_ROLES_CLAIM, type OidcSettings } from '@motoria/ui';
 import { PRIVACY_CHANNEL_MISSING, hasPrivacyChannel, privacyChannels } from './privacyChannel';
 
@@ -54,6 +54,33 @@ export const appConfig = {
   /** Aviso tecnico de configuracion incompleta: solo fuera del build de produccion. */
   showConfigWarnings: !env.PROD,
 } as const;
+
+/**
+ * Reporte de errores de la interfaz (S03; packages/ui/src/errorReporting.ts). Apagado si VITE_ERROR_REPORT_URL está
+ * vacía. Valor habitual: /api/client-errors (el backend de Motoria los escribe en su registro). Si se apunta a otro
+ * colector propio (URL https), su origen debe estar en connect-src de la CSP (MOTORIA_CSP_EXTRA_CONNECT).
+ * VITE_APP_VERSION es la versión de despliegue que acompaña a cada reporte.
+ */
+export const errorReporting = {
+  endpoint: (env.VITE_ERROR_REPORT_URL ?? '').trim(),
+  app: 'portal-cliente',
+  release: (env.VITE_APP_VERSION ?? '').trim() || 'dev',
+} as const;
+
+/**
+ * Destinos de pago permitidos (S01), por finalidad. Orígenes https separados por espacios:
+ *   - VITE_PAYMENT_FORM_ORIGINS: destino del formulario firmado de la tarjeta. Debe ser la misma lista de `form-action`
+ *     en la CSP (MOTORIA_CSP_PAYMENT_ORIGINS; deploy/prod/docker-compose.yml pasa esa misma variable al build). Vacía:
+ *     CyberSource Secure Acceptance, pruebas y producción.
+ *   - VITE_PAYMENT_CHECKOUT_ORIGINS: páginas de cobro externas (proveedor de redirección). Vacía: solo el propio portal.
+ *   - VITE_PAYMENT_DOCUMENT_ORIGINS: comprobantes electrónicos alojados fuera del portal. Vacía: solo el propio portal.
+ */
+const paymentFormOrigins = parseOriginList(env.VITE_PAYMENT_FORM_ORIGINS);
+export const paymentDestinations: PaymentDestinations = {
+  form: paymentFormOrigins.length > 0 ? paymentFormOrigins : DEFAULT_PAYMENT_FORM_ORIGINS,
+  checkout: parseOriginList(env.VITE_PAYMENT_CHECKOUT_ORIGINS),
+  document: parseOriginList(env.VITE_PAYMENT_DOCUMENT_ORIGINS),
+};
 
 /** Pagina publica de eliminacion de datos (URL que piden Meta y Google para el inicio de sesion con redes sociales). */
 export const DATA_DELETION_PATH = '/eliminar-mis-datos';

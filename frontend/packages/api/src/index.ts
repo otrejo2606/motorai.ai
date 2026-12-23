@@ -4,15 +4,19 @@ export { ApiClient, ApiError, buildQuery, seg } from './client';
 export type { ApiClientConfig, QueryParam, QueryValue } from './client';
 export { ApiProvider, useApiClient, useSignedIn, useUploadLimits } from './context';
 export type { ApiProviderProps } from './context';
+export { SessionQueryProvider, purgeSessionCache } from './sessionCache';
+export type { SessionQueryProviderProps } from './sessionCache';
 export {
   DEFAULT_UPLOAD_LIMITS,
+  DEFAULT_UPLOAD_STALL_TIMEOUT_MS,
+  DEFAULT_UPLOAD_TOTAL_TIMEOUT_MS,
   acceptFor,
   detectContentType,
   maxBytesFor,
   uploadFile,
   validateFile,
 } from './upload';
-export type { UploadFileInput, UploadLimits } from './upload';
+export type { UploadFileInput, UploadLimits, UploadProgress, UploadTimeouts } from './upload';
 export * from './hooks';
 export * from './notary';
 export * from './notaryCase';
@@ -23,6 +27,7 @@ export * from './catalog';
 export * from './obd';
 export * from './tive';
 export * from './payments';
+export * from './paymentDestinations';
 export * from './hostedCheckout';
 export * from './promotion';
 export * from './videos';

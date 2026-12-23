@@ -43,7 +43,15 @@ export interface ApiClientConfig {
    * Devuelve el token nuevo, o undefined si no se pudo. Se llama una sola vez por petición rechazada.
    */
   refreshAccessToken?: () => Promise<string | undefined>;
-  /** Tiempo máximo de una petición JSON en milisegundos (60 s por defecto; 0 lo desactiva). */
+  /**
+   * Contador que cambia cuando cambia la identidad de la sesión (otra persona, o de identificada a anónima). Una
+   * respuesta pedida con token y recibida con otro valor se rechaza con SESSION_CHANGED en vez de entregarse.
+   */
+  getSessionEpoch?: () => number;
+  /**
+   * Tiempo máximo de una petición JSON en milisegundos, de principio a fin: incluye la lectura del cuerpo de la
+   * respuesta (60 s por defecto; 0 lo desactiva).
+   */
   timeoutMs?: number;
   /** Tiempo máximo cuando el cuerpo es un archivo (audio, etc.): 5 minutos por defecto; 0 lo desactiva. */
   uploadTimeoutMs?: number;
@@ -51,6 +59,35 @@ export interface ApiClientConfig {
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const DEFAULT_UPLOAD_TIMEOUT_MS = 5 * 60_000;
+
+/** Límite de tiempo de un intento: sigue activo hasta que se llama a clear(). */
+class Deadline {
+  readonly signal: AbortSignal | undefined;
+  timedOut = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(timeoutMs: number) {
+    if (!(timeoutMs > 0) || typeof AbortController === 'undefined') return;
+    const controller = new AbortController();
+    this.signal = controller.signal;
+    this.timer = setTimeout(() => {
+      this.timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
+  clear(): void {
+    if (this.timer !== undefined) clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+}
+
+/** Un intento de petición: la respuesta, su límite de tiempo y si viajó con token. */
+interface Attempt {
+  response: Response;
+  deadline: Deadline;
+  authenticated: boolean;
+}
 
 /** Métodos que se pueden repetir sin token tras un 401: solo lecturas, nunca una escritura. */
 const RETRY_ANONYMOUS = new Set(['GET', 'HEAD']);
@@ -100,6 +137,7 @@ export class ApiClient {
   private readonly refreshAccessToken: (() => Promise<string | undefined>) | undefined;
   private readonly timeoutMs: number;
   private readonly uploadTimeoutMs: number;
+  private readonly getSessionEpoch: (() => number) | undefined;
   /** Renovación en curso, compartida por las peticiones que fallan a la vez. */
   private refreshing: Promise<string | undefined> | null = null;
 
@@ -110,6 +148,7 @@ export class ApiClient {
     this.refreshAccessToken = config.refreshAccessToken;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.uploadTimeoutMs = config.uploadTimeoutMs ?? DEFAULT_UPLOAD_TIMEOUT_MS;
+    this.getSessionEpoch = config.getSessionEpoch;
   }
 
   /** Una sola renovación a la vez; nunca lanza: sin token nuevo devuelve undefined. */
@@ -130,24 +169,61 @@ export class ApiClient {
     return this.refreshing;
   }
 
-  /** fetch con límite de tiempo (AbortController): una petición colgada termina en TIMEOUT y no en espera infinita. */
-  private async fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-    if (!(timeoutMs > 0) || typeof AbortController === 'undefined') {
-      return fetch(url, init);
-    }
-    const controller = new AbortController();
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, timeoutMs);
+  /**
+   * fetch con límite de tiempo (AbortController). fetch resuelve al llegar las cabeceras, así que el temporizador NO
+   * se detiene aquí: sigue corriendo hasta que quien llama termina de leer el cuerpo (consume) o descarta la
+   * respuesta (discard). Una petición o un cuerpo colgados terminan en TIMEOUT y no en espera infinita.
+   */
+  private async fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number, authenticated: boolean): Promise<Attempt> {
+    const deadline = new Deadline(timeoutMs);
     try {
-      return await fetch(url, { ...init, signal: controller.signal });
+      const response = await fetch(url, deadline.signal ? { ...init, signal: deadline.signal } : init);
+      return { response, deadline, authenticated };
     } catch (error) {
-      if (timedOut) throw new ApiError(0, 'TIMEOUT');
+      deadline.clear();
+      if (deadline.timedOut) throw new ApiError(0, 'TIMEOUT');
+      throw error;
+    }
+  }
+
+  /** Lee el cuerpo dentro del mismo límite de la petición y detiene el temporizador al terminar. */
+  private async consume<T>(attempt: Attempt, read: (response: Response) => Promise<T>): Promise<T> {
+    try {
+      return await read(attempt.response);
+    } catch (error) {
+      if (attempt.deadline.timedOut) throw new ApiError(0, 'TIMEOUT');
       throw error;
     } finally {
-      clearTimeout(timer);
+      attempt.deadline.clear();
+    }
+  }
+
+  /** Respuesta que no se va a leer (un 401 que se repite, una sesión que cambió): libera el temporizador y la conexión. */
+  private discard(attempt: Attempt): void {
+    attempt.deadline.clear();
+    void attempt.response.body?.cancel().catch(() => undefined);
+  }
+
+  private async errorFrom(attempt: Attempt): Promise<ApiError> {
+    const { response } = attempt;
+    let payload: Partial<ErrorResponse> | undefined;
+    try {
+      payload = await this.consume(attempt, (body) => body.json() as Promise<Partial<ErrorResponse>>);
+    } catch (error) {
+      if (error instanceof ApiError) return error;
+      payload = undefined;
+    }
+    const code = payload && typeof payload.code === 'string' && payload.code ? payload.code : statusToCode(response.status);
+    return new ApiError(response.status, code, payload?.message, payload?.details, payload?.violations);
+  }
+
+  /**
+   * Una respuesta obtenida con el token de una sesión que ya no es la actual (la persona salió o cambió de cuenta
+   * mientras la petición viajaba) no se entrega: trae datos de otra identidad y volvería a poblar la caché.
+   */
+  private assertSameSession(attempt: Attempt, epoch: number | undefined): void {
+    if (attempt.authenticated && epoch !== undefined && this.getSessionEpoch?.() !== epoch) {
+      throw new ApiError(0, 'SESSION_CHANGED');
     }
   }
 
@@ -158,7 +234,7 @@ export class ApiClient {
    * no debe fallar por una sesión vieja guardada. Un 401 significa que el backend no procesó la petición, así que
    * repetir una escritura con el token nuevo no la duplica.
    */
-  private async send(method: string, url: string, init: { headers: Record<string, string>; body?: string | Blob }): Promise<Response> {
+  private async send(method: string, url: string, init: { headers: Record<string, string>; body?: string | Blob }): Promise<Attempt> {
     const token = this.getAccessToken();
     const timeoutMs = typeof init.body === 'string' || init.body === undefined ? this.timeoutMs : this.uploadTimeoutMs;
     const doFetch = (bearer: string | undefined) => {
@@ -166,20 +242,27 @@ export class ApiClient {
       if (bearer) {
         headers['Authorization'] = 'Bearer ' + bearer;
       }
-      return this.fetchWithTimeout(url, { method, headers, body: init.body, credentials: 'omit', cache: 'no-store' }, timeoutMs);
+      return this.fetchWithTimeout(
+        url,
+        { method, headers, body: init.body, credentials: 'omit', cache: 'no-store' },
+        timeoutMs,
+        Boolean(bearer),
+      );
     };
-    let response: Response;
+    let attempt: Attempt;
     try {
-      response = await doFetch(token);
-      if (response.status === 401 && token) {
+      attempt = await doFetch(token);
+      if (attempt.response.status === 401 && token) {
         const renewed = await this.refreshOnce();
         if (renewed && renewed !== token) {
-          response = await doFetch(renewed);
+          this.discard(attempt);
+          attempt = await doFetch(renewed);
         }
-        if (response.status === 401) {
+        if (attempt.response.status === 401) {
           this.onUnauthorized?.();
           if (RETRY_ANONYMOUS.has(method)) {
-            response = await doFetch(undefined);
+            this.discard(attempt);
+            attempt = await doFetch(undefined);
           }
         }
       }
@@ -187,7 +270,20 @@ export class ApiClient {
       if (error instanceof ApiError) throw error;
       throw new ApiError(0, 'NETWORK_ERROR');
     }
-    return response;
+    return attempt;
+  }
+
+  /** Lee el cuerpo de una respuesta correcta; un corte a mitad de la descarga es NETWORK_ERROR. */
+  private async readBody<T>(attempt: Attempt, epoch: number | undefined, read: (response: Response) => Promise<T>): Promise<T> {
+    let value: T;
+    try {
+      value = await this.consume(attempt, read);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(0, 'NETWORK_ERROR');
+    }
+    this.assertSameSession(attempt, epoch);
+    return value;
   }
 
   get<T>(path: string, query?: Record<string, QueryParam>): Promise<T> {
@@ -223,18 +319,12 @@ export class ApiClient {
   /** Descarga binaria con el token (por ejemplo el PDF del informe de inspeccion, F2). */
   async blob(path: string, query?: Record<string, QueryValue>): Promise<Blob> {
     const headers: Record<string, string> = { Accept: 'application/pdf, application/json' };
-    const response = await this.send('GET', this.baseUrl + path + buildQuery(query), { headers });
-    if (!response.ok) {
-      let payload: Partial<ErrorResponse> | undefined;
-      try {
-        payload = (await response.json()) as Partial<ErrorResponse>;
-      } catch {
-        payload = undefined;
-      }
-      const code = payload && typeof payload.code === 'string' && payload.code ? payload.code : statusToCode(response.status);
-      throw new ApiError(response.status, code, payload?.message, payload?.details, payload?.violations);
+    const epoch = this.getSessionEpoch?.();
+    const attempt = await this.send('GET', this.baseUrl + path + buildQuery(query), { headers });
+    if (!attempt.response.ok) {
+      throw await this.errorFrom(attempt);
     }
-    return response.blob();
+    return this.readBody(attempt, epoch, (response) => response.blob());
   }
 
   async request<T>(method: string, path: string, options: RequestOptions): Promise<T> {
@@ -248,23 +338,19 @@ export class ApiClient {
       body = JSON.stringify(options.body);
     }
 
-    const response = await this.send(method, this.baseUrl + path + buildQuery(options.query), { headers, body });
+    const epoch = this.getSessionEpoch?.();
+    const attempt = await this.send(method, this.baseUrl + path + buildQuery(options.query), { headers, body });
 
-    if (!response.ok) {
-      let payload: Partial<ErrorResponse> | undefined;
-      try {
-        payload = (await response.json()) as Partial<ErrorResponse>;
-      } catch {
-        payload = undefined;
-      }
-      const code = payload && typeof payload.code === 'string' && payload.code ? payload.code : statusToCode(response.status);
-      throw new ApiError(response.status, code, payload?.message, payload?.details, payload?.violations);
+    if (!attempt.response.ok) {
+      throw await this.errorFrom(attempt);
     }
 
-    if (response.status === 204) {
+    if (attempt.response.status === 204) {
+      this.discard(attempt);
+      this.assertSameSession(attempt, epoch);
       return undefined as T;
     }
-    const text = await response.text();
+    const text = await this.readBody(attempt, epoch, (response) => response.text());
     if (!text) {
       return undefined as T;
     }

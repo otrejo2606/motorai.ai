@@ -666,14 +666,32 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
   - Keycloak: el de `VITE_OIDC_AUTHORITY` (fijado al construir).
   - Fotos y subidas: `MOTORIA_CSP_MEDIA_ORIGINS` o, si está vacía, los orígenes de `MOTORIA_MEDIA_PUBLIC_BASE_URL` y
     `MOTORIA_S3_PRESIGN_ENDPOINT` (o `MOTORIA_S3_ENDPOINT`).
-  - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o las URLs de Secure Acceptance de
-    CyberSource (pruebas y producción).
+  - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o, si está vacía, las URLs de Secure
+    Acceptance de CyberSource (pruebas y producción). La SPA del portal valida además cada destino de pago antes de
+    usarlo (`frontend/packages/api/src/paymentDestinations.ts`), con una lista por finalidad fijada al construir la
+    imagen: el formulario de la tarjeta usa esta **misma** variable (`VITE_PAYMENT_FORM_ORIGINS`), las páginas de
+    cobro externas `MOTORIA_PAYMENT_CHECKOUT_ORIGINS` y los comprobantes alojados fuera del portal
+    `MOTORIA_PAYMENT_DOCUMENT_ORIGINS` (vacías: solo el propio portal). Si cambia alguna, **reconstruya** la imagen
+    del portal. Con un proveedor de redirección (p. ej. el enlace de pago y los comprobantes de OmniaBrain con
+    `MOTORIA_OMNIABRAIN_ADAPTER=http`) hay que poner sus orígenes https en esas dos variables: sin ellos el portal no
+    abre la página de cobro ni enlaza el comprobante.
   - MediaPipe (portal, fotos guiadas): su JavaScript, su WebAssembly y el modelo se sirven **desde el propio origen**
     (`/assets/mediapipe/...`), así que `script-src` es solo `'self' 'wasm-unsafe-eval'` (este último para compilar su
     WebAssembly) y no hay CDN de terceros. Si el build apunta `VITE_MEDIAPIPE_MODEL_URL` a un modelo externo, ponga en
     `MOTORIA_CSP_MEDIAPIPE_ORIGINS` la **ruta exacta** (p. ej. `https://storage.googleapis.com/mediapipe-models/`),
     que solo se agrega a `connect-src`. Vacía por defecto.
   - `MOTORIA_CSP_EXTRA_CONNECT`: orígenes extra para `connect-src` (por ejemplo un colector de errores).
+- **Errores de la interfaz**: el portal y el backoffice envían sus errores (pantallas que fallan al pintarse, errores
+  globales, promesas rechazadas y código que no se pudo descargar tras un despliegue) a `MOTORIA_ERROR_REPORT_URL`,
+  por defecto `POST /api/client-errors` del backend. La petición va **sin token**; el navegador redacta antes de
+  enviar tokens, correos, números largos (cédulas, teléfonos) y los parámetros de cualquier URL, y de la página solo
+  manda la ruta sin identificadores (`frontend/packages/ui/src/errorReporting.ts`). El backend no guarda nada: escribe
+  una línea `frontend.error` en su registro con `release` (`MOTORIA_VERSION`), `correlationId` (igual en todos los
+  reportes de una visita) y `reportId`. Límites: cuerpo de 64 KB, tamaño máximo por campo, el límite general de
+  peticiones por minuto y `MOTORIA_QUOTA_CLIENT_ERROR_REPORTS` por día y dirección (200). `MOTORIA_ERROR_REPORT_URL=off`
+  lo apaga; sin la variable de build (`VITE_ERROR_REPORT_URL` vacía, como en desarrollo y en el demo) también queda
+  apagado y los errores solo van a la consola. No hay alertas configuradas sobre esas líneas: quedan para el sistema
+  de registros que use el despliegue.
   Los valores se validan (solo letras, dígitos y `: / . _ * @ -`): si alguno trae otra cosa (comillas, `;`, `,`),
   nginx no arranca.
 - `Permissions-Policy`: portal `camera=(self), geolocation=(self)`, sin micrófono ni pagos; backoffice solo

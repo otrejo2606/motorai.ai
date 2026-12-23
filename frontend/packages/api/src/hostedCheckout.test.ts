@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseHostedPaymentResult, safeFormAction } from './hostedCheckout';
 
 describe('pago con formulario firmado (add-pagos-cybersource)', () => {
-  it('solo envia el formulario a paginas https', () => {
+  it('solo envia el formulario a la pagina https del procesador', () => {
     expect(safeFormAction('https://testsecureacceptance.cybersource.com/pay')).toBe(
       'https://testsecureacceptance.cybersource.com/pay',
     );

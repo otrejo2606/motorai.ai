@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  safeCheckoutUrl,
   acceptFor,
   normalizeCode,
   shortHash,
@@ -305,6 +306,18 @@ function PayFees({ detail }: { detail: CaseDetail }) {
   const { t } = useTranslation();
   const actions = usePartyCaseAction(detail.id);
   const money = useMoney();
+  // La página de cobro llega de la API: solo se abre si es del propio portal o de un procesador permitido (S01).
+  const [blocked, setBlocked] = useState(false);
+  const pay = () => {
+    setBlocked(false);
+    actions.checkout.mutate(undefined, {
+      onSuccess: (checkout) => {
+        const url = safeCheckoutUrl(checkout.checkoutUrl, window.location.origin);
+        if (url) window.location.assign(url);
+        else setBlocked(true);
+      },
+    });
+  };
   if (!detail.actions.includes('PAY_FEES')) {
     if (!detail.fees.paidAt && detail.stage !== 'FEES' && viewerParty(detail)) {
       return <p className="m-ncase-muted">{t('notaryCase.review.payLater')}</p>;
@@ -313,13 +326,11 @@ function PayFees({ detail }: { detail: CaseDetail }) {
   }
   return (
     <div className="m-ncase-actions">
-      <Button
-        loading={actions.checkout.isPending}
-        onClick={() => actions.checkout.mutate(undefined, { onSuccess: (checkout) => window.location.assign(checkout.checkoutUrl) })}
-      >
+      <Button loading={actions.checkout.isPending} onClick={pay}>
         {t('notaryCase.review.pay', { amount: money(detail.fees.myShare) })}
       </Button>
       <ErrorAlert error={actions.checkout.error} />
+      {blocked ? <Alert tone="error">{t('hostedPayment.formError')}</Alert> : null}
     </div>
   );
 }

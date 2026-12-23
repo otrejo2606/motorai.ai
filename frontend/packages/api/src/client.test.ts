@@ -135,4 +135,73 @@ describe('ApiClient con una sesión guardada que ya no vale', () => {
     expect(aborted).toBe(false);
     vi.useRealTimers();
   });
+
+  // F05: fetch resuelve al llegar las cabeceras; el límite debe seguir corriendo mientras se lee el cuerpo.
+  function slowBody(status: number) {
+    return (_url: string, init: { signal: AbortSignal }) =>
+      Promise.resolve({
+        ok: status >= 200 && status < 300,
+        status,
+        body: null,
+        text: () => stalled(init.signal),
+        json: () => stalled(init.signal),
+        blob: () => stalled(init.signal),
+      });
+  }
+  function stalled(signal: AbortSignal) {
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    });
+  }
+
+  it('el límite cubre también la lectura del cuerpo: cabeceras a tiempo y cuerpo colgado terminan en TIMEOUT', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(slowBody(200)));
+    const client = new ApiClient({ baseUrl: '/api', getAccessToken: () => undefined, timeoutMs: 1000 });
+
+    const pending = expect(client.get('/cuerpo-lento')).rejects.toMatchObject({ status: 0, code: 'TIMEOUT' });
+    await vi.advanceTimersByTimeAsync(1001);
+    await pending;
+    vi.useRealTimers();
+  });
+
+  it('una descarga binaria con el cuerpo colgado también termina en TIMEOUT', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(slowBody(200)));
+    const client = new ApiClient({ baseUrl: '/api', getAccessToken: () => undefined, timeoutMs: 1000 });
+
+    const pending = expect(client.blob('/informe.pdf')).rejects.toMatchObject({ status: 0, code: 'TIMEOUT' });
+    await vi.advanceTimersByTimeAsync(1001);
+    await pending;
+    vi.useRealTimers();
+  });
+
+  it('el cuerpo de un error que no termina de llegar también termina en TIMEOUT', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(slowBody(500)));
+    const client = new ApiClient({ baseUrl: '/api', getAccessToken: () => undefined, timeoutMs: 1000 });
+
+    const pending = expect(client.get('/error-lento')).rejects.toMatchObject({ status: 0, code: 'TIMEOUT' });
+    await vi.advanceTimersByTimeAsync(1001);
+    await pending;
+    vi.useRealTimers();
+  });
+
+  it('una respuesta leída a tiempo no deja el temporizador corriendo', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(200, { ok: true })));
+    const client = new ApiClient({ baseUrl: '/api', getAccessToken: () => undefined, timeoutMs: 1000 });
+    await expect(client.get('/rapido')).resolves.toEqual({ ok: true });
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it('si la conexión se corta a mitad del cuerpo es NETWORK_ERROR', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, body: null, text: () => Promise.reject(new TypeError('terminated')) }),
+    );
+    const client = new ApiClient({ baseUrl: '/api', getAccessToken: () => undefined, timeoutMs: 1000 });
+    await expect(client.get('/cortado')).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
+  });
 });

@@ -2,6 +2,9 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
+  readonly VITE_API_TIMEOUT_MS?: string;
+  readonly VITE_ERROR_REPORT_URL?: string;
+  readonly VITE_APP_VERSION?: string;
   readonly VITE_OIDC_AUTHORITY?: string;
   readonly VITE_OIDC_CLIENT_ID?: string;
   readonly VITE_OIDC_REDIRECT_URI?: string;
@@ -19,6 +22,9 @@ interface ImportMetaEnv {
   readonly VITE_MOTORIA_WHATSAPP?: string;
   readonly VITE_SPONSORS_ENABLED?: string;
   readonly VITE_MOTORIA_PRIVACY_EMAIL?: string;
+  readonly VITE_PAYMENT_FORM_ORIGINS?: string;
+  readonly VITE_PAYMENT_CHECKOUT_ORIGINS?: string;
+  readonly VITE_PAYMENT_DOCUMENT_ORIGINS?: string;
 }
 
 interface ImportMeta {

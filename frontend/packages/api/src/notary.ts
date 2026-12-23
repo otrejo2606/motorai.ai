@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiClient, ApiError, seg } from './client';
 import { useApiClient, useUploadLimits } from './context';
-import { uploadRequestHeaders, validateFile, type UploadFileInput, type UploadLimits } from './upload';
+import { uploadFile, type UploadFileInput, type UploadLimits } from './upload';
 import type {
   Currency,
   IsoDate,
@@ -14,7 +14,6 @@ import type {
   OwnershipMatch,
   Page,
   Province,
-  UploadTicket,
   Uuid,
 } from './types';
 
@@ -258,58 +257,20 @@ export const notaryKeys = {
 // ---------- Carga con progreso ----------
 
 /**
- * Igual que uploadFile (design D5): URL prefirmada, PUT del archivo y confirmacion en el servidor, pero el PUT va por
- * XMLHttpRequest para informar el avance (0 a 1). La URL de subida no se guarda.
+ * uploadFile (design D5) con el avance como fraccion de 0 a 1. Comparte sus limites de espera: una subida sin avance
+ * termina en UPLOAD_TIMEOUT. La URL de subida no se guarda.
  */
-export async function uploadFileWithProgress(
+export function uploadFileWithProgress(
   client: ApiClient,
   input: UploadFileInput,
   limits: UploadLimits,
   onProgress: (fraction: number) => void,
 ): Promise<Media> {
-  const contentType = await validateFile(input.file, input.kind, limits);
-  const ticket = await client.post<UploadTicket>('/media/uploads', {
-    kind: input.kind,
-    contentType,
-    sizeBytes: input.file.size,
-    photoSlot: input.photoSlot,
-  });
-
-  let target: URL;
-  try {
-    target = new URL(ticket.uploadUrl);
-  } catch {
-    throw new ApiError(0, 'UPLOAD_FAILED');
-  }
-  if (target.protocol !== 'https:' && target.protocol !== 'http:') {
-    throw new ApiError(0, 'UPLOAD_FAILED');
-  }
-
-  await new Promise<void>((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open('PUT', target.toString());
-    request.withCredentials = false;
-    for (const [name, value] of Object.entries(uploadRequestHeaders(ticket, contentType))) {
-      request.setRequestHeader(name, value);
-    }
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.min(1, event.loaded / event.total));
-      }
-    };
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
-        resolve();
-      } else {
-        reject(new ApiError(request.status, 'UPLOAD_FAILED'));
-      }
-    };
-    request.onerror = () => reject(new ApiError(0, 'UPLOAD_FAILED'));
-    request.onabort = () => reject(new ApiError(0, 'UPLOAD_FAILED'));
-    request.send(input.file);
-  });
-  onProgress(1);
-  return client.post<Media>('/media/' + seg(ticket.mediaId) + '/confirm');
+  return uploadFile(
+    client,
+    { ...input, onProgress: ({ loaded, total }) => onProgress(total > 0 ? Math.min(1, loaded / total) : 0) },
+    limits,
+  );
 }
 
 /** Carga con progreso: progress es null sin carga en curso y de 0 a 1 durante ella. */

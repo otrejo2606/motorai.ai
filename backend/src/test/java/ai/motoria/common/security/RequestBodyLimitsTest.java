@@ -23,6 +23,7 @@ class RequestBodyLimitsTest {
         assertEquals(64 * 1024, limits.limitFor("/integrations/omniabrain/webhook"));
         assertEquals(64 * 1024, limits.limitFor("/payments/webhooks/cybersource"));
         assertEquals(64 * 1024, limits.limitFor("/payments/returns/cybersource"));
+        assertEquals(64 * 1024, limits.limitFor("/client-errors"));
         assertEquals(2 * 1024 * 1024, limits.limitFor("/listings"));
         assertEquals(2 * 1024 * 1024, limits.limitFor("/me/financial-profile"));
         assertEquals(12 * 1024 * 1024, limits.limitFor("/listings/1b2c/tive/preview"));

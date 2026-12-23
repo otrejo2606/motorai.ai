@@ -10,7 +10,9 @@
 #                                 los de MOTORIA_MEDIA_PUBLIC_BASE_URL y MOTORIA_S3_PRESIGN_ENDPOINT (o
 #                                 MOTORIA_S3_ENDPOINT), o
 #                                 http://localhost:9000 si no hay ninguno
-#   MOTORIA_CSP_PAYMENT_ORIGINS   destinos de formularios de pago (CyberSource Secure Acceptance)
+#   MOTORIA_CSP_PAYMENT_ORIGINS   destinos de formularios de pago (form-action). Vacía o sin definir: CyberSource
+#                                 Secure Acceptance, pruebas y producción. La SPA valida el mismo destino con la misma
+#                                 lista (VITE_PAYMENT_FORM_ORIGINS; frontend/packages/api/src/paymentDestinations.ts)
 #   MOTORIA_CSP_MEDIAPIPE_ORIGINS solo portal, connect-src: ruta exacta del modelo de MediaPipe si el build usa uno
 #                                 externo (VITE_MEDIAPIPE_MODEL_URL), p. ej.
 #                                 https://storage.googleapis.com/mediapipe-models/. Vacío por defecto: MediaPipe (js y
@@ -40,7 +42,8 @@ if [ -z "${MOTORIA_CSP_MEDIA_ORIGINS:-}" ]; then
     $(motoria_origin "${MOTORIA_S3_PRESIGN_ENDPOINT:-${MOTORIA_S3_ENDPOINT:-}}"))"
   [ -n "$MOTORIA_CSP_MEDIA_ORIGINS" ] || MOTORIA_CSP_MEDIA_ORIGINS=http://localhost:9000
 fi
-: "${MOTORIA_CSP_PAYMENT_ORIGINS=https://testsecureacceptance.cybersource.com https://secureacceptance.cybersource.com}"
+# «:=» y no «=»: docker-compose pasa la variable vacía cuando no está en .env, y vacía también es el valor por defecto.
+: "${MOTORIA_CSP_PAYMENT_ORIGINS:=https://testsecureacceptance.cybersource.com https://secureacceptance.cybersource.com}"
 : "${MOTORIA_CSP_MEDIAPIPE_ORIGINS:=}"
 : "${MOTORIA_CSP_EXTRA_CONNECT:=}"
 : "${MOTORIA_NGINX_TRUSTED_PROXIES:=}"

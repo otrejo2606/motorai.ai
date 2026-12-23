@@ -150,3 +150,47 @@
 .m-sell-checks li {
   margin: 6px 0;
 }
+
+/* Cola de subida de fotos: una fila por foto con su estado, su avance y sus acciones. */
+.m-photo-queue {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-photo-queue__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 8px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 8px;
+}
+
+.m-photo-upload {
+  display: grid;
+  gap: 4px;
+}
+
+.m-photo-upload__status {
+  margin: 0;
+}
+
+.m-photo-upload__bar {
+  width: 100%;
+}
+
+.m-photo-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+@media (max-width: 480px) {
+  .m-photo-queue__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

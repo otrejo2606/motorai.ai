@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ApiError,
   acceptFor,
   useDeleteListingPhoto,
   useListing,
@@ -25,6 +26,7 @@ import {
   useErrorMessage,
 } from '@motoria/ui';
 import { appConfig, captureConfig } from '../../config';
+import { useObjectUrls, usePhotoQueue, type PhotoQueueItem, type PhotoQueueJob } from './photoQueue';
 import type { WizardProps } from './wizard';
 import { ArGuide } from './capture/ArGuide';
 import { GuidedCamera } from './capture/GuidedCamera';
@@ -34,6 +36,72 @@ import { isImmersiveArSupported } from './capture/webxr';
 
 type CaptureMode = 'idle' | 'camera' | 'ar';
 
+/** Acciones de la cola sobre una foto: detener su subida, volver a intentarla o quitarla de la lista. */
+interface QueueActions {
+  cancel: (id: string) => void;
+  retry: (id: string) => void;
+  dismiss: (id: string) => void;
+}
+
+/**
+ * Estado de una foto de la cola: en espera, subiendo (con su avance), en revisión, fallida o cancelada. Mientras
+ * espera o sube se puede cancelar; si falló o se canceló, reintentar o quitar. Cada foto es independiente del resto.
+ */
+function UploadStatus({ item, label, actions }: { item: PhotoQueueItem; label: string; actions: QueueActions }) {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  const percent = Math.round(item.progress * 100);
+  const stopped = item.status === 'failed' || item.status === 'cancelled';
+  return (
+    <div className={'m-photo-upload m-photo-upload--' + item.status}>
+      <p className="m-photo-upload__status" role={item.status === 'failed' ? 'alert' : undefined}>
+        {item.status === 'queued' ? t('sell.photos.queue.queued') : null}
+        {item.status === 'uploading' ? t('sell.photos.queue.uploading', { percent }) : null}
+        {item.status === 'checking' ? t('sell.photos.queue.checking') : null}
+        {item.status === 'cancelled' ? t('sell.photos.queue.cancelled') : null}
+        {item.status === 'failed' ? errorMessage(item.error) : null}
+      </p>
+      {item.status === 'uploading' ? (
+        <progress
+          className="m-photo-upload__bar"
+          max={100}
+          value={percent}
+          aria-label={t('sell.photos.queue.progressOf', { slot: label })}
+        />
+      ) : null}
+      <div className="m-photo-upload__actions">
+        {item.status === 'queued' || item.status === 'uploading' ? (
+          <Button
+            variant="link"
+            aria-label={t('sell.photos.queue.cancelOf', { slot: label })}
+            onClick={() => actions.cancel(item.id)}
+          >
+            {t('common.cancel')}
+          </Button>
+        ) : null}
+        {stopped ? (
+          <>
+            <Button
+              variant="link"
+              aria-label={t('sell.photos.queue.retryOf', { slot: label })}
+              onClick={() => actions.retry(item.id)}
+            >
+              {t('sell.photos.queue.retry')}
+            </Button>
+            <Button
+              variant="link"
+              aria-label={t('sell.photos.queue.dismissOf', { slot: label })}
+              onClick={() => actions.dismiss(item.id)}
+            >
+              {t('sell.photos.queue.dismiss')}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function SlotCard({
   slot,
   listingId,
@@ -41,6 +109,9 @@ function SlotCard({
   localPreview,
   onPreview,
   arAvailable,
+  upload,
+  onUpload,
+  queueActions,
 }: {
   slot: PhotoSlot;
   listingId: string;
@@ -49,16 +120,21 @@ function SlotCard({
   localPreview: string | undefined;
   onPreview: (code: PhotoSlotCode, file: File | null) => void;
   arAvailable: boolean;
+  /** La foto de este ángulo que está en la cola de subida, si hay una. */
+  upload: PhotoQueueItem | undefined;
+  /** Pone la foto en la cola de subida (la misma de la sesión con la cámara y de la carga de varias fotos). */
+  onUpload: (code: PhotoSlotCode, file: File) => void;
+  queueActions: QueueActions;
 }) {
   const { t } = useTranslation();
   const limits = useUploadLimits();
-  const upload = useUploadFile();
   const setPhoto = useSetListingPhoto();
   const removePhoto = useDeleteListingPhoto();
   const [mode, setMode] = useState<CaptureMode>('idle');
   const label = t('photoProtocol.slots.' + slot.code + '.label');
   const fallbackInstruction = t('photoProtocol.slots.' + slot.code + '.instruction');
-  const busy = upload.isPending || setPhoto.isPending;
+  const uploading = upload !== undefined && upload.status !== 'failed' && upload.status !== 'cancelled';
+  const busy = uploading || setPhoto.isPending;
   const preview = localPreview ?? photo?.publicUrl ?? undefined;
   const offersAr = arAvailable && SLOT_GUIDES[slot.code].ar !== null;
 
@@ -68,16 +144,7 @@ function SlotCard({
     // Un error anterior (p. ej. poca resolución) no debe quedar a la vista mientras se sube la foto nueva.
     setPhoto.reset();
     removePhoto.reset();
-    upload.mutate(
-      { file, kind: 'LISTING_PHOTO', photoSlot: slot.code },
-      {
-        onSuccess: (media) =>
-          setPhoto.mutate(
-            { listingId, slot: slot.code, mediaId: media.id },
-            { onSuccess: () => onPreview(slot.code, file) },
-          ),
-      },
-    );
+    onUpload(slot.code, file);
   };
 
   const retryCheck = () => {
@@ -128,8 +195,9 @@ function SlotCard({
         disabled={busy}
         onFile={onFile}
       />
-      {busy ? <Loading label={upload.isPending ? t('photoProtocol.uploading') : t('photoAngle.status.PENDING')} /> : null}
-      <ErrorAlert error={upload.error ?? setPhoto.error ?? removePhoto.error} />
+      {upload ? <UploadStatus item={upload} label={label} actions={queueActions} /> : null}
+      {setPhoto.isPending ? <Loading label={t('photoAngle.status.PENDING')} /> : null}
+      <ErrorAlert error={setPhoto.error ?? removePhoto.error} />
       {mode === 'camera' ? <GuidedCamera slot={slot.code} onCapture={onFile} onCancel={() => setMode('idle')} /> : null}
       {mode === 'ar' ? (
         <ArGuide slot={slot.code} onArrived={() => setMode('camera')} onExit={() => setMode('idle')} />
@@ -152,51 +220,6 @@ function useArAvailable(): boolean {
     };
   }, []);
   return available;
-}
-
-interface QueueFailure {
-  slot: PhotoSlotCode;
-  error: unknown;
-}
-
-/**
- * Cola de subida de la sesion encadenada y de la carga de varias fotos: sube una foto tras otra (archivo y despues la
- * asignacion al angulo, que valida el servidor) sin detener la camara. Lo que falla queda anotado con su angulo.
- */
-function usePhotoQueue(listingId: string | undefined, onPreview: (code: PhotoSlotCode, file: File | null) => void) {
-  const upload = useUploadFile();
-  const setPhoto = useSetListingPhoto();
-  const chain = useRef<Promise<void>>(Promise.resolve());
-  const alive = useRef(true);
-  useEffect(
-    () => () => {
-      alive.current = false;
-    },
-    [],
-  );
-  const [queued, setQueued] = useState<PhotoSlotCode[]>([]);
-  const [failures, setFailures] = useState<QueueFailure[]>([]);
-  const uploadAsync = upload.mutateAsync;
-  const setPhotoAsync = setPhoto.mutateAsync;
-
-  const enqueue = (slot: PhotoSlotCode, file: File) => {
-    if (!listingId) return;
-    setQueued((current) => [...current, slot]);
-    setFailures((current) => current.filter((failure) => failure.slot !== slot));
-    chain.current = chain.current.then(async () => {
-      try {
-        const media = await uploadAsync({ file, kind: 'LISTING_PHOTO', photoSlot: slot });
-        await setPhotoAsync({ listingId, slot, mediaId: media.id });
-        if (alive.current) onPreview(slot, file);
-      } catch (error) {
-        if (alive.current) setFailures((current) => [...current, { slot, error }]);
-      } finally {
-        if (alive.current) setQueued((current) => current.filter((_, index) => index !== current.indexOf(slot)));
-      }
-    });
-  };
-
-  return { enqueue, queued, failures };
 }
 
 interface BatchItem {
@@ -222,30 +245,52 @@ export function PhotosStep({ listingId, go }: WizardProps) {
   const protocol = usePhotoProtocol(appConfig.country, Boolean(listing.data), vehicleFamily(listing.data?.category));
   const arAvailable = useArAvailable();
   const [previews, setPreviews] = useState<Partial<Record<PhotoSlotCode, string>>>({});
-  const created = useRef<string[]>([]);
-  const errorMessage = useErrorMessage();
+  // Copia sincrónica de las vistas previas: permite revocar la URL anterior en el mismo momento en que se reemplaza.
+  const previewsRef = useRef<Partial<Record<PhotoSlotCode, string>>>({});
+  const urls = useObjectUrls();
   const [session, setSession] = useState(false);
   const [skipped, setSkipped] = useState<PhotoSlotCode[]>([]);
   const [batch, setBatch] = useState<BatchItem[]>([]);
+  const [batchOverflow, setBatchOverflow] = useState(false);
   const [camFirst] = useState(prefersCamera);
-  const onPreview = (code: PhotoSlotCode, file: File | null) => {
-    const url = file ? URL.createObjectURL(file) : null;
-    if (url) created.current.push(url);
-    setPreviews((current) => {
-      const next = { ...current };
-      if (url) next[code] = url;
-      else delete next[code];
-      return next;
-    });
-  };
-  const queue = usePhotoQueue(listingId, onPreview);
+  const upload = useUploadFile();
+  const setPhoto = useSetListingPhoto();
+  const uploadAsync = upload.mutateAsync;
+  const setPhotoAsync = setPhoto.mutateAsync;
 
-  useEffect(
-    () => () => {
-      created.current.forEach((url) => URL.revokeObjectURL(url));
-    },
-    [],
-  );
+  /** Cambia (o quita, con null) la vista previa local de un ángulo y revoca la URL de objeto que deja de usarse. */
+  const onPreview = (code: PhotoSlotCode, file: File | null) => {
+    const url = file ? urls.create(file) : null;
+    // Después de salir de la pantalla ya no se crean vistas previas (una subida puede terminar más tarde).
+    if (file && !url) return;
+    const previous = previewsRef.current[code];
+    const next = { ...previewsRef.current };
+    if (url) next[code] = url;
+    else delete next[code];
+    previewsRef.current = next;
+    setPreviews(next);
+    urls.revoke(previous);
+  };
+
+  /**
+   * Una foto de la cola (sesion encadenada, varias fotos o una sola): sube el archivo con su avance y su cancelacion,
+   * y despues lo asigna al angulo, que es cuando el servidor lo valida.
+   */
+  const uploadPhoto: PhotoQueueJob = async ({ slot, file }, context) => {
+    if (!listingId) throw new ApiError(0, 'UPLOAD_FAILED');
+    const media = await uploadAsync({
+      file,
+      kind: 'LISTING_PHOTO',
+      photoSlot: slot,
+      signal: context.signal,
+      onProgress: ({ loaded, total }) => context.onProgress(total > 0 ? loaded / total : 0),
+    });
+    if (context.signal.aborted) throw new ApiError(0, 'UPLOAD_CANCELLED');
+    context.onChecking();
+    await setPhotoAsync({ listingId, slot, mediaId: media.id });
+    onPreview(slot, file);
+  };
+  const queue = usePhotoQueue(uploadPhoto);
 
   if (!listingId) return null;
   if (protocol.isLoading || listing.isLoading) return <Loading />;
@@ -265,7 +310,7 @@ export function PhotosStep({ listingId, go }: WizardProps) {
   const required = protocol.data.filter((slot) => slot.required);
   const repeatSlots = new Set(toRepeat.map((photo) => photo.slot));
   const isPending = (code: PhotoSlotCode) =>
-    (!photos.has(code) || repeatSlots.has(code)) && !queue.queued.includes(code) && !skipped.includes(code);
+    (!photos.has(code) || repeatSlots.has(code)) && !queue.active.includes(code) && !skipped.includes(code);
   const sessionOrder = [
     ...required.filter((slot) => isPending(slot.code)),
     ...protocol.data.filter((slot) => !slot.required && isPending(slot.code)),
@@ -278,30 +323,48 @@ export function PhotosStep({ listingId, go }: WizardProps) {
   const sessionSlot = session ? sessionOrder[0] : undefined;
   const sessionIsRequired = sessionSlot ? required.some((slot) => slot.code === sessionSlot) : false;
   const pendingToTake = protocol.data.filter(
-    (slot) => (!photos.has(slot.code) || repeatSlots.has(slot.code)) && !queue.queued.includes(slot.code),
+    (slot) => (!photos.has(slot.code) || repeatSlots.has(slot.code)) && !queue.active.includes(slot.code),
   );
 
-  // Varias fotos de la galeria: a cada una se le asigna su angulo a mano (por defecto, los pendientes en orden).
+  // Varias fotos de la galeria: a cada una se le asigna su angulo a mano (por defecto, los pendientes en orden). La
+  // lista no admite mas fotos que angulos tiene el protocolo: cada miniatura retiene su archivo en memoria.
+  const batchLimit = protocol.data.length;
   const addBatch = (files: File[]) => {
+    const room = Math.max(0, batchLimit - batch.length);
+    setBatchOverflow(files.length > room);
     const taken = new Set(batch.map((item) => item.slot));
     // Primero las obligatorias pendientes y despues las opcionales, como en la sesion con la camara.
     const free = [...pendingToTake.filter((slot) => slot.required), ...pendingToTake.filter((slot) => !slot.required)]
       .map((slot) => slot.code)
       .filter((code) => !taken.has(code));
-    const items = files.map((file, index) => {
-      const url = URL.createObjectURL(file);
-      created.current.push(url);
-      return { id: String(Date.now()) + '-' + String(index) + '-' + file.name, file, url, slot: free[index] ?? ('' as const) };
+    const items: BatchItem[] = [];
+    files.slice(0, room).forEach((file, index) => {
+      const url = urls.create(file);
+      if (!url) return;
+      items.push({ id: String(Date.now()) + '-' + String(index) + '-' + file.name, file, url, slot: free[index] ?? '' });
     });
-    setBatch((current) => [...current, ...items]);
+    setBatch([...batch, ...items]);
+  };
+  // Al quitar una foto de la lista (o vaciarla, o mandarla a subir) su miniatura ya no se muestra: se revoca su URL.
+  const discardFromBatch = (id: string) => {
+    batch.filter((item) => item.id === id).forEach((item) => urls.revoke(item.url));
+    setBatch(batch.filter((item) => item.id !== id));
+    setBatchOverflow(false);
+  };
+  const clearBatch = () => {
+    batch.forEach((item) => urls.revoke(item.url));
+    setBatch([]);
+    setBatchOverflow(false);
   };
   const batchSlots = batch.map((item) => item.slot).filter((slot) => slot !== '');
   const batchDuplicated = new Set(batchSlots).size !== batchSlots.length;
   const batchUnassigned = batch.some((item) => item.slot === '');
   const uploadBatch = () => {
     for (const item of batch) if (item.slot !== '') queue.enqueue(item.slot, item.file);
-    setBatch([]);
+    clearBatch();
   };
+  const queueFailures = queue.items.filter((item) => item.status === 'failed');
+  const uploadOf = (code: PhotoSlotCode) => queue.items.find((item) => item.slot === code);
   const slotOptions = protocol.data.map((slot) => ({
     value: slot.code,
     label: slotLabel(slot.code) + (photos.has(slot.code) ? ' ' + t('sell.photos.batch.replaces') : ''),
@@ -315,7 +378,7 @@ export function PhotosStep({ listingId, go }: WizardProps) {
           <span className="m-photo-progress__count">
             {t('sell.photos.progress', { done: required.length - missing.length, total: required.length })}
           </span>
-          {queue.queued.length > 0 ? <Loading label={t('sell.photos.uploadingCount', { count: queue.queued.length })} /> : null}
+          {queue.active.length > 0 ? <Loading label={t('sell.photos.uploadingCount', { count: queue.active.length })} /> : null}
         </div>
         <div className="m-actions">
           <Button
@@ -364,7 +427,7 @@ export function PhotosStep({ listingId, go }: WizardProps) {
                     />
                     <Button
                       variant="link"
-                      onClick={() => setBatch((current) => current.filter((other) => other.id !== item.id))}
+                      onClick={() => discardFromBatch(item.id)}
                     >
                       {t('sell.photos.batch.discard')}
                     </Button>
@@ -372,28 +435,31 @@ export function PhotosStep({ listingId, go }: WizardProps) {
                 </li>
               ))}
             </ul>
+            {batchOverflow ? <Alert tone="warning" title={t('sell.photos.batch.tooMany', { count: batchLimit })} /> : null}
             {batchDuplicated ? <Alert tone="warning" title={t('sell.photos.batch.duplicated')} /> : null}
             {batchUnassigned ? <Alert tone="warning" title={t('sell.photos.batch.unassigned')} /> : null}
             <div className="m-actions">
               <Button onClick={uploadBatch} disabled={batchDuplicated || batchUnassigned}>
                 {t('sell.photos.batch.upload', { count: batch.length })}
               </Button>
-              <Button variant="secondary" onClick={() => setBatch([])}>
+              <Button variant="secondary" onClick={clearBatch}>
                 {t('sell.photos.batch.clear')}
               </Button>
             </div>
           </>
         ) : null}
-        {queue.failures.length > 0 ? (
-          <Alert tone="error" title={t('sell.photos.failedTitle', { count: queue.failures.length })}>
-            <ul>
-              {queue.failures.map((failure) => (
-                <li key={failure.slot}>
-                  <strong>{slotLabel(failure.slot)}:</strong> {errorMessage(failure.error)}
-                </li>
-              ))}
-            </ul>
-          </Alert>
+        {queueFailures.length > 0 ? (
+          <Alert tone="error" title={t('sell.photos.failedTitle', { count: queueFailures.length })} />
+        ) : null}
+        {queue.items.length > 0 ? (
+          <ul className="m-photo-queue" aria-label={t('sell.photos.queue.title')}>
+            {queue.items.map((item) => (
+              <li key={item.id} className="m-photo-queue__item">
+                <strong>{slotLabel(item.slot)}</strong>
+                <UploadStatus item={item} label={slotLabel(item.slot)} actions={queue} />
+              </li>
+            ))}
+          </ul>
         ) : null}
       </Card>
       {sessionSlot ? (
@@ -427,6 +493,9 @@ export function PhotosStep({ listingId, go }: WizardProps) {
             localPreview={previews[slot.code]}
             onPreview={onPreview}
             arAvailable={arAvailable}
+            upload={uploadOf(slot.code)}
+            onUpload={queue.enqueue}
+            queueActions={queue}
           />
         ))}
       </div>

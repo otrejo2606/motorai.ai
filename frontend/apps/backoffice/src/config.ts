@@ -37,6 +37,18 @@ export const appConfig = {
   confidenceWarning: Number.isFinite(threshold) && threshold > 0 && threshold <= 1 ? threshold : 0.85,
 };
 
+/**
+ * Reporte de errores de la interfaz (S03; packages/ui/src/errorReporting.ts). Apagado si VITE_ERROR_REPORT_URL está
+ * vacía. Valor habitual: /api/client-errors (el backend de Motoria los escribe en su registro). Si se apunta a otro
+ * colector propio (URL https), su origen debe estar en connect-src de la CSP (MOTORIA_CSP_EXTRA_CONNECT).
+ * VITE_APP_VERSION es la versión de despliegue que acompaña a cada reporte.
+ */
+export const errorReporting = {
+  endpoint: (env.VITE_ERROR_REPORT_URL ?? '').trim(),
+  app: 'backoffice',
+  release: (env.VITE_APP_VERSION ?? '').trim() || 'dev',
+} as const;
+
 function httpsUrl(value: string | undefined, fallback: string): string {
   try {
     const url = new URL(value ?? fallback);
