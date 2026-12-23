@@ -54,7 +54,7 @@ const summary = (id: string): ListingSummary =>
     brand: 'Toyota',
     model: 'Corolla',
     province: 'SAN_JOSE',
-    trustLevel: 'DECLARED',
+    trustLevel: 'NONE',
     coverPhotoUrl: null,
     vehicleId: null,
     fuel: 'GASOLINE',

@@ -50,7 +50,7 @@ const listing = (modelYear: number): ListingDetail =>
     fuel: 'GASOLINE',
     province: 'SAN_JOSE',
     transmission: 'AUTOMATIC',
-    trustLevel: 'DECLARED',
+    trustLevel: 'NONE',
     negotiable: false,
     maintenanceHistory: null,
     equipment: null,
