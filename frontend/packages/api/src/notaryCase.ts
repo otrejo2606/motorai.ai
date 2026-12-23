@@ -85,6 +85,9 @@ export const CASE_ACTIONS = [
   'REGISTRY_REGISTERED',
   'NOTARY_REASSIGNED',
   'CANCELLED',
+  'EXTERNAL_CASE_OPENED',
+  'PARTY_INVITED',
+  'PARTY_LINKED',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
@@ -123,7 +126,21 @@ export type CaseActionKey =
   | 'REQUEST_CHANGE'
   | 'PAY_FEES'
   | 'REVIEW_FEES'
-  | 'DECIDE_HELD_FEES';
+  | 'DECIDE_HELD_FEES'
+  | 'RESEND_INVITE';
+
+/**
+ * Origen del expediente (add-tramite-notarial-externo). LISTING: nació de una venta en Motoria. EXTERNAL: lo abrió el
+ * notario para un vehículo que no se vendió en Motoria; el vehículo y las partes son lo que el notario declaró y
+ * Motoria no verificó nada de ese vehículo.
+ */
+export const TRANSFER_ORIGINS = ['LISTING', 'EXTERNAL'] as const;
+export type TransferOrigin = (typeof TRANSFER_ORIGINS)[number];
+
+export const EXTERNAL_ID_TYPES = ['NATIONAL_ID', 'RESIDENT_ID', 'PASSPORT'] as const;
+export type ExternalIdType = (typeof EXTERNAL_ID_TYPES)[number];
+
+export type InviteState = 'PENDING' | 'EXPIRED' | 'LINKED';
 
 // ---------- Vistas ----------
 
@@ -144,6 +161,10 @@ export interface CaseSummary {
   notaryName: string | null;
   statusChangedAt: IsoDateTime | null;
   createdAt: IsoDateTime;
+  /** Ausente equivale a LISTING. */
+  origin?: TransferOrigin;
+  /** Cuántas de las dos partes ya entraron al expediente (siempre 2 en uno nacido de una venta en Motoria). */
+  partiesLinked?: number;
 }
 
 export interface CaseVehicle {
@@ -173,6 +194,58 @@ export interface CasePartyView {
   identityVerified: boolean;
   consentInForce: boolean;
   contact: CaseContact | null;
+  /** false: parte de un expediente externo que aún no acepta la invitación (sus datos son los que declaró el notario). */
+  linked?: boolean;
+}
+
+/** Invitación de una parte de un expediente externo; solo la ven la notaría y Motoria. */
+export interface CaseInvite {
+  party: CaseParty;
+  state: InviteState;
+  email: string | null;
+  phone: string | null;
+  lastSentAt: IsoDateTime | null;
+  expiresAt: IsoDateTime;
+  sendsLeft: number;
+  linkedAt: IsoDateTime | null;
+}
+
+/** Enlace de una invitación: el servidor lo entrega una sola vez (guarda solo su huella). */
+export interface InviteLink {
+  party: CaseParty;
+  url: string;
+  expiresAt: IsoDateTime;
+  /** Motoria también lo envió al correo de la parte. */
+  emailed: boolean;
+}
+
+export interface ExternalCaseCreated {
+  id: Uuid;
+  caseNumber: string | null;
+  invites: InviteLink[];
+}
+
+/** Lo que una persona ve de una invitación antes de aceptarla. LINKED: esta misma cuenta ya la usó. */
+export interface InvitePreview {
+  state: 'OPEN' | 'LINKED';
+  transferId: Uuid | null;
+  caseNumber: string | null;
+  party: CaseParty;
+  invitedName: string | null;
+  maskedIdNumber: string | null;
+  notaryName: string | null;
+  officeName: string | null;
+  plate: string | null;
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  consentVersion: string;
+  expiresAt: IsoDateTime | null;
+}
+
+export interface InviteAccepted {
+  transferId: Uuid;
+  party: CaseParty;
 }
 
 export interface CaseTerms {
@@ -356,6 +429,10 @@ export interface CaseDetail {
   changeRequests: ChangeRequest[];
   eventCount: number;
   actions: CaseActionKey[];
+  /** Ausente equivale a LISTING. */
+  origin?: TransferOrigin;
+  /** Invitaciones de un expediente externo (vacío para las partes y para los expedientes de una venta en Motoria). */
+  invites?: CaseInvite[];
 }
 
 export interface CaseEvent {
@@ -447,6 +524,28 @@ export interface RegistryRequest {
   defects?: string;
 }
 
+export interface ExternalPartyRequest {
+  fullName: string;
+  idType: ExternalIdType;
+  idNumber: string;
+  email: string;
+  phone?: string | null;
+}
+
+export interface ExternalCaseRequest {
+  plate: string;
+  brand: string;
+  model: string;
+  year: number;
+  declaredPrice: number;
+  currency: 'CRC' | 'USD';
+  costPayer: TransferCostPayer;
+  seller: ExternalPartyRequest;
+  buyer: ExternalPartyRequest;
+  /** El notario declara que las partes le encargaron el trámite y autorizaron compartir sus datos con Motoria. */
+  partiesAuthorized: boolean;
+}
+
 export interface TemplateRequest {
   name: string;
   description?: string;
@@ -455,6 +554,25 @@ export interface TemplateRequest {
 }
 
 // ---------- Utilidades puras ----------
+
+/** Placa como la guarda el servidor: mayúsculas, sin espacios ni guiones. */
+export function normalizeExternalPlate(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * Token de una invitación tomado del fragmento de la dirección (`#<token>`): el fragmento no viaja al servidor ni queda
+ * en sus bitácoras. Devuelve '' si no tiene la forma de un token.
+ */
+export function inviteTokenFromHash(hash: string): string {
+  const token = hash.replace(/^#/, '').trim();
+  return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : '';
+}
+
+/** true si el expediente lo abrió un notario para un vehículo que no se vendió en Motoria. */
+export function isExternalCase(item: { origin?: TransferOrigin } | null | undefined): boolean {
+  return item?.origin === 'EXTERNAL';
+}
 
 /** Posicion de la etapa (0 a 7) para el indicador de avance. */
 export function stageIndex(stage: CaseStage): number {
@@ -598,7 +716,61 @@ export function useNotaryCaseAction(id: Uuid) {
       mutationFn: (body: RegistryRequest) => client.post<CaseDetail>(url + '/registry', body),
       onSuccess: done,
     }),
+    /** Solo expedientes externos: el notario cancela el que abrió. */
+    cancel: useMutation({
+      mutationFn: (reason: string) => client.post<CaseDetail>(url + '/cancel', { reason }),
+      onSuccess: done,
+    }),
+    /** Enlace nuevo para una parte que aún no entra; el anterior deja de servir. */
+    resendInvite: useMutation({
+      mutationFn: ({ party, email, phone }: { party: CaseParty; email?: string; phone?: string }) =>
+        client.post<InviteLink>(url + '/invites/' + seg(party) + '/resend', { email: email || null, phone: phone || null }),
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.detail(id) });
+        void queryClient.invalidateQueries({ queryKey: notaryCaseKeys.events(id) });
+      },
+    }),
   };
+}
+
+/** Abre un expediente para un vehículo que no se vendió en Motoria (add-tramite-notarial-externo). */
+export function useOpenExternalCase() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ExternalCaseRequest) => client.post<ExternalCaseCreated>('/notary/cases/external', body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notary', 'cases'] }),
+  });
+}
+
+// ---------- Invitación de una parte (expediente externo) ----------
+
+/** El token viaja en el cuerpo, nunca en la dirección de la petición. */
+export function useInvitePreview(token: string, enabled: boolean) {
+  const client = useApiClient();
+  return useQuery({
+    // La clave no lleva el token: basta su largo para distinguir «sin token».
+    queryKey: ['transfer-invite', 'preview', token.length] as const,
+    enabled: enabled && token !== '',
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () => client.post<InvitePreview>('/transfer-invites/preview', { token }),
+  });
+}
+
+export function useAcceptInvite() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { token: string; consentVersion: string }) =>
+      client.post<InviteAccepted>('/transfer-invites/accept', {
+        token: input.token,
+        consent: true,
+        consentVersion: input.consentVersion,
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['transfers'] }),
+  });
 }
 
 /** URL firmada y de vida corta; se abre al momento y no se guarda. */

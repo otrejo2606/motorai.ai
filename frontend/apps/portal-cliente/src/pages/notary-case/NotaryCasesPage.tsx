@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CASE_STAGES, useNotaryCases, type CaseStage, type CaseSummary } from '@motoria/api';
+import { CASE_STAGES, isExternalCase, useNotaryCases, type CaseStage, type CaseSummary } from '@motoria/api';
 import { EmptyState, ErrorAlert, Loading, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { NotaryShell } from './NotaryShell';
@@ -36,6 +36,11 @@ export function NotaryCasesPage() {
           <h1 className="m-ncase-head__title">{t('notaryCase.list.title.' + view)}</h1>
           <p className="m-ncase-head__sub">{t('notaryCase.list.intro.' + view)}</p>
         </div>
+        <div className="m-ncase-head__side">
+          <Link to="/notary/cases/new" className="m-btn m-btn--primary">
+            {t('notaryCase.external.new')}
+          </Link>
+        </div>
       </header>
       <div className="m-ncase-filters" role="group" aria-label={t('notaryCase.list.filters')}>
         <button type="button" className={'m-ncase-chip' + (stage === '' ? ' is-active' : '')} aria-pressed={stage === ''} onClick={() => set('stage', null)}>
@@ -66,6 +71,7 @@ export function NotaryCasesPage() {
             <thead>
               <tr>
                 <th scope="col">{t('notaryCase.list.case')}</th>
+                <th scope="col">{t('notaryCase.list.origin')}</th>
                 <th scope="col">{t('notaryCase.list.parties')}</th>
                 <th scope="col">{t('notaryCase.list.stage')}</th>
                 <th scope="col">{t('notaryCase.list.pending')}</th>
@@ -86,6 +92,8 @@ export function NotaryCasesPage() {
 
 function CaseRow({ item, dateTime }: { item: CaseSummary; dateTime: (value: string | null) => string }) {
   const { t } = useTranslation();
+  const external = isExternalCase(item);
+  const linked = item.partiesLinked ?? 2;
   return (
     <tr>
       <th scope="row">
@@ -98,6 +106,9 @@ function CaseRow({ item, dateTime }: { item: CaseSummary; dateTime: (value: stri
         </small>
       </th>
       <td>
+        <Pill tone={external ? 'warn' : 'info'}>{t('notaryCase.origin.' + (external ? 'EXTERNAL' : 'LISTING'))}</Pill>
+      </td>
+      <td>
         {item.sellerName ?? t('notaryCase.party.SELLER')}
         <small>{item.buyerName ?? t('notaryCase.party.BUYER')}</small>
       </td>
@@ -107,6 +118,9 @@ function CaseRow({ item, dateTime }: { item: CaseSummary; dateTime: (value: stri
       </td>
       <td>
         <div className="m-ncase-table__pills">
+          {external && linked < 2 && item.status !== 'CANCELLED' ? (
+            <Pill tone="warn">{t('notaryCase.list.partiesLinked', { count: linked })}</Pill>
+          ) : null}
           {item.stage === 'ACCEPTANCE' ? (
             <Pill tone={item.acceptedCount === 2 ? 'ok' : 'info'}>{t('notaryCase.list.accepted', { count: item.acceptedCount })}</Pill>
           ) : null}

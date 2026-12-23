@@ -93,10 +93,13 @@ function TransferCard({ transfer }: { transfer: Transfer }) {
           </>
         ) : null}
       </dl>
+      {transfer.origin === 'EXTERNAL' ? <p className="m-field__hint">{t('transfers.externalNotice')}</p> : null}
       <p>
-        <Link className="m-appt-link" to={'/listings/' + transfer.listingId}>
-          {t('appointments.viewListing')}
-        </Link>
+        {transfer.listingId ? (
+          <Link className="m-appt-link" to={'/listings/' + transfer.listingId}>
+            {t('appointments.viewListing')}
+          </Link>
+        ) : null}
         {transfer.notary && transfer.status !== 'CANCELLED' ? (
           <>
             {' · '}

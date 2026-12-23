@@ -27,3 +27,7 @@
 - [ ] 4.4 Confirmar con Hacienda el impuesto de traspaso y con el Registro Nacional derechos y timbres.
 - [ ] 4.5 Contratar proveedor de SMS y plantilla aprobada de WhatsApp para los códigos.
 - [ ] 4.6 Confirmar el cifrado SSE del bucket privado en producción.
+
+## 5. Seguimiento
+- Trámite de un vehículo que no se vendió en Motoria: ver `add-tramite-notarial-externo` (2026-12-23). Incluye la revisión del aislamiento entre notarios de este módulo (`NotaryIsolationTest`) y la corrección de la bandeja del notario, que ahora exige inscripción vigente.
+- Observado y no corregido: en un anuncio en dólares, el borrador escribe el precio de referencia como colones si no hay precio pactado (`DraftService.values`); el notario debe registrar el precio pactado en colones antes de generar el borrador.

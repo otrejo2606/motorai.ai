@@ -25,6 +25,32 @@ export function useMoney() {
   return (value: number | null | undefined) => (value == null ? '—' : format.price(value, 'CRC'));
 }
 
+/**
+ * Precio del expediente: el pactado (en colones) o, mientras no se registre, el del anuncio o el declarado por el
+ * notario en su moneda (un trámite externo puede declararse en dólares).
+ */
+export function casePrice(
+  detail: CaseDetail,
+  money: (value: number | null | undefined) => string,
+  price: (value: number, currency?: string | null) => string,
+): string {
+  if (detail.terms.agreedPrice != null || detail.vehicle.listingPrice == null) return money(detail.terms.agreedPrice);
+  return price(detail.vehicle.listingPrice, detail.vehicle.listingCurrency ?? 'CRC');
+}
+
+/**
+ * Aviso fijo de un trámite externo (add-tramite-notarial-externo): Motoria no verificó ese vehículo; no tiene sello ni
+ * certificación de Motoria. Lo ven la notaría y las partes.
+ */
+export function ExternalNotice() {
+  const { t } = useTranslation();
+  return (
+    <p className="m-ncase-note m-ncase-note--warn" role="note">
+      <strong>{t('notaryCase.external.noSealTitle')}</strong> {t('notaryCase.external.noSealBody')}
+    </p>
+  );
+}
+
 /** Resumen corto de cada etapa para la columna de avance. */
 export function stageNotes(detail: CaseDetail, t: (key: string, options?: Record<string, unknown>) => string) {
   const approved = detail.documents.filter((document) => document.reviewStatus === 'APPROVED').length;

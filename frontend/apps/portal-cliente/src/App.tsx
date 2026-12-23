@@ -58,6 +58,8 @@ const NotaryApplicationPage = lazyNamed(() => import('./pages/notary/NotaryAppli
 const NotaryTransfersPage = lazyNamed(() => import('./pages/notary/NotaryTransfersPage'), 'NotaryTransfersPage');
 const NotaryCasesPage = lazyNamed(() => import('./pages/notary-case/NotaryCasesPage'), 'NotaryCasesPage');
 const NotaryCasePage = lazyNamed(() => import('./pages/notary-case/NotaryCasePage'), 'NotaryCasePage');
+const ExternalCasePage = lazyNamed(() => import('./pages/notary-case/ExternalCasePage'), 'ExternalCasePage');
+const TransferInvitePage = lazyNamed(() => import('./pages/notary-case/TransferInvitePage'), 'TransferInvitePage');
 const NotaryTemplatesPage = lazyNamed(() => import('./pages/notary-case/NotaryTemplatesPage'), 'NotaryTemplatesPage');
 const PartyReviewPage = lazyNamed(() => import('./pages/notary-case/PartyReviewPage'), 'PartyReviewPage');
 const MyAppointmentsPage = lazyNamed(() => import('./pages/appointments/MyAppointmentsPage'), 'MyAppointmentsPage');
@@ -641,6 +643,14 @@ export function App() {
           }
         />
         <Route
+          path="/notary/cases/new"
+          element={
+            <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
+              <ExternalCasePage />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/notary/cases/:caseId"
           element={
             <RequireRole anyOf={['NOTARY']} rolesClaim={oidcSettings.rolesClaim}>
@@ -656,6 +666,8 @@ export function App() {
             </RequireRole>
           }
         />
+        {/* Pública: guarda el token del enlace antes del inicio de sesión (add-tramite-notarial-externo). */}
+        <Route path="/transfers/invite" element={<TransferInvitePage />} />
         <Route
           path="/transfers/:transferId/review"
           element={
