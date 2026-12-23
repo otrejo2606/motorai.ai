@@ -27,6 +27,7 @@ export * from './catalog';
 export * from './obd';
 export * from './tive';
 export * from './payments';
+export * from './paymentDestinations';
 export * from './hostedCheckout';
 export * from './promotion';
 export * from './videos';

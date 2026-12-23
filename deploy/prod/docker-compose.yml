@@ -379,6 +379,11 @@ services:
         VITE_MOTORIA_PRIVACY_EMAIL: ${MOTORIA_PRIVACY_EMAIL:-}
         # Patrocinantes apagados en producción hasta el primer patrocinante real (ver README, sección 2.3).
         VITE_SPONSORS_ENABLED: ${MOTORIA_SPONSORS_ENABLED:-false}
+        # Destinos de pago que la SPA acepta (README, sección 6.1). El formulario de la tarjeta usa la MISMA variable
+        # que `form-action` de la CSP (más abajo), para que no se separen; vacía = CyberSource Secure Acceptance.
+        VITE_PAYMENT_FORM_ORIGINS: ${MOTORIA_CSP_PAYMENT_ORIGINS:-}
+        VITE_PAYMENT_CHECKOUT_ORIGINS: ${MOTORIA_PAYMENT_CHECKOUT_ORIGINS:-}
+        VITE_PAYMENT_DOCUMENT_ORIGINS: ${MOTORIA_PAYMENT_DOCUMENT_ORIGINS:-}
     image: ${MOTORIA_IMAGE_PREFIX:-motoria}/portal:${MOTORIA_VERSION:-latest}
     environment:
       # Política de seguridad de contenido (CSP) generada al arrancar nginx (frontend/nginx/18-motoria-csp.envsh).

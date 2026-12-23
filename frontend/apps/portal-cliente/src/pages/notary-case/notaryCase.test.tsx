@@ -12,6 +12,7 @@ import { FiscalCheckNotice, OtpBoxes } from './caseParts';
 
 const accept = vi.fn();
 const requestCode = vi.fn();
+const checkout = vi.fn();
 let current: CaseDetail;
 
 vi.mock('@motoria/api', async (importOriginal) => {
@@ -28,7 +29,7 @@ vi.mock('@motoria/api', async (importOriginal) => {
       accept: mutation(accept),
       requestChange: mutation(vi.fn()),
       upload: mutation(vi.fn()),
-      checkout: mutation(vi.fn()),
+      checkout: mutation(checkout),
     }),
     useUploadWithProgress: () => ({ mutation: mutation(vi.fn()), progress: null }),
   };
@@ -45,6 +46,8 @@ afterEach(() => {
   cleanup();
   accept.mockReset();
   requestCode.mockReset();
+  checkout.mockReset();
+  vi.restoreAllMocks();
 });
 
 function detail(overrides: Partial<CaseDetail> = {}): CaseDetail {
@@ -271,5 +274,33 @@ describe('expediente externo visto por una parte', () => {
     showReview();
     expect(screen.getByText(/(USD|\$)\s*25\D?000/)).toBeTruthy();
     expect(screen.queryByText(/₡\s*25\D?000$/)).toBeNull();
+  });
+});
+
+describe('pago de honorarios por la parte (S01)', () => {
+  /** El backend responde con esta página de cobro al pedir el pago. */
+  function payWith(checkoutUrl: string) {
+    checkout.mockImplementation((_variables: unknown, options: { onSuccess: (result: { checkoutUrl: string }) => void }) =>
+      options.onSuccess({ checkoutUrl }),
+    );
+    current = detail({ stage: 'FEES', actions: ['PAY_FEES'] });
+    showReview();
+    fireEvent.click(screen.getByRole('button', { name: /^Pagar/ }));
+  }
+
+  it('no navega a una página de cobro de un sitio que no está en la lista de procesadores', () => {
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'http://localhost:3000', assign } as Location);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    payWith('https://cobros.evil.example/pagar?cargo=1');
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByText(es.hostedPayment.formError)).toBeTruthy();
+  });
+
+  it('lleva a la página de cobro del propio portal como ruta interna', () => {
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, origin: 'http://localhost:3000', assign } as Location);
+    payWith('http://localhost:3000/payments/c-1');
+    expect(assign).toHaveBeenCalledWith('/payments/c-1');
   });
 });

@@ -1,4 +1,4 @@
-import type { UploadLimits } from '@motoria/api';
+import { DEFAULT_PAYMENT_FORM_ORIGINS, parseOriginList, type PaymentDestinations, type UploadLimits } from '@motoria/api';
 import { DEFAULT_ROLES_CLAIM, type OidcSettings } from '@motoria/ui';
 
 const env = import.meta.env;
@@ -41,6 +41,21 @@ export const appConfig = {
   /** Correo para solicitudes de eliminacion de datos (pagina /eliminar-mis-datos); vacio = WhatsApp o texto general. */
   privacyEmail: (env.VITE_MOTORIA_PRIVACY_EMAIL ?? '').trim(),
 } as const;
+
+/**
+ * Destinos de pago permitidos (S01), por finalidad. Orígenes https separados por espacios:
+ *   - VITE_PAYMENT_FORM_ORIGINS: destino del formulario firmado de la tarjeta. Debe ser la misma lista de `form-action`
+ *     en la CSP (MOTORIA_CSP_PAYMENT_ORIGINS; deploy/prod/docker-compose.yml pasa esa misma variable al build). Vacía:
+ *     CyberSource Secure Acceptance, pruebas y producción.
+ *   - VITE_PAYMENT_CHECKOUT_ORIGINS: páginas de cobro externas (proveedor de redirección). Vacía: solo el propio portal.
+ *   - VITE_PAYMENT_DOCUMENT_ORIGINS: comprobantes electrónicos alojados fuera del portal. Vacía: solo el propio portal.
+ */
+const paymentFormOrigins = parseOriginList(env.VITE_PAYMENT_FORM_ORIGINS);
+export const paymentDestinations: PaymentDestinations = {
+  form: paymentFormOrigins.length > 0 ? paymentFormOrigins : DEFAULT_PAYMENT_FORM_ORIGINS,
+  checkout: parseOriginList(env.VITE_PAYMENT_CHECKOUT_ORIGINS),
+  document: parseOriginList(env.VITE_PAYMENT_DOCUMENT_ORIGINS),
+};
 
 /** Pagina publica de eliminacion de datos (URL que piden Meta y Google para el inicio de sesion con redes sociales). */
 export const DATA_DELETION_PATH = '/eliminar-mis-datos';

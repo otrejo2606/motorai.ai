@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { seg } from './client';
 import { useApiClient } from './context';
+import { safePaymentDestination } from './paymentDestinations';
 import type { Uuid } from './types';
 
 // Pago con formulario firmado (add-pagos-cybersource): el backend firma los campos y el navegador los envia por POST
@@ -24,16 +25,12 @@ export function parseHostedPaymentResult(value: string | null | undefined): Host
 }
 
 /**
- * El formulario solo se envia a una pagina https (nunca javascript:, data: ni http). Devuelve la URL normalizada o null.
+ * El formulario firmado solo se envia a la pagina https del procesador: su origen debe estar en la lista «form» del
+ * entorno (paymentDestinations.ts; por defecto CyberSource Secure Acceptance, igual que `form-action` de la CSP).
+ * Nunca javascript:, data:, http ni otro sitio. Devuelve la URL normalizada o null.
  */
 export function safeFormAction(action: string | null | undefined): string | null {
-  if (!action) return null;
-  try {
-    const parsed = new URL(action);
-    return parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null;
-  }
+  return safePaymentDestination('form', action, null);
 }
 
 /** Pide al backend los campos firmados de un intento de pago (cada llamada crea un intento nuevo). */

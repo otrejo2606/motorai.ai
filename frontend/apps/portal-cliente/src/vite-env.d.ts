@@ -19,6 +19,9 @@ interface ImportMetaEnv {
   readonly VITE_MOTORIA_WHATSAPP?: string;
   readonly VITE_SPONSORS_ENABLED?: string;
   readonly VITE_MOTORIA_PRIVACY_EMAIL?: string;
+  readonly VITE_PAYMENT_FORM_ORIGINS?: string;
+  readonly VITE_PAYMENT_CHECKOUT_ORIGINS?: string;
+  readonly VITE_PAYMENT_DOCUMENT_ORIGINS?: string;
 }
 
 interface ImportMeta {

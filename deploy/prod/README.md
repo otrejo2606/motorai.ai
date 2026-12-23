@@ -665,8 +665,15 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
   - Keycloak: el de `VITE_OIDC_AUTHORITY` (fijado al construir).
   - Fotos y subidas: `MOTORIA_CSP_MEDIA_ORIGINS` o, si está vacía, los orígenes de `MOTORIA_MEDIA_PUBLIC_BASE_URL` y
     `MOTORIA_S3_PRESIGN_ENDPOINT` (o `MOTORIA_S3_ENDPOINT`).
-  - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o las URLs de Secure Acceptance de
-    CyberSource (pruebas y producción).
+  - Pagos (solo portal, `form-action`): `MOTORIA_CSP_PAYMENT_ORIGINS` o, si está vacía, las URLs de Secure
+    Acceptance de CyberSource (pruebas y producción). La SPA del portal valida además cada destino de pago antes de
+    usarlo (`frontend/packages/api/src/paymentDestinations.ts`), con una lista por finalidad fijada al construir la
+    imagen: el formulario de la tarjeta usa esta **misma** variable (`VITE_PAYMENT_FORM_ORIGINS`), las páginas de
+    cobro externas `MOTORIA_PAYMENT_CHECKOUT_ORIGINS` y los comprobantes alojados fuera del portal
+    `MOTORIA_PAYMENT_DOCUMENT_ORIGINS` (vacías: solo el propio portal). Si cambia alguna, **reconstruya** la imagen
+    del portal. Con un proveedor de redirección (p. ej. el enlace de pago y los comprobantes de OmniaBrain con
+    `MOTORIA_OMNIABRAIN_ADAPTER=http`) hay que poner sus orígenes https en esas dos variables: sin ellos el portal no
+    abre la página de cobro ni enlaza el comprobante.
   - MediaPipe (portal, fotos guiadas): su JavaScript, su WebAssembly y el modelo se sirven **desde el propio origen**
     (`/assets/mediapipe/...`), así que `script-src` es solo `'self' 'wasm-unsafe-eval'` (este último para compilar su
     WebAssembly) y no hay CDN de terceros. Si el build apunta `VITE_MEDIAPIPE_MODEL_URL` a un modelo externo, ponga en

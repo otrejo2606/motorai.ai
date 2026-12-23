@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { outboxCsv, type OmniaBrainOutbound } from './omniabrain';
+import { configurePaymentDestinations, resetPaymentDestinations } from './paymentDestinations';
 import { isDemoDocument, safeDocumentUrl } from './payments';
 
 const row: OmniaBrainOutbound = {
@@ -31,7 +32,16 @@ describe('outboxCsv', () => {
 
 describe('comprobantes', () => {
   const origin = 'https://motoria.cr';
-  it('acepta https y el mismo origen, rechaza otros esquemas', () => {
+  afterEach(() => {
+    resetPaymentDestinations();
+    vi.restoreAllMocks();
+  });
+
+  it('acepta el mismo origen y el emisor configurado (S01); rechaza otros sitios y esquemas', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // Sin configurar el origen del emisor de comprobantes, un https cualquiera no se enlaza.
+    expect(safeDocumentUrl('https://omniabrain.cr/fe/1', origin)).toBeNull();
+    configurePaymentDestinations({ document: ['https://omniabrain.cr'] });
     expect(safeDocumentUrl('https://omniabrain.cr/fe/1', origin)).toBe('https://omniabrain.cr/fe/1');
     expect(safeDocumentUrl('https://motoria.cr/payments/1#comprobante-demo', origin)).toBe(
       '/payments/1#comprobante-demo',

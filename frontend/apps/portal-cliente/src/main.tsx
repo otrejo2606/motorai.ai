@@ -5,14 +5,16 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
-import { ApiError, ApiProvider, SessionQueryProvider } from '@motoria/api';
+import { ApiError, ApiProvider, SessionQueryProvider, configurePaymentDestinations } from '@motoria/api';
 import { initI18n, whenI18nReady } from '@motoria/i18n';
 import { BuyerLocationProvider, ErrorBoundary, MotoriaAuthProvider } from '@motoria/ui';
 import '@motoria/ui/styles.css';
 import { App } from './App';
-import { appConfig, oidcSettings, uploadLimits } from './config';
+import { appConfig, oidcSettings, paymentDestinations, uploadLimits } from './config';
 
 initI18n(appConfig.defaultLanguage);
+// Procesadores de pago a los que el portal puede llevar a la persona (S01): ver config.ts.
+configurePaymentDestinations(paymentDestinations);
 
 const queryClient = new QueryClient({
   defaultOptions: {

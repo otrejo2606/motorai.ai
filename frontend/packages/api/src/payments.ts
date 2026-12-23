@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { seg } from './client';
 import { useApiClient } from './context';
+import { safePaymentDestination } from './paymentDestinations';
 import type { Charge, ChargeStatus, Page, Uuid } from './types';
 
 // Cobros de las tarifas de Motoria (add-cobros-motoria). El pago ocurre en la pagina del proveedor; Motoria solo ve
@@ -16,25 +17,21 @@ export const paymentKeys = {
 export const CHARGE_WAITING_STATUSES: readonly ChargeStatus[] = ['PENDING', 'REFUND_PENDING'];
 
 /**
- * Lleva al pagador a la pagina de pago. Solo se aceptan https o el mismo origen: una URL de otro esquema (javascript:,
- * data:) nunca se abre aunque llegara de la API.
+ * Lleva al pagador a la pagina de pago. Solo se acepta el propio portal (devuelve la ruta interna normalizada) o un
+ * proveedor de la lista «checkout» del entorno (paymentDestinations.ts): un https cualquiera no basta, y otro esquema
+ * (javascript:, data:) nunca se abre aunque llegara de la API.
  */
 export function safeCheckoutUrl(url: string | null | undefined, origin: string): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url, origin);
-    if (parsed.origin === new URL(origin).origin) return parsed.pathname + parsed.search + parsed.hash;
-    return parsed.protocol === 'https:' ? parsed.href : null;
-  } catch {
-    return null;
-  }
+  return safePaymentDestination('checkout', url, origin);
 }
 
 /**
- * Enlace a un comprobante electronico (o nota de credito): mismas reglas que la pagina de pago, solo https o el mismo
- * origen (comprobante de demostracion).
+ * Enlace a un comprobante electronico (o nota de credito): el propio portal (comprobante de demostracion) o un
+ * origen de la lista «document» del entorno.
  */
-export const safeDocumentUrl = safeCheckoutUrl;
+export function safeDocumentUrl(url: string | null | undefined, origin: string): string | null {
+  return safePaymentDestination('document', url, origin);
+}
 
 /** Clave de un comprobante del simulador de OmniaBrain: nunca es un comprobante real. */
 export function isDemoDocument(key: string | null | undefined): boolean {
