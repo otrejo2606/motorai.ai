@@ -13,7 +13,7 @@ animado. No usa servicios pagados: HTML + Playwright + ffmpeg.
 | `avatar/mora.svg` | "Mora", asesora ficticia (`--avatar mora`, por defecto) |
 | `template.html` | Escenas (`hook`, `car`, `checks`, `tips`, `cta`), animación determinista con `renderAt(t)` |
 | `render.cjs` | Captura cuadro por cuadro y codifica con ffmpeg |
-| `voz.py` | Voz neuronal generada en el equipo (Piper con sherpa-onnx); mueve la boca del avatar con la voz |
+| `voz.py` | Voz neuronal generada en el equipo (Kokoro con sherpa-onnx); mueve la boca del avatar con la voz |
 
 Todo avatar nuevo es un SVG de 600×760 con estas capas: `#av-head`, `#av-eyes` (ojos centrados en y=300), `#av-brows`, `#av-mouth-closed`, `#av-mouth-open` (oculta al inicio), `#av-hand` (gira en 470,640).
 
@@ -39,25 +39,23 @@ pip install "sherpa-onnx<2" soundfile numpy
 ```
 
 ```bash
-mkdir -p voces && cd voces && for m in vits-piper-es_MX-claude-high vits-piper-es_MX-ald-medium; do curl -sL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$m.tar.bz2 | tar -xj; done
+mkdir -p voces && cd voces && for m in kokoro-multi-lang-v1_0; do curl -sL https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$m.tar.bz2 | tar -xj; done
 ```
 
 ```bash
 node render.cjs consejos salida.mp4 --avatar fundador --voces ./voces
 ```
 
-| Avatar | Voz | Licencia del modelo |
-|---|---|---|
-| `fundador` (y sus variantes) | `es_MX-ald-medium` (masculina) | Unlicense |
-| `mora` | `es_MX-claude-high` (femenina) | Apache 2.0 |
+La voz generada es **Kokoro v1.0, voz `em_alex`** (masculina, en español; licencia Apache 2.0, uso comercial
+permitido). La usan todos los avatares. `MOTORIA_KOKORO_VOICE` la cambia por `em_santa` (masculina) o `ef_dora`
+(femenina). También se acepta una carpeta con un modelo vits-piper.
 
 Otra voz con `--voz <carpeta del modelo>`. Las escenas se alargan si la frase no cabe. Siglas y dominios se leen
 como se pronuncian («motoria punto ce erre», «inteligencia artificial»).
 
 ### Voz natural con acento neutro (opcional)
 
-Las voces Piper son gratis y locales, pero suenan robóticas y la masculina tiene acento mexicano. Para una voz natural
-con acento latino neutro, el generador puede usar Google Cloud Text-to-Speech (voces `es-US` Chirp 3 HD):
+La voz Kokoro es gratis y local. Como alternativa de pago, el generador puede usar Google Cloud Text-to-Speech (voces `es-US` Chirp 3 HD):
 
 | Variable | Valor |
 |---|---|
@@ -113,7 +111,8 @@ El video lo arma `worker.cjs`, que corre en su propio contenedor (`Dockerfile` d
 |---|---|
 | `MOTORIA_API_URL` | URL del backend (por defecto `http://localhost:8080`) |
 | `MOTORIA_VIDEO_WORKER_SECRET` | secreto compartido con el backend, 32 caracteres o más; viene del gestor de secretos |
-| `MOTORIA_VOCES` | carpeta con las voces Piper (en la imagen: `/voces`) |
+| `MOTORIA_VOCES` | carpeta con el modelo de voz Kokoro (en la imagen: `/voces`) |
+| `MOTORIA_KOKORO_VOICE` | voz generada: `em_alex` (por defecto), `em_santa` o `ef_dora` |
 | `MOTORIA_WORKER_POLL_SECONDS` | cada cuánto pregunta si hay trabajo (por defecto 5) |
 
 Detrás de un proxy con certificado propio, construya la imagen pasando el certificado como secreto:

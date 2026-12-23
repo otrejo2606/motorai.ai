@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Voz para los videos de TikTok: generada en el equipo con una voz neuronal Piper (sherpa-onnx), o tomada de una
-grabacion de la persona.
+"""Voz para los videos de TikTok: generada en el equipo con una voz neuronal (Kokoro o Piper, via sherpa-onnx), o
+tomada de una grabacion de la persona.
 
     python3 voz.py <carpeta-del-modelo> <frases.json> <carpeta-salida> [fps]
     python3 voz.py --grabacion <audio> <frases.json> <carpeta-salida> [fps]
@@ -22,7 +22,10 @@ frases.json es una lista de textos, uno por escena. Por cada frase deja <carpeta
 salida estandar un JSON con la duracion de cada frase y, por cuadro, si la boca va abierta (1) o cerrada (0) segun el
 volumen de la voz. No envia nada a internet.
 
-Requiere: pip install "sherpa-onnx<2" soundfile numpy, y un modelo vits-piper descomprimido (onnx, tokens.txt y
+La carpeta del modelo puede ser kokoro-multi-lang-v1_0 (voz em_alex por defecto; MOTORIA_KOKORO_VOICE la cambia por
+ef_dora o em_santa) o un modelo vits-piper.
+
+Requiere: pip install "sherpa-onnx<2" soundfile numpy, y el modelo descomprimido (onnx, tokens.txt y
 espeak-ng-data), por ejemplo los de https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
 """
 import glob
@@ -37,8 +40,34 @@ import numpy as np
 import soundfile as sf
 
 
+# Voces en espanol de Kokoro v1.0 (Apache 2.0) y su numero dentro de voices.bin.
+KOKORO_VOICES = {'ef_dora': 28, 'em_alex': 29, 'em_santa': 53}
+
+
+def kokoro_voice():
+    name = os.environ.get('MOTORIA_KOKORO_VOICE', 'em_alex')
+    if name not in KOKORO_VOICES:
+        raise SystemExit(f'Voz Kokoro desconocida: {name}. Disponibles: {", ".join(sorted(KOKORO_VOICES))}')
+    return KOKORO_VOICES[name]
+
+
 def load(model_dir):
+    """Devuelve (motor, numero de voz, velocidad). Kokoro si la carpeta trae voices.bin; si no, un modelo vits-piper."""
     import sherpa_onnx
+    if os.path.exists(os.path.join(model_dir, 'voices.bin')):
+        config = sherpa_onnx.OfflineTtsConfig(
+            model=sherpa_onnx.OfflineTtsModelConfig(
+                kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                    model=os.path.join(model_dir, 'model.onnx'),
+                    voices=os.path.join(model_dir, 'voices.bin'),
+                    tokens=os.path.join(model_dir, 'tokens.txt'),
+                    data_dir=os.path.join(model_dir, 'espeak-ng-data'),
+                    lang='es',
+                ),
+                num_threads=4,
+            ),
+        )
+        return sherpa_onnx.OfflineTts(config), kokoro_voice(), 1.0
     onnx = [f for f in glob.glob(os.path.join(model_dir, '*.onnx'))]
     if len(onnx) != 1:
         raise SystemExit(f'Se esperaba un solo .onnx en {model_dir}')
@@ -52,7 +81,7 @@ def load(model_dir):
             num_threads=4,
         ),
     )
-    return sherpa_onnx.OfflineTts(config)
+    return sherpa_onnx.OfflineTts(config), 0, 1.1
 
 
 def mouth(samples, rate, fps):
@@ -75,9 +104,9 @@ def mouth(samples, rate, fps):
 
 
 def synthesize(model_dir, lines):
-    tts = load(model_dir)
+    tts, sid, speed = load(model_dir)
     for text in lines:
-        audio = tts.generate(text, sid=0, speed=1.1)
+        audio = tts.generate(text, sid=sid, speed=speed)
         yield np.asarray(audio.samples, dtype=np.float32), audio.sample_rate
 
 

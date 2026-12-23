@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Generador de videos para redes de Motoria (add-videos-redes): Node + Chromium (Playwright) + ffmpeg + voz Piper.
+# Generador de videos para redes de Motoria (add-videos-redes): Node + Chromium (Playwright) + ffmpeg + voz Kokoro.
 # Imagen oficial de Playwright: trae Node y Chromium con sus dependencias.
 #
 #   docker build -t motoria-video-worker .
@@ -16,11 +16,11 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
     && pip3 install --no-cache-dir --break-system-packages "sherpa-onnx<2" soundfile numpy
 
-# Voces neuronales con licencia libre (Apache 2.0 y Unlicense), descargadas al construir la imagen.
+# Voz neuronal Kokoro v1.0 (Apache 2.0, uso comercial permitido), descargada al construir la imagen.
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export CURL_CA_BUNDLE=/run/secrets/extra_ca; fi \
     && mkdir -p /voces && cd /voces \
-    && for m in vits-piper-es_MX-claude-high vits-piper-es_MX-ald-medium; do \
+    && for m in kokoro-multi-lang-v1_0; do \
          curl -fsSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$m.tar.bz2" | tar -xj; \
        done
 

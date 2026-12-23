@@ -368,8 +368,9 @@ services:
       - set -a && . /secrets/demo.env && set +a && exec node worker.cjs
     environment:
       MOTORIA_API_URL: http://backend:8080
-      # Opcional: voz natural con acento latino neutro (Google Text-to-Speech). Sin llave usa las voces Piper locales.
-      MOTORIA_TTS_PROVIDER: ${MOTORIA_TTS_PROVIDER:-piper}
+      # Opcional: voz natural con acento latino neutro (Google Text-to-Speech). Sin llave usa la voz Kokoro local.
+      MOTORIA_TTS_PROVIDER: ${MOTORIA_TTS_PROVIDER:-kokoro}
+      MOTORIA_KOKORO_VOICE: ${MOTORIA_KOKORO_VOICE:-em_alex}
       MOTORIA_GOOGLE_TTS_API_KEY: ${MOTORIA_GOOGLE_TTS_API_KEY:-}
     volumes:
       - secrets:/secrets:ro

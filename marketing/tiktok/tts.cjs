@@ -1,7 +1,7 @@
 /*
  * Voz generada natural con acento latino neutro: Google Cloud Text-to-Speech, voces es-US (add-videos-redes).
  *
- * Es opcional. Sin MOTORIA_TTS_PROVIDER=google el generador usa las voces Piper locales (gratis, más robóticas).
+ * Es opcional. Sin MOTORIA_TTS_PROVIDER=google el generador usa la voz Kokoro local (gratis).
  *
  *   MOTORIA_TTS_PROVIDER=google
  *   MOTORIA_GOOGLE_TTS_API_KEY   llave de API restringida a Text-to-Speech; viene del gestor de secretos, nunca del repo
@@ -19,7 +19,7 @@ const DEFAULT_VOICES = { fundador: 'es-US-Chirp3-HD-Charon', mora: 'es-US-Chirp3
 /** Las variantes del fundador (fundador-petroleo, fundador-beige) usan su misma voz. */
 
 function provider() {
-  return (process.env.MOTORIA_TTS_PROVIDER || 'piper').toLowerCase();
+  return (process.env.MOTORIA_TTS_PROVIDER || 'kokoro').toLowerCase();
 }
 
 function voiceName(avatar) {

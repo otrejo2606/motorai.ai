@@ -11,9 +11,10 @@
  * Variables:
  *   MOTORIA_API_URL              raíz del backend, sin /api (por defecto http://localhost:8080)
  *   MOTORIA_VIDEO_WORKER_SECRET  el mismo secreto que tiene el backend (32 caracteres o más)
- *   MOTORIA_VOCES                carpeta con los modelos vits-piper, para los videos con voz generada
+ *   MOTORIA_VOCES                carpeta con el modelo de voz (Kokoro), para los videos con voz generada
+ *   MOTORIA_KOKORO_VOICE         voz generada: em_alex (por defecto), em_santa o ef_dora
  *   MOTORIA_WORKER_POLL_SECONDS  cada cuánto pregunta si hay trabajo (por defecto 5)
- *   MOTORIA_TTS_PROVIDER         google para la voz natural con acento neutro (ver tts.cjs); por defecto piper
+ *   MOTORIA_TTS_PROVIDER         google para la voz natural con acento neutro (ver tts.cjs); por defecto kokoro (local)
  */
 const fs = require('fs');
 const os = require('os');
@@ -83,7 +84,7 @@ async function voiceFor(job, work) {
     }
     return { recordings: files };
   }
-  // Voz natural de Google (acento latino neutro) si está configurada; si no, las voces Piper locales.
+  // Voz natural de Google (acento latino neutro) si está configurada; si no, la voz Kokoro local.
   if (provider() === 'google') return { google: true };
   if (!VOICES_DIR) throw new Error('MOTORIA_VOCES no está configurado: no hay voz generada');
   const model = path.join(VOICES_DIR, VOICES[AVATARS[job.avatar]] || VOICES.mora);
