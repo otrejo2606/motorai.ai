@@ -1,6 +1,9 @@
 package ai.motoria.messaging.repository;
 
 import ai.motoria.messaging.domain.Message;
+import java.time.Instant;
+import ai.motoria.messaging.domain.MessageDirection;
+import ai.motoria.messaging.domain.MessageStatus;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
@@ -39,5 +42,15 @@ public class MessageRepository implements PanacheRepositoryBase<Message, UUID> {
     public Optional<Message> last(UUID conversationId) {
         return find("conversationId = :conversation", Sort.descending("createdAt"),
                 Parameters.with("conversation", conversationId)).firstResultOptional();
+    }
+
+    /**
+     * Outbound messages still QUEUED that were stored before a moment, oldest first: their own request did not send
+     * them (audit finding 12, {@code OutboundDispatcher}).
+     */
+    public List<Message> staleQueued(Instant before, int limit) {
+        return find("status = :status and direction = :direction and createdAt < :before", Sort.ascending("createdAt"),
+                Parameters.with("status", MessageStatus.QUEUED).and("direction", MessageDirection.OUT)
+                        .and("before", before)).page(0, limit).list();
     }
 }
