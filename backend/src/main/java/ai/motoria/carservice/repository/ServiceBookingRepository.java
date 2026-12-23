@@ -50,8 +50,13 @@ public class ServiceBookingRepository implements PanacheRepositoryBase<ServiceBo
                 .withLock(LockModeType.PESSIMISTIC_WRITE).list();
     }
 
-    public List<ServiceBooking> ofCustomer(UUID customerId) {
-        return find("customerId", Sort.descending("createdAt"), customerId).page(Page.ofSize(100)).list();
+    /** One page of the bookings of a customer, newest first (pages from 0). */
+    public List<ServiceBooking> ofCustomer(UUID customerId, int page, int size) {
+        return find("customerId", Sort.descending("createdAt").and("id"), customerId).page(Page.of(page, size)).list();
+    }
+
+    public long countOfCustomer(UUID customerId) {
+        return count("customerId", customerId);
     }
 
     public List<ServiceBooking> ofPartners(Collection<UUID> partnerIds, Instant from, Instant to) {

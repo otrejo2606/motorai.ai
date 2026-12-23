@@ -227,8 +227,22 @@ public class QuoteService {
 
     @Transactional
     public List<ServiceViews.QuoteRequest> mine() {
-        return requests.ofCustomer(currentUser.id()).stream().map(request -> view(request, false)).toList();
+        return mine(0, MINE_DEFAULT_SIZE).items();
     }
+
+    /** The quote requests of the customer, newest first, page by page (audit finding 20). */
+    @Transactional
+    public PageResponse<ServiceViews.QuoteRequest> mine(int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), MINE_MAX_SIZE);
+        UUID customer = currentUser.id();
+        List<ServiceViews.QuoteRequest> items = requests.ofCustomer(customer, safePage, safeSize).stream()
+                .map(request -> view(request, false)).toList();
+        return new PageResponse<>(items, safePage, safeSize, requests.countOfCustomer(customer));
+    }
+
+    public static final int MINE_DEFAULT_SIZE = 50;
+    public static final int MINE_MAX_SIZE = 100;
 
     @Transactional
     public ServiceViews.QuoteRequest mineOne(UUID id) {
