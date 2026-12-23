@@ -32,5 +32,10 @@ public enum CaseAction {
     FEES_RETENTION_DECIDED,
     /** The fees agreed are outside the range of the tariff: they wait for the backoffice. */
     FEES_REVIEW_REQUESTED,
-    FEES_REVIEWED
+    FEES_REVIEWED,
+    /** add-tramite-notarial-externo: the notary opened the file of a vehicle that was not sold through Motoria. */
+    EXTERNAL_CASE_OPENED,
+    PARTY_INVITED,
+    /** A party entered the file with their account and consented to share their data with the notary. */
+    PARTY_LINKED
 }

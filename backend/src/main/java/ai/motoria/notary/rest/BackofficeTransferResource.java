@@ -3,6 +3,7 @@ package ai.motoria.notary.rest;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
+import ai.motoria.notary.domain.TransferOrigin;
 import ai.motoria.notary.domain.TransferStatus;
 import ai.motoria.notary.dto.AssignNotaryRequest;
 import ai.motoria.notary.dto.AssignableNotaryResponse;
@@ -40,12 +41,14 @@ public class BackofficeTransferResource {
 
     /**
      * @param status empty lists the open ones
+     * @param origin empty lists every origin; LISTING or EXTERNAL filters (add-tramite-notarial-externo)
      */
     @GET
     public PageResponse<TransferResponse> list(@QueryParam("status") TransferStatus status,
+                                               @QueryParam("origin") TransferOrigin origin,
                                                @QueryParam("page") @DefaultValue("0") int page,
                                                @QueryParam("size") @DefaultValue("20") int size) {
-        return backofficeService.list(status, page, size);
+        return backofficeService.list(status, origin, page, size);
     }
 
     @GET

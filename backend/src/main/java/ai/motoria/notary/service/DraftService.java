@@ -19,6 +19,7 @@ import ai.motoria.notary.domain.DraftOtp;
 import ai.motoria.notary.domain.NotaryApplication;
 import ai.motoria.notary.domain.TextDiff;
 import ai.motoria.notary.domain.TransferParty;
+import ai.motoria.notary.domain.TransferPartyInvite;
 import ai.motoria.notary.domain.TransferRequest;
 import ai.motoria.notary.exception.TransferErrorCodes;
 import ai.motoria.notary.integration.DraftPdfRenderer;
@@ -91,6 +92,9 @@ public class DraftService {
     @Inject
     CaseEventLog eventLog;
 
+    @Inject
+    CaseParties caseParties;
+
     /** Text of a template filled with the file data; parties without consent in force stay as pending data. */
     public String generate(TransferRequest transfer, UUID templateId, UUID notaryUserId) {
         DeedTemplate template = templateRepository.findByIdOptional(templateId)
@@ -114,6 +118,9 @@ public class DraftService {
             });
         }
         String version = settings.transferConsentVersion();
+        if (transfer.isExternal()) {
+            return externalValues(transfer, values, version);
+        }
         party(values, "vendedor", transfer.hasConsent(TransferParty.SELLER, version)
                 ? identityPort.findForDeed(transfer.getSellerId()) : Optional.empty());
         party(values, "comprador", transfer.hasConsent(TransferParty.BUYER, version)
@@ -136,6 +143,42 @@ public class DraftService {
         values.put("valor_fiscal.numero", DeedText.colones(transfer.getFiscalValue()));
         values.put("forma_de_pago", null);
         return values;
+    }
+
+    /**
+     * add-tramite-notarial-externo: the parties and the vehicle are what the notary declared (a party that entered the
+     * file and has no consent in force stays as pending data). VIN, engine and colour are not known: the notary fills
+     * them in from the certification of the Registro.
+     */
+    private Map<String, String> externalValues(TransferRequest transfer, Map<String, String> values, String version) {
+        externalParty(values, "vendedor", transfer, TransferParty.SELLER, version);
+        externalParty(values, "comprador", transfer, TransferParty.BUYER, version);
+        values.put("vehiculo.placa", transfer.getExternalPlate());
+        values.put("vehiculo.marca", transfer.getExternalBrand());
+        values.put("vehiculo.estilo", transfer.getExternalModel());
+        values.put("vehiculo.modelo", transfer.getExternalModel());
+        values.put("vehiculo.anio", transfer.getExternalYear() == null ? null
+                : String.valueOf(transfer.getExternalYear()));
+        values.put("vehiculo.vin", null);
+        values.put("vehiculo.motor", null);
+        values.put("vehiculo.color", null);
+        // The deed is in colones: a price declared in dollars waits for the price the notary agrees in colones.
+        java.math.BigDecimal price = "CRC".equals(transfer.getListingCurrency()) ? transfer.priceForDeed()
+                : transfer.getAgreedPrice();
+        values.put("precio.numero", DeedText.colones(price));
+        values.put("precio.letras", DeedText.colonesInWords(price));
+        values.put("valor_fiscal.numero", DeedText.colones(transfer.getFiscalValue()));
+        values.put("forma_de_pago", null);
+        return values;
+    }
+
+    private void externalParty(Map<String, String> values, String prefix, TransferRequest transfer,
+                               TransferParty party, String version) {
+        Optional<TransferPartyInvite> declared = CaseParties.visibleToNotary(transfer, party, version)
+                ? caseParties.declared(transfer, party) : Optional.empty();
+        values.put(prefix + ".nombre", declared.map(TransferPartyInvite::getFullName).orElse(null));
+        values.put(prefix + ".tipo_identificacion", declared.map(found -> idTypeName(found.getIdType())).orElse(null));
+        values.put(prefix + ".cedula", declared.map(caseParties::idNumber).orElse(null));
     }
 
     private static void party(Map<String, String> values, String prefix, Optional<NotarialIdentity> identity) {

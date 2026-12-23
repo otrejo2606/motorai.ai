@@ -39,23 +39,23 @@ public class TransferRequest extends AuditableEntity {
     @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
-    @Column(name = "listing_id", nullable = false, updatable = false)
+    @Column(name = "listing_id", updatable = false)
     private UUID listingId;
 
-    @Column(name = "vehicle_id", nullable = false, updatable = false)
+    @Column(name = "vehicle_id", updatable = false)
     private UUID vehicleId;
 
-    @Column(name = "appointment_id", nullable = false, updatable = false)
+    @Column(name = "appointment_id", updatable = false)
     private UUID appointmentId;
 
-    @Column(name = "seller_id", nullable = false, updatable = false)
+    @Column(name = "seller_id")
     private UUID sellerId;
 
-    @Column(name = "buyer_id", nullable = false, updatable = false)
+    @Column(name = "buyer_id")
     private UUID buyerId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "requested_by_party", nullable = false, length = 10)
+    @Column(name = "requested_by_party", length = 10)
     private TransferParty requestedByParty;
 
     @Enumerated(EnumType.STRING)
@@ -202,6 +202,24 @@ public class TransferRequest extends AuditableEntity {
     @Column(name = "fee_reviewed_at")
     private Instant feeReviewedAt;
 
+    // add-tramite-notarial-externo: a file the notary opens for a vehicle that was not sold through Motoria ----------
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origin", nullable = false, updatable = false, length = 10)
+    private TransferOrigin origin = TransferOrigin.LISTING;
+
+    @Column(name = "external_plate", updatable = false, length = 12)
+    private String externalPlate;
+
+    @Column(name = "external_brand", length = 80)
+    private String externalBrand;
+
+    @Column(name = "external_model", length = 80)
+    private String externalModel;
+
+    @Column(name = "external_year")
+    private Integer externalYear;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -229,6 +247,80 @@ public class TransferRequest extends AuditableEntity {
         return transfer;
     }
 
+    /**
+     * add-tramite-notarial-externo: the notary opens the file of a vehicle that has no listing in Motoria. There is no
+     * listing, appointment nor vehicle of Motoria's registry: the vehicle is what the notary declares, not verified by
+     * Motoria. The notary is assigned from the start and the parties are linked later, each with their own account
+     * ({@link #linkParty}); until both are, the file cannot go to the parties' review.
+     */
+    public static TransferRequest external(ExternalVehicle vehicle, String countryCode, BigDecimal declaredPrice,
+                                           String currency, TransferCostPayer payer, UUID notaryApplicationId,
+                                           UUID notaryUserId, Instant now) {
+        Objects.requireNonNull(vehicle);
+        if (declaredPrice == null || declaredPrice.signum() <= 0) {
+            throw new InvalidRequestException(TransferErrorCodes.TRANSFER_TERMS_INVALID, "Amounts must be positive");
+        }
+        TransferRequest transfer = new TransferRequest();
+        transfer.id = UUID.randomUUID();
+        transfer.origin = TransferOrigin.EXTERNAL;
+        transfer.countryCode = Objects.requireNonNull(countryCode);
+        transfer.externalPlate = Objects.requireNonNull(vehicle.plate());
+        transfer.externalBrand = Objects.requireNonNull(vehicle.brand());
+        transfer.externalModel = Objects.requireNonNull(vehicle.model());
+        transfer.externalYear = vehicle.year();
+        transfer.listingPrice = declaredPrice;
+        transfer.listingCurrency = Objects.requireNonNull(currency);
+        transfer.costPayer = Objects.requireNonNull(payer);
+        transfer.notaryApplicationId = Objects.requireNonNull(notaryApplicationId);
+        transfer.notaryUserId = Objects.requireNonNull(notaryUserId);
+        String actor = notaryUserId.toString();
+        transfer.assignedAt = now;
+        transfer.assignedBy = actor;
+        transfer.status = TransferStatus.NOTARY_ASSIGNED;
+        transfer.statusChangedAt = Objects.requireNonNull(now);
+        transfer.statusChangedBy = actor;
+        return transfer;
+    }
+
+    /** The vehicle as the notary declares it; Motoria has not verified it. */
+    public record ExternalVehicle(String plate, String brand, String model, int year) {
+    }
+
+    /**
+     * A party of an external file enters with their own account (the service has checked the invitation and that the
+     * account is not the notary's). One account cannot be both parties, and a party is linked once.
+     */
+    public void linkParty(TransferParty party, UUID userId) {
+        Objects.requireNonNull(userId);
+        if (origin != TransferOrigin.EXTERNAL || status == TransferStatus.CANCELLED) {
+            throw invalidTransition(status);
+        }
+        UUID current = party == TransferParty.SELLER ? sellerId : buyerId;
+        UUID other = party == TransferParty.SELLER ? buyerId : sellerId;
+        if (current != null || userId.equals(other) || userId.equals(notaryUserId)) {
+            throw new InvalidStateException(TransferErrorCodes.TRANSFER_INVITE_NOT_USABLE,
+                    "This account cannot take this place in the file");
+        }
+        if (party == TransferParty.SELLER) {
+            this.sellerId = userId;
+        } else {
+            this.buyerId = userId;
+        }
+    }
+
+    public boolean isExternal() {
+        return origin == TransferOrigin.EXTERNAL;
+    }
+
+    /** Both parties have an account in the file (always true for a transfer born from a listing). */
+    public boolean partiesLinked() {
+        return sellerId != null && buyerId != null;
+    }
+
+    public UUID partyUserId(TransferParty party) {
+        return party == TransferParty.SELLER ? sellerId : buyerId;
+    }
+
     /** What the request copies from the listing and the appointment. */
     public record Sale(String countryCode, UUID listingId, UUID vehicleId, UUID appointmentId, UUID sellerId,
                        UUID buyerId, TransferCostPayer costPayer, BigDecimal price, String currency) {
@@ -241,6 +333,11 @@ public class TransferRequest extends AuditableEntity {
     public void assignNotary(UUID applicationId, UUID notaryUser, String actor, Instant now) {
         if (!status.isAssignable()) {
             throw invalidTransition(TransferStatus.NOTARY_ASSIGNED);
+        }
+        if (origin == TransferOrigin.EXTERNAL) {
+            // The parties chose this notary outside Motoria: Motoria cannot put another one in their place.
+            throw new InvalidStateException(TransferErrorCodes.TRANSFER_EXTERNAL_NOT_REASSIGNABLE,
+                    "A file opened by its notary cannot be reassigned");
         }
         this.notaryApplicationId = Objects.requireNonNull(applicationId);
         this.notaryUserId = Objects.requireNonNull(notaryUser);
@@ -453,6 +550,10 @@ public class TransferRequest extends AuditableEntity {
 
     /** Sends a version to the parties: the acceptances of any earlier version stop counting (the service records it). */
     public void sendForReview(int version, String actor, Instant now) {
+        if (!partiesLinked()) {
+            throw new InvalidStateException(TransferErrorCodes.CASE_PARTIES_NOT_LINKED,
+                    "Both parties must enter the file with their account before the draft is sent");
+        }
         startDrafting(actor, now);
         this.reviewVersion = version;
         this.reviewSentAt = now;
@@ -614,6 +715,26 @@ public class TransferRequest extends AuditableEntity {
 
     public String getCountryCode() {
         return countryCode;
+    }
+
+    public TransferOrigin getOrigin() {
+        return origin;
+    }
+
+    public String getExternalPlate() {
+        return externalPlate;
+    }
+
+    public String getExternalBrand() {
+        return externalBrand;
+    }
+
+    public String getExternalModel() {
+        return externalModel;
+    }
+
+    public Integer getExternalYear() {
+        return externalYear;
     }
 
     public UUID getListingId() {

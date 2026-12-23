@@ -251,3 +251,50 @@ INSERT INTO notary.case_event (id, transfer_id, occurred_at, actor_id, actor_rol
 VALUES ('7a0e0000-0000-4000-8000-000000000511', '7a0e0000-0000-4000-8000-000000000004', now() - interval '3 hours', '11111111-1111-4111-8111-000000000002', 'BUYER', 'CHANGE_REQUESTED', 'Versión 3',
     now() - interval '3 hours', 'demo-seed', now() - interval '3 hours', 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+
+-- add-tramite-notarial-externo: tramite EXTERNO de ejemplo TR-2026-0143 (vehiculo FICTICIO placa DEMO471 que no se
+-- vendio por Motoria; lo abrio la notaria de ejemplo). El vendedor (s3@motoria.demo) ya entro al expediente y dio su
+-- consentimiento; la compradora (persona ficticia) sigue invitada. Para probar la aceptacion de la invitacion en el
+-- demo, entre con comprador@motoria.demo y abra /transfers/invite#demo-invitacion-tramite-externo-0143
+-- (el token es solo de demostracion: de un enlace real Motoria guarda unicamente su SHA-256).
+-- La identificacion de las partes se guarda cifrada con la llave de cada instalacion, que el seed no conoce: las filas
+-- del demo llevan un cifrado de relleno y la notaria ve el numero enmascarado (los ultimos 4 digitos).
+INSERT INTO notary.transfer_request (id, country_code, origin, external_plate, external_brand, external_model, external_year,
+    seller_id, status, cost_payer, listing_price, listing_currency, notary_application_id, notary_user_id, assigned_at, assigned_by,
+    seller_consent_version, seller_consent_at, status_changed_at, status_changed_by, case_number, signing_mode,
+    created_at, created_by, updated_at, updated_by)
+VALUES ('7a0e0000-0000-4000-8000-000000000601', 'CR', 'EXTERNAL', 'DEMO471', 'Toyota', 'Corolla', 2018,
+    '22222222-2222-4222-8222-000000000003', 'NOTARY_ASSIGNED', 'BUYER', 9800000, 'CRC',
+    '7a0e0000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-000000000020', now() - interval '2 days',
+    '11111111-1111-4111-8111-000000000020', '2026-12', now() - interval '1 day', now() - interval '2 days',
+    '11111111-1111-4111-8111-000000000020', 'TR-2026-0143', 'IN_PERSON',
+    now() - interval '2 days', 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+
+DO $$ BEGIN PERFORM setval('notary.transfer_case_seq', greatest(143, (SELECT last_value FROM notary.transfer_case_seq))); END $$;
+
+INSERT INTO notary.transfer_party_invite (id, transfer_id, party, full_name, id_type, id_number_encrypted, id_number_hash,
+    id_number_last4, email, phone, token_hash, expires_at, sends, last_sent_at, linked_user_id, linked_at, consent_version,
+    created_at, created_by, updated_at, updated_by)
+VALUES ('7a0e0000-0000-4000-8000-000000000602', '7a0e0000-0000-4000-8000-000000000601', 'SELLER', 'Carlos Mora', 'NATIONAL_ID',
+    'v1:ZGVtbw==', repeat('0', 64), '0003', 's3@motoria.demo', '+50688880000',
+    encode(sha256('demo-invitacion-usada-tramite-externo-0143'::bytea), 'hex'), now() + interval '12 days', 1,
+    now() - interval '2 days', '22222222-2222-4222-8222-000000000003', now() - interval '1 day', '2026-12',
+    now() - interval '2 days', 'demo-seed', now(), 'demo-seed'),
+   ('7a0e0000-0000-4000-8000-000000000603', '7a0e0000-0000-4000-8000-000000000601', 'BUYER', 'Elena Rojas (persona ficticia)', 'NATIONAL_ID',
+    'v1:ZGVtbw==', repeat('1', 64), '0471', 'elena.ficticia@motoria.demo', '+50670000471',
+    encode(sha256('demo-invitacion-tramite-externo-0143'::bytea), 'hex'), now() + interval '12 days', 1,
+    now() - interval '2 days', NULL, NULL, NULL,
+    now() - interval '2 days', 'demo-seed', now(), 'demo-seed')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO notary.case_event (id, transfer_id, occurred_at, actor_id, actor_role, action, detail, created_at, created_by, updated_at, updated_by)
+VALUES ('7a0e0000-0000-4000-8000-000000000611', '7a0e0000-0000-4000-8000-000000000601', now() - interval '2 days', '11111111-1111-4111-8111-000000000020', 'NOTARY', 'EXTERNAL_CASE_OPENED',
+    'Vehículo fuera de Motoria, placa DEMO471. Datos declarados por la notaría, sin verificar.', now() - interval '2 days', 'demo-seed', now() - interval '2 days', 'demo-seed'),
+   ('7a0e0000-0000-4000-8000-000000000612', '7a0e0000-0000-4000-8000-000000000601', now() - interval '2 days', '11111111-1111-4111-8111-000000000020', 'NOTARY', 'PARTY_INVITED',
+    'Parte vendedora, por correo', now() - interval '2 days', 'demo-seed', now() - interval '2 days', 'demo-seed'),
+   ('7a0e0000-0000-4000-8000-000000000613', '7a0e0000-0000-4000-8000-000000000601', now() - interval '2 days', '11111111-1111-4111-8111-000000000020', 'NOTARY', 'PARTY_INVITED',
+    'Parte compradora, por correo', now() - interval '2 days', 'demo-seed', now() - interval '2 days', 'demo-seed'),
+   ('7a0e0000-0000-4000-8000-000000000614', '7a0e0000-0000-4000-8000-000000000601', now() - interval '1 day', '22222222-2222-4222-8222-000000000003', 'SELLER', 'PARTY_LINKED',
+    'Consentimiento versión 2026-12', now() - interval '1 day', 'demo-seed', now() - interval '1 day', 'demo-seed')
+ON CONFLICT (id) DO NOTHING;

@@ -61,6 +61,9 @@ public class TransferService {
     @Inject
     CaseFeesService caseFees;
 
+    @Inject
+    CaseParties caseParties;
+
     /** add-gama-alta-coleccion: «Solo compradores verificados». */
     @Inject
     ListingContactGates contactGates;
@@ -157,6 +160,9 @@ public class TransferService {
         transferRepository.lockForUpdate(transfer);
         transfer.cancel(reason, false, userId.toString(), Instant.now());
         caseFees.refundOnCancel(transfer, userId.toString(), transfer.partyOf(userId).name());
+        if (transfer.isExternal()) {
+            caseParties.forgetUnlinked(transfer);
+        }
         return views.forParty(transfer, userId);
     }
 

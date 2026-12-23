@@ -1,6 +1,7 @@
 package ai.motoria.notary.dto;
 
 import ai.motoria.common.domain.TransferCostPayer;
+import ai.motoria.notary.domain.TransferOrigin;
 import ai.motoria.notary.domain.TransferParty;
 import ai.motoria.notary.domain.TransferStatus;
 
@@ -18,6 +19,9 @@ import java.util.UUID;
  *     <li>{@code notary}: the professional data of the assigned notary, null until assigned.</li>
  *     <li>{@code allowedMoves}: states the assigned notary may move to; empty for everyone else.</li>
  *     <li>{@code consentVersion}: current version of the consent text the portal must show.</li>
+ *     <li>{@code origin}: LISTING, or EXTERNAL for a file the notary opened for a vehicle that was not sold through
+ *     Motoria (add-tramite-notarial-externo): no listing nor appointment, {@code listingTitle} is the vehicle the
+ *     notary declared and {@code externalPlate} its plate; nothing of it is verified by Motoria.</li>
  * </ul>
  */
 public record TransferResponse(
@@ -42,5 +46,7 @@ public record TransferResponse(
         List<TransferStatus> allowedMoves,
         String consentVersion,
         Instant statusChangedAt,
-        Instant createdAt) {
+        Instant createdAt,
+        TransferOrigin origin,
+        String externalPlate) {
 }

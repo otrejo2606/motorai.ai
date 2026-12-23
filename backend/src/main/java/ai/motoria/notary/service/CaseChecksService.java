@@ -56,7 +56,10 @@ public class CaseChecksService {
         Instant now = Instant.now();
         identity(byKind.get(CheckKind.SELLER_IDENTITY), transfer.getSellerId(), now);
         identity(byKind.get(CheckKind.BUYER_IDENTITY), transfer.getBuyerId(), now);
-        Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(transfer.getVehicleId());
+        // add-tramite-notarial-externo: a vehicle that is not in Motoria has nothing to check automatically; liens and
+        // VIN stay pending until the notary checks them by hand.
+        Optional<VehicleSnapshot> vehicle = transfer.getVehicleId() == null ? Optional.empty()
+                : vehicleRegistryPort.findVehicle(transfer.getVehicleId());
         vehicle.ifPresent(found -> {
             if (found.isRegistryVerified()) {
                 String when = found.registryCheckedAt() == null ? "" : "Registro, " + WHEN.format(found.registryCheckedAt());
@@ -71,6 +74,10 @@ public class CaseChecksService {
     }
 
     private void identity(TransferCheck check, UUID userId, Instant now) {
+        if (userId == null) {
+            check.recordAuto(CheckStatus.PENDING, "La parte aún no entra al expediente: cotejar la cédula", now);
+            return;
+        }
         Optional<UserIdentitySnapshot> identity = userIdentityPort.findIdentity(userId);
         boolean verified = identity.map(found -> found.identityRank() >= 2).orElse(false);
         check.recordAuto(verified ? CheckStatus.OK : CheckStatus.PENDING,

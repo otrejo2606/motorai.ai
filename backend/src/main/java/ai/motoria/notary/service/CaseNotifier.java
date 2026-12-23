@@ -31,6 +31,10 @@ public class CaseNotifier {
     }
 
     private void notify(UUID userId, TransferRequest transfer, String title, String body) {
+        if (userId == null) {
+            // add-tramite-notarial-externo: a party that has not entered the file yet has no inbox.
+            return;
+        }
         notificationPort.notify(userId, NotificationType.NOTARY_CASE, cut(title, 160), cut(body, 600),
                 "/transfers/" + transfer.getId() + "/review");
     }

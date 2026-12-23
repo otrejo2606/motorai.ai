@@ -22,7 +22,7 @@ public class CaseRetentionJob {
 
     private static final List<String> TABLES = List.of("notary.draft_otp", "notary.draft_acceptance",
             "notary.draft_change_request", "notary.transfer_fee_charge", "notary.transfer_check",
-            "notary.transfer_document", "notary.case_event", "notary.deed_draft");
+            "notary.transfer_document", "notary.case_event", "notary.deed_draft", "notary.transfer_party_invite");
 
     @Inject
     EntityManager entityManager;

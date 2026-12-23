@@ -21,6 +21,7 @@ import ai.motoria.notary.domain.TransferCheck;
 import ai.motoria.notary.domain.TransferDocument;
 import ai.motoria.notary.domain.TransferFeeCharge;
 import ai.motoria.notary.domain.TransferParty;
+import ai.motoria.notary.domain.TransferPartyInvite;
 import ai.motoria.notary.domain.TransferRequest;
 import ai.motoria.notary.domain.TransferStatus;
 import ai.motoria.notary.dto.NotaryCaseDtos.AcceptanceView;
@@ -36,6 +37,7 @@ import ai.motoria.notary.dto.NotaryCaseDtos.DraftView;
 import ai.motoria.notary.dto.NotaryCaseDtos.EventView;
 import ai.motoria.notary.dto.NotaryCaseDtos.FeeShareView;
 import ai.motoria.notary.dto.NotaryCaseDtos.FeesView;
+import ai.motoria.notary.dto.NotaryCaseDtos.InviteView;
 import ai.motoria.notary.dto.NotaryCaseDtos.PartyAcceptanceView;
 import ai.motoria.notary.dto.NotaryCaseDtos.PartyView;
 import ai.motoria.notary.dto.NotaryCaseDtos.RegistryView;
@@ -51,12 +53,14 @@ import ai.motoria.notary.repository.DraftChangeRequestRepository;
 import ai.motoria.notary.repository.DraftOtpRepository;
 import ai.motoria.notary.repository.NotaryApplicationRepository;
 import ai.motoria.notary.repository.TransferDocumentRepository;
+import ai.motoria.notary.repository.TransferPartyInviteRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -131,14 +135,22 @@ public class CaseViews {
     @Inject
     VehicleFiscalValuePort vehicleFiscalValuePort;
 
+    @Inject
+    CaseParties caseParties;
+
+    @Inject
+    TransferPartyInviteRepository inviteRepository;
+
     /** Agreed price below this share of the fiscal value: notice to the notary (add-valor-fiscal-estadisticas). */
     @ConfigProperty(name = "motoria.notary.fiscal-warning.min-ratio", defaultValue = "0.5")
     BigDecimal fiscalWarningMinRatio;
 
     public CaseSummary summary(TransferRequest transfer) {
-        Optional<ListingSaleSnapshot> sale = listingSalePort.findSale(transfer.getListingId());
-        String plate = vehicleRegistryPort.findVehicle(transfer.getVehicleId()).map(VehicleSnapshot::plate)
-                .orElse(null);
+        boolean external = transfer.isExternal();
+        Optional<ListingSaleSnapshot> sale = external ? Optional.empty()
+                : listingSalePort.findSale(transfer.getListingId());
+        String plate = external ? transfer.getExternalPlate()
+                : vehicleRegistryPort.findVehicle(transfer.getVehicleId()).map(VehicleSnapshot::plate).orElse(null);
         int accepted = (int) acceptanceRepository.listValid(transfer.getId()).stream()
                 .filter(acceptance -> Objects.equals(acceptance.getDraftVersion(), transfer.getReviewVersion()))
                 .count();
@@ -147,13 +159,28 @@ public class CaseViews {
         long toReview = documentRepository.listCurrent(transfer.getId()).stream()
                 .filter(document -> TransferDocument.PENDING.equals(document.getReviewStatus())).count();
         String version = settings.transferConsentVersion();
-        return new CaseSummary(transfer.getId(), transfer.getCaseNumber(), sale.map(TransferViews::titleOf).orElse(null),
+        return new CaseSummary(transfer.getId(), transfer.getCaseNumber(), title(transfer, sale),
                 plate, transfer.getStatus(), transfer.stage(), transfer.getScheduledAt(), accepted,
                 transfer.getReviewVersion(), openRequests, toReview,
-                transfer.hasConsent(TransferParty.SELLER, version) ? name(transfer.getSellerId()) : null,
-                transfer.hasConsent(TransferParty.BUYER, version) ? name(transfer.getBuyerId()) : null,
+                summaryName(transfer, TransferParty.SELLER, version),
+                summaryName(transfer, TransferParty.BUYER, version),
                 notary(transfer).map(TransferNotaryResponse::fullName).orElse(null),
-                transfer.getStatusChangedAt(), transfer.getCreatedAt());
+                transfer.getStatusChangedAt(), transfer.getCreatedAt(), transfer.getOrigin(),
+                (transfer.getSellerId() == null ? 0 : 1) + (transfer.getBuyerId() == null ? 0 : 1));
+    }
+
+    /** Name of a party in the notary's tray: with consent in force, or what the notary declared (external file). */
+    private String summaryName(TransferRequest transfer, TransferParty party, String version) {
+        if (transfer.isExternal()) {
+            return CaseParties.visibleToNotary(transfer, party, version)
+                    ? caseParties.declared(transfer, party).map(TransferPartyInvite::getFullName).orElse(null) : null;
+        }
+        return transfer.hasConsent(party, version) ? name(transfer.partyUserId(party)) : null;
+    }
+
+    private static String title(TransferRequest transfer, Optional<ListingSaleSnapshot> sale) {
+        return transfer.isExternal() ? CaseParties.vehicleTitle(transfer)
+                : sale.map(TransferViews::titleOf).orElse(null);
     }
 
     public CaseDetail detail(TransferRequest transfer, String role, UUID viewerId) {
@@ -161,8 +188,11 @@ public class CaseViews {
         boolean backoffice = CaseAccess.MOTORIA.equals(role);
         boolean partyView = !notaryView && !backoffice;
         String consentVersion = settings.transferConsentVersion();
-        Optional<ListingSaleSnapshot> sale = listingSalePort.findSale(transfer.getListingId());
-        Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(transfer.getVehicleId());
+        boolean external = transfer.isExternal();
+        Optional<ListingSaleSnapshot> sale = external ? Optional.empty()
+                : listingSalePort.findSale(transfer.getListingId());
+        Optional<VehicleSnapshot> vehicle = external ? Optional.empty()
+                : vehicleRegistryPort.findVehicle(transfer.getVehicleId());
 
         List<DeedDraft> drafts = draftRepository.listByTransfer(transfer.getId());
         List<DraftAcceptance> acceptances = acceptanceRepository.listByTransfer(transfer.getId());
@@ -174,7 +204,12 @@ public class CaseViews {
         List<TransferFeeCharge> charges = feesService.charges(transfer);
         TransferParty viewerParty = partyView ? transfer.partyOf(viewerId) : null;
 
-        VehicleView vehicleView = new VehicleView(
+        // An external file shows the vehicle as the notary declared it: nothing of it is verified by Motoria.
+        VehicleView vehicleView = external ? new VehicleView(transfer.getExternalPlate(), transfer.getExternalBrand(),
+                null, transfer.getExternalModel(),
+                transfer.getExternalYear() == null ? null : transfer.getExternalYear().toString(), null, null,
+                transfer.getListingPrice(), transfer.getListingCurrency())
+                : new VehicleView(
                 vehicle.map(VehicleSnapshot::plate).orElse(null),
                 vehicle.flatMap(v -> v.attribute("BRAND")).orElse(sale.map(ListingSaleSnapshot::brand).orElse(null)),
                 vehicle.flatMap(v -> v.attribute("STYLE")).orElse(null),
@@ -219,7 +254,7 @@ public class CaseViews {
                 : eventRepository.countByTransfer(transfer.getId());
 
         return new CaseDetail(transfer.getId(), transfer.getCaseNumber(),
-                sale.map(TransferViews::titleOf).orElse(null), transfer.getStatus(), transfer.stage(), role,
+                title(transfer, sale), transfer.getStatus(), transfer.stage(), role,
                 transfer.getCreatedAt(), transfer.getStatusChangedAt(), transfer.getCancellationReason(), vehicleView,
                 seller, buyer, notary(transfer).orElse(null),
                 new TermsView(transfer.getAgreedPrice(), transfer.getFiscalValue(), transfer.getCostPayer(),
@@ -227,7 +262,47 @@ public class CaseViews {
                         transfer.getFeeReviewNote(), partyView ? null : fiscalCheck(transfer, vehicleView)),
                 checkViews, documentViews, caseSettings.requiredDocuments(), draftView, acceptanceView, feesView,
                 signing, registry, changeViews, eventCount,
-                actions(transfer, role, drafts, acceptances, viewerParty, quote, charges));
+                actions(transfer, role, drafts, acceptances, viewerParty, quote, charges), transfer.getOrigin(),
+                external && !partyView ? invites(transfer) : List.of());
+    }
+
+    /** The invitations of an external file, for its notary and the backoffice. */
+    private List<InviteView> invites(TransferRequest transfer) {
+        Instant now = Instant.now();
+        return inviteRepository.listByTransfer(transfer.getId()).stream()
+                .map(invite -> new InviteView(invite.getParty().name(), invite.state(now), invite.getEmail(),
+                        invite.getPhone(), invite.getLastSentAt(), invite.getExpiresAt(),
+                        Math.max(caseSettings.externalInviteMaxSends() - invite.getSends(), 0), invite.getLinkedAt()))
+                .toList();
+    }
+
+    /**
+     * A party of an external file (add-tramite-notarial-externo): the data is what the notary declared.
+     * <ul>
+     *     <li>NOTARY: everything while the party has not entered the file; afterwards only with that party's consent
+     *     in force, as in any file.</li>
+     *     <li>MOTORIA: name, masked number and the declared contact.</li>
+     *     <li>The parties: name and masked number, never the contact.</li>
+     * </ul>
+     * The identity counts as verified only when the linked account has a verified identity in Motoria.
+     */
+    private PartyView externalParty(TransferRequest transfer, TransferParty party, String role,
+                                    String consentVersion) {
+        UUID userId = transfer.partyUserId(party);
+        boolean linked = userId != null;
+        boolean consent = transfer.hasConsent(party, consentVersion);
+        boolean notaryView = CaseAccess.NOTARY.equals(role);
+        boolean backoffice = CaseAccess.MOTORIA.equals(role);
+        Optional<TransferPartyInvite> declared = caseParties.declared(transfer, party);
+        if (declared.isEmpty() || notaryView && !CaseParties.visibleToNotary(transfer, party, consentVersion)) {
+            return new PartyView(party.name(), null, null, null, false, consent, null, linked);
+        }
+        TransferPartyInvite invite = declared.get();
+        boolean verified = linked && identityPort.findForDeed(userId)
+                .map(found -> found.identityRank() >= 2).orElse(false);
+        return new PartyView(party.name(), invite.getFullName(), invite.getIdType(),
+                notaryView ? caseParties.idNumber(invite) : masked(invite.getIdNumberLast4()), verified, consent,
+                notaryView || backoffice ? CaseParties.contact(invite) : null, linked);
     }
 
     /**
@@ -264,12 +339,15 @@ public class CaseViews {
 
     private PartyView party(TransferRequest transfer, TransferParty party, String role, TransferParty viewerParty,
                             String consentVersion) {
+        if (transfer.isExternal()) {
+            return externalParty(transfer, party, role, consentVersion);
+        }
         UUID userId = party == TransferParty.SELLER ? transfer.getSellerId() : transfer.getBuyerId();
         boolean consent = transfer.hasConsent(party, consentVersion);
         boolean notaryView = CaseAccess.NOTARY.equals(role);
         boolean backoffice = CaseAccess.MOTORIA.equals(role);
         if (notaryView && !consent) {
-            return new PartyView(party.name(), null, null, null, false, false, null);
+            return new PartyView(party.name(), null, null, null, false, false, null, true);
         }
         Optional<NotarialIdentity> identity = identityPort.findForDeed(userId);
         String number = identity.map(found -> notaryView ? found.idNumber() : masked(found.idNumberLast4()))
@@ -279,7 +357,7 @@ public class CaseViews {
                 .orElse(null) : null;
         return new PartyView(party.name(), identity.map(NotarialIdentity::fullName).orElse(null),
                 identity.map(NotarialIdentity::idType).orElse(null), number,
-                identity.map(found -> found.identityRank() >= 2).orElse(false), consent, contact);
+                identity.map(found -> found.identityRank() >= 2).orElse(false), consent, contact, true);
     }
 
     static String masked(String last4) {
@@ -410,7 +488,8 @@ public class CaseViews {
             if (TransferStatus.DRAFT_EDITABLE.contains(status) && !paid) {
                 actions.add("EDIT_DRAFT");
                 Integer latest = drafts.isEmpty() ? null : drafts.get(drafts.size() - 1).getVersion();
-                if (latest != null && (transfer.getReviewVersion() == null || latest > transfer.getReviewVersion())) {
+                if (latest != null && transfer.partiesLinked()
+                        && (transfer.getReviewVersion() == null || latest > transfer.getReviewVersion())) {
                     actions.add("SEND_DRAFT");
                 }
             }
@@ -433,8 +512,18 @@ public class CaseViews {
                 actions.add("DEFECTIVE");
                 actions.add("REGISTER");
             }
+            if (transfer.isExternal()) {
+                // add-tramite-notarial-externo: the notary invites again a party that has not entered, and may cancel
+                // the file they opened.
+                if (TransferStatus.BEFORE_SIGNATURE.contains(status) && !transfer.partiesLinked()) {
+                    actions.add("RESEND_INVITE");
+                }
+                if (status.isCancellable()) {
+                    actions.add("CANCEL");
+                }
+            }
         } else if (CaseAccess.MOTORIA.equals(role)) {
-            if (status.isAssignable() && status != TransferStatus.REQUESTED) {
+            if (status.isAssignable() && status != TransferStatus.REQUESTED && !transfer.isExternal()) {
                 actions.add("REASSIGN");
             }
             if (status.isCancellable()) {
