@@ -167,7 +167,11 @@ describe('reporte de errores del frontend (S03)', () => {
     window.dispatchEvent(preload);
     expect(sent.map((entry) => entry.report.kind)).toEqual(['error', 'unhandledrejection', 'chunk']);
     uninstall();
-    window.dispatchEvent(new ErrorEvent('error', { error: new Error('después'), message: 'después' }));
+    // Tras desinstalar no debe escuchar nada. Se usa una promesa rechazada simulada: un ErrorEvent sin oyente lo
+    // recoge el propio Vitest como error no controlado.
+    const later = new Event('unhandledrejection') as Event & { reason?: unknown };
+    later.reason = new Error('después');
+    window.dispatchEvent(later);
     expect(sent).toHaveLength(3);
   });
 
