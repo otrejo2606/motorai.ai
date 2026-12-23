@@ -50,6 +50,8 @@ export type SearchPatch = Partial<SearchState>;
 export interface SearchFiltersProps {
   state: SearchState;
   facets: ListingFacets | undefined;
+  /** Facetas de toda la sección, sin los demás filtros: fijan la escala de los deslizadores. */
+  scale?: ListingFacets | undefined;
   onChange: (patch: SearchPatch) => void;
 }
 
@@ -107,10 +109,26 @@ function niceStep(span: number): number {
   return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
 }
 
-function bounds(stats: RangeStats | undefined, fallbackMin: number, fallbackMax: number): { min: number; max: number } {
-  const min = stats?.min ?? fallbackMin;
-  const max = stats?.max ?? fallbackMax;
-  return { min: Math.min(min, max), max: Math.max(min, max) };
+/** Tope del rango de precio cuando los resultados no dan uno (sin anuncios o un solo precio). */
+const PRICE_FALLBACK_MAX: Record<string, number> = { CRC: 50_000_000, USD: 100_000 };
+
+/**
+ * Escala de un deslizador: de 0 (o del mínimo real) al máximo real, redondeada al paso hacia afuera y ampliada para
+ * incluir los valores elegidos. Sin datos, o con un solo valor, usa el tope por defecto.
+ */
+function sliderScale(
+  stats: RangeStats | undefined,
+  low: number | null,
+  high: number | null,
+  fallbackMax: number,
+): { min: number; max: number; step: number } {
+  const statMin = stats?.min ?? null;
+  const statMax = stats?.max ?? null;
+  const usable = statMin !== null && statMax !== null && statMax > statMin;
+  const rawMin = Math.min(usable ? statMin : 0, low ?? Infinity, high ?? Infinity);
+  const rawMax = Math.max(usable ? statMax : fallbackMax, low ?? 0, high ?? 0);
+  const step = niceStep(rawMax - rawMin);
+  return { min: Math.floor(rawMin / step) * step, max: Math.ceil(rawMax / step) * step, step };
 }
 
 interface ChipOption<T> {
@@ -650,7 +668,7 @@ function hasMoreFilters(state: SearchState): boolean {
   );
 }
 
-export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
+export function SearchFilters({ state, facets, scale, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
   const format = useFormat(state.currency);
   const [moreOpen, setMoreOpen] = useState(() => hasMoreFilters(state));
@@ -671,12 +689,23 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
     [facets],
   );
 
-  const priceStats = facets?.prices.find((item) => item.currency === state.currency);
-  const price = bounds(priceStats ? { min: priceStats.min, max: priceStats.max } : undefined, 0, 0);
+  // Escala de los deslizadores: sale de TODA la sección (scale), no de los resultados filtrados, para que la barra no
+  // cambie de tamaño al aplicar otro filtro y el valor elegido no quede fuera. Cada escala empieza y termina en un
+  // múltiplo del paso (así el control llega a los dos extremos), incluye siempre lo que la persona eligió y nunca
+  // queda bloqueada: sin datos se ofrece un rango amplio por defecto.
+  const source = scale ?? facets;
+  const priceStats = source?.prices.find((item) => item.currency === state.currency);
+  const price = sliderScale(priceStats, state.minPrice, state.maxPrice, PRICE_FALLBACK_MAX[state.currency] ?? PRICE_FALLBACK_MAX.CRC);
   const thisYear = new Date().getFullYear();
-  const year = bounds(facets?.year, thisYear - 30, thisYear + 1);
-  const mileage = bounds(facets?.mileage ? { min: 0, max: facets.mileage.max } : undefined, 0, 0);
-  const displacement = bounds(facets?.displacement, 0, 0);
+  const yearLow = source?.year?.min ?? thisYear - 30;
+  const yearHigh = source?.year?.max ?? thisYear + 1;
+  const year = {
+    min: Math.min(yearLow, state.yearFrom ?? yearLow, yearHigh - 1),
+    max: Math.max(yearHigh, state.yearTo ?? yearHigh),
+    step: 1,
+  };
+  const mileage = sliderScale(source?.mileage ? { min: 0, max: source.mileage.max } : undefined, state.minMileage, state.maxMileage, 300_000);
+  const displacement = sliderScale(source?.displacement, state.minDisplacement, state.maxDisplacement, 6_000);
   // El bloque comercial aparece cuando la carroceria o el uso lo justifican, o si ya tiene un filtro puesto.
   const commercialOpen =
     state.bodyTypes.some((value) => (COMMERCIAL_BODY_TYPES as readonly string[]).includes(value)) ||
@@ -713,7 +742,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         hint={t('search.priceHint', { currency: state.currency })}
         min={price.min}
         max={price.max}
-        step={niceStep(price.max - price.min)}
+        step={price.step}
         low={state.minPrice}
         high={state.maxPrice}
         onChange={(low, high) => onChange({ minPrice: low, maxPrice: high })}
@@ -741,7 +770,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         legend={t('search.mileage')}
         min={mileage.min}
         max={mileage.max}
-        step={niceStep(mileage.max - mileage.min)}
+        step={mileage.step}
         low={state.minMileage}
         high={state.maxMileage}
         onChange={(low, high) => onChange({ minMileage: low, maxMileage: high })}
@@ -755,7 +784,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         legend={t('search.displacement')}
         min={displacement.min}
         max={displacement.max}
-        step={niceStep(displacement.max - displacement.min)}
+        step={displacement.step}
         low={state.minDisplacement}
         high={state.maxDisplacement}
         onChange={(low, high) => onChange({ minDisplacement: low, maxDisplacement: high })}

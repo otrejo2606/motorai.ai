@@ -379,6 +379,9 @@ export function SearchPage() {
   const query = useMemo(() => toQuery(urlState, appConfig.pageSize, origin), [urlState, origin]);
   const listings = useListings(query);
   const facets = useListingFacets(query);
+  // Escala de los deslizadores: toda la sección, sin los demás filtros (así no cambia al filtrar).
+  const scaleQuery = useMemo(() => ({ category: query.category }), [String(query.category ?? '')]);
+  const scaleFacets = useListingFacets(scaleQuery);
   // Migas: «… › Buscar › Toyota › Corolla» cuando la búsqueda está acotada a una sección, marca, modelo o provincia.
   useBreadcrumbs(searchCrumbs(t, urlState, facets.data));
 
@@ -510,7 +513,7 @@ export function SearchPage() {
 
   const clearAll = () => commit(clearFilters(draft));
 
-  const filters = <SearchFilters state={draft} facets={facets.data} onChange={update} />;
+  const filters = <SearchFilters state={draft} facets={facets.data} scale={scaleFacets.data} onChange={update} />;
 
   const resultsTitle = (
     <h2 id="search-results-title" className="m-search-results__title" aria-live="polite">
