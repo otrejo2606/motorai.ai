@@ -50,11 +50,26 @@ También puedes crear una cuenta nueva desde "Registrarse" en la pantalla de ini
 El botón **Crear cuenta** del portal abre directamente ese formulario de registro (con Keycloak 26.0 usa el
 endpoint de registro del realm; desde 26.1 usa el parámetro estándar `prompt=create`).
 
-**Recuperar contraseña:** en la demo está apagado (`resetPasswordAllowed: false` en
-`keycloak/motoria-realm.json`) porque no hay servidor de correo: el enlace «¿Olvidó su contraseña?» solo llevaría a
-un error de envío. En producción está encendido y el correo sale por el SMTP configurado por variables de entorno
-(`deploy/prod`). Para probarlo en local, levante un SMTP de pruebas, configure `smtpServer` en el realm y cambie
-esa opción a `true`. Si olvida una clave de la demo, cámbiela desde la consola de Keycloak (http://localhost:8180).
+**Términos y Política de privacidad:** el formulario de registro trae una casilla obligatoria. Al aceptarla, Keycloak
+guarda la fecha y el portal muestra «Otorgado» en *Mi cuenta → Consentimientos* (el consentimiento de tratamiento de
+datos, con esa fecha). Los usuarios de prueba de la tabla no pasaron por el registro: en ellos sigue «No otorgado»
+hasta que lo otorguen ahí mismo. Detalle y pasos para un realm ya creado: `deploy/prod/README.md`, sección 4.3.
+
+**Recuperar contraseña:** «¿Olvidó su contraseña?» está encendido. La demo no envía correos de verdad: el servicio
+`mail` (un buzón mínimo, `mail/buzon.sh`) los recibe y los escribe en su log con el enlace listo para copiar:
+
+```bash
+docker compose logs mail        # busque la línea que empieza con ENLACE:
+```
+
+Abra ese enlace en el mismo navegador (vence en 5 minutos y sirve una sola vez) y escriba la contraseña nueva. En
+producción el correo sale por el SMTP configurado por variables de entorno (`deploy/prod`).
+
+**Si la demo ya estaba levantada antes de este cambio**, Keycloak conserva el realm anterior (sin casilla y sin
+recuperar contraseña) mientras no se recree su contenedor. Para tomar el realm nuevo:
+`docker compose up -d --force-recreate keycloak mail` (Keycloak del demo no guarda nada fuera del contenedor: vuelve
+a importar el realm y los usuarios de prueba; las cuentas que usted haya registrado a mano se pierden).
+
 Las cuentas nuevas reciben los roles BUYER y SELLER.
 
 
@@ -147,10 +162,14 @@ docker compose run --rm seed
   que solo lee el backend.
 - `keycloak/motoria-realm.json`: el realm `motoria`, con roles, clientes (backend confidencial;
   portales públicos con PKCE S256) y usuarios de prueba.
+- `keycloak/themes/motoria`: tema de Keycloak con la marca (páginas de ingreso y registro en `login/`, correos en
+  `email/`). `mail/buzon.sh`: el buzón de correo del demo.
 - `s3/s3.json`: identidades de SeaweedFS. El bucket `motoria-public` admite lectura anónima y
   `motoria-private` no. Las fotos privadas se sirven con URLs prefirmadas.
 - `seed/seed.sql` y `seed/photos/`: perfiles, 26 vehículos con anuncios, fotos y precios de referencia.
 - Los portales (nginx) envían `/api/` al backend: mismo origen, sin CORS.
+- `frontend/e2e/`: pruebas de punta a punta (Playwright) que recorren este demo ya levantado; cómo correrlas y qué
+  dejan en los datos: `frontend/e2e/README.md`.
 - El emisor de los tokens es `http://localhost:8180/realms/motoria` tanto para el navegador como
   para el backend. El backend descarga las claves por la red interna (`keycloak:8180`).
 

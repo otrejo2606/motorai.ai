@@ -45,6 +45,9 @@ public class ConsentService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    RegistrationConsentService registrationConsentService;
+
     @ConfigProperty(name = VERSION_PROPERTY, defaultValue = "1")
     String defaultTextVersion;
 
@@ -53,6 +56,8 @@ public class ConsentService {
      */
     public PageResponse<ConsentResponse> listMine() {
         UUID userId = currentUser.id();
+        // The acceptance given at registration (identity provider) shows here as the data processing consent.
+        registrationConsentService.importForCaller();
         Map<ConsentType, Consent> current = ConsentLedger.current(consentRepository.listByUser(userId));
         List<ConsentResponse> items = Arrays.stream(ConsentType.values())
                 .map(type -> userMapper.toResponse(type, currentTextVersion(type), current.get(type)))

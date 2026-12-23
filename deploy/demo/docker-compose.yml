@@ -137,7 +137,18 @@ services:
       - ./seed/logos:/seed/logos:ro
 
   # Mismo URL dentro y fuera de Docker (localhost:8180), para que el emisor de los tokens coincida.
+  # Buzón de correo del demo: recibe los correos de Keycloak («¿Olvidó su contraseña?») y NO los entrega a nadie; los
+  # escribe en su log con el enlace listo para copiar: docker compose logs mail
+  mail:
+    image: alpine:3.20
+    restart: unless-stopped
+    command: ["nc", "-lk", "-p", "1025", "-e", "/buzon.sh"]
+    volumes:
+      - ./mail/buzon.sh:/buzon.sh:ro
+
   keycloak:
+    # Al cambiar de versión: keycloak/motoria-realm.json trae la lista COMPLETA de acciones requeridas de la 26.0
+    # (requiredActions); una acción nueva de otra versión quedaría sin registrar. Compárela con un realm recién creado.
     image: keycloak/keycloak:26.0
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]

@@ -2404,6 +2404,9 @@ export const es = {
       body: 'Escriba la placa tal como aparece en el vehículo.',
       label: 'Placa',
       hint: 'Ejemplo: ABC123 o 123456.',
+      existingTitle: 'Ya tiene un anuncio de este vehículo',
+      existingBody: 'Su anuncio de esta placa está en estado «{{status}}». No hace falta crear otro: puede verlo y administrarlo desde «Mis anuncios».',
+      existingLink: 'Ir a Mis anuncios',
     },
     registry: {
       forPlate: 'Vehículo con placa {{plate}}',

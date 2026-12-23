@@ -266,6 +266,16 @@ El primer arranque de Keycloak importa el realm `motoria` (ver sección 4) y tar
 5. La consola (`/admin`) y el realm `master` solo responden desde `KEYCLOAK_ADMIN_ALLOWED_CIDRS` (obligatoria en
    `.env`); desde otras IP Caddy responde 403.
 
+**Antes de borrar el usuario temporal (paso 3)** aplique la configuración del registro: la casilla obligatoria de
+Términos y Política de privacidad guarda la fecha de aceptación solo si la acción requerida «Terms and Conditions»
+está habilitada, y esa parte no viaja en el archivo del realm (sección 4.3 explica por qué):
+
+```bash
+docker compose exec -T -e KC_ADMIN_USER="$(grep ^KEYCLOAK_ADMIN_USER= .env | cut -d= -f2)" \
+  -e KC_ADMIN_PASSWORD="$(grep ^KEYCLOAK_ADMIN_PASSWORD= .env | cut -d= -f2)" \
+  keycloak sh -s < scripts/keycloak-registro.sh
+```
+
 ### 2.8 Crear el primer usuario del equipo
 
 1. Regístrese en `https://DOMINIO` como cualquier persona (recibirá el correo de verificación).
@@ -324,7 +334,10 @@ docker compose logs -f backend                # 4. Flyway aplica las migraciones
   sesión `motoria-browser` exige OTP a quien lo tenga.
 - Refresh tokens de un solo uso (`revokeRefreshToken`), eventos de administración con detalle.
 - Tema de inicio de sesión **motoria**, idioma español por defecto.
-- **Verificación de correo** obligatoria y recuperación de contraseña activas (requieren SMTP).
+- **Verificación de correo** obligatoria y recuperación de contraseña activas (requieren SMTP). Los correos usan el
+  tema **motoria** (`emailTheme`): español de «usted», sin imágenes externas (sección 4.4).
+- **Casilla obligatoria de Términos y Política de privacidad** en el registro y fecha de aceptación en el access
+  token (`terms_accepted_at`), con la que el backend registra el consentimiento de tratamiento de datos (sección 4.3).
 - **Protección contra fuerza bruta:** 5 intentos fallidos, espera creciente desde 1 minuto hasta 15.
 - **Política de contraseñas:** 12 caracteres o más, mayúscula, minúscula y número, distinta del usuario y del correo,
   sin repetir las 5 anteriores.
@@ -469,6 +482,116 @@ la demo, que usa el mismo flujo estándar con los proveedores apagados).
 Mientras tanto el backend ya no confía en un correo sin verificar (auditoría P2): el perfil solo guarda el correo si
 el token trae `email_verified=true`, y la búsqueda de usuarios por correo (invitar a una tienda, a un banco, garantía
 incluida) no encuentra cuentas sin verificar.
+
+### 4.3 Casilla de Términos y Política de privacidad en el registro
+
+**Qué hace.** La página «Cree su cuenta» muestra una casilla obligatoria «He leído y acepto los Términos y
+condiciones y la Política de privacidad» (los dos enlaces abren el portal en otra pestaña) y, debajo, el texto del
+consentimiento de tratamiento de datos (Ley 8968). Sin la casilla el navegador no envía el formulario y, si alguien se
+lo salta, **Keycloak rechaza el registro**. Al aceptar:
+
+1. Keycloak guarda en el usuario el atributo `terms_and_conditions` con la fecha (segundos desde 1970). Lo escribe el
+   servidor; la persona no puede editarlo.
+2. El cliente `motoria-portal-cliente` pone esa fecha en el access token como `terms_accepted_at`.
+3. El backend, en la primera consulta del perfil o de `/consents`, registra el consentimiento `DATA_PROCESSING` como
+   otorgado **con esa fecha** y con la versión del texto vigente ese día. Por eso «Consentimientos» ya no muestra «No
+   otorgado» a quien acaba de registrarse. Se registra una sola vez: si la persona lo revoca después, queda revocado.
+
+Se usa lo que Keycloak ya trae (el paso «Terms and conditions» del flujo de registro y la acción requerida «Terms
+and Conditions»), sin extensiones propias. Quien entra **sin pasar por el formulario** (Google, Facebook o una cuenta
+creada por un administrador) ve una página «Términos y Política de privacidad» con «Acepto / No acepto» en su primer
+ingreso; al aceptar queda la misma fecha. Si no acepta, no entra.
+
+**La versión aceptada.** Keycloak guarda la fecha, no la versión: con Keycloak sin extensiones, un atributo de versión
+tendría que ser editable por el propio usuario y se borraría al actualizar el perfil. La versión la resuelve el
+backend con la fecha: es `motoria.consent.text-version` y, **cuando el texto cambie**, el historial
+`MOTORIA_CONSENT_TEXT_VERSION_HISTORY` (por ejemplo `2026-11@2026-11-01,2027-03@2027-03-15`: versión y fecha desde
+la que rige). El registro definitivo (fecha, versión, otorgado o revocado) es la tabla `usr.consent`. Al publicar una
+versión nueva de los Términos o de la Política: (1) agregue la entrada al historial y suba
+`motoria.consent.text-version`; (2) si el cambio exige que todos vuelvan a aceptar, vea «Cuentas que ya existían».
+
+**El texto.** La etiqueta y el párrafo de la casilla están en
+`deploy/demo/keycloak/themes/motoria/login/messages/messages_es.properties` (`motoriaTerms*`). El párrafo repite el
+texto del consentimiento `DATA_PROCESSING` del portal (`consents.types.DATA_PROCESSING.text`): si cambia uno, cambie
+el otro. Como todo texto legal del proyecto, **debe revisarlo un abogado antes de producción**.
+
+**Realm nuevo.** `keycloak/motoria-realm.json` ya trae el paso del flujo de registro en `REQUIRED` y el mapper del
+token. Falta la acción requerida: el archivo no la lleva porque Keycloak, si recibe la lista `requiredActions`, deja
+**sin registrar** toda acción que no venga en ella (verificar correo, cambiar contraseña, OTP…), y esa lista cambia
+entre versiones. Por eso se aplica con el guion, una vez, en el paso 2.7. Sin ese paso la casilla es obligatoria pero
+la fecha no se guarda (y «Consentimientos» seguiría en «No otorgado»).
+
+**Realm ya creado (producción en marcha).** Keycloak no vuelve a importar un realm que existe, así que **no** hay que
+reimportar nada:
+
+1. Despliegue esta versión (el tema nuevo viene en el repositorio) y reinicie Keycloak para que lo cargue:
+   `docker compose up -d && docker compose restart keycloak`. Hasta el paso 2 el registro se ve igual que antes (la
+   plantilla solo dibuja la casilla cuando el realm la pide).
+2. Aplique el guion (es idempotente; puede repetirlo):
+
+   ```bash
+   # Con usuario y clave de un administrador del realm master SIN segundo factor…
+   docker compose exec -T -e KC_ADMIN_USER=<usuario> -e KC_ADMIN_PASSWORD=<clave> keycloak sh -s < scripts/keycloak-registro.sh
+   # …o con un cliente de servicio (los administradores nominales tienen 2FA y no pueden usar usuario y clave aquí):
+   docker compose exec -T -e KC_ADMIN_CLIENT=<cliente> -e KC_ADMIN_SECRET=<secreto> keycloak sh -s < scripts/keycloak-registro.sh
+   ```
+
+   Cliente de servicio temporal: consola → realm **master** → *Clients* → *Create client* → *Client authentication*
+   ON, solo *Service accounts roles* → en *Service account roles* asigne `admin` → copie el secreto de *Credentials*.
+   **Bórrelo al terminar.**
+3. Lo mismo, a mano en la consola (realm **motoria**), si prefiere no usar el guion:
+   - *Authentication* → *Required actions* → **Terms and Conditions**: *Enabled* ON y *Set as default action* ON.
+   - *Authentication* → *Flows* → **registration** → paso **Terms and conditions** → *Required*.
+   - *Clients* → `motoria-portal-cliente` → *Client scopes* → `motoria-portal-cliente-dedicated` → *Add mapper* →
+     *By configuration* → **User Attribute**: nombre `aceptacion-terminos`, *User Attribute* `terms_and_conditions`,
+     *Token Claim Name* `terms_accepted_at`, *Claim JSON Type* `long`, *Add to access token* ON y el resto OFF.
+   - *Realm settings* → *Themes* → *Email theme* `motoria`.
+4. Compruebe: en una ventana privada, «Crear cuenta» muestra la casilla; sin marcarla no deja continuar; con ella, la
+   cuenta nueva ve «Otorgado» en `https://DOMINIO/consents`. `cd frontend && E2E_PORTAL_URL=https://DOMINIO node
+   --test e2e/tests/09-registro-y-contrasena.e2e.js` revisa la casilla sin crear ninguna cuenta.
+
+**Cuentas que ya existían.** No tienen fecha de aceptación y nada cambia para ellas: siguen entrando igual y pueden
+otorgar el consentimiento desde «Consentimientos», como hasta ahora. Si el negocio decide que **todas** acepten en su
+próximo ingreso, asígneles la acción requerida (hágalo en un horario de poco uso y avise antes):
+
+```bash
+docker compose exec -T keycloak sh -c '
+  K=/opt/keycloak/bin/kcadm.sh
+  $K config credentials --server http://localhost:8080 --realm master --client <cliente> --secret <secreto>
+  first=0
+  while ids=$($K get users -r motoria --fields id --format csv --noquotes --offset $first --limit 200) && [ -n "$ids" ]; do
+    for id in $ids; do $K update users/$id -r motoria -s "requiredActions=[\"TERMS_AND_CONDITIONS\"]"; done
+    first=$((first + 200))
+  done'
+```
+
+Ese comando **reemplaza** las acciones pendientes de cada usuario (por ejemplo «configurar OTP» o «verificar el
+correo» de quien aún no las cumplió): con cuentas en ese estado, asígnela una por una desde la consola (*Users* →
+usuario → *Required user actions*), que agrega sin reemplazar.
+
+**Qué se probó y qué no.** Todo lo anterior se recorrió de verdad con Keycloak **26.0.8** (la imagen del demo): realm
+nuevo importado, realm viejo más el guion (dos veces, con usuario y con cliente de servicio), registro con y sin
+casilla, usuario creado por un administrador, acción pendiente aceptada y rechazada, el bucle de «todas las cuentas»
+(con varias páginas), token con el claim, y el backend registrando el consentimiento hasta verlo en `/consents` y
+respetando una revocación. **No se probó con la 26.7.2 de este compose** (la imagen no estaba disponible), con el realm
+de producción (flujo `motoria-browser`, verificación de correo obligatoria) ni con Google o Facebook: pruébelo primero
+en un ambiente de ensayo.
+
+### 4.4 Recuperar contraseña y correos de Keycloak
+
+- «¿Olvidó su contraseña?» está habilitado (`resetPasswordAllowed`). La respuesta es la misma exista o no la cuenta
+  («Si existe una cuenta con ese correo…»), para no revelar quién está registrado. El enlace sirve una sola vez y
+  vence según *Realm settings* → *Tokens* → *User-Initiated Action Lifespan* (5 minutos por defecto).
+- Los correos (restablecer contraseña, confirmar el correo, acciones pedidas por un administrador, avisos de
+  seguridad) salen del tema `motoria` → carpeta `email/`: textos en `messages/messages_es.properties` y el marco HTML
+  en `html/template.ftl`. Un realm ya creado toma el tema con el guion de la sección 4.3 o en *Realm settings* →
+  *Themes* → *Email theme*.
+- Requiere el SMTP del `.env` (`MOTORIA_SMTP_*`, `MOTORIA_EMAIL_FROM`). Pruébelo con *Realm settings* → *Email* →
+  **Test connection** y luego con una cuenta suya: «¿Olvidó su contraseña?» → llega el correo → el enlace abre
+  «Nueva contraseña» → entra con la clave nueva → el mismo enlace ya no sirve.
+- **Probado** con Keycloak 26.0.8 y un servidor SMTP de prueba local (sin TLS ni autenticación): el recorrido completo
+  y los correos de restablecer, verificar y «actualice su cuenta». **No probado**: el envío por el SMTP real de
+  producción (STARTTLS y autenticación) ni la 26.7.2.
 
 ## 5. Respaldos
 
@@ -747,6 +870,8 @@ Resumen de las defensas de esta configuración y de lo que el operador debe mant
 - [ ] Monitoreo externo de disponibilidad (por ejemplo UptimeRobot o Better Stack) sobre `https://DOMINIO` y
       `https://DOMINIO/api/catalog/makes`, con aviso por correo o WhatsApp.
 - [ ] Actualizaciones mensuales de imágenes base y del sistema operativo.
+- [ ] Registro: la casilla de Términos y Política de privacidad aparece y es obligatoria; una cuenta nueva ve
+  «Otorgado» en `/consents` (sección 4.3). «¿Olvidó su contraseña?» entrega el correo y el enlace funciona (4.4).
 
 ### Datos personales (Ley 8968 y PRODHAB)
 

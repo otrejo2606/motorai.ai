@@ -1,7 +1,9 @@
-<#-- Copia de theme/base/login/register.ftl de Keycloak 26.0.8 con dos cambios:
+<#-- Copia de theme/base/login/register.ftl de Keycloak 26.0.8 con tres cambios:
      1. La seccion "socialProviders" (Continuar con Google / Facebook), igual que en login.ftl, para que «Crear
         cuenta» tambien ofrezca las redes sociales habilitadas.
      2. El boton de enviar usa motoriaDoRegisterSubmit, porque doRegister es el enlace «Créela aquí» del ingreso.
+     3. La casilla de terminos (registerCommons.termsAcceptance) se dibuja aqui, con los enlaces a los Terminos y a la
+        Politica de privacidad del portal dentro de la etiqueta.
      Al subir de version de Keycloak, compare con el register.ftl de la version nueva y vuelva a copiarlo si cambio. -->
 <#import "template.ftl" as layout>
 <#import "user-profile-commons.ftl" as userProfileCommons>
@@ -76,12 +78,35 @@
                 </#if>
             </@userProfileCommons.userProfileFormFields>
 
-            <@registerCommons.termsAcceptance/>
-
-            <#-- Enlaces visibles a los Términos y a la Política de privacidad del portal (se abren en otra pestaña
-                 para no perder lo escrito). La URL del portal viene de theme.properties (MOTORIA_PORTAL_URL). -->
+            <#-- Casilla obligatoria de Términos y Política de privacidad. Aparece cuando el flujo de registro del realm
+                 tiene «Terms and conditions» en REQUIRED (Keycloak define termsAcceptanceRequired): el servidor rechaza
+                 el registro sin la casilla y, con la acción requerida TERMS_AND_CONDITIONS habilitada, guarda la fecha
+                 de aceptación en el atributo terms_and_conditions del usuario. El campo debe llamarse termsAccepted.
+                 Los enlaces abren el portal en otra pestaña para no perder lo escrito (MOTORIA_PORTAL_URL). -->
             <#assign motoriaPortalUrl = (properties.motoriaPortalUrl!'')?remove_ending('/')>
-            <#if motoriaPortalUrl?has_content>
+            <#if termsAcceptanceRequired??>
+                <div class="${properties.kcFormGroupClass!} motoria-terms">
+                    <div class="motoria-terms__row">
+                        <input type="checkbox" id="termsAccepted" name="termsAccepted" class="motoria-terms__input" required
+                               aria-describedby="motoria-terms-hint<#if messagesPerField.existsError('termsAccepted')> input-error-terms-accepted</#if>"
+                               aria-invalid="<#if messagesPerField.existsError('termsAccepted')>true</#if>"
+                        />
+                        <label for="termsAccepted" class="motoria-terms__label">
+                            ${msg("motoriaTermsAcceptStart")}
+                            <a href="${motoriaPortalUrl}/terminos" target="_blank" rel="noopener noreferrer">${msg("motoriaLegalTerms")}</a>
+                            ${msg("motoriaLegalAnd")}
+                            <a href="${motoriaPortalUrl}/privacidad" target="_blank" rel="noopener noreferrer">${msg("motoriaLegalPrivacy")}</a>${msg("motoriaTermsAcceptEnd")}
+                        </label>
+                    </div>
+                    <p id="motoria-terms-hint" class="motoria-terms__hint">${msg("motoriaTermsHint")}</p>
+                    <#if messagesPerField.existsError('termsAccepted')>
+                        <span id="input-error-terms-accepted" class="${properties.kcInputErrorMessageClass!}" aria-live="polite">
+                            ${kcSanitize(messagesPerField.get('termsAccepted'))?no_esc}
+                        </span>
+                    </#if>
+                </div>
+            <#elseif motoriaPortalUrl?has_content>
+                <#-- Realm sin la casilla configurada: queda la nota con los enlaces. -->
                 <p id="motoria-legal-note" class="motoria-legal-note">
                     ${msg("motoriaLegalIntro")}
                     <a href="${motoriaPortalUrl}/terminos" target="_blank" rel="noopener noreferrer">${msg("motoriaLegalTerms")}</a>

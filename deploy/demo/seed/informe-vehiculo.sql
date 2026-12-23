@@ -10,7 +10,8 @@
 --   · Tarjeta de revisión técnica (DEKRA) FICTICIA y confirmada en dos de esos comparables, para ver el kilometraje
 --     declarado frente a la tarjeta: DEMO311 (declara 104 000 km; la tarjeta de hace seis meses registró 98 500 km:
 --     coherente) y DEMO313 (declara 92 000 km; la tarjeta de hace tres meses registró 127 400 km: «Kilometraje por
---     verificar»). No hay archivo de tarjeta: solo los datos, inventados; ninguna tarjeta real entra al repositorio.
+--     verificar»; el anuncio es de vendedor@motoria.demo). No hay archivo de tarjeta: solo los datos, inventados;
+--     ninguna tarjeta real entra al repositorio.
 BEGIN;
 
 -- ---------- Vehículos ----------
@@ -118,6 +119,14 @@ CROSS JOIN LATERAL (SELECT jsonb_build_object(
          'defects', '[]'::jsonb, 'measurements', '[]'::jsonb,
          'resultText', 'Favorable', 'serviceType', 'ITV Periódica', 'station', 'DEMO') AS data) d
 ON CONFLICT (id) DO NOTHING;
+
+-- El anuncio DEMO313 («Kilometraje por verificar») es de vendedor@motoria.demo: así se puede entrar al demo como
+-- vendedor, ver el aviso en «Mis anuncios» y enviar la explicación que luego revisa el backoffice. Antes quedaba a
+-- nombre de un vendedor del seed sin cuenta para iniciar sesión y ese flujo no se podía recorrer.
+UPDATE listing.listing SET seller_id = '11111111-1111-4111-8111-000000000001'
+WHERE id = md5('informe-demo-listing-4')::uuid AND seller_id = '22222222-2222-4222-8222-000000000002';
+UPDATE inspection.tive_card SET seller_id = '11111111-1111-4111-8111-000000000001'
+WHERE listing_id = md5('informe-demo-listing-4')::uuid AND seller_id = '22222222-2222-4222-8222-000000000002';
 
 -- ---------- VIN de EJEMPLO en la caché, con proveedor DEMO (el demo no consulta la NHTSA) ----------
 INSERT INTO vehiclereport.vin_lookup (vin, provider, decode_outcome, decoded, recalls_outcome, recalls, fetched_at, expires_at, created_at, created_by, updated_at, updated_by) VALUES

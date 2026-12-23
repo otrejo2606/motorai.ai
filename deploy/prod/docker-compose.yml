@@ -234,6 +234,9 @@ services:
       # "brokernexus" cuando llegue su documentación (requiere OmniaBrain encendida). "simulator" prohibido en producción.
       MOTORIA_COVERAGE_INSURANCE_QUOTE_ADAPTER: ${MOTORIA_COVERAGE_INSURANCE_QUOTE_ADAPTER:-manual}
       MOTORIA_COVERAGE_INSURANCE_QUOTE_CONSENT_VERSION: ${MOTORIA_COVERAGE_INSURANCE_QUOTE_CONSENT_VERSION:-2026-12-COT}
+      # Historial de versiones del texto de consentimiento (versión@fecha, separadas por coma). Vacío mientras el
+      # texto no cambie: el consentimiento aceptado en el registro se guarda con la versión vigente (README 4.3).
+      MOTORIA_CONSENT_TEXT_VERSION_HISTORY: ${MOTORIA_CONSENT_TEXT_VERSION_HISTORY:-}
       MOTORIA_COVERAGE_INSURANCE_QUOTE_PLATFORM_NAME: ${MOTORIA_COVERAGE_INSURANCE_QUOTE_PLATFORM_NAME:-Broker Nexus}
       MOTORIA_COVERAGE_INSURANCE_QUOTE_VALIDITY_DAYS: ${MOTORIA_COVERAGE_INSURANCE_QUOTE_VALIDITY_DAYS:-15}
       MOTORIA_COVERAGE_INSURANCE_QUOTE_TIMEOUT: ${MOTORIA_COVERAGE_INSURANCE_QUOTE_TIMEOUT:-PT72H}
