@@ -250,7 +250,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--m-color-success-soft);
-  color: var(--m-color-success);
+  color: var(--m-color-success-text);
   font-weight: 700;
 }
 

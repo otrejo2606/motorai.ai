@@ -185,7 +185,7 @@
   padding: 3px 9px;
   border-radius: 6px;
   background: var(--m-color-success-soft);
-  color: var(--m-color-success);
+  color: var(--m-color-success-text);
   font-size: 0.75rem;
   font-weight: 700;
 }

@@ -68,7 +68,7 @@
   border-radius: 999px;
   font-weight: 700;
   background: var(--nc-jade-l);
-  color: var(--nc-jade);
+  color: var(--m-color-success-text);
 }
 
 .m-ncase-status--acceptance,
@@ -475,7 +475,7 @@ textarea.m-ncase-editor {
 
 .m-ncase-pill--ok {
   background: var(--nc-jade-l);
-  color: var(--nc-jade);
+  color: var(--m-color-success-text);
 }
 
 .m-ncase-pill--warn {

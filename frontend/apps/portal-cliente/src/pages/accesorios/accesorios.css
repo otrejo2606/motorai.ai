@@ -592,7 +592,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--m-color-success-soft, #e3f2ef);
-  color: var(--m-color-jade);
+  color: var(--m-color-success-text, #00675f);
   font-size: 0.75rem;
   font-weight: 700;
 }

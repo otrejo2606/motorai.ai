@@ -72,7 +72,7 @@
 .m-share__btn--done {
   border-color: var(--m-color-success);
   background: var(--m-color-success-soft);
-  color: var(--m-color-success);
+  color: var(--m-color-success-text);
 }
 
 .m-share__status {
