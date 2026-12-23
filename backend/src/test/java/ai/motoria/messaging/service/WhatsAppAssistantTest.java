@@ -126,7 +126,7 @@ class WhatsAppAssistantTest {
         List<String> done = say("confirmo");
 
         verify(verifications).place(user, "123456", "FULL", "Juan Pérez", "+50688887777", true);
-        assertTrue(done.get(0).contains("https://motoria.cr/mis-verificaciones"), "no checkout: the portal link");
+        assertTrue(done.get(0).contains("https://motoriacr.com/mis-verificaciones"), "no checkout: the portal link");
         assertEquals(1, done.size(), "already opted in: no consent question");
     }
 
@@ -226,7 +226,7 @@ class WhatsAppAssistantTest {
         assertTrue(say("precios").get(0).contains("US$99"));
         assertTrue(say("¿qué revisan?").get(0).contains("Registro Nacional"));
         assertTrue(say("garantía").get(0).contains("Garantía"));
-        assertTrue(say("sello").get(0).contains("https://motoria.cr/carros"));
+        assertTrue(say("sello").get(0).contains("https://motoriacr.com/carros"));
         assertTrue(assistant.reply(conversation, null, now).get(0).contains("texto"));
     }
 

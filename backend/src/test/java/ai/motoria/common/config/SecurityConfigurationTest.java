@@ -32,7 +32,7 @@ class SecurityConfigurationTest {
     @Test
     void corsWithoutCredentialsAndWithTheProductionDomains() {
         assertNull(CONFIG.getProperty("quarkus.http.cors.access-control-allow-credentials"));
-        assertEquals("https://motoria.cr,https://admin.motoria.cr", CONFIG.getProperty("quarkus.http.cors.origins"));
+        assertEquals("https://motoriacr.com,https://admin.motoriacr.com", CONFIG.getProperty("quarkus.http.cors.origins"));
     }
 
     @Test

@@ -33,7 +33,7 @@ final class PromotionFixtures {
         settings.currency = "CRC";
         settings.networks = java.util.Optional.of("INSTAGRAM,FACEBOOK,TIKTOK");
         settings.hashtags = "#Motoria #CarrosCostaRica";
-        settings.portalBaseUrl = "https://motoria.cr/";
+        settings.portalBaseUrl = "https://motoriacr.com/";
         return settings;
     }
 }

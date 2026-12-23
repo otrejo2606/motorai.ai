@@ -41,7 +41,7 @@ class SharePageServiceTest {
 
         assertTrue(html.contains("<meta property=\"og:title\" content=\"Toyota Corolla 2021 | Motoria\">"));
         assertTrue(html.contains("og:image\" content=\"https://cdn.motoria.test/public/front.jpg\""));
-        assertTrue(html.contains("og:url\" content=\"https://motoria.cr/listings/" + id + "\""));
+        assertTrue(html.contains("og:url\" content=\"https://motoriacr.com/listings/" + id + "\""));
         assertTrue(html.contains("₡11 450 000 · 2021 · 45 000 km"));
         assertFalse(html.contains("vin.jpg"));
     }
@@ -68,6 +68,6 @@ class SharePageServiceTest {
         when(listingPort.find(id)).thenReturn(Optional.of(
                 PromotionFixtures.listing(id, UUID.randomUUID(), ListingStatus.SOLD, null)));
         assertTrue(service.listingPage(id).isEmpty());
-        assertTrue(service.notFoundPage().contains("https://motoria.cr/"));
+        assertTrue(service.notFoundPage().contains("https://motoriacr.com/"));
     }
 }

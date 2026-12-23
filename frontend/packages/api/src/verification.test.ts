@@ -16,9 +16,9 @@ describe('verification', () => {
     expect(isReportToken(TOKEN)).toBe(true);
     expect(isReportToken('../../etc/passwd')).toBe(false);
     expect(isReportToken(undefined)).toBe(false);
-    expect(reportShareUrl('https://motoria.cr', '/informe/' + TOKEN)).toBe('https://motoria.cr/informe/' + TOKEN);
-    expect(reportShareUrl('https://motoria.cr', '//evil.example/informe/' + TOKEN)).toBeNull();
-    expect(reportShareUrl('https://motoria.cr', '/listings/1')).toBeNull();
+    expect(reportShareUrl('https://motoriacr.com', '/informe/' + TOKEN)).toBe('https://motoriacr.com/informe/' + TOKEN);
+    expect(reportShareUrl('https://motoriacr.com', '//evil.example/informe/' + TOKEN)).toBeNull();
+    expect(reportShareUrl('https://motoriacr.com', '/listings/1')).toBeNull();
   });
 
   it('validates order codes', () => {

@@ -10,7 +10,7 @@ con Keycloak en modo producción y con respaldos diarios.
 | `https://admin.DOMINIO` | Backoffice (misma API en `/api`) |
 | `https://id.DOMINIO` | Keycloak: inicio de sesión, registro y consola de administración (`/admin`) |
 
-`DOMINIO` es el valor de `MOTORIA_DOMAIN` en `.env` (por ejemplo `motoria.cr`).
+`DOMINIO` es el valor de `MOTORIA_DOMAIN` en `.env` (por ejemplo `motoriacr.com`).
 
 ## Qué contiene
 
@@ -233,7 +233,7 @@ docker compose build
 
 ```bash
 # En la máquina de construcción, con el MISMO .env de producción (el portal y el backoffice llevan la URL de
-# Keycloak fija en la imagen: una imagen construida para motoria.cr solo sirve para motoria.cr).
+# Keycloak fija en la imagen: una imagen construida para motoriacr.com solo sirve para motoriacr.com).
 export MOTORIA_IMAGE_PREFIX=ghcr.io/su-organizacion/motoria MOTORIA_VERSION=2026.12.20
 docker compose --env-file .env build backend portal backoffice backup
 docker compose --env-file .env push backend portal backoffice backup

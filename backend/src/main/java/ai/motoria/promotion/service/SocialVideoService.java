@@ -69,7 +69,7 @@ public class SocialVideoService {
     @Inject
     ObjectMapper objectMapper;
 
-    @ConfigProperty(name = "motoria.promotion.video.site-label", defaultValue = "motoria.cr")
+    @ConfigProperty(name = "motoria.promotion.video.site-label", defaultValue = "motoriacr.com")
     String siteLabel;
 
     Clock clock = Clock.systemUTC();

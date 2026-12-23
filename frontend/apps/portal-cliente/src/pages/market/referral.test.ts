@@ -45,8 +45,8 @@ describe('codigo de referido', () => {
   });
 
   it('enlace de WhatsApp con el texto codificado', () => {
-    expect(whatsappShareUrl('Hola https://motoria.cr/?ref=AB12CD34')).toBe(
-      'https://wa.me/?text=Hola%20https%3A%2F%2Fmotoria.cr%2F%3Fref%3DAB12CD34',
+    expect(whatsappShareUrl('Hola https://motoriacr.com/?ref=AB12CD34')).toBe(
+      'https://wa.me/?text=Hola%20https%3A%2F%2Fmotoriacr.com%2F%3Fref%3DAB12CD34',
     );
   });
 });

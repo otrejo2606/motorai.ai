@@ -59,14 +59,14 @@ class SeoPageServiceTest {
         assertEquals(200, page.status());
         String html = page.html();
         assertTrue(html.contains("<title>Toyota Hilux 2018 en venta · ₡18 500 000 | Motoria</title>"));
-        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoria.cr/listings/" + id + "\">"));
+        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoriacr.com/listings/" + id + "\">"));
         assertTrue(html.contains("<h1>Toyota Hilux 2018</h1>"));
         assertTrue(html.contains("\"@type\":\"Car\""));
         assertTrue(html.contains("\"price\":\"18500000\""));
         assertTrue(html.contains("\"priceCurrency\":\"CRC\""));
         assertTrue(html.contains("\"unitCode\":\"KMT\""));
         assertTrue(html.contains("\"@type\":\"BreadcrumbList\""));
-        assertTrue(html.contains("href=\"https://motoria.cr/carros/toyota/hilux\""));
+        assertTrue(html.contains("href=\"https://motoriacr.com/carros/toyota/hilux\""));
         assertTrue(html.contains("Inspeccionado con IA"));
         assertFalse(html.contains("noindex"));
     }
@@ -106,8 +106,8 @@ class SeoPageServiceTest {
         assertEquals(200, page.status());
         assertTrue(page.html().contains("<h1>Toyota Hilux usados en venta en Costa Rica</h1>"));
         assertTrue(page.html().contains("\"@type\":\"ItemList\""));
-        assertTrue(page.html().contains("https://motoria.cr/listings/" + id));
-        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/carros/toyota/hilux\">"));
+        assertTrue(page.html().contains("https://motoriacr.com/listings/" + id));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoriacr.com/carros/toyota/hilux\">"));
     }
 
     @Test
@@ -122,7 +122,7 @@ class SeoPageServiceTest {
         String html = service.make("toyota").html();
 
         assertTrue(html.contains("5 Toyota publicados"));
-        assertTrue(html.contains("href=\"https://motoria.cr/carros/toyota/rav4\""));
+        assertTrue(html.contains("href=\"https://motoriacr.com/carros/toyota/rav4\""));
         assertFalse(html.contains("cx-5"));
     }
 
@@ -137,8 +137,8 @@ class SeoPageServiceTest {
 
         assertEquals(200, page.status());
         assertTrue(page.html().contains("<h1>Motos usadas en venta en Costa Rica</h1>"));
-        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/motos\">"));
-        assertTrue(service.sitemap().contains("<loc>https://motoria.cr/motos</loc>"));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoriacr.com/motos\">"));
+        assertTrue(service.sitemap().contains("<loc>https://motoriacr.com/motos</loc>"));
         assertFalse(service.sitemap().contains("/cuadraciclos"));
         assertEquals(404, service.section("cuadraciclos").status());
         assertEquals(404, service.section("../etc").status());
@@ -155,8 +155,8 @@ class SeoPageServiceTest {
 
         assertEquals(200, page.status());
         assertTrue(page.html().contains("<h1>Casas rodantes, campers y caravanas usadas en venta en Costa Rica</h1>"));
-        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoria.cr/casas-rodantes\">"));
-        assertTrue(service.sitemap().contains("<loc>https://motoria.cr/casas-rodantes</loc>"));
+        assertTrue(page.html().contains("<link rel=\"canonical\" href=\"https://motoriacr.com/casas-rodantes\">"));
+        assertTrue(service.sitemap().contains("<loc>https://motoriacr.com/casas-rodantes</loc>"));
         assertFalse(service.sitemap().contains("/motos"));
     }
 
@@ -170,9 +170,9 @@ class SeoPageServiceTest {
 
         when(port.modelCounts()).thenReturn(List.of(new SeoModelCount("TOYOTA", "TOYOTA.HILUX", "Toyota", "Hilux", 3)));
         String withCars = service.sitemap();
-        assertTrue(withCars.contains("<loc>https://motoria.cr/comerciales</loc>"));
-        assertTrue(withCars.contains("<loc>https://motoria.cr/electricos</loc>"));
-        assertTrue(withCars.contains("<loc>https://motoria.cr/suv-4x4</loc>"));
+        assertTrue(withCars.contains("<loc>https://motoriacr.com/comerciales</loc>"));
+        assertTrue(withCars.contains("<loc>https://motoriacr.com/electricos</loc>"));
+        assertTrue(withCars.contains("<loc>https://motoriacr.com/suv-4x4</loc>"));
     }
 
     @Test
@@ -209,11 +209,11 @@ class SeoPageServiceTest {
         String xml = service.sitemap();
 
         assertTrue(xml.startsWith("<?xml"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/carros</loc>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/carros/toyota</loc>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/carros/toyota/hilux</loc>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/carros/provincia/heredia</loc>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/listings/" + id + "</loc><lastmod>2026-12-01</lastmod>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/carros</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/carros/toyota</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/carros/toyota/hilux</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/carros/provincia/heredia</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/listings/" + id + "</loc><lastmod>2026-12-01</lastmod>"));
     }
 
     @Test
@@ -223,7 +223,7 @@ class SeoPageServiceTest {
         assertTrue(robots.contains("Disallow: /api/"));
         assertTrue(robots.contains("Disallow: /my-listings"));
         assertTrue(robots.contains("Disallow: /credit/"));
-        assertTrue(robots.contains("Sitemap: https://motoria.cr/sitemap.xml"));
+        assertTrue(robots.contains("Sitemap: https://motoriacr.com/sitemap.xml"));
     }
 
     @Test
@@ -269,15 +269,15 @@ class SeoPageServiceTest {
         assertEquals(200, page.status());
         String html = page.html();
         assertTrue(html.contains("<title>Precio del Hyundai Tucson 2019 usado en Costa Rica | Guía de precios Motoria</title>"));
-        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoria.cr/guia-de-precios/hyundai/tucson/2019\">"));
+        assertTrue(html.contains("<link rel=\"canonical\" href=\"https://motoriacr.com/guia-de-precios/hyundai/tucson/2019\">"));
         assertTrue(html.contains("<h1>¿Cuánto vale un Hyundai Tucson 2019 usado en Costa Rica?</h1>"));
         assertTrue(html.contains("₡11 300 000"));
         assertTrue(html.contains("₡10 500 000 a ₡12 000 000"));
         assertTrue(html.contains("110 000 km"));
         assertTrue(html.contains("Referencia basada en anuncios publicados en Motoria. No es un avalúo."));
         assertTrue(html.contains("\"@type\":\"BreadcrumbList\""));
-        assertTrue(html.contains("https://motoria.cr/guia-de-precios/hyundai/tucson\""));
-        assertTrue(html.contains("https://motoria.cr/carros/hyundai/tucson"));
+        assertTrue(html.contains("https://motoriacr.com/guia-de-precios/hyundai/tucson\""));
+        assertTrue(html.contains("https://motoriacr.com/carros/hyundai/tucson"));
     }
 
     @Test
@@ -302,14 +302,14 @@ class SeoPageServiceTest {
 
         String xml = service.sitemap();
 
-        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios</loc>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios/hyundai/tucson</loc><lastmod>2026-12-21</lastmod>"));
-        assertTrue(xml.contains("<loc>https://motoria.cr/guia-de-precios/hyundai/tucson/2019</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/guia-de-precios</loc>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/guia-de-precios/hyundai/tucson</loc><lastmod>2026-12-21</lastmod>"));
+        assertTrue(xml.contains("<loc>https://motoriacr.com/guia-de-precios/hyundai/tucson/2019</loc>"));
         assertFalse(xml.contains("/guia-de-precios/hyundai/tucson/2018"));
 
         SeoPageService.Page hub = service.guideHub();
         assertEquals(200, hub.status());
         assertTrue(hub.html().contains("<h1>¿Cuánto vale su carro?</h1>"));
-        assertTrue(hub.html().contains("href=\"https://motoria.cr/guia-de-precios/hyundai/tucson\">Precio del Hyundai Tucson usado"));
+        assertTrue(hub.html().contains("href=\"https://motoriacr.com/guia-de-precios/hyundai/tucson\">Precio del Hyundai Tucson usado"));
     }
 }

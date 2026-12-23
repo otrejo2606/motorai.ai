@@ -22,7 +22,7 @@ Todo avatar nuevo es un SVG de 600×760 con estas capas: `#av-head`, `#av-eyes` 
 Requiere Node 18+, Playwright con Chromium y ffmpeg.
 
 ```bash
-node render.cjs carro-semana <listingId> salida.mp4 --api http://localhost:5173/api --url motoria.cr --avatar fundador
+node render.cjs carro-semana <listingId> salida.mp4 --api http://localhost:5173/api --url motoriacr.com --avatar fundador
 ```
 
 ```bash
@@ -51,7 +51,7 @@ permitido). La usan todos los avatares. `MOTORIA_KOKORO_VOICE` la cambia por `em
 (femenina). También se acepta una carpeta con un modelo vits-piper.
 
 Otra voz con `--voz <carpeta del modelo>`. Las escenas se alargan si la frase no cabe. Siglas y dominios se leen
-como se pronuncian («motoria punto ce erre», «inteligencia artificial»).
+como se pronuncian («motoria ce erre punto com», «inteligencia artificial»).
 
 ### Voz natural con acento neutro (opcional)
 
@@ -130,5 +130,5 @@ lunes y viernes un consejo. Responda comentarios con video.
 
 ## Pendiente de confirmar
 
-- Dominio que aparece en el cierre (por defecto `motoria.cr`; cámbielo con `--url`).
+- Dominio que aparece en el cierre (por defecto `motoriacr.com`; cámbielo con `--url`).
 - Si se publica con el avatar del fundador, con Mora o alternando ambos.

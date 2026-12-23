@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 function show() {
-  render(<ShareButtons listingId="abc-1" title="Toyota Corolla 2019" origin="https://motoria.cr" />);
+  render(<ShareButtons listingId="abc-1" title="Toyota Corolla 2019" origin="https://motoriacr.com" />);
 }
 
 describe('ShareButtons', () => {
@@ -28,12 +28,12 @@ describe('ShareButtons', () => {
     expect(screen.getByRole('region', { name: es.share.label })).toBeTruthy();
     const whatsapp = screen.getByRole('link', { name: es.share.whatsappLabel });
     expect(whatsapp.getAttribute('href')).toBe(
-      'https://wa.me/?text=' + encodeURIComponent('Toyota Corolla 2019 — https://motoria.cr/listings/abc-1'),
+      'https://wa.me/?text=' + encodeURIComponent('Toyota Corolla 2019 — https://motoriacr.com/listings/abc-1'),
     );
     expect(whatsapp.getAttribute('target')).toBe('_blank');
     expect(whatsapp.getAttribute('rel')).toBe('noopener noreferrer');
     const facebook = screen.getByRole('link', { name: es.share.facebookLabel });
-    expect(facebook.getAttribute('href')).toContain('sharer.php?u=https%3A%2F%2Fmotoria.cr%2Flistings%2Fabc-1');
+    expect(facebook.getAttribute('href')).toContain('sharer.php?u=https%3A%2F%2Fmotoriacr.com%2Flistings%2Fabc-1');
     // jsdom no tiene navigator.share: no se ofrece el menu nativo.
     expect(screen.queryByText(es.share.native)).toBeNull();
   });
@@ -54,7 +54,7 @@ describe('ShareButtons', () => {
     await act(async () => {
       fireEvent.click(screen.getByText(es.share.copy));
     });
-    expect(writeText).toHaveBeenCalledWith('https://motoria.cr/listings/abc-1');
+    expect(writeText).toHaveBeenCalledWith('https://motoriacr.com/listings/abc-1');
     expect(screen.getByRole('status').textContent).toBe(es.share.copied);
   });
 
@@ -65,7 +65,7 @@ describe('ShareButtons', () => {
     await act(async () => {
       fireEvent.click(screen.getByText(es.share.native));
     });
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://motoria.cr/listings/abc-1' }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://motoriacr.com/listings/abc-1' }));
     Reflect.deleteProperty(navigator, 'share');
   });
 });

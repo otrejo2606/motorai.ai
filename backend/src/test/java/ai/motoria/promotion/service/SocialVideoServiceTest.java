@@ -69,7 +69,7 @@ class SocialVideoServiceTest {
         service.listingPort = listingPort;
         service.mediaPort = mediaPort;
         service.objectMapper = new ObjectMapper().findAndRegisterModules();
-        service.siteLabel = "motoria.cr";
+        service.siteLabel = "motoriacr.com";
         service.clock = Clock.fixed(now, ZoneOffset.UTC);
         when(listingPort.find(listingId)).thenReturn(Optional.of(
                 PromotionFixtures.listing(listingId, UUID.randomUUID(), ListingStatus.PUBLISHED, null)));
@@ -104,7 +104,7 @@ class SocialVideoServiceTest {
         assertTrue(video.posts().get("YOUTUBE").contains("#Shorts"));
         VideoSpec spec = service.read(stored.getSpec());
         assertNotNull(spec.scenes().get(1).photoMediaId());
-        assertEquals("motoria.cr", spec.scenes().get(3).url());
+        assertEquals("motoriacr.com", spec.scenes().get(3).url());
     }
 
     @Test

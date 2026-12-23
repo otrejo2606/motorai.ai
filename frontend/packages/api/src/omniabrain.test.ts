@@ -31,7 +31,7 @@ describe('outboxCsv', () => {
 });
 
 describe('comprobantes', () => {
-  const origin = 'https://motoria.cr';
+  const origin = 'https://motoriacr.com';
   afterEach(() => {
     resetPaymentDestinations();
     vi.restoreAllMocks();
@@ -43,7 +43,7 @@ describe('comprobantes', () => {
     expect(safeDocumentUrl('https://omniabrain.cr/fe/1', origin)).toBeNull();
     configurePaymentDestinations({ document: ['https://omniabrain.cr'] });
     expect(safeDocumentUrl('https://omniabrain.cr/fe/1', origin)).toBe('https://omniabrain.cr/fe/1');
-    expect(safeDocumentUrl('https://motoria.cr/payments/1#comprobante-demo', origin)).toBe(
+    expect(safeDocumentUrl('https://motoriacr.com/payments/1#comprobante-demo', origin)).toBe(
       '/payments/1#comprobante-demo',
     );
     expect(safeDocumentUrl('javascript:alert(1)', origin)).toBeNull();

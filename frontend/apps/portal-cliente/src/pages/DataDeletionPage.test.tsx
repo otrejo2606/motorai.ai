@@ -21,28 +21,28 @@ afterEach(async () => {
 function show(props: { authority?: string; privacyEmail?: string; whatsappNumber?: string; showConfigWarning?: boolean }) {
   render(
     <MemoryRouter>
-      <DataDeletionPage authority="https://id.motoria.cr/realms/motoria" privacyEmail="" whatsappNumber="" {...props} />
+      <DataDeletionPage authority="https://id.motoriacr.com/realms/motoria" privacyEmail="" whatsappNumber="" {...props} />
     </MemoryRouter>,
   );
 }
 
 describe('DataDeletionPage', () => {
   it('cuentas vinculadas de Keycloak a partir del emisor', () => {
-    expect(linkedAccountsUrl('https://id.motoria.cr/realms/motoria/')).toBe(
-      'https://id.motoria.cr/realms/motoria/account/account-security/linked-accounts',
+    expect(linkedAccountsUrl('https://id.motoriacr.com/realms/motoria/')).toBe(
+      'https://id.motoriacr.com/realms/motoria/account/account-security/linked-accounts',
     );
     expect(linkedAccountsUrl('')).toBeNull();
   });
 
   it('es: dice qué se recibe de la red social y da el correo de la solicitud con el asunto', () => {
-    show({ privacyEmail: 'privacidad@motoria.cr' });
+    show({ privacyEmail: 'privacidad@motoriacr.com' });
     expect(screen.getByRole('heading', { name: es.dataDeletion.title })).toBeTruthy();
     expect(screen.getByText(es.dataDeletion.received.body)).toBeTruthy();
     expect(screen.getByRole('link', { name: es.dataDeletion.unlink.motoriaLink }).getAttribute('href')).toBe(
-      'https://id.motoria.cr/realms/motoria/account/account-security/linked-accounts',
+      'https://id.motoriacr.com/realms/motoria/account/account-security/linked-accounts',
     );
-    const mail = screen.getByRole('link', { name: 'privacidad@motoria.cr' });
-    expect(mail.getAttribute('href')).toBe('mailto:privacidad@motoria.cr?subject=' + encodeURIComponent('Eliminar mis datos'));
+    const mail = screen.getByRole('link', { name: 'privacidad@motoriacr.com' });
+    expect(mail.getAttribute('href')).toBe('mailto:privacidad@motoriacr.com?subject=' + encodeURIComponent('Eliminar mis datos'));
     expect(screen.getByRole('link', { name: es.dataDeletion.self.consents }).getAttribute('href')).toBe('/consents');
   });
 
@@ -58,8 +58,8 @@ describe('DataDeletionPage', () => {
   });
 
   it('F20: con correo y WhatsApp ofrece los dos enlaces directos', () => {
-    show({ privacyEmail: 'privacidad@motoria.cr', whatsappNumber: '50688888888' });
-    expect(screen.getByRole('link', { name: 'privacidad@motoria.cr' })).toBeTruthy();
+    show({ privacyEmail: 'privacidad@motoriacr.com', whatsappNumber: '50688888888' });
+    expect(screen.getByRole('link', { name: 'privacidad@motoriacr.com' })).toBeTruthy();
     expect(screen.getByRole('link', { name: es.dataDeletion.request.whatsappLink }).getAttribute('href')).toBe(
       'https://wa.me/50688888888',
     );
@@ -76,16 +76,16 @@ describe('DataDeletionPage', () => {
     expect(screen.getByText(es.dataDeletion.request.generic)).toBeTruthy();
     cleanup();
     // Con un canal no hay aviso aunque no sea producción.
-    show({ privacyEmail: 'privacidad@motoria.cr', showConfigWarning: true });
+    show({ privacyEmail: 'privacidad@motoriacr.com', showConfigWarning: true });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('en: textos en inglés', async () => {
     await i18n.changeLanguage('en');
-    show({ privacyEmail: 'privacy@motoria.cr' });
+    show({ privacyEmail: 'privacy@motoriacr.com' });
     expect(screen.getByRole('heading', { name: en.dataDeletion.title })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'privacy@motoria.cr' }).getAttribute('href')).toBe(
-      'mailto:privacy@motoria.cr?subject=' + encodeURIComponent('Delete my data'),
+    expect(screen.getByRole('link', { name: 'privacy@motoriacr.com' }).getAttribute('href')).toBe(
+      'mailto:privacy@motoriacr.com?subject=' + encodeURIComponent('Delete my data'),
     );
   });
 });

@@ -2,7 +2,7 @@
 /*
  * Videos de TikTok con avatar animado de Motoria (1080x1920, 30 cuadros por segundo).
  *
- *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoria.cr]
+ *   node render.cjs carro-semana <listingId> <salida.mp4> [--api http://localhost:5173/api] [--url motoriacr.com]
  *        [--avatar mora|fundador|fundador-petroleo|fundador-beige] [--voces <carpeta con el modelo de voz>] [--voz <modelo>] [--grabacion <audio>] [--tts google]
  *   node render.cjs consejos <salida.mp4> [mismas opciones]
  *
@@ -34,6 +34,8 @@ const VOICE_TAIL = 0.45;
 function forVoice(text) {
   return text
     .replace(/\b([a-z0-9-]+)\.cr\b/gi, '$1 punto ce erre')
+    .replace(/\bmotoriacr\.com\b/gi, 'motoria ce erre punto com')
+    .replace(/\b([a-z0-9-]+)\.com\b/gi, '$1 punto com')
     .replace(/\bIA\b/g, 'inteligencia artificial')
     .replace(/\bRTV\b/g, 'erre te ve')
     .replace(/₡/g, '');
@@ -264,7 +266,7 @@ function script(video) {
 async function main() {
   const args = process.argv.slice(2);
   const kind = args[0];
-  const url = option(args, '--url', 'motoria.cr');
+  const url = option(args, '--url', 'motoriacr.com');
   const avatarName = option(args, '--avatar', 'mora');
   if (!/^[a-z0-9-]+$/.test(avatarName) || !fs.existsSync(path.join(HERE, 'avatar', avatarName + '.svg'))) {
     console.error('Avatar no encontrado en avatar/:', avatarName);

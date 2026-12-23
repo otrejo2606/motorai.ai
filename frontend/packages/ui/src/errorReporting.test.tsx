@@ -103,9 +103,9 @@ describe('reporte de errores del frontend (S03)', () => {
     enable();
     const jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhYmMifQ.c2lnbmF0dXJl';
     const error = new Error(
-      'Falló GET https://motoria.cr/api/me/profile?email=ana@example.com&code=XyZ123 con Bearer ' + jwt + ' para ana.perez@example.com, cédula 1-0234-0567 y teléfono 8888 7777',
+      'Falló GET https://motoriacr.com/api/me/profile?email=ana@example.com&code=XyZ123 con Bearer ' + jwt + ' para ana.perez@example.com, cédula 1-0234-0567 y teléfono 8888 7777',
     );
-    error.stack = 'Error: x\n    at fetchProfile (https://motoria.cr/assets/index-abc123.js?v=9f8e7d:12:3456)\n    token=' + jwt;
+    error.stack = 'Error: x\n    at fetchProfile (https://motoriacr.com/assets/index-abc123.js?v=9f8e7d:12:3456)\n    token=' + jwt;
     reportError(error, { kind: 'error' });
     const report = sent[0]?.report as ErrorReport;
     const text = JSON.stringify(report);
@@ -117,7 +117,7 @@ describe('reporte de errores del frontend (S03)', () => {
     expect(text).not.toContain('0234');
     expect(text).not.toContain('8888');
     // Lo útil para el soporte se conserva: qué falló y dónde.
-    expect(report.message).toContain('https://motoria.cr/api/me/profile');
+    expect(report.message).toContain('https://motoriacr.com/api/me/profile');
     expect(report.stack).toContain('fetchProfile');
     expect(report.stack).toContain(':12:3456');
   });
@@ -141,7 +141,7 @@ describe('reporte de errores del frontend (S03)', () => {
   });
 
   it('reconoce y reporta los fallos de carga de chunks', () => {
-    expect(isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://motoria.cr/assets/SellPage-1a2b.js'))).toBe(true);
+    expect(isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: https://motoriacr.com/assets/SellPage-1a2b.js'))).toBe(true);
     expect(isChunkLoadError(new TypeError('error loading dynamically imported module'))).toBe(true);
     expect(isChunkLoadError(new Error('Importing a module script failed.'))).toBe(true);
     expect(isChunkLoadError(new Error('Unable to preload CSS for /assets/x.css'))).toBe(true);
@@ -149,7 +149,7 @@ describe('reporte de errores del frontend (S03)', () => {
     enable();
     render(
       <ErrorBoundary>
-        <Broken message="Failed to fetch dynamically imported module: https://motoria.cr/assets/SellPage-1a2b.js" />
+        <Broken message="Failed to fetch dynamically imported module: https://motoriacr.com/assets/SellPage-1a2b.js" />
       </ErrorBoundary>,
     );
     expect(sent.length).toBeGreaterThan(0);

@@ -33,7 +33,7 @@ class SocialImageRendererTest {
         return new SocialImageRenderer.Content("Toyota Corolla 2021", "₡11 450 000",
                 List.of("2021", "45 000 km", "Automática", "San José"),
                 List.<String[]>of(new String[]{"Marca", "Toyota"}, new String[]{"Año", "2021"}),
-                "Certificado Motoria", true, "motoria.cr/listings/x");
+                "Certificado Motoria", true, "motoriacr.com/listings/x");
     }
 
     @Test

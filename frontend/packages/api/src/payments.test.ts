@@ -9,7 +9,7 @@ import {
 import { safeCheckoutUrl, safeDocumentUrl } from './payments';
 import { safeFormAction } from './hostedCheckout';
 
-const origin = 'https://motoria.cr';
+const origin = 'https://motoriacr.com';
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('safeCheckoutUrl', () => {
   it('mismo origen: ruta interna', () => {
-    expect(safeCheckoutUrl('https://motoria.cr/payments/abc', origin)).toBe('/payments/abc');
+    expect(safeCheckoutUrl('https://motoriacr.com/payments/abc', origin)).toBe('/payments/abc');
     expect(safeCheckoutUrl('/payments/abc?returnTo=%2Fgarage#pago', origin)).toBe('/payments/abc?returnTo=%2Fgarage#pago');
   });
 
@@ -49,7 +49,7 @@ describe('safeCheckoutUrl', () => {
 
   it('S01: una ruta interna se normaliza y nunca sale del sitio', () => {
     // «//host» y la barra invertida son URL de otro sitio para el navegador aunque empiecen con «/».
-    expect(safeCheckoutUrl('https://motoria.cr//evil.test/pago', origin)).toBeNull();
+    expect(safeCheckoutUrl('https://motoriacr.com//evil.test/pago', origin)).toBeNull();
     expect(safeCheckoutUrl('//evil.test/pago', origin)).toBeNull();
     expect(safeCheckoutUrl('/\\evil.test/pago', origin)).toBeNull();
     expect(safeCheckoutUrl('\\\\evil.test/pago', origin)).toBeNull();
@@ -90,7 +90,7 @@ describe('safeFormAction (formulario firmado de la tarjeta)', () => {
 
   it('nunca el propio sitio ni una ruta relativa', () => {
     expect(safePaymentDestination('form', '/pay', origin)).toBeNull();
-    expect(safePaymentDestination('form', 'https://motoria.cr/pay', origin)).toBeNull();
+    expect(safePaymentDestination('form', 'https://motoriacr.com/pay', origin)).toBeNull();
   });
 });
 

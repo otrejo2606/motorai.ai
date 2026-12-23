@@ -55,7 +55,7 @@ class StoreSettlementTest {
         assertEquals(new BigDecimal("44000.00"), settlement.getNetAmount());
         assertTrue(lines.stream().allMatch(line -> settlement.getId().equals(line.getSettlementId())));
         assertThrows(IllegalArgumentException.class, () -> settlement.markPaid(" ", LocalDate.now(), "bo", null, now));
-        settlement.markPaid("TRF-001", LocalDate.of(2026, 12, 17), "bo@motoria.cr", null, now);
+        settlement.markPaid("TRF-001", LocalDate.of(2026, 12, 17), "bo@motoriacr.com", null, now);
         assertEquals(StoreSettlement.PAID, settlement.getStatus());
         assertThrows(IllegalStateException.class,
                 () -> settlement.markPaid("TRF-002", LocalDate.of(2026, 12, 17), "bo", null, now));

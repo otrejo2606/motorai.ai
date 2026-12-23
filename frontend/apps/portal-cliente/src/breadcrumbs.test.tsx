@@ -114,13 +114,13 @@ describe('breadcrumbJsonLd', () => {
   it('quita los rótulos sin enlace, numera desde 1 y no deja que un texto cierre la etiqueta', () => {
     const data = breadcrumbJsonLd(
       [{ label: 'Inicio', to: '/' }, { label: 'Comprar' }, { label: 'Accesorios', to: '/accesorios#x' }, { label: 'Aro </script>' }],
-      'https://motoria.cr',
+      'https://motoriacr.com',
       '/accesorios/aros',
     );
     expect(data.itemListElement).toEqual([
-      { '@type': 'ListItem', position: 1, name: 'Inicio', item: 'https://motoria.cr/' },
-      { '@type': 'ListItem', position: 2, name: 'Accesorios', item: 'https://motoria.cr/accesorios' },
-      { '@type': 'ListItem', position: 3, name: 'Aro </script>', item: 'https://motoria.cr/accesorios/aros' },
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: 'https://motoriacr.com/' },
+      { '@type': 'ListItem', position: 2, name: 'Accesorios', item: 'https://motoriacr.com/accesorios' },
+      { '@type': 'ListItem', position: 3, name: 'Aro </script>', item: 'https://motoriacr.com/accesorios/aros' },
     ]);
   });
 });

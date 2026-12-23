@@ -91,7 +91,7 @@ class SocialPostServiceTest {
         assertEquals(List.of(SocialNetwork.INSTAGRAM, SocialNetwork.TIKTOK),
                 captor.getAllValues().stream().map(SocialPost::getNetwork).toList());
         assertTrue(captor.getAllValues().stream().allMatch(post -> post.getStatus() == SocialPostStatus.PENDING_RENDER));
-        assertTrue(captor.getAllValues().get(0).getCaption().contains("https://motoria.cr/listings/" + listingId));
+        assertTrue(captor.getAllValues().get(0).getCaption().contains("https://motoriacr.com/listings/" + listingId));
     }
 
     @Test

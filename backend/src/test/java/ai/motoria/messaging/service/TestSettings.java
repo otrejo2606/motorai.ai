@@ -18,7 +18,7 @@ final class TestSettings {
         settings.appSecret = Optional.empty();
         settings.verifyToken = Optional.empty();
         settings.defaultCountryCode = "506";
-        settings.portalBaseUrl = "https://motoria.cr/";
+        settings.portalBaseUrl = "https://motoriacr.com/";
         settings.consentVersion = "2026-12";
         settings.handoffAfterUnknown = 2;
         settings.handoffNotifyUserIds = Optional.empty();
