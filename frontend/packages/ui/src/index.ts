@@ -139,6 +139,7 @@ export { ObdCodesTable, ObdSeverityBadge, obdSeverityTone, useObdDescription } f
 export { TiveCardView, TiveChecks, TiveOutcomeBadge, TiveRatingBadge, TiveSummary, useTiveCheckText } from './components/tive';
 export {
   BROWSER_POSITION_TIMEOUT_MS,
+  BUYER_LOCATION_PENDING_DELETE_KEY,
   BUYER_LOCATION_STORAGE_KEY,
   BuyerLocationProvider,
   locationCode,
@@ -149,10 +150,12 @@ export {
   useBuyerLocation,
 } from './location/buyerLocation';
 export type {
+  AccountSync,
   BrowserPositionError,
   BuyerLocation,
   BuyerLocationContextValue,
   BuyerLocationProviderProps,
+  PendingLocationSync,
 } from './location/buyerLocation';
 export { EARTH_RADIUS_KM, haversineKm, roundedDistanceKm, sortByDistance } from './location/geoMath';
 export type { LatLng } from './location/geoMath';

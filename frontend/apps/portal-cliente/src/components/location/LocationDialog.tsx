@@ -9,6 +9,7 @@ import {
   locationLabel,
   requestBrowserPosition,
   useBuyerLocation,
+  type AccountSync,
   type BrowserPositionError,
 } from '@motoria/ui';
 import { PlaceSelects, type PlaceValue } from './PlaceSelects';
@@ -30,7 +31,23 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
   const { t } = useTranslation();
   const client = useApiClient();
   const places = useGeoPlaces(open);
-  const { location, signedIn, setLocation, clearLocation } = useBuyerLocation();
+  const { location, signedIn, setLocation, clearLocation, retrySync } = useBuyerLocation();
+  // La cuenta no confirmó el guardado o el borrado: el diálogo no se cierra en silencio, avisa y ofrece reintentar.
+  const [accountFailure, setAccountFailure] = useState<'SAVE' | 'DELETE' | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  /** Aplica el cambio (en el navegador es inmediato) y cierra solo si la cuenta no falló. */
+  const applyAndClose = async (kind: 'SAVE' | 'DELETE', action: () => Promise<AccountSync>) => {
+    setSyncing(true);
+    setAccountFailure(null);
+    let result: AccountSync = 'failed';
+    try {
+      result = await action();
+    } finally {
+      setSyncing(false);
+    }
+    if (result === 'failed') setAccountFailure(kind);
+    else onClose();
+  };
   const [browser, setBrowser] = useState<BrowserState>({ kind: 'idle' });
   const [manual, setManual] = useState<PlaceValue>({ province: '', cantonCode: '', districtCode: '' });
 
@@ -44,6 +61,11 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
     );
   }, [open, location]);
 
+  // Al abrir se empieza sin avisos de la vez anterior (no al cambiar la ubicación: el aviso es de ese cambio).
+  useEffect(() => {
+    if (open) setAccountFailure(null);
+  }, [open]);
+
   const useBrowser = async () => {
     setBrowser({ kind: 'locating' });
     let point;
@@ -55,9 +77,8 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
     }
     try {
       const place = await geoApi(client).nearest(point.latitude, point.longitude);
-      setLocation(place, 'BROWSER');
       setBrowser({ kind: 'idle' });
-      onClose();
+      await applyAndClose('SAVE', () => setLocation(place, 'BROWSER'));
     } catch {
       setBrowser({ kind: 'error', reason: 'LOOKUP' });
     }
@@ -66,8 +87,7 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
   const chosen: GeoPlace | null = placeOfCode(places.data, manual.districtCode || manual.cantonCode || null);
   const saveManual = () => {
     if (!chosen) return;
-    setLocation(chosen, 'MANUAL');
-    onClose();
+    void applyAndClose('SAVE', () => setLocation(chosen, 'MANUAL'));
   };
 
   return (
@@ -80,10 +100,8 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
           {location ? (
             <Button
               variant="link"
-              onClick={() => {
-                clearLocation();
-                onClose();
-              }}
+              disabled={syncing}
+              onClick={() => void applyAndClose('DELETE', clearLocation)}
             >
               {t('location.clear')}
             </Button>
@@ -91,7 +109,7 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
           <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button disabled={!chosen} onClick={saveManual}>
+          <Button disabled={!chosen || syncing} loading={syncing} onClick={saveManual}>
             {t('location.save')}
           </Button>
         </>
@@ -99,6 +117,18 @@ export function LocationDialog({ open, onClose }: LocationDialogProps) {
     >
       <div className="m-location-dialog">
         <p>{t('location.intro')}</p>
+        {accountFailure ? (
+          <Alert tone="error" title={t(accountFailure === 'SAVE' ? 'location.accountSaveFailed' : 'location.accountDeleteFailed')}>
+            <Button
+              variant="secondary"
+              loading={syncing}
+              disabled={syncing}
+              onClick={() => void applyAndClose(accountFailure, retrySync)}
+            >
+              {t('location.retryAccount')}
+            </Button>
+          </Alert>
+        ) : null}
         {location ? (
           <p className="m-location-dialog__current">
             {t('location.current', { place: locationLabel(location, t('province.' + location.province)) })}

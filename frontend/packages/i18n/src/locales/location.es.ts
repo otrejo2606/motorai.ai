@@ -29,6 +29,10 @@ export const locationEs = {
   clear: 'Borrar mi ubicación',
   savedLocally: 'Se guarda solo en este navegador.',
   savedAccount: 'Se guarda en este navegador y en su cuenta (solo el cantón y el distrito).',
+  accountSaveFailed: 'Guardamos su ubicación en este navegador, pero no pudimos guardarla en su cuenta.',
+  accountDeleteFailed: 'Borramos su ubicación de este navegador, pero no pudimos borrarla de su cuenta.',
+  retryAccount: 'Reintentar',
+  closeAnyway: 'Cerrar',
   privacyLink: 'Cómo usamos su ubicación',
   distance: 'a ~{{km}} km',
   distanceFromYou: 'a ~{{km}} km de usted',
@@ -51,6 +55,12 @@ export const locationEs = {
     yours: 'Su ubicación guardada',
     none: 'No tiene una ubicación guardada.',
     cleared: 'Borramos su ubicación de este navegador y de su cuenta.',
+    clearing: 'Borrando su ubicación…',
+    clearedLocal: 'Borramos su ubicación de este navegador.',
+    clearedBrowserOnly: 'Borramos su ubicación de este navegador, pero no pudimos borrarla de su cuenta. Sigue guardada en su cuenta hasta que el borrado se complete.',
+    retryDelete: 'Reintentar el borrado en mi cuenta',
+    saveFailed: 'Su ubicación está guardada en este navegador, pero no pudimos guardarla en su cuenta. En otros dispositivos puede aparecer otra o ninguna.',
+    retrySave: 'Reintentar el guardado en mi cuenta',
     points: {
       use: 'Usamos su ubicación solo para ordenar los anuncios por cercanía, filtrar por distancia y mostrar la distancia aproximada a cada carro, taller aliado o tienda.',
       browser:
