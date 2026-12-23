@@ -19,10 +19,15 @@ ARG VITE_ENVIRONMENT_LABEL=
 ARG VITE_MOTORIA_WHATSAPP=
 ARG VITE_SPONSORS_ENABLED=false
 ARG VITE_MOTORIA_PRIVACY_EMAIL=
+# El portal necesita un canal para pedir la eliminación de datos (/eliminar-mis-datos): VITE_MOTORIA_PRIVACY_EMAIL o
+# VITE_MOTORIA_WHATSAPP. Sin ninguno, el build del portal falla (apps/portal-cliente/vite.config.ts). El backoffice no
+# lo usa. Solo para una imagen que no se va a publicar se puede pasar --build-arg MOTORIA_REQUIRE_PRIVACY_CHANNEL=false.
+ARG MOTORIA_REQUIRE_PRIVACY_CHANNEL=true
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID \
     VITE_DEFAULT_LANGUAGE=$VITE_DEFAULT_LANGUAGE VITE_DEFAULT_COUNTRY=$VITE_DEFAULT_COUNTRY VITE_CURRENCY=$VITE_CURRENCY \
     VITE_ENVIRONMENT_LABEL=$VITE_ENVIRONMENT_LABEL VITE_MOTORIA_WHATSAPP=$VITE_MOTORIA_WHATSAPP \
-    VITE_SPONSORS_ENABLED=$VITE_SPONSORS_ENABLED VITE_MOTORIA_PRIVACY_EMAIL=$VITE_MOTORIA_PRIVACY_EMAIL
+    VITE_SPONSORS_ENABLED=$VITE_SPONSORS_ENABLED VITE_MOTORIA_PRIVACY_EMAIL=$VITE_MOTORIA_PRIVACY_EMAIL \
+    MOTORIA_REQUIRE_PRIVACY_CHANNEL=$MOTORIA_REQUIRE_PRIVACY_CHANNEL
 RUN npm run build --workspace @motoria/$APP && mv apps/$APP/dist /dist
 # Copias .gz de los archivos de texto para gzip_static (nginx/default.conf): se comprimen una vez, al máximo.
 RUN find /dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.svg' -o -name '*.wasm' -o -name '*.json' \) \

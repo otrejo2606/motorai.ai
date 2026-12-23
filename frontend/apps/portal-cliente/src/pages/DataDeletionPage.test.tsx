@@ -18,7 +18,7 @@ afterEach(async () => {
   await i18n.changeLanguage('es');
 });
 
-function show(props: { authority?: string; privacyEmail?: string; whatsappNumber?: string }) {
+function show(props: { authority?: string; privacyEmail?: string; whatsappNumber?: string; showConfigWarning?: boolean }) {
   render(
     <MemoryRouter>
       <DataDeletionPage authority="https://id.motoria.cr/realms/motoria" privacyEmail="" whatsappNumber="" {...props} />
@@ -55,6 +55,29 @@ describe('DataDeletionPage', () => {
     show({});
     expect(screen.getByText(es.dataDeletion.request.generic)).toBeTruthy();
     expect(screen.queryByRole('link', { name: /wa\.me|WhatsApp/ })).toBeNull();
+  });
+
+  it('F20: con correo y WhatsApp ofrece los dos enlaces directos', () => {
+    show({ privacyEmail: 'privacidad@motoria.cr', whatsappNumber: '50688888888' });
+    expect(screen.getByRole('link', { name: 'privacidad@motoria.cr' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: es.dataDeletion.request.whatsappLink }).getAttribute('href')).toBe(
+      'https://wa.me/50688888888',
+    );
+  });
+
+  it('F20: sin ningún canal, fuera de producción avisa que falta configurarlo; en producción no muestra el aviso técnico', () => {
+    show({ showConfigWarning: true });
+    expect(screen.getByRole('alert').textContent).toContain('VITE_MOTORIA_PRIVACY_EMAIL');
+    // Lo que sí se puede hacer dentro del producto sigue a mano.
+    expect(screen.getByRole('link', { name: es.dataDeletion.self.consents })).toBeTruthy();
+    cleanup();
+    show({ showConfigWarning: false });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(es.dataDeletion.request.generic)).toBeTruthy();
+    cleanup();
+    // Con un canal no hay aviso aunque no sea producción.
+    show({ privacyEmail: 'privacidad@motoria.cr', showConfigWarning: true });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('en: textos en inglés', async () => {

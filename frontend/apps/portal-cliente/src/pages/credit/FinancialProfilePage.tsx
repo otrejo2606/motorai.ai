@@ -21,10 +21,13 @@ import {
   ErrorAlert,
   Loading,
   PageTitle,
+  SaveStatus,
   SelectField,
   TextField,
   useEnumOptions,
   useFormat,
+  UnsavedChangesGuard,
+  saveStateOf,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import './credit.css';
@@ -66,12 +69,15 @@ function ProfileForm({
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft>(() => draftFrom(profile));
   const [errors, setErrors] = useState<DraftErrors>({});
+  // Lo ultimo que confirmo el servidor, tal como se escribio: lo demas son cambios sin guardar.
+  const [baseline, setBaseline] = useState(() => JSON.stringify(draftFrom(profile)));
+  const dirty = JSON.stringify(draft) !== baseline;
   const currencyOptions = useEnumOptions(LOAN_CURRENCIES, 'currency');
   const employmentOptions = useEnumOptions(EMPLOYMENT_TYPES, 'credit.employmentType');
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((previous) => ({ ...previous, [key]: value }));
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  /** Valida y guarda; true si el servidor confirmo. Lo usan el boton «Guardar» y la guarda de salida. */
+  const persist = async (): Promise<boolean> => {
     const next: DraftErrors = {};
     const income = parseAmount(draft.netMonthlyIncome);
     const other = draft.otherMonthlyIncome.trim() === '' ? 0 : parseAmount(draft.otherMonthlyIncome);
@@ -87,16 +93,29 @@ function ProfileForm({
       next.employmentMonths = t('credit.profile.monthsInvalid');
     }
     setErrors(next);
-    if (Object.keys(next).length > 0 || income === null || expenses === null || draft.employmentType === '') return;
-    save.mutate({
-      currency: draft.currency,
-      netMonthlyIncome: income,
-      otherMonthlyIncome: other ?? 0,
-      monthlyExpenses: expenses,
-      monthlyDebtPayments: debts ?? 0,
-      employmentType: draft.employmentType,
-      employmentMonths: months,
-    });
+    if (Object.keys(next).length > 0 || income === null || expenses === null || draft.employmentType === '') return false;
+    const snapshot = JSON.stringify(draft);
+    try {
+      await save.mutateAsync({
+        currency: draft.currency,
+        netMonthlyIncome: income,
+        otherMonthlyIncome: other ?? 0,
+        monthlyExpenses: expenses,
+        monthlyDebtPayments: debts ?? 0,
+        employmentType: draft.employmentType,
+        employmentMonths: months,
+      });
+      setBaseline(snapshot);
+      return true;
+    } catch {
+      // El error queda en save.error, que la pagina muestra; lo escrito se conserva.
+      return false;
+    }
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void persist();
   };
 
   const amount = (key: 'netMonthlyIncome' | 'otherMonthlyIncome' | 'monthlyExpenses' | 'monthlyDebtPayments', required: boolean) => (
@@ -114,6 +133,7 @@ function ProfileForm({
 
   return (
     <form className="m-form" noValidate onSubmit={submit}>
+      <UnsavedChangesGuard when={dirty} onSave={persist} />
       <SelectField
         label={t('credit.profile.currency')}
         hint={t('credit.profile.currencyHint')}
@@ -154,6 +174,7 @@ function ProfileForm({
       <p className="m-text-muted">{t('credit.profile.privacy')}</p>
       <ErrorAlert error={save.error} />
       {save.isSuccess ? <Alert tone="success" title={t('credit.profile.saved')} /> : null}
+      <SaveStatus state={saveStateOf({ dirty, saving: save.isPending, saved: save.isSuccess })} />
       <div className="m-actions">
         <Button type="submit" loading={save.isPending}>
           {t('credit.profile.save')}

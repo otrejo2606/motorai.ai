@@ -226,3 +226,32 @@ describe('Comparador de crédito', () => {
     expect(within(dialog).getByRole('button', { name: 'Solicitar a Banco Austral' })).toBeTruthy();
   });
 });
+
+describe('Pasos del financiamiento (F21)', () => {
+  const stepItems = () =>
+    within(screen.getByRole('navigation', { name: 'Pasos del financiamiento' }))
+      .getAllByRole('listitem')
+      .map((item) => ({ text: item.textContent ?? '', current: item.getAttribute('aria-current') === 'step' }));
+
+  it('sin precio la simulación es el paso actual y nada figura como completado', async () => {
+    stub(comparison([OFFER]));
+    show('/financiamiento');
+    await screen.findByText('Escriba el precio del vehículo para comparar.');
+    const [simulation, compare] = stepItems();
+    expect(simulation.current).toBe(true);
+    expect(simulation.text).toContain('(paso actual)');
+    expect(simulation.text).not.toContain('(listo)');
+    expect(compare.current).toBe(false);
+    expect(compare.text).not.toContain('(paso actual)');
+  });
+
+  it('con el resultado de la comparación la simulación queda completada y comparar es el paso actual', async () => {
+    stub(comparison([OFFER]));
+    show();
+    await screen.findByRole('heading', { name: 'Banco Austral' });
+    const [simulation, compare] = stepItems();
+    expect(simulation.text).toContain('(listo)');
+    expect(simulation.current).toBe(false);
+    expect(compare.current).toBe(true);
+  });
+});

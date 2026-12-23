@@ -24,6 +24,7 @@ import {
   TextField,
   useEnumOptions,
   useFieldError,
+  UnsavedChangesGuard,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { LOCATION_TIMEOUT_MS, locationErrorState, type LocationLookupState } from './locationLookup';
@@ -167,6 +168,8 @@ export function PartnerApplyPage() {
       {register.isSuccess ? <Alert tone="success" title={t('partnerApply.submitted')} /> : null}
       <ErrorAlert error={register.error} />
       <form className="m-card m-form" noValidate onSubmit={handleSubmit(onSubmit)}>
+        {/* La solicitud se envia entera (no hay borrador): al salir con datos escritos solo se puede descartar o seguir. */}
+        <UnsavedChangesGuard when={formState.isDirty && !register.isPending} />
         <div className="m-form-grid">
           <TextField label={t('fields.legalName')} required error={fieldError(formState.errors.legalName)} {...form.register('legalName')} />
           <TextField label={t('fields.legalId')} required error={fieldError(formState.errors.legalId)} {...form.register('legalId')} />

@@ -54,12 +54,15 @@ import {
   Meter,
   NumberStepper,
   Reveal,
+  SaveStatus,
   SpecFieldIcon,
   StatusToggleCard,
   TextAreaField,
   TileGrid,
+  UnsavedChangesGuard,
   UsageIcon,
   categoryTabIds,
+  saveStateOf,
   useFieldError,
   useFormat,
 } from '@motoria/ui';
@@ -369,6 +372,9 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
     });
   };
 
+  // Hay algo que se perderia al salir: cambios locales en un anuncio que se puede guardar.
+  const pendingChanges = editable && !missingData && formState.isDirty;
+
   const leaveTo = async (step: SellStep) => {
     if (await leaveRef.current()) go(step);
   };
@@ -426,6 +432,8 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
   return (
     // Enter en un campo no envia el formulario: se guarda con la barra del pie o al salir por el indicador de pasos.
     <form className="m-form" noValidate onSubmit={(event) => event.preventDefault()}>
+      {/* Salir de la pagina con cambios (enlaces, Atras/Adelante, cerrar): «Guardar y salir» usa la misma guarda. */}
+      <UnsavedChangesGuard when={pendingChanges} onSave={() => leaveRef.current()} />
       <ErrorAlert error={listing.error} />
       <ErrorAlert error={save.error} />
       {invalidOnLeave && Object.keys(formState.errors).length > 0 ? (
@@ -866,6 +874,7 @@ export function EquipmentStep({ listingId, go, registerLeaveGuard }: WizardProps
       </div>
 
       {/* Misma barra que los demás pasos: guarda lo declarado (PUT del bloque equipment) y sigue, o vuelve. */}
+      <SaveStatus state={saveStateOf({ dirty: pendingChanges, saving: save.isPending, saved: save.isSuccess })} />
       <div className="m-actions">
         <Button type="button" loading={save.isPending} disabled={save.isPending} onClick={() => void leaveTo('sale')}>
           {editable && !missingData ? t('sell.sale.saveAndContinue') : t('common.continue')}

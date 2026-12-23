@@ -32,6 +32,10 @@ export const locationEn: LocaleShape<typeof locationEs> = {
   clear: 'Delete my location',
   savedLocally: 'It is saved only in this browser.',
   savedAccount: 'It is saved in this browser and in your account (only the canton and district).',
+  accountSaveFailed: 'We saved your location in this browser, but could not save it to your account.',
+  accountDeleteFailed: 'We deleted your location from this browser, but could not delete it from your account.',
+  retryAccount: 'Retry',
+  closeAnyway: 'Close',
   privacyLink: 'How we use your location',
   distance: '~{{km}} km away',
   distanceFromYou: '~{{km}} km from you',
@@ -55,6 +59,12 @@ export const locationEn: LocaleShape<typeof locationEs> = {
     yours: 'Your saved location',
     none: 'You have no saved location.',
     cleared: 'We deleted your location from this browser and from your account.',
+    clearing: 'Deleting your location…',
+    clearedLocal: 'We deleted your location from this browser.',
+    clearedBrowserOnly: 'We deleted your location from this browser, but could not delete it from your account. It stays saved in your account until the deletion completes.',
+    retryDelete: 'Retry deleting it from my account',
+    saveFailed: 'Your location is saved in this browser, but we could not save it to your account. Other devices may show a different one or none.',
+    retrySave: 'Retry saving it to my account',
     points: {
       use: 'We only use your location to sort listings by distance, filter by distance and show the approximate distance to each car, partner workshop or store.',
       browser:

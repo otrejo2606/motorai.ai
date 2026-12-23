@@ -125,11 +125,12 @@ describe('BuyerLocationProvider', () => {
     show(false);
     expect(screen.getByTestId('code').textContent).toBe('none');
 
-    act(() => current!.setLocation(ESCAZU, 'MANUAL'));
+    // Las acciones devuelven una promesa (resultado de la cuenta): se espera para no mezclar renders.
+    await act(async () => void (await current!.setLocation(ESCAZU, 'MANUAL')));
     expect(screen.getByTestId('code').textContent).toBe('102');
     expect(readStoredLocation()).toMatchObject({ cantonCode: '102', source: 'MANUAL', latitude: 9.91667 });
 
-    act(() => current!.clearLocation());
+    await act(async () => void (await current!.clearLocation()));
     expect(screen.getByTestId('code').textContent).toBe('none');
     expect(localStorage.getItem(BUYER_LOCATION_STORAGE_KEY)).toBeNull();
     expect(calls.filter((call) => call.url.includes('/me/location'))).toEqual([]);
@@ -158,7 +159,7 @@ describe('BuyerLocationProvider', () => {
     await waitFor(() => expect(screen.getByTestId('code').textContent).toBe('401'));
     expect(readStoredLocation()?.cantonName).toBe('Heredia');
 
-    act(() => current!.clearLocation());
+    await act(async () => void (await current!.clearLocation()));
     await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
     expect(screen.getByTestId('code').textContent).toBe('none');
   });

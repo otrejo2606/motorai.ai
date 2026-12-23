@@ -16,6 +16,7 @@ import {
   servicesPaymentEn,
 } from './servicios.en';
 import { locationEn } from './location.en';
+import { unsavedEn } from './unsaved.en';
 import { crumbsEn } from './crumbs.en';
 import { landingEn } from './landing.en';
 
@@ -29,6 +30,7 @@ export const en: Messages = {
   fiscalStats: fiscalStatsEn,
   creditCompare: creditCompareEn,
   location: locationEn,
+  unsaved: unsavedEn,
   crumbs: crumbsEn,
   app: {
     portalName: 'Motoria',
@@ -596,6 +598,8 @@ export const en: Messages = {
       whatsapp: 'Message us on WhatsApp from your registered number and tell us your account email address.',
       whatsappLink: 'Message us on WhatsApp',
       generic: 'Contact Motoria support from your account email address, with the subject “Delete my data”.',
+      configMissing:
+        'Incomplete configuration (this notice is only shown outside production): the data deletion request channel is missing. Set VITE_MOTORIA_PRIVACY_EMAIL or VITE_MOTORIA_WHATSAPP.',
       subject: 'Delete my data',
       verify: 'Before deleting anything we will confirm that the request is yours, and we will let you know when we are done.',
       retention: 'Some records that the law requires us to keep (for example, payments and transfers) are kept only for the legal period and then deleted.',
@@ -2346,7 +2350,8 @@ export const en: Messages = {
     partsLabel: 'Parts of this stage',
     progressLabel: 'Listing progress',
     progressText: '{{percent}}% of the listing',
-    autosaveHint: 'Your progress is saved in every part: you can leave and continue later from “My listings”.',
+    autosaveHint:
+      'Each part is saved when you continue or switch stages. If you leave with unsaved changes, we will ask whether you want to save them. Once the listing details are saved, you can continue later from “My listings”.',
     registrySummary: {
       verifiedTitle: 'National Registry: verified',
       verifiedBody: 'The vehicle data matches the National Registry.',
@@ -2588,6 +2593,17 @@ export const en: Messages = {
       blockedCount_other: '{{count}} blocked dates',
       noBlocked: 'There are no blocked dates.',
       saved: 'Sale terms and schedule saved.',
+      dayGroup: '{{day}} schedule',
+      slotGroup: 'Time slot {{number}} on {{day}}',
+      addSlot: 'Add another time slot',
+      addSlotAria: 'Add another time slot on {{day}}',
+      removeSlot: 'Remove time slot',
+      removeSlotAria: 'Remove time slot {{number}} on {{day}}',
+      overlap: 'On {{day}} some time slots overlap.',
+      availabilityUnknownTitle: 'We could not load your schedule and blocked dates.',
+      availabilityUnknownBody: 'Your saved schedule is not changed. You can save the rest of this page and retry loading it to review or change it.',
+      availabilityRetry: 'Retry',
+      savedTermsOnly: 'Sale terms saved. Your schedule was not changed because it could not be loaded.',
       saveAndContinue: 'Save and continue',
       notEditable: 'The listing is {{status}}: these terms can no longer change.',
     },

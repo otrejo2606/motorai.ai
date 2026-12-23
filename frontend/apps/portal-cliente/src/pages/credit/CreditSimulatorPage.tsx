@@ -49,16 +49,30 @@ const FIX_LABEL: Record<string, string> = {
   '/credit/profile': 'credit.apply.fixProfile',
 };
 
-/** Pasos visibles del financiamiento: la simulacion ya esta hecha; aqui se comparan los bancos. */
-function Steps({ comparison, signedIn }: { comparison: CreditComparison | undefined; signedIn: boolean }) {
-  const { t } = useTranslation();
-  const steps: { key: string; to?: string; state: 'done' | 'current' | 'next' }[] = [
-    { key: 'simulation', state: 'done' },
-    { key: 'compare', state: 'current' },
+type StepState = 'done' | 'current' | 'next';
+
+/**
+ * Estado de los pasos visibles del financiamiento, derivado de los datos reales: la simulación es el paso actual
+ * hasta que existe un resultado de la comparación (hace falta el precio); solo entonces queda lista y «Comparar
+ * bancos» pasa a ser el actual. Así, quien entra sin precio no ve un paso «listo» que nunca hizo.
+ */
+export function financingSteps(
+  comparison: Pick<CreditComparison, 'hasProfile'> | undefined,
+  signedIn: boolean,
+): { key: string; to?: string; state: StepState }[] {
+  const simulated = comparison !== undefined;
+  return [
+    { key: 'simulation', state: simulated ? 'done' : 'current' },
+    { key: 'compare', state: simulated ? 'current' : 'next' },
     { key: 'profile', to: '/credit/profile', state: comparison?.hasProfile ? 'done' : 'next' },
     { key: 'application', to: signedIn ? '/credit/applications' : undefined, state: 'next' },
     { key: 'answer', to: signedIn ? '/credit/applications' : undefined, state: 'next' },
   ];
+}
+
+function Steps({ comparison, signedIn }: { comparison: CreditComparison | undefined; signedIn: boolean }) {
+  const { t } = useTranslation();
+  const steps = financingSteps(comparison, signedIn);
   return (
     <nav className="m-cmp-steps" aria-label={t('creditCompare.steps.label')}>
       <ol>

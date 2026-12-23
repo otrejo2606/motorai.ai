@@ -12,6 +12,12 @@ import type { LatLng } from './geoMath';
  * los codigos). Al iniciar sesion: si el navegador ya tiene una ubicacion se sube; si no, se toma la de la cuenta.
  * Borrar: {@link BuyerLocationContextValue.clearLocation} la quita del navegador y de la cuenta.
  *
+ * El navegador y la cuenta son dos pasos distintos: el del navegador es inmediato; el de la cuenta depende del
+ * servidor. Las acciones devuelven una promesa con el resultado de la cuenta ({@link AccountSync}) y nunca lo callan:
+ * si falla queda en `pendingSync` para avisar y reintentar ({@link BuyerLocationContextValue.retrySync}). Un borrado
+ * de la cuenta que fallo se recuerda en el navegador (clave {@link BUYER_LOCATION_PENDING_DELETE_KEY}): al volver a
+ * abrir la pagina se termina el borrado en vez de adoptar otra vez la ubicacion de la cuenta.
+ *
  * Uso desde otros modulos (busqueda, inicio, talleres, marketplace de accesorios):
  *
  *   const { location } = useBuyerLocation();
@@ -31,6 +37,17 @@ export interface BuyerLocation extends LatLng {
 }
 
 export const BUYER_LOCATION_STORAGE_KEY = 'motoria.buyerLocation';
+/** Marca de «falta borrar la ubicacion de la cuenta» (sin datos personales: solo '1'). */
+export const BUYER_LOCATION_PENDING_DELETE_KEY = 'motoria.buyerLocation.pendingDelete';
+
+/**
+ * Resultado de una accion frente a la cuenta: `synced` = el servidor lo confirmo; `local` = no hay sesion, solo vale
+ * en este navegador; `failed` = en el navegador si se aplico, pero la cuenta no lo confirmo.
+ */
+export type AccountSync = 'synced' | 'local' | 'failed';
+
+/** Operacion con la cuenta que fallo y sigue pendiente. */
+export type PendingLocationSync = 'SAVE' | 'DELETE';
 
 export interface BuyerLocationContextValue {
   location: BuyerLocation | null;
@@ -38,16 +55,24 @@ export interface BuyerLocationContextValue {
   code: string | null;
   /** Hay sesion: la ubicacion tambien se guarda en la cuenta. */
   signedIn: boolean;
-  setLocation: (place: GeoPlace, source: BuyerLocation['source']) => void;
-  clearLocation: () => void;
+  /** La cuenta no confirmo el ultimo guardado o borrado; null si no hay nada pendiente. */
+  pendingSync: PendingLocationSync | null;
+  /** Guarda en el navegador de inmediato; la promesa trae el resultado de la cuenta (nunca rechaza). */
+  setLocation: (place: GeoPlace, source: BuyerLocation['source']) => Promise<AccountSync>;
+  /** Borra del navegador de inmediato; la promesa trae el resultado de la cuenta (nunca rechaza). */
+  clearLocation: () => Promise<AccountSync>;
+  /** Repite la operacion con la cuenta que quedo pendiente. */
+  retrySync: () => Promise<AccountSync>;
 }
 
 const NO_LOCATION: BuyerLocationContextValue = {
   location: null,
   code: null,
   signedIn: false,
-  setLocation: () => undefined,
-  clearLocation: () => undefined,
+  pendingSync: null,
+  setLocation: () => Promise.resolve('local'),
+  clearLocation: () => Promise.resolve('local'),
+  retrySync: () => Promise.resolve('local'),
 };
 
 const BuyerLocationContext = createContext<BuyerLocationContextValue>(NO_LOCATION);
@@ -107,6 +132,23 @@ function storeLocation(location: BuyerLocation | null): void {
   }
 }
 
+function readPendingDelete(): boolean {
+  try {
+    return window.localStorage.getItem(BUYER_LOCATION_PENDING_DELETE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function storePendingDelete(pending: boolean): void {
+  try {
+    if (pending) window.localStorage.setItem(BUYER_LOCATION_PENDING_DELETE_KEY, '1');
+    else window.localStorage.removeItem(BUYER_LOCATION_PENDING_DELETE_KEY);
+  } catch {
+    // Sin almacenamiento: el pendiente vale solo mientras la pagina este abierta.
+  }
+}
+
 export function toBuyerLocation(place: GeoPlace, source: BuyerLocation['source']): BuyerLocation {
   return {
     province: place.province,
@@ -142,45 +184,105 @@ export function BuyerLocationProvider({ signedIn, children }: BuyerLocationProvi
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Al iniciar sesion: el navegador manda si ya tiene una ubicacion; si no, se adopta la de la cuenta.
+  const [pendingSync, setPendingSync] = useState<PendingLocationSync | null>(null);
+  // Solo cuenta el resultado de la ultima operacion: una respuesta vieja no pisa el estado de una mas nueva.
+  const operation = useRef(0);
+
+  /** Lleva a la cuenta el guardado o el borrado y deja el resultado a la vista (pendingSync). */
+  const syncAccount = useCallback(
+    async (kind: PendingLocationSync, target: BuyerLocation | null): Promise<AccountSync> => {
+      operation.current += 1;
+      const mine = operation.current;
+      try {
+        if (kind === 'DELETE') await api.deleteMyLocation();
+        else if (target) await api.saveMyLocation(target.cantonCode, target.districtCode);
+        if (mine === operation.current) {
+          if (kind === 'DELETE') storePendingDelete(false);
+          setPendingSync(null);
+        }
+        return 'synced';
+      } catch {
+        if (mine === operation.current) setPendingSync(kind);
+        return 'failed';
+      }
+    },
+    [api],
+  );
+
+  // Al cerrar la sesion se olvida lo pendiente: es de esa cuenta y no debe aplicarse a la proxima que entre.
+  const wasSignedIn = useRef(signedIn);
+  useEffect(() => {
+    if (wasSignedIn.current && !signedIn) {
+      operation.current += 1;
+      storePendingDelete(false);
+      setPendingSync(null);
+    }
+    wasSignedIn.current = signedIn;
+  }, [signedIn]);
+
+  // Al iniciar sesion: primero se termina un borrado que quedo pendiente; si no, el navegador manda si ya tiene una
+  // ubicacion; si no tiene, se adopta la de la cuenta.
   useEffect(() => {
     if (!signedIn) return;
     let cancelled = false;
     const local = latest.current;
-    const sync = local
-      ? api.saveMyLocation(local.cantonCode, local.districtCode).then(() => undefined)
-      : api.myLocation().then((saved) => {
-          if (!cancelled && saved && !latest.current) {
+    if (local) {
+      // Hay ubicacion nueva en el navegador: reemplaza a la de la cuenta y deja sin efecto un borrado pendiente.
+      storePendingDelete(false);
+      void syncAccount('SAVE', local);
+    } else if (readPendingDelete()) {
+      void syncAccount('DELETE', null);
+    } else {
+      api
+        .myLocation()
+        .then((saved) => {
+          if (!cancelled && saved && !latest.current && !readPendingDelete()) {
             const next = toBuyerLocation(saved, 'MANUAL');
             storeLocation(next);
             setLocationState(next);
           }
-        });
-    sync.catch(() => undefined);
+        })
+        // Sin la ubicacion de la cuenta no hay nada que perder ni que avisar: se sigue sin ubicacion.
+        .catch(() => undefined);
+    }
     return () => {
       cancelled = true;
     };
-  }, [signedIn, api]);
+  }, [signedIn, api, syncAccount]);
 
   const setLocation = useCallback(
-    (place: GeoPlace, source: BuyerLocation['source']) => {
+    (place: GeoPlace, source: BuyerLocation['source']): Promise<AccountSync> => {
       const next = toBuyerLocation(place, source);
       storeLocation(next);
+      storePendingDelete(false);
+      latest.current = next;
       setLocationState(next);
-      if (signedIn) api.saveMyLocation(next.cantonCode, next.districtCode).catch(() => undefined);
+      if (!signedIn) return Promise.resolve('local');
+      return syncAccount('SAVE', next);
     },
-    [api, signedIn],
+    [signedIn, syncAccount],
   );
 
-  const clearLocation = useCallback(() => {
+  const clearLocation = useCallback((): Promise<AccountSync> => {
     storeLocation(null);
+    latest.current = null;
     setLocationState(null);
-    if (signedIn) api.deleteMyLocation().catch(() => undefined);
-  }, [api, signedIn]);
+    if (!signedIn) return Promise.resolve('local');
+    // Se anota antes de pedirlo: si la pagina se cierra o el servidor falla, el borrado se termina despues.
+    storePendingDelete(true);
+    return syncAccount('DELETE', null);
+  }, [signedIn, syncAccount]);
+
+  const retrySync = useCallback((): Promise<AccountSync> => {
+    if (!signedIn) return Promise.resolve('local');
+    if (pendingSync === 'DELETE') return syncAccount('DELETE', null);
+    if (pendingSync === 'SAVE' && latest.current) return syncAccount('SAVE', latest.current);
+    return Promise.resolve('synced');
+  }, [pendingSync, signedIn, syncAccount]);
 
   const value = useMemo<BuyerLocationContextValue>(
-    () => ({ location, code: locationCode(location), signedIn, setLocation, clearLocation }),
-    [location, signedIn, setLocation, clearLocation],
+    () => ({ location, code: locationCode(location), signedIn, pendingSync, setLocation, clearLocation, retrySync }),
+    [location, signedIn, pendingSync, setLocation, clearLocation, retrySync],
   );
   return <BuyerLocationContext.Provider value={value}>{children}</BuyerLocationContext.Provider>;
 }

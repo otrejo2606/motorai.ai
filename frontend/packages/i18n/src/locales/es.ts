@@ -3,6 +3,7 @@
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
 import { locationEs } from './location.es';
+import { unsavedEs } from './unsaved.es';
 import { crumbsEs } from './crumbs.es';
 import { landingEs } from './landing.es';
 
@@ -30,6 +31,7 @@ export const es = {
   fiscalStats: fiscalStatsEs,
   creditCompare: creditCompareEs,
   location: locationEs,
+  unsaved: unsavedEs,
   crumbs: crumbsEs,
   app: {
     portalName: 'Motoria',
@@ -598,6 +600,8 @@ export const es = {
       whatsapp: 'Escríbanos por WhatsApp desde su número registrado y díganos el correo de su cuenta.',
       whatsappLink: 'Escribir por WhatsApp',
       generic: 'Escríbanos por los canales de atención de Motoria desde el correo de su cuenta, con el asunto «Eliminar mis datos».',
+      configMissing:
+        'Configuración incompleta (este aviso solo se muestra fuera de producción): falta el canal para pedir la eliminación de datos. Defina VITE_MOTORIA_PRIVACY_EMAIL o VITE_MOTORIA_WHATSAPP.',
       subject: 'Eliminar mis datos',
       verify: 'Antes de borrar nada confirmaremos que la solicitud es suya, y le avisaremos cuando terminemos.',
       retention: 'Algunos registros que la ley nos obliga a conservar (por ejemplo, pagos y traspasos) se guardan solo durante el plazo legal y después se eliminan.',
@@ -2353,7 +2357,8 @@ export const es = {
     partsLabel: 'Partes de esta etapa',
     progressLabel: 'Avance del anuncio',
     progressText: '{{percent}} % del anuncio',
-    autosaveHint: 'Su avance queda guardado en cada parte: puede salir y continuar después desde «Mis anuncios».',
+    autosaveHint:
+      'Cada parte se guarda al continuar o al cambiar de etapa. Si sale con cambios sin guardar, le preguntaremos si desea guardarlos. Una vez guardados los datos del anuncio, puede continuar después desde «Mis anuncios».',
     registrySummary: {
       verifiedTitle: 'Registro Nacional: verificado',
       verifiedBody: 'Los datos del vehículo coinciden con el Registro Nacional.',
@@ -2595,6 +2600,17 @@ export const es = {
       blockedCount_other: '{{count}} fechas bloqueadas',
       noBlocked: 'No hay fechas bloqueadas.',
       saved: 'Condiciones de venta y horario guardados.',
+      dayGroup: 'Horario del {{day}}',
+      slotGroup: 'Franja {{number}} del {{day}}',
+      addSlot: 'Agregar otra franja',
+      addSlotAria: 'Agregar otra franja el {{day}}',
+      removeSlot: 'Quitar franja',
+      removeSlotAria: 'Quitar la franja {{number}} del {{day}}',
+      overlap: 'El {{day}} hay franjas que se traslapan.',
+      availabilityUnknownTitle: 'No pudimos cargar su horario y sus fechas bloqueadas.',
+      availabilityUnknownBody: 'Su horario guardado no se modifica. Puede guardar el resto de esta página y volver a intentar la carga para revisarlo o cambiarlo.',
+      availabilityRetry: 'Reintentar',
+      savedTermsOnly: 'Condiciones de venta guardadas. Su horario no se modificó porque no se pudo cargar.',
       saveAndContinue: 'Guardar y continuar',
       notEditable: 'El anuncio está en estado {{status}}: ya no se pueden cambiar estas condiciones.',
     },

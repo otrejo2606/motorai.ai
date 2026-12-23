@@ -26,9 +26,12 @@ import {
   CheckboxField,
   ErrorAlert,
   Loading,
+  SaveStatus,
   SelectField,
   TextAreaField,
   TextField,
+  UnsavedChangesGuard,
+  saveStateOf,
   useEnumOptions,
   useFieldError,
   useRoles,
@@ -196,17 +199,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
   }, [loadedId, loadedMake, loadedModel, loadedVersion]);
 
   const dirty = formState.isDirty;
-  const editableNow = !loaded || loaded.status === 'DRAFT' || loaded.status === 'REJECTED';
-  // Cerrar o recargar la pestana con cambios sin guardar: el navegador pide confirmar.
-  useEffect(() => {
-    if (!dirty || !editableNow) return undefined;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, editableNow]);
+  // Salir con cambios sin guardar (enlaces, Atras/Adelante, cerrar o recargar): lo cubre UnsavedChangesGuard, abajo.
 
   if (!vehicleId) return null;
   if (listingId && listing.isLoading) return <Loading />;
@@ -297,6 +290,19 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
     return ok;
   };
 
+  // Salir de la pagina con cambios (UnsavedChangesGuard → «Guardar y salir»): valida y guarda; un borrador que aun no
+  // existe se crea, asi lo escrito queda en «Mis anuncios».
+  const saveBeforeExit = async (): Promise<boolean> => {
+    let ok = false;
+    await handleSubmit(
+      async (values) => {
+        ok = Boolean(await saveValues(values));
+      },
+      () => setInvalidOnLeave(true),
+    )();
+    return ok;
+  };
+
   const suggest = () => {
     if (!listingId) return;
     copy.mutate(
@@ -313,6 +319,7 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
 
   return (
     <form className="m-form" noValidate onSubmit={handleSubmit((values) => void persist(values, true))}>
+      <UnsavedChangesGuard when={dirty && editable} onSave={saveBeforeExit} />
       <ErrorAlert error={listing.error} />
       {!editable && loaded ? (
         <Alert tone="info" title={t('sell.data.notEditable', { status: t('listingStatus.' + loaded.status) })} />
@@ -518,6 +525,13 @@ export function DeclaredDataStep({ vehicleId, listingId, category, go, registerL
       ) : null}
       <ErrorAlert error={save.error ?? declare.error ?? saveCatalog.error} />
       {saved ? <Alert tone="success" title={t('sell.data.saved')} /> : null}
+      <SaveStatus
+        state={saveStateOf({
+          dirty: dirty && editable,
+          saving: save.isPending || declare.isPending || saveCatalog.isPending,
+          saved,
+        })}
+      />
       <div className="m-actions">
         <Button
           variant="secondary"
