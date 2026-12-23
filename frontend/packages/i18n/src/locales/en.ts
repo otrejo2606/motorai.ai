@@ -2397,6 +2397,9 @@ export const en: Messages = {
       body: 'Type the plate exactly as it appears on the vehicle.',
       label: 'Plate',
       hint: 'Example: ABC123 or 123456.',
+      existingTitle: 'You already have a listing for this vehicle',
+      existingBody: 'Your listing for this plate is “{{status}}”. There is no need to create another one: you can see and manage it under “My listings”.',
+      existingLink: 'Go to My listings',
     },
     registry: {
       forPlate: 'Vehicle with plate {{plate}}',
