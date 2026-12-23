@@ -2350,7 +2350,8 @@ export const es = {
     partsLabel: 'Partes de esta etapa',
     progressLabel: 'Avance del anuncio',
     progressText: '{{percent}} % del anuncio',
-    autosaveHint: 'Su avance queda guardado en cada parte: puede salir y continuar después desde «Mis anuncios».',
+    autosaveHint:
+      'Cada parte se guarda al continuar o al cambiar de etapa. Si sale con cambios sin guardar, le preguntaremos si desea guardarlos. Una vez guardados los datos del anuncio, puede continuar después desde «Mis anuncios».',
     registrySummary: {
       verifiedTitle: 'Registro Nacional: verificado',
       verifiedBody: 'Los datos del vehículo coinciden con el Registro Nacional.',

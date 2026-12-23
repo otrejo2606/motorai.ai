@@ -33,6 +33,7 @@ import {
   useFieldError,
   useFormat,
   type Tone,
+  UnsavedChangesGuard,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { NotaryConsentPanel } from './NotaryConsentPanel';
@@ -186,6 +187,21 @@ function NotaryWizard({ application }: { application: NotaryApplication | null }
     });
   };
   const saveDraft = handleSubmit((values) => persist(values), onInvalid);
+  // Salir con cambios sin guardar (UnsavedChangesGuard → «Guardar y salir»): valida y guarda el borrador.
+  const saveBeforeExit = async (): Promise<boolean> => {
+    let ok = false;
+    await handleSubmit(async (values) => {
+      setShowIssues(false);
+      try {
+        const saved = await save.mutateAsync(toRequest(values));
+        reset(valuesFrom(saved));
+        ok = true;
+      } catch {
+        // El error queda en save.error (NotaryErrorAlert).
+      }
+    }, onInvalid)();
+    return ok;
+  };
   const saveAndNext = handleSubmit(
     (values) => persist(values, () => setStep((current) => Math.min(current + 1, STEPS.length - 1))),
     onInvalid,
@@ -227,6 +243,7 @@ function NotaryWizard({ application }: { application: NotaryApplication | null }
       <NotaryErrorAlert error={save.error ?? submit.error} />
 
       <form className="m-form" noValidate onSubmit={(event) => event.preventDefault()}>
+        <UnsavedChangesGuard when={editable && formState.isDirty} onSave={saveBeforeExit} />
         <fieldset className="m-notary-fieldset" disabled={!editable || busy}>
           {stepKey === 'person' ? (
             <Card title={t('notary.steps.person')}>

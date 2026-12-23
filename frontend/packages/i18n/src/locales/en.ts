@@ -2343,7 +2343,8 @@ export const en: Messages = {
     partsLabel: 'Parts of this stage',
     progressLabel: 'Listing progress',
     progressText: '{{percent}}% of the listing',
-    autosaveHint: 'Your progress is saved in every part: you can leave and continue later from “My listings”.',
+    autosaveHint:
+      'Each part is saved when you continue or switch stages. If you leave with unsaved changes, we will ask whether you want to save them. Once the listing details are saved, you can continue later from “My listings”.',
     registrySummary: {
       verifiedTitle: 'National Registry: verified',
       verifiedBody: 'The vehicle data matches the National Registry.',
