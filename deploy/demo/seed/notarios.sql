@@ -25,8 +25,17 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO appointment.safe_point (id, country_code, name, province, canton, address, opening_hours, active, created_at, created_by, updated_at, updated_by)
 VALUES ('7a0e0000-0000-4000-8000-000000000002', 'CR', 'Punto Seguro Motoria San Pedro (demo)', 'SAN_JOSE', 'Montes de Oca',
-    'Dirección ficticia de demostración', '[]', true, now(), 'demo-seed', now(), 'demo-seed')
+    'Dirección ficticia de demostración',
+    '["MONDAY 08:00 18:00","TUESDAY 08:00 18:00","WEDNESDAY 08:00 18:00","THURSDAY 08:00 18:00","FRIDAY 08:00 18:00","SATURDAY 08:00 14:00"]',
+    true, now(), 'demo-seed', now(), 'demo-seed')
 ON CONFLICT (id) DO NOTHING;
+
+-- Un punto seguro sin horario no ofrece ninguna hora: con '[]' (como se sembraba antes) nadie podía agendar una cita
+-- en el demo. Las demos ya levantadas reciben el horario aquí; un horario puesto desde el backoffice no se toca.
+UPDATE appointment.safe_point
+SET opening_hours = '["MONDAY 08:00 18:00","TUESDAY 08:00 18:00","WEDNESDAY 08:00 18:00","THURSDAY 08:00 18:00","FRIDAY 08:00 18:00","SATURDAY 08:00 14:00"]',
+    updated_at = now()
+WHERE id = '7a0e0000-0000-4000-8000-000000000002' AND opening_hours = '[]'::jsonb;
 
 INSERT INTO appointment.appointment (id, listing_id, vehicle_id, seller_id, buyer_id, safe_point_id, starts_at, ends_at, status,
     confirmed_at, confirmed_by, status_changed_at, status_changed_by, created_at, created_by, updated_at, updated_by)
