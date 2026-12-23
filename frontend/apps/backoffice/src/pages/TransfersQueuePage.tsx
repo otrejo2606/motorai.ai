@@ -16,6 +16,7 @@ import {
   Alert,
   Badge,
   Button,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -228,10 +229,10 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
             <Alert tone="warning" title={t('transfers.backoffice.noNotaries')} />
           ) : null}
           {notaryOptions.length > 0 ? (
-            <SelectField
+            <ComboboxField
               label={t('transfers.backoffice.notaryLabel')}
               options={notaryOptions}
-              placeholder={t('common.select')}
+              placeholder={t('combobox.placeholder')}
               required
               value={notaryId}
               onChange={(event) => setNotaryId(event.target.value)}

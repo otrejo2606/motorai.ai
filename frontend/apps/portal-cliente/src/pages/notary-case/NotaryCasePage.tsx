@@ -24,6 +24,7 @@ import {
 import {
   Alert,
   Button,
+  ComboboxField,
   Dialog,
   ErrorAlert,
   FileField,
@@ -628,7 +629,7 @@ function DraftDialog({ detail, onClose }: { detail: CaseDetail; onClose: () => v
       footer={<DialogFooter onClose={onClose} onSubmit={save} loading={actions.saveDraft.isPending} disabled={body.trim() === ''} label={t('notaryCase.draft.saveVersion')} />}
     >
       <div className="m-ncase-inline">
-        <SelectField
+        <ComboboxField
           label={t('notaryCase.draft.template')}
           placeholder={t('notaryCase.draft.templatePlaceholder')}
           options={options}

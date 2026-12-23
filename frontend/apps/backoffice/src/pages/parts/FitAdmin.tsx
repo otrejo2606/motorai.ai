@@ -19,7 +19,20 @@ import {
   type SaveWheelSpecRequest,
   type WheelSpecView,
 } from '@motoria/api';
-import { Badge, Button, CheckboxField, Dialog, EmptyState, ErrorAlert, Loading, SelectField, TextAreaField, TextField, useFormat } from '@motoria/ui';
+import {
+  Badge,
+  Button,
+  CheckboxField,
+  ComboboxField,
+  Dialog,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  SelectField,
+  TextAreaField,
+  TextField,
+  useFormat,
+} from '@motoria/ui';
 
 // Backoffice de «Accesorios compatibles» (add-accesorios-compatibles): datos de aros por modelo (patrón de pernos,
 // centro, offset, tracción y llanta de fábrica) y los kits que arma Motoria. BACKOFFICE arma los kits; solo un
@@ -57,18 +70,20 @@ function WheelSpecDialog({ spec, onClose }: { spec: WheelSpecView | null; onClos
       }
     >
       <div className="m-form-grid">
-        <SelectField
+        <ComboboxField
           label={t('parts.fit.admin.make')}
           value={draft.make}
-          placeholder="—"
+          placeholder={t('combobox.placeholder')}
           options={(makes.data ?? []).map((make) => ({ value: make.code, label: make.name }))}
           onChange={(event) => change({ make: event.target.value, model: '' })}
         />
-        <SelectField
+        <ComboboxField
           label={t('parts.fit.admin.model')}
           value={draft.model}
-          placeholder="—"
+          placeholder={t('combobox.placeholder')}
           options={(models.data ?? []).map((model) => ({ value: model.code, label: model.name }))}
+          disabled={!draft.make}
+          disabledHint={t('combobox.makeFirst')}
           onChange={(event) => change({ model: event.target.value })}
         />
         <TextField label={t('parts.fit.admin.yearFrom')} inputMode="numeric" value={text(draft.yearFrom)} onChange={(event) => change({ yearFrom: Number(event.target.value) || 0 })} />

@@ -29,6 +29,7 @@ import {
   Badge,
   Button,
   Card,
+  ComboboxField,
   ErrorAlert,
   Loading,
   ObdCodesTable,
@@ -317,7 +318,7 @@ export function InspectionReviewPage() {
           <>
             <h3>{t('backoffice.inspectionReview.addFindingTitle')}</h3>
             <div className="m-form-grid">
-              <SelectField
+              <ComboboxField
                 label={t('fields.panel')}
                 options={panelOptions}
                 value={finding.panel}

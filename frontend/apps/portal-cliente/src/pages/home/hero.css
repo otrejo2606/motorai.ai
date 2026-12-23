@@ -553,6 +553,36 @@
   font-weight: 600;
 }
 
+/* Marca con autocompletar: el campo sigue sin borde; limpiar y flecha ocupan todo el alto de la casilla (44 px). */
+.m-hero-search__combobox .m-hero-search__input {
+  padding-right: 30px;
+  text-overflow: ellipsis;
+}
+
+.m-hero-search__combobox.m-combobox--clearable .m-hero-search__input {
+  padding-right: 70px;
+}
+
+.m-hero-search__combobox .m-hero-search__input::placeholder {
+  color: var(--m-color-text);
+  opacity: 1;
+}
+
+.m-hero-search__combobox .m-combobox__actions {
+  top: -22px;
+  right: -10px;
+  bottom: -8px;
+}
+
+.m-hero-search__combobox .m-combobox__popup {
+  top: calc(100% + 14px);
+}
+
+.m-hero-search__combobox.m-combobox--up .m-combobox__popup {
+  top: auto;
+  bottom: calc(100% + 30px);
+}
+
 .m-hero-search__input:focus {
   outline: none;
 }

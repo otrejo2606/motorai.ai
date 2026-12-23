@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   PageTitle,
@@ -126,7 +127,7 @@ export function AssistantPage() {
               value={usage}
               onChange={(event) => setUsage(event.target.value as BuyerUsage)}
             />
-            <SelectField
+            <ComboboxField
               label={t('pricing.assistant.bodyType')}
               options={bodyTypeOptions}
               placeholder={t('pricing.assistant.anyOption')}

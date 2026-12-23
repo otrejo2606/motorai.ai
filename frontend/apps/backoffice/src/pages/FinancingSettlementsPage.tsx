@@ -17,10 +17,10 @@ import {
   Alert,
   Button,
   Card,
+  ComboboxField,
   ErrorAlert,
   Loading,
   PageTitle,
-  SelectField,
   SettlementLines,
   SettlementStatusBadge,
   SettlementTable,
@@ -190,7 +190,7 @@ export function FinancingSettlementsPage({ isAdmin }: { isAdmin: boolean }) {
           onChange={(event) => setPeriodText(event.target.value.trim())}
           onBlur={() => apply(periodText, bankId)}
         />
-        <SelectField
+        <ComboboxField
           label={t('credit.settlement.bank')}
           placeholder={t('credit.settlement.allBanks')}
           options={bankOptions}

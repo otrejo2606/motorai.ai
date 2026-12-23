@@ -47,6 +47,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   Dialog,
   EmptyState,
   ErrorAlert,
@@ -178,15 +179,16 @@ function CategoryDialog({
       <div className="m-form">
         <div className="m-form-grid">
           <TextField label={t('parts.admin.categories.code')} disabled={Boolean(category)} maxLength={40} value={draft.code ?? ''} onChange={(event) => set({ code: event.target.value.toLowerCase() })} />
-          <SelectField
+          <ComboboxField
             label={t('parts.admin.categories.parent')}
             value={draft.parentCode ?? ''}
-            options={[{ value: '', label: t('parts.admin.categories.noParent') }, ...all.filter((item) => item.parentCode === null && item.code !== draft.code).map((item) => ({ value: item.code, label: name(item) }))]}
+            placeholder={t('parts.admin.categories.noParent')}
+            options={all.filter((item) => item.parentCode === null && item.code !== draft.code).map((item) => ({ value: item.code, label: name(item) }))}
             onChange={(event) => set({ parentCode: event.target.value || null })}
           />
           <TextField label={t('parts.admin.categories.nameEs')} maxLength={80} value={draft.nameEs} onChange={(event) => set({ nameEs: event.target.value })} />
           <TextField label={t('parts.admin.categories.nameEn')} maxLength={80} value={draft.nameEn} onChange={(event) => set({ nameEn: event.target.value })} />
-          <SelectField
+          <ComboboxField
             label={t('parts.admin.categories.icon')}
             value={draft.icon}
             options={CATEGORY_ICONS.map((icon) => ({ value: icon, label: t('parts.icon.' + icon) }))}
@@ -463,10 +465,11 @@ function Offers() {
   return (
     <>
       <div className="m-form-grid">
-        <SelectField
+        <ComboboxField
           label={t('parts.filters.category')}
           value={filters.category}
-          options={[{ value: '', label: t('parts.admin.stores.all') }, ...(categories.data ?? []).map((category) => ({ value: category.code, label: name(category) }))]}
+          placeholder={t('parts.admin.stores.all')}
+          options={(categories.data ?? []).map((category) => ({ value: category.code, label: name(category) }))}
           onChange={(event) => setFilters({ ...filters, category: event.target.value, page: 0 })}
         />
         <SelectField

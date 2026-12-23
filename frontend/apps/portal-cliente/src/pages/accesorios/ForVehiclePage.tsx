@@ -15,7 +15,7 @@ import {
   type FitVehicle,
   type ForVehicle,
 } from '@motoria/api';
-import { ErrorAlert, Loading, SelectField, TextField } from '@motoria/ui';
+import { ComboboxField, ErrorAlert, Loading, SelectField, TextField } from '@motoria/ui';
 import { usePageMeta } from '../../seo';
 import { CartLink } from './CartLink';
 import { FitHowItWorks, FitOfferCard, HowWeKnow, KitCard, VehicleCard, vehicleShortName } from './fitUi';
@@ -67,21 +67,23 @@ function ManualPicker({ onPick }: { onPick: (values: Record<string, string>) => 
     <form className="m-parts-box m-fit-pick" onSubmit={submit} aria-label={t('parts.fit.pick.manual')}>
       <h3>{t('parts.fit.pick.manual')}</h3>
       <div className="m-parts-form__row">
-        <SelectField
+        <ComboboxField
           label={t('parts.fit.pick.make')}
           value={make}
-          placeholder="—"
+          placeholder={t('combobox.placeholder')}
           options={(makes.data ?? []).map((one) => ({ value: one.code, label: one.name }))}
           onChange={(event) => {
             setMake(event.target.value);
             setModel('');
           }}
         />
-        <SelectField
+        <ComboboxField
           label={t('parts.fit.pick.model')}
           value={model}
-          placeholder="—"
+          placeholder={t('combobox.placeholder')}
           options={(models.data ?? []).map((one) => ({ value: one.code, label: one.name }))}
+          disabled={!make}
+          disabledHint={t('combobox.makeFirst')}
           onChange={(event) => setModel(event.target.value)}
         />
         <TextField label={t('parts.fit.pick.year')} inputMode="numeric" maxLength={4} value={year} onChange={(event) => setYear(event.target.value.replace(/\D/g, ''))} />

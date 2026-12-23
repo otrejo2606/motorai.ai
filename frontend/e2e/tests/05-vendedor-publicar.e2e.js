@@ -1,7 +1,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { config, withSession, closeBrowser, demoIsUp, signIn, pngFile } = require('../lib/harness');
+const { config, withSession, closeBrowser, demoIsUp, signIn, pngFile, pickOption } = require('../lib/harness');
 
 let up = false;
 before(async () => {
@@ -36,8 +36,9 @@ test(
     // borrador ya consultado en una corrida anterior) esos datos vienen del registro y no se piden.
     const declares = (await page.getByRole('heading', { level: 2, name: 'Su vehículo' }).count()) > 0;
     if (declares) {
-      await combo(page, 'Marca').selectOption({ label: 'Toyota' });
-      await combo(page, 'Modelo').selectOption({ label: 'Corolla' });
+      // Marca y modelo son listas con autocompletar (sin tildes ni mayúsculas); el resto, selectores nativos.
+      await pickOption(page, 'Marca', 'toyo', 'Toyota');
+      await pickOption(page, 'Modelo', 'coroll', 'Corolla');
       await page.getByRole('spinbutton', { name: 'Año' }).fill('2015');
       await combo(page, 'Combustible').selectOption({ label: 'Gasolina' });
     }
@@ -46,7 +47,7 @@ test(
     await page.getByRole('spinbutton', { name: 'Precio' }).fill(String(price));
     await page.getByRole('spinbutton', { name: 'Kilometraje (km)' }).fill('120000');
     await combo(page, 'Provincia').selectOption({ label: 'San José' });
-    await combo(page, 'Cantón').selectOption({ index: 1 });
+    await pickOption(page, 'Cantón', 'escazu', 'Escazú');
     await combo(page, 'Transmisión').selectOption({ label: 'Manual' });
     await page.getByRole('textbox', { name: 'Título' }).fill(TITLE);
     await page.getByRole('textbox', { name: 'Descripción' }).fill('Borrador creado por las pruebas de punta a punta. No es un anuncio real.');

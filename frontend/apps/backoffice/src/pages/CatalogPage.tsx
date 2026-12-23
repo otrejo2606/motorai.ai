@@ -27,6 +27,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -108,9 +109,9 @@ export function CatalogPage() {
         onChange={(event) => setActiveOnly(event.target.checked)}
       />
       <div className="m-form-grid">
-        <SelectField
+        <ComboboxField
           label={t('catalog.fields.make')}
-          placeholder={t('common.select')}
+          placeholder={t('combobox.placeholder')}
           options={makeRows.map((row) => ({ value: row.code, label: row.name }))}
           value={make ?? ''}
           onChange={(event) => {
@@ -118,15 +119,15 @@ export function CatalogPage() {
             setModel(null);
           }}
         />
-        {make ? (
-          <SelectField
-            label={t('catalog.fields.model')}
-            placeholder={t('common.select')}
-            options={modelRows.map((row) => ({ value: row.code, label: row.name }))}
-            value={model ?? ''}
-            onChange={(event) => setModel(event.target.value || null)}
-          />
-        ) : null}
+        <ComboboxField
+          label={t('catalog.fields.model')}
+          placeholder={t('combobox.placeholder')}
+          options={modelRows.map((row) => ({ value: row.code, label: row.name }))}
+          value={model ?? ''}
+          disabled={!make}
+          disabledHint={t('combobox.makeFirst')}
+          onChange={(event) => setModel(event.target.value || null)}
+        />
       </div>
       {makes.isLoading ? <Loading /> : null}
       <ErrorAlert error={makes.error ?? models.error ?? versions.error} />

@@ -20,7 +20,18 @@ import {
   type DeliveryOption,
   type PartsOffer,
 } from '@motoria/api';
-import { Alert, Button, ErrorAlert, Loading, PageTitle, SelectField, TextAreaField, TextField, useSignIn } from '@motoria/ui';
+import {
+  Alert,
+  Button,
+  ComboboxField,
+  ErrorAlert,
+  Loading,
+  PageTitle,
+  SelectField,
+  TextAreaField,
+  TextField,
+  useSignIn,
+} from '@motoria/ui';
 import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
 import { ConditionBadge, LegalNote, usePartsFormat } from './partsUi';
 import { KitCheckout } from './KitCheckout';
@@ -204,11 +215,12 @@ function StoreCheckout({ storeName, entries }: { storeName: string | null; entri
                     setWorkshopId('');
                   }}
                 />
-                <SelectField
+                <ComboboxField
                   label={t('parts.cart.workshop')}
                   value={workshopId}
                   hint={t('parts.cart.workshopHint')}
-                  placeholder={partners.data?.items.length ? '—' : t('parts.cart.workshopNone')}
+                  placeholder={partners.data?.items.length ? t('combobox.placeholder') : t('parts.cart.workshopNone')}
+                  loading={partners.isLoading}
                   options={(partners.data?.items ?? []).map((partner) => ({ value: partner.id, label: partner.name + ' · ' + partner.address }))}
                   onChange={(event) => setWorkshopId(event.target.value)}
                 />

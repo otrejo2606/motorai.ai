@@ -14,7 +14,19 @@ import {
   type FiscalMarketSource,
   type FiscalStatsFilter,
 } from '@motoria/api';
-import { Badge, Button, Card, EmptyState, ErrorAlert, Loading, PageTitle, SelectField, TextField, useEnumOptions } from '@motoria/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ComboboxField,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  PageTitle,
+  SelectField,
+  TextField,
+  useEnumOptions,
+} from '@motoria/ui';
 import './fiscal-stats.css';
 
 /**
@@ -154,7 +166,7 @@ export function FiscalStatsPage() {
             value={groupBy}
             onChange={(event) => setGroupBy(event.target.value as FiscalGroupBy)}
           />
-          <SelectField
+          <ComboboxField
             label={t('fiscalStats.filters.bodyType')}
             options={bodyOptions}
             placeholder={t('fiscalStats.filters.anyBodyType')}

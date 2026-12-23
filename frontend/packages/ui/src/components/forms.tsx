@@ -41,10 +41,10 @@ interface FieldFrameProps {
   children: ReactNode;
 }
 
-function FieldFrame({ id, label, error, hint, required, children }: FieldFrameProps) {
+export function FieldFrame({ id, label, error, hint, required, children }: FieldFrameProps) {
   return (
     <div className={'m-field' + (error ? ' m-field--error' : '')}>
-      <label className="m-field__label" htmlFor={id}>
+      <label className="m-field__label" id={id + '-label'} htmlFor={id}>
         {label}
         {required ? (
           <span className="m-field__required" aria-hidden="true">
@@ -67,7 +67,7 @@ function FieldFrame({ id, label, error, hint, required, children }: FieldFramePr
   );
 }
 
-function describedBy(id: string, error?: string, hint?: ReactNode): string | undefined {
+export function describedBy(id: string, error?: string, hint?: ReactNode): string | undefined {
   const ids = [hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ');
   return ids || undefined;
 }

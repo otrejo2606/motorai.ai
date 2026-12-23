@@ -1,7 +1,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { config, withSession, closeBrowser, demoIsUp } = require('../lib/harness');
+const { config, withSession, closeBrowser, demoIsUp, pickOption } = require('../lib/harness');
 
 let up = false;
 before(async () => {
@@ -17,9 +17,11 @@ test(
     if (!up) return t.skip('La demo no responde en ' + config.portal);
     await page.goto(config.portal + '/guia-de-precios');
     await page.getByRole('heading', { level: 1, name: '¿Cuánto vale su carro?' }).waitFor();
-    await page.getByRole('combobox', { name: 'Marca', exact: true }).selectOption({ label: 'Hyundai' });
-    await page.getByRole('combobox', { name: 'Modelo', exact: true }).selectOption({ label: 'Tucson' });
-    await page.getByRole('combobox', { name: 'Año', exact: true }).selectOption('2019');
+    // Marca, modelo y año son listas con autocompletar; el modelo y el año esperan a que se elija el anterior.
+    assert.ok(await page.getByRole('combobox', { name: 'Modelo', exact: true }).isDisabled(), 'El modelo debe esperar a la marca');
+    await pickOption(page, 'Marca', 'hyun', 'Hyundai');
+    await pickOption(page, 'Modelo', 'tucs', 'Tucson');
+    await pickOption(page, 'Año', '2019', /^2019/);
     await page.getByRole('button', { name: 'Consultar precio' }).click();
     await page.waitForURL(/\/guia-de-precios\/hyundai\/tucson\/2019$/);
     await page.getByRole('heading', { level: 1, name: '¿Cuánto vale un Hyundai Tucson 2019 usado?' }).waitFor();

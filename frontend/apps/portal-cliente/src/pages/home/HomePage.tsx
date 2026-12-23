@@ -1,9 +1,9 @@
 import { usePageMeta } from '../../seo';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCoverageSettings, useListingFacets, useListings, type BodyType, type Fuel, type ListingSummary } from '@motoria/api';
-import { BodyTypeIcon, BrandMark, useFormat } from '@motoria/ui';
+import { BodyTypeIcon, BrandMark, Combobox, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
@@ -260,6 +260,7 @@ function HeroSearch() {
   const facets = useListingFacets(useMemo(() => toQuery(emptySearch(appConfig.currency), 1), []));
   const [text, setText] = useState('');
   const [brand, setBrand] = useState('');
+  const brandId = useId();
   const [maxPrice, setMaxPrice] = useState('');
   const brands = facets.data?.brands ?? [];
 
@@ -291,17 +292,21 @@ function HeroSearch() {
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <label className="m-hero-search__field">
-        <span className="m-hero-search__label">{t('home.brandLabel')}</span>
-        <select className="m-hero-search__input" value={brand} onChange={(event) => setBrand(event.target.value)}>
-          <option value="">{t('home.anyBrand')}</option>
-          {brands.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.value} ({format.number(item.count)})
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* Marca: lista de catálogo, con autocompletar. No va dentro de un <label>: el clic en una opción reabriría la lista. */}
+      <div className="m-hero-search__field">
+        <label className="m-hero-search__label" htmlFor={brandId}>
+          {t('home.brandLabel')}
+        </label>
+        <Combobox
+          id={brandId}
+          className="m-hero-search__combobox"
+          inputClassName="m-hero-search__input"
+          placeholder={t('home.anyBrand')}
+          options={brands.map((item) => ({ value: item.value, label: item.value, count: format.number(item.count) }))}
+          value={brand}
+          onChange={(event) => setBrand(event.target.value)}
+        />
+      </div>
       <label className="m-hero-search__field">
         <span className="m-hero-search__label">{t('home.maxPriceLabel')}</span>
         <select className="m-hero-search__input" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}>

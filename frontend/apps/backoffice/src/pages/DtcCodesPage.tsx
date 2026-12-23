@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   CheckboxField,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -86,7 +87,7 @@ export function DtcCodesPage() {
             setPage(0);
           }}
         />
-        <SelectField
+        <ComboboxField
           label={t('obdCatalog.make')}
           placeholder={t('obdCatalog.allMakes')}
           options={makeOptions}
@@ -103,7 +104,7 @@ export function DtcCodesPage() {
             setPage(0);
           }}
         />
-        <SelectField
+        <ComboboxField
           label={t('obdCatalog.source')}
           placeholder={t('obdCatalog.allSources')}
           options={(sources.data ?? []).map((value) => ({ value, label: value }))}

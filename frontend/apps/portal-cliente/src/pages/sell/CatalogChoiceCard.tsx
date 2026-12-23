@@ -9,7 +9,7 @@ import {
   type ListingCatalogRequest,
   type ListingDetail,
 } from '@motoria/api';
-import { Alert, Button, Card, ErrorAlert, SelectField, TextField } from '@motoria/ui';
+import { Alert, Button, Card, ComboboxField, ErrorAlert, TextField } from '@motoria/ui';
 
 // Marca, modelo y version del catalogo en el portal de venta (add-catalogo-vehiculos, design D4). Listas dependientes:
 // la version es opcional y se filtra por el anio del vehiculo. Si el registro (Credid) ya coincidio, llegan elegidas;
@@ -100,7 +100,8 @@ export function CatalogIdentityFields({
   const modelCode = code(choice.model);
   const models = useCatalogModels(makeCode);
   const versions = useCatalogVersions(modelCode, year);
-  const other = { value: OTHER, label: t('catalog.sell.notInList') };
+  // «No está en la lista» queda siempre al final, aunque lo escrito no coincida con ninguna marca.
+  const other = { value: OTHER, label: t('catalog.sell.notInList'), pinned: true };
   const makeOptions = [...(makes.data ?? []).map((make) => ({ value: make.code, label: make.name })), other];
   const modelOptions = [...(models.data ?? []).map((item) => ({ value: item.code, label: item.name })), other];
   const versionOptions = [...(versions.data ?? []).map((version) => ({ value: version.code, label: version.name })), other];
@@ -138,9 +139,9 @@ export function CatalogIdentityFields({
   return (
     <>
       <ErrorAlert error={makes.error} />
-      <SelectField
+      <ComboboxField
         label={t('catalog.fields.make')}
-        placeholder={t('common.select')}
+        placeholder={t('combobox.placeholder')}
         options={makeOptions}
         value={choice.make}
         required
@@ -162,14 +163,14 @@ export function CatalogIdentityFields({
           onChange={(event) => change({ makeText: event.target.value })}
         />
       ) : null}
-      <SelectField
+      <ComboboxField
         label={t('catalog.fields.model')}
-        placeholder={t('common.select')}
+        placeholder={t('combobox.placeholder')}
         options={choice.make === OTHER ? [other] : modelOptions}
         value={choice.model}
         required
         disabled={disabled || choice.make === ''}
-        hint={choice.make === '' ? t('catalog.sell.makeFirst') : undefined}
+        disabledHint={choice.make === '' ? t('catalog.sell.makeFirst') : undefined}
         error={choice.model === OTHER ? undefined : modelError}
         onChange={(event) => change({ model: event.target.value, modelText: '', version: '', versionText: '' })}
       />
@@ -185,17 +186,16 @@ export function CatalogIdentityFields({
           onChange={(event) => change({ modelText: event.target.value })}
         />
       ) : null}
-      {choice.model !== '' ? (
-        <SelectField
-          label={t('catalog.fields.versionOptional')}
-          placeholder={t('catalog.sell.noVersion')}
-          hint={year ? t('catalog.sell.versionYearHint', { year }) : undefined}
-          options={choice.model === OTHER ? [other] : versionOptions}
-          value={choice.version}
-          disabled={disabled}
-          onChange={(event) => change({ version: event.target.value, versionText: '' })}
-        />
-      ) : null}
+      <ComboboxField
+        label={t('catalog.fields.versionOptional')}
+        placeholder={t('catalog.sell.noVersion')}
+        hint={year && choice.model !== '' ? t('catalog.sell.versionYearHint', { year }) : undefined}
+        options={choice.model === OTHER ? [other] : versionOptions}
+        value={choice.version}
+        disabled={disabled || choice.model === ''}
+        disabledHint={choice.model === '' ? t('combobox.modelFirst') : undefined}
+        onChange={(event) => change({ version: event.target.value, versionText: '' })}
+      />
       {choice.version === OTHER ? (
         <TextField
           label={t('catalog.sell.versionText')}
@@ -236,7 +236,8 @@ export function CatalogChoiceCard({ listing, editable }: { listing: ListingDetai
   const vin = listing.vehicle?.attributes.find((attribute) => attribute.key === 'VIN')?.value ?? null;
   const vinSuggestion = useVinSuggestion(vin, makeCode);
 
-  const other = { value: OTHER, label: t('catalog.sell.notInList') };
+  // «No está en la lista» queda siempre al final, aunque lo escrito no coincida con ninguna marca.
+  const other = { value: OTHER, label: t('catalog.sell.notInList'), pinned: true };
   const makeOptions = [...(makes.data ?? []).map((make) => ({ value: make.code, label: make.name })), other];
   const modelOptions = [...(models.data ?? []).map((model) => ({ value: model.code, label: model.name })), other];
   const versionOptions = [
@@ -287,9 +288,9 @@ export function CatalogChoiceCard({ listing, editable }: { listing: ListingDetai
       ) : null}
       <ErrorAlert error={makes.error} />
       <div className="m-form-grid">
-        <SelectField
+        <ComboboxField
           label={t('catalog.fields.make')}
-          placeholder={t('common.select')}
+          placeholder={t('combobox.placeholder')}
           options={makeOptions}
           value={choice.make}
           disabled={!editable}
@@ -307,16 +308,15 @@ export function CatalogChoiceCard({ listing, editable }: { listing: ListingDetai
             onChange={(event) => change({ makeText: event.target.value })}
           />
         ) : null}
-        {choice.make !== '' ? (
-          <SelectField
-            label={t('catalog.fields.model')}
-            placeholder={t('common.select')}
-            options={choice.make === OTHER ? [other] : modelOptions}
-            value={choice.model}
-            disabled={!editable}
-            onChange={(event) => change({ model: event.target.value, version: '', versionText: '' })}
-          />
-        ) : null}
+        <ComboboxField
+          label={t('catalog.fields.model')}
+          placeholder={t('combobox.placeholder')}
+          options={choice.make === OTHER ? [other] : modelOptions}
+          value={choice.model}
+          disabled={!editable || choice.make === ''}
+          disabledHint={choice.make === '' ? t('combobox.makeFirst') : undefined}
+          onChange={(event) => change({ model: event.target.value, version: '', versionText: '' })}
+        />
         {choice.model === OTHER ? (
           <TextField
             label={t('catalog.sell.modelText')}
@@ -327,17 +327,16 @@ export function CatalogChoiceCard({ listing, editable }: { listing: ListingDetai
             onChange={(event) => change({ modelText: event.target.value })}
           />
         ) : null}
-        {choice.model !== '' ? (
-          <SelectField
-            label={t('catalog.fields.versionOptional')}
-            placeholder={t('catalog.sell.noVersion')}
-            hint={listing.modelYear ? t('catalog.sell.versionYearHint', { year: listing.modelYear }) : undefined}
-            options={choice.model === OTHER ? [other] : versionOptions}
-            value={choice.version}
-            disabled={!editable}
-            onChange={(event) => change({ version: event.target.value })}
-          />
-        ) : null}
+        <ComboboxField
+          label={t('catalog.fields.versionOptional')}
+          placeholder={t('catalog.sell.noVersion')}
+          hint={listing.modelYear && choice.model !== '' ? t('catalog.sell.versionYearHint', { year: listing.modelYear }) : undefined}
+          options={choice.model === OTHER ? [other] : versionOptions}
+          value={choice.version}
+          disabled={!editable || choice.model === ''}
+          disabledHint={choice.model === '' ? t('combobox.modelFirst') : undefined}
+          onChange={(event) => change({ version: event.target.value })}
+        />
         {choice.version === OTHER ? (
           <TextField
             label={t('catalog.sell.versionText')}

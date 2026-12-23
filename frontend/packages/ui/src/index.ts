@@ -24,6 +24,14 @@ export {
   useErrorMessage,
 } from './components/feedback';
 export type { AlertProps, PaginationProps, StepperProps, StepperStep, Tone } from './components/feedback';
+export { Combobox, ComboboxField, filterComboboxOptions, foldSearchText } from './components/combobox';
+export type {
+  ComboboxChangeEvent,
+  ComboboxFieldProps,
+  ComboboxMatch,
+  ComboboxOption,
+  ComboboxProps,
+} from './components/combobox';
 export { Dialog } from './components/dialog';
 export type { DialogProps } from './components/dialog';
 export { AppShell, BrandMark, LanguageSwitcher, PageTitle, Wordmark } from './components/layout';
