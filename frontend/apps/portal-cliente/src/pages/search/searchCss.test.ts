@@ -25,8 +25,8 @@ describe('search.css', () => {
     expect(quick.get('padding-inline-end')).toBeTruthy();
   });
 
-  it('conserva el arreglo de los deslizadores: sin anclaje de desplazamiento y encabezado de filtros de alto fijo', () => {
-    expect(base('.m-search-layout').get('overflow-anchor')).toBe('none');
+  it('conserva el arreglo de los deslizadores: encabezado de filtros de alto fijo, y el anclaje de desplazamiento activo (lo usa «volver a la búsqueda»)', () => {
+    expect(base('.m-search-layout').get('overflow-anchor')).toBeUndefined();
     expect(base('.m-search-aside__header').get('min-height')).toBe('44px');
   });
 

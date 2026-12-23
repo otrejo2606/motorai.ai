@@ -55,7 +55,9 @@ test(
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
     await page.waitForURL(/listingId=/);
     await page.getByRole('main').getByRole('status').filter({ hasText: /guardad/i }).first().waitFor();
-    assert.equal(await page.getByRole('main').getByRole('alert').count(), 0, 'Guardar el borrador mostró un error');
+    // Las regiones de aviso vacías (siempre montadas para el lector de pantalla) no son un error.
+    const alerts = (await page.getByRole('main').getByRole('alert').allInnerTexts()).filter((text) => text.trim() !== '');
+    assert.deepEqual(alerts, [], 'Guardar el borrador mostró un error');
 
     // El borrador se puede retomar: aparece en «Mis anuncios» con el precio recién guardado.
     const draftUrl = page.url();
