@@ -17,7 +17,9 @@ import {
   type CaseCheck,
   type CaseDetail,
   type CaseDocumentType,
+  type CaseParty,
   type CheckStatus,
+  type InviteLink,
   type RegistryAction,
   type TransferCostPayer,
 } from '@motoria/api';
@@ -52,7 +54,10 @@ import {
   openSigned,
   useMoney,
   FiscalCheckNotice,
+  ExternalNotice,
+  casePrice,
 } from './caseParts';
+import { InviteLinks } from './ExternalCasePage';
 import { defaultParty, documentRows, isoDate, latestByType, parseAmount } from './caseLogic';
 import { changeCount } from './deedMarkdown';
 
@@ -69,6 +74,8 @@ type Panel =
   | { kind: 'reject'; documentId: string }
   | { kind: 'check'; check: CaseCheck }
   | { kind: 'resolve'; requestId: string }
+  | { kind: 'resend'; party: CaseParty }
+  | { kind: 'cancel' }
   | { kind: 'log' };
 
 /**
@@ -104,7 +111,17 @@ export function NotaryCasePage() {
 
   return (
     <NotaryShell officeName={detail.notary?.officeName ?? detail.notary?.fullName}>
-      <CaseHeader detail={detail} />
+      <CaseHeader detail={detail}>
+        {detail.origin === 'EXTERNAL' && detail.actions.includes('CANCEL') ? (
+          <button type="button" className="m-ncase-linkbtn" onClick={() => setPanel({ kind: 'cancel' })}>
+            {t('notaryCase.external.cancel')}
+          </button>
+        ) : null}
+      </CaseHeader>
+      {detail.origin === 'EXTERNAL' ? <ExternalNotice /> : null}
+      {detail.status === 'CANCELLED' && detail.cancellationReason ? (
+        <p className="m-ncase-note m-ncase-note--warn">{t('notaryCase.cancelled', { reason: detail.cancellationReason })}</p>
+      ) : null}
       <div className="m-ncase-grid">
         <StageRail
           detail={detail}
@@ -115,7 +132,12 @@ export function NotaryCasePage() {
           }
         />
         <div className="m-ncase-col">
-          <PartiesCard detail={detail} onCheck={(check) => setPanel({ kind: 'check', check })} onTerms={() => setPanel({ kind: 'terms' })} />
+          <PartiesCard
+            detail={detail}
+            onCheck={(check) => setPanel({ kind: 'check', check })}
+            onTerms={() => setPanel({ kind: 'terms' })}
+            onResend={(party) => setPanel({ kind: 'resend', party })}
+          />
           <DraftCard detail={detail} onEdit={() => setPanel({ kind: 'draft' })} />
           <DocumentsCard
             detail={detail}
@@ -140,6 +162,8 @@ export function NotaryCasePage() {
       {panel.kind === 'reject' ? <RejectDialog detail={detail} documentId={panel.documentId} onClose={close} /> : null}
       {panel.kind === 'check' ? <CheckDialog detail={detail} check={panel.check} onClose={close} /> : null}
       {panel.kind === 'resolve' ? <ResolveDialog detail={detail} requestId={panel.requestId} onClose={close} /> : null}
+      {panel.kind === 'resend' ? <ResendInviteDialog detail={detail} party={panel.party} onClose={close} /> : null}
+      {panel.kind === 'cancel' ? <CancelDialog detail={detail} onClose={close} /> : null}
       {panel.kind === 'log' ? <LogDialog detail={detail} onClose={close} /> : null}
     </NotaryShell>
   );
@@ -162,7 +186,7 @@ export function CaseHeader({ detail, children }: { detail: CaseDetail; children?
         <p className="m-ncase-head__sub">
           {[
             detail.vehicle.plate ? t('notaryCase.plate', { plate: detail.vehicle.plate }) : null,
-            t('notaryCase.price', { price: money(detail.terms.agreedPrice ?? detail.vehicle.listingPrice) }),
+            t('notaryCase.price', { price: casePrice(detail, money, format.price) }),
             detail.terms.fiscalValue != null ? t('notaryCase.fiscal', { value: money(detail.terms.fiscalValue) }) : null,
             t('notaryCase.openedOn', { date: format.date(detail.createdAt) }),
           ]
@@ -171,6 +195,7 @@ export function CaseHeader({ detail, children }: { detail: CaseDetail; children?
         </p>
       </div>
       <div className="m-ncase-head__side">
+        {detail.origin === 'EXTERNAL' ? <Pill tone="warn">{t('notaryCase.origin.EXTERNAL')}</Pill> : null}
         <span className={'m-ncase-status m-ncase-status--' + detail.stage.toLowerCase()}>{t('transfers.status.' + detail.status)}</span>
         {children}
       </div>
@@ -191,9 +216,22 @@ function Card({ title, step, aside, children, className }: { title: ReactNode; s
   );
 }
 
-function PartiesCard({ detail, onCheck, onTerms }: { detail: CaseDetail; onCheck: (check: CaseCheck) => void; onTerms: () => void }) {
+function PartiesCard({
+  detail,
+  onCheck,
+  onTerms,
+  onResend,
+}: {
+  detail: CaseDetail;
+  onCheck: (check: CaseCheck) => void;
+  onTerms: () => void;
+  onResend: (party: CaseParty) => void;
+}) {
   const { t } = useTranslation();
+  const format = useFormat(appConfig.currency);
   const canCheck = detail.actions.includes('CHECKS');
+  const canResend = detail.actions.includes('RESEND_INVITE');
+  const inviteOf = (party: CaseParty) => (detail.invites ?? []).find((invite) => invite.party === party);
   return (
     <Card
       title={t('notaryCase.partiesTitle')}
@@ -222,6 +260,14 @@ function PartiesCard({ detail, onCheck, onTerms }: { detail: CaseDetail; onCheck
             ) : (
               <small className="m-ncase-muted">{party.consentInForce ? '' : t('notaryCase.consentMissing')}</small>
             )}
+            {party.linked === false ? (
+              <InviteStatus
+                state={inviteOf(party.role)?.state ?? 'PENDING'}
+                expiresAt={format.dateTime(inviteOf(party.role)?.expiresAt)}
+                sendsLeft={inviteOf(party.role)?.sendsLeft ?? 0}
+                onResend={canResend ? () => onResend(party.role) : undefined}
+              />
+            ) : null}
           </article>
         ))}
       </div>
@@ -239,6 +285,25 @@ function PartiesCard({ detail, onCheck, onTerms }: { detail: CaseDetail; onCheck
         }
       />
     </Card>
+  );
+}
+
+/** Parte de un trámite externo que aún no entra al expediente: estado de su invitación y enlace nuevo. */
+function InviteStatus({ state, expiresAt, sendsLeft, onResend }: { state: string; expiresAt: string; sendsLeft: number; onResend?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <small className="m-ncase-warn">
+      {t('notaryCase.external.inviteState.' + state)}
+      {state === 'PENDING' && expiresAt ? ' · ' + t('notaryCase.external.inviteExpires', { date: expiresAt }) : ''}
+      {onResend ? (
+        <>
+          {' · '}
+          <button type="button" className="m-ncase-linkbtn" disabled={sendsLeft <= 0} onClick={onResend}>
+            {t('notaryCase.external.resend')}
+          </button>
+        </>
+      ) : null}
+    </small>
   );
 }
 
@@ -809,6 +874,72 @@ function ResolveDialog({ detail, requestId, onClose }: { detail: CaseDetail; req
     <Dialog open title={t('notaryCase.acceptance.resolveTitle')} onClose={onClose} footer={<DialogFooter onClose={onClose} onSubmit={submit} loading={actions.resolveChange.isPending} label={t('notaryCase.acceptance.resolve')} />}>
       <TextAreaField label={t('notaryCase.acceptance.resolution')} hint={t('notaryCase.acceptance.resolutionHint')} maxLength={500} value={resolution} onChange={(event) => setResolution(event.target.value)} />
       <ErrorAlert error={actions.resolveChange.error} />
+    </Dialog>
+  );
+}
+
+/** Enlace nuevo de invitación (el anterior deja de servir), con el correo o el teléfono corregidos si hace falta. */
+function ResendInviteDialog({ detail, party, onClose }: { detail: CaseDetail; party: CaseParty; onClose: () => void }) {
+  const { t } = useTranslation();
+  const actions = useNotaryCaseAction(detail.id);
+  const invite = (detail.invites ?? []).find((item) => item.party === party);
+  const [email, setEmail] = useState(invite?.email ?? '');
+  const [link, setLink] = useState<InviteLink | null>(null);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const submit = () => actions.resendInvite.mutate({ party, email: email.trim() }, { onSuccess: setLink });
+  return (
+    <Dialog
+      open
+      title={t('notaryCase.external.resendTitle', { party: t('notaryCase.partyOf.' + party) })}
+      onClose={onClose}
+      footer={
+        link ? (
+          <Button onClick={onClose}>{t('notaryCase.external.close')}</Button>
+        ) : (
+          <DialogFooter onClose={onClose} onSubmit={submit} loading={actions.resendInvite.isPending} disabled={!validEmail} label={t('notaryCase.external.resendSubmit')} />
+        )
+      }
+    >
+      {link ? (
+        <>
+          <Alert tone="warning" title={t('notaryCase.external.created.once')} />
+          <InviteLinks links={[link]} />
+        </>
+      ) : (
+        <>
+          <p>{t('notaryCase.external.resendBody', { count: invite?.sendsLeft ?? 0 })}</p>
+          <TextField
+            label={t('notaryCase.external.email')}
+            type="email"
+            required
+            maxLength={254}
+            value={email}
+            error={email.trim() !== '' && !validEmail ? t('notaryCase.external.errors.email') : undefined}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <ErrorAlert error={actions.resendInvite.error} />
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+/** El notario cancela el expediente que abrió (solo trámite externo). */
+function CancelDialog({ detail, onClose }: { detail: CaseDetail; onClose: () => void }) {
+  const { t } = useTranslation();
+  const actions = useNotaryCaseAction(detail.id);
+  const [reason, setReason] = useState('');
+  const submit = () => actions.cancel.mutate(reason.trim(), { onSuccess: onClose });
+  return (
+    <Dialog
+      open
+      title={t('notaryCase.external.cancelTitle')}
+      onClose={onClose}
+      footer={<DialogFooter onClose={onClose} onSubmit={submit} loading={actions.cancel.isPending} disabled={!reason.trim()} label={t('notaryCase.external.cancelSubmit')} />}
+    >
+      <p>{t('notaryCase.external.cancelBody')}</p>
+      <TextAreaField label={t('notaryCase.external.cancelReason')} required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+      <ErrorAlert error={actions.cancel.error} />
     </Dialog>
   );
 }

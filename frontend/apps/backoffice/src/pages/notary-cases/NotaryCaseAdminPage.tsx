@@ -38,6 +38,11 @@ export function NotaryCaseDetailPage() {
       <p>
         <Badge tone="info">{t('transfers.status.' + item.status)}</Badge> {t('notaryCase.stage.' + item.stage)}
       </p>
+      {item.origin === 'EXTERNAL' ? (
+        <Alert tone="warning" title={t('notaryCase.origin.EXTERNAL')}>
+          <p>{t('notaryCase.external.boNotice')}</p>
+        </Alert>
+      ) : null}
       <div className="m-bo-ncase-grid">
         <section className="m-card">
           <h2>{t('notaryCase.partiesTitle')}</h2>
@@ -48,11 +53,21 @@ export function NotaryCaseDetailPage() {
                 <dd>
                   {party.fullName ?? '—'} · {party.idNumber ?? ''} ·{' '}
                   {party.identityVerified ? t('notaryCase.identityVerified') : t('notaryCase.identityPending')}
+                  {party.linked === false ? ' · ' + t('notaryCase.external.notLinked') : ''}
                 </dd>
               </div>
             ))}
             <dt>{t('notaryCase.bo.notary')}</dt>
             <dd>{item.notary?.fullName ?? t('transfers.notaryPending')}</dd>
+            {(item.invites ?? []).map((invite) => (
+              <div key={'invite-' + invite.party}>
+                <dt>{t('notaryCase.external.inviteOf', { party: t('notaryCase.partyOf.' + invite.party) })}</dt>
+                <dd>
+                  {t('notaryCase.external.inviteState.' + invite.state)}
+                  {invite.email ? ' · ' + invite.email : ''}
+                </dd>
+              </div>
+            ))}
           </dl>
           <h3>{t('notaryCase.bo.checks')}</h3>
           <ul>

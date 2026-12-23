@@ -107,6 +107,8 @@ public class NotaryCaseService {
     @Transactional
     public List<CaseSummary> list(CaseStage stage, boolean due) {
         Set<TransferStatus> statuses = stage == null ? TransferStatus.OPEN : statusesOf(stage);
+        // Like every notary entry point: a suspended notary or one with a lapsed credential does not work files.
+        access.requireNotaryInGoodStanding(access.callerId());
         Instant soon = Instant.now().plusSeconds(7 * 86_400L);
         return transferRepository.listByNotary(access.callerId(), statuses, 200).stream()
                 .filter(transfer -> stage == null || transfer.stage() == stage)
@@ -155,7 +157,7 @@ public class NotaryCaseService {
                 : transfer.getFeeOverride() == null || request.feeOverride().compareTo(transfer.getFeeOverride()) != 0;
         boolean changed = transfer.updateTerms(request.agreedPrice(), request.fiscalValue(), request.costPayer(),
                 request.feeOverride(), request.feeOverrideReason());
-        if (request.fiscalValue() != null && request.fiscalValue().signum() > 0) {
+        if (request.fiscalValue() != null && request.fiscalValue().signum() > 0 && transfer.getVehicleId() != null) {
             // Internal datum of the vehicle for the aggregated statistics (add-valor-fiscal-estadisticas).
             vehicleFiscalValuePort.recordNotaryFiscalValue(transfer.getVehicleId(), request.fiscalValue(),
                     LocalDate.now(CASE_ZONE), transfer.getId().toString());

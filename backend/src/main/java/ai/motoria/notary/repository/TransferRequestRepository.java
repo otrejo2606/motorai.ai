@@ -2,6 +2,7 @@ package ai.motoria.notary.repository;
 
 import ai.motoria.notary.domain.NotaryApplication;
 import ai.motoria.notary.domain.NotaryStatus;
+import ai.motoria.notary.domain.TransferOrigin;
 import ai.motoria.notary.domain.TransferRequest;
 import ai.motoria.notary.domain.TransferStatus;
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
@@ -51,6 +52,25 @@ public class TransferRequestRepository implements PanacheRepositoryBase<Transfer
         return find("notaryUserId = :notary and status <> :requested", Sort.descending("statusChangedAt").and("id"),
                 Parameters.with("notary", notaryUserId).and("requested", TransferStatus.REQUESTED))
                 .page(Page.of(page, size));
+    }
+
+    /** Backoffice tray of one origin only (add-tramite-notarial-externo). */
+    public PanacheQuery<TransferRequest> pageByStatusesAndOrigin(Collection<TransferStatus> statuses,
+                                                                 TransferOrigin origin, int page, int size) {
+        return find("status in :statuses and origin = :origin", Sort.ascending("statusChangedAt").and("id"),
+                Parameters.with("statuses", statuses).and("origin", origin))
+                .page(Page.of(page, size));
+    }
+
+    /** External files of a notary still in course (unique index ux_transfer_request_external_open per plate). */
+    public long countOpenExternal(UUID notaryUserId, String plate) {
+        Parameters parameters = Parameters.with("notary", notaryUserId).and("origin", TransferOrigin.EXTERNAL)
+                .and("closed", List.of(TransferStatus.CANCELLED, TransferStatus.REGISTERED));
+        if (plate == null) {
+            return count("notaryUserId = :notary and origin = :origin and status not in :closed", parameters);
+        }
+        return count("notaryUserId = :notary and origin = :origin and status not in :closed "
+                + "and externalPlate = :plate", parameters.and("plate", plate));
     }
 
     public PanacheQuery<TransferRequest> pageByStatuses(Collection<TransferStatus> statuses, int page, int size) {

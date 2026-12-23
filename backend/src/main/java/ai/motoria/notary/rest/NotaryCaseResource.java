@@ -4,6 +4,7 @@ import ai.motoria.common.audit.Audited;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.domain.CaseStage;
 import ai.motoria.notary.domain.CheckKind;
+import ai.motoria.notary.domain.TransferParty;
 import ai.motoria.notary.dto.NotaryCaseDtos.CaseDetail;
 import ai.motoria.notary.dto.NotaryCaseDtos.CaseSummary;
 import ai.motoria.notary.dto.NotaryCaseDtos.CheckRequest;
@@ -11,6 +12,11 @@ import ai.motoria.notary.dto.NotaryCaseDtos.DiffView;
 import ai.motoria.notary.dto.NotaryCaseDtos.DocumentRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.DraftRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.EventView;
+import ai.motoria.notary.dto.NotaryCaseDtos.ExternalCaseCreated;
+import ai.motoria.notary.dto.NotaryCaseDtos.ExternalCaseRequest;
+import ai.motoria.notary.dto.NotaryCaseDtos.InviteLink;
+import ai.motoria.notary.dto.NotaryCaseDtos.NotaryCancelRequest;
+import ai.motoria.notary.dto.NotaryCaseDtos.ResendInviteRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.GenerateDraftRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.InvoiceRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.OfflinePaymentRequest;
@@ -21,6 +27,7 @@ import ai.motoria.notary.dto.NotaryCaseDtos.ScheduleRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.SignRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.TermsRequest;
 import ai.motoria.notary.dto.NotaryCaseDtos.UrlView;
+import ai.motoria.notary.service.ExternalCaseService;
 import ai.motoria.notary.service.NotaryCaseService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -53,6 +60,9 @@ public class NotaryCaseResource {
     @Inject
     NotaryCaseService service;
 
+    @Inject
+    ExternalCaseService externalService;
+
     @GET
     public List<CaseSummary> list(@QueryParam("stage") CaseStage stage,
                                   @QueryParam("due") @DefaultValue("false") boolean due) {
@@ -63,6 +73,33 @@ public class NotaryCaseResource {
     @Path("/{id}")
     public CaseDetail get(@PathParam("id") UUID id) {
         return service.get(id);
+    }
+
+    /**
+     * add-tramite-notarial-externo: the notary opens the file of a vehicle that was not sold through Motoria. The
+     * answer carries the invitation links of the two parties, shown only once.
+     */
+    @Audited
+    @POST
+    @Path("/external")
+    public ExternalCaseCreated openExternal(@Valid @NotNull ExternalCaseRequest request) {
+        return externalService.open(request);
+    }
+
+    @Audited
+    @POST
+    @Path("/{id}/invites/{party}/resend")
+    public InviteLink resendInvite(@PathParam("id") UUID id, @PathParam("party") TransferParty party,
+                                   @Valid ResendInviteRequest request) {
+        return externalService.resendInvite(id, party, request);
+    }
+
+    /** Only a file the notary opened (external); a transfer born from a listing answers TRANSFER_NOT_EXTERNAL. */
+    @Audited
+    @POST
+    @Path("/{id}/cancel")
+    public CaseDetail cancel(@PathParam("id") UUID id, @Valid @NotNull NotaryCancelRequest request) {
+        return externalService.cancel(id, request.reason());
     }
 
     @Audited

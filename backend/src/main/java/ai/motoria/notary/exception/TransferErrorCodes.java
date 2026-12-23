@@ -53,6 +53,29 @@ public final class TransferErrorCodes {
     public static final String CASE_FEES_UNDER_REVIEW = "CASE_FEES_UNDER_REVIEW";
     public static final String CASE_FEES_NOT_HELD = "CASE_FEES_NOT_HELD";
 
+    // add-tramite-notarial-externo
+    /** The notary cannot open files: not approved, suspended, a lapsed credential or a withdrawn consent. */
+    public static final String TRANSFER_EXTERNAL_NOT_ALLOWED = "TRANSFER_EXTERNAL_NOT_ALLOWED";
+    public static final String TRANSFER_EXTERNAL_DISABLED = "TRANSFER_EXTERNAL_DISABLED";
+    public static final String TRANSFER_EXTERNAL_INVALID = "TRANSFER_EXTERNAL_INVALID";
+    /** The notary already has an open file for this plate. */
+    public static final String TRANSFER_EXTERNAL_DUPLICATE = "TRANSFER_EXTERNAL_DUPLICATE";
+    public static final String TRANSFER_EXTERNAL_NOT_REASSIGNABLE = "TRANSFER_EXTERNAL_NOT_REASSIGNABLE";
+    /** Only a file the notary opened can be cancelled by the notary. */
+    public static final String TRANSFER_NOT_EXTERNAL = "TRANSFER_NOT_EXTERNAL";
+    /** The draft goes to the parties once both entered the file with their account. */
+    public static final String CASE_PARTIES_NOT_LINKED = "CASE_PARTIES_NOT_LINKED";
+    public static final String TRANSFER_INVITE_NOT_FOUND = "TRANSFER_INVITE_NOT_FOUND";
+    public static final String TRANSFER_INVITE_EXPIRED = "TRANSFER_INVITE_EXPIRED";
+    /** The invitation was already used by another account. */
+    public static final String TRANSFER_INVITE_USED = "TRANSFER_INVITE_USED";
+    /** This account cannot take that place: it is the notary, the other party, or the place is taken. */
+    public static final String TRANSFER_INVITE_NOT_USABLE = "TRANSFER_INVITE_NOT_USABLE";
+    /** The verified identity of the account is not the one the notary declared for this party. */
+    public static final String TRANSFER_INVITE_IDENTITY_MISMATCH = "TRANSFER_INVITE_IDENTITY_MISMATCH";
+    public static final String TRANSFER_INVITE_ALREADY_LINKED = "TRANSFER_INVITE_ALREADY_LINKED";
+    public static final String TRANSFER_INVITE_SEND_LIMIT = "TRANSFER_INVITE_SEND_LIMIT";
+
     private TransferErrorCodes() {
     }
 }

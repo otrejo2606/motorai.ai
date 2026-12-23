@@ -70,6 +70,46 @@ public class NotaryCaseSettings {
     @ConfigProperty(name = "motoria.notary.case.view-log-window", defaultValue = "PT15M")
     Duration viewLogWindow;
 
+    /** add-tramite-notarial-externo: notaries may open files of vehicles that were not sold through Motoria. */
+    @ConfigProperty(name = "motoria.notary.external.enabled", defaultValue = "true")
+    boolean externalEnabled;
+
+    /** How long the invitation link of a party works. */
+    @ConfigProperty(name = "motoria.notary.external.invite-ttl", defaultValue = "P14D")
+    Duration externalInviteTtl;
+
+    /** Links one invitation may get in all (the first one and the resends). */
+    @ConfigProperty(name = "motoria.notary.external.invite-max-sends", defaultValue = "5")
+    int externalInviteMaxSends;
+
+    /** Open external files one notary may have at once (a brake on abuse, not a business limit). */
+    @ConfigProperty(name = "motoria.notary.external.max-open-per-notary", defaultValue = "200")
+    int externalMaxOpenPerNotary;
+
+    @ConfigProperty(name = "motoria.notification.portal-base-url", defaultValue = "http://localhost:5173")
+    String portalBaseUrl;
+
+    public boolean externalEnabled() {
+        return externalEnabled;
+    }
+
+    public Duration externalInviteTtl() {
+        return externalInviteTtl;
+    }
+
+    public int externalInviteMaxSends() {
+        return Math.max(externalInviteMaxSends, 1);
+    }
+
+    public int externalMaxOpenPerNotary() {
+        return Math.max(externalMaxOpenPerNotary, 1);
+    }
+
+    /** Address of the portal without the final slash. */
+    public String portalBaseUrl() {
+        return portalBaseUrl.endsWith("/") ? portalBaseUrl.substring(0, portalBaseUrl.length() - 1) : portalBaseUrl;
+    }
+
     public List<CaseDocumentType> requiredDocuments() {
         List<CaseDocumentType> types = new ArrayList<>();
         for (String part : requiredDocuments.split(",")) {
@@ -167,6 +207,11 @@ public class NotaryCaseSettings {
         settings.digitalSignatureEnabled = false;
         settings.digitalSignatureProvider = "disabled";
         settings.viewLogWindow = Duration.ofMinutes(15);
+        settings.externalEnabled = true;
+        settings.externalInviteTtl = Duration.ofDays(14);
+        settings.externalInviteMaxSends = 5;
+        settings.externalMaxOpenPerNotary = 200;
+        settings.portalBaseUrl = "http://localhost:5173";
         return settings;
     }
 }

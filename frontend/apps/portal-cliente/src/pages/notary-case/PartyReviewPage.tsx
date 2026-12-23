@@ -17,7 +17,7 @@ import {
 } from '@motoria/api';
 import { Alert, Button, Dialog, ErrorAlert, FileField, Loading, TextAreaField, errorCode, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
-import { AcceptanceList, CostsTable, DeedDiff, DeedDocument, EventList, OtpBoxes, Pill, StageBar, documentTone, openSigned, useMoney } from './caseParts';
+import { AcceptanceList, CostsTable, DeedDiff, DeedDocument, EventList, ExternalNotice, OtpBoxes, Pill, StageBar, casePrice, documentTone, openSigned, useMoney } from './caseParts';
 import { defaultParty, latestByType, mmss, myAcceptance, secondsLeft, viewerParty } from './caseLogic';
 import './notaryCase.css';
 
@@ -73,6 +73,7 @@ function Review({ detail }: { detail: CaseDetail }) {
         </div>
       </header>
 
+      {detail.origin === 'EXTERNAL' ? <ExternalNotice /> : null}
       <div className="m-ncase-party-grid">
         <div className="m-ncase-party-main">
           <section className="m-ncase-card m-ncase-summary-card">
@@ -83,7 +84,7 @@ function Review({ detail }: { detail: CaseDetail }) {
               </div>
               <div>
                 <dt>{t('notaryCase.review.price')}</dt>
-                <dd>{money(detail.terms.agreedPrice ?? detail.vehicle.listingPrice)}</dd>
+                <dd>{casePrice(detail, money, format.price)}</dd>
               </div>
               <div>
                 <dt>{t('notaryCase.review.notary')}</dt>

@@ -3894,7 +3894,16 @@ export const es = {
       close: 'Cerrar',
       consents: 'Autorizaciones: comprador {{buyer}}, vendedor {{seller}}',
       done: 'Cambio guardado.',
+      originFilter: 'Origen',
+      allOrigins: 'Todos los orígenes',
+      origin: 'Origen',
+      plate: 'placa {{plate}}',
+      externalNote:
+        'Trámite externo: lo abrió la notaría para un vehículo que no se vendió en Motoria. Motoria no verificó el vehículo y no puede reasignarlo a otra notaría.',
     },
+    origin: { LISTING: 'Venta en Motoria', EXTERNAL: 'Trámite externo' },
+    externalNotice:
+      'Trámite externo: este vehículo no se vendió en Motoria y no tiene sello ni certificación de Motoria. Lo lleva la notaría que lo invitó.',
   },
   safePoints: {
     title: 'Puntos seguros',

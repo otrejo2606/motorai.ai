@@ -1126,3 +1126,38 @@ textarea.m-ncase-editor {
     margin-left: 0;
   }
 }
+
+/* Trámite externo (add-tramite-notarial-externo) */
+.m-ncase-external {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.m-ncase-external__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px 16px;
+  margin-top: 12px;
+}
+
+.m-ncase-invites {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 16px;
+}
+
+.m-ncase-invite {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--nc-line);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.m-ncase-invite input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}

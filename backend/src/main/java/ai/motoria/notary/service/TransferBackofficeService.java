@@ -7,6 +7,7 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.notary.domain.NotaryApplication;
 import ai.motoria.notary.domain.CaseAction;
+import ai.motoria.notary.domain.TransferOrigin;
 import ai.motoria.notary.domain.TransferRequest;
 import ai.motoria.notary.domain.TransferStatus;
 import ai.motoria.notary.dto.AssignableNotaryResponse;
@@ -62,15 +63,29 @@ public class TransferBackofficeService {
     @Inject
     CaseFeesService caseFees;
 
+    @Inject
+    CaseParties caseParties;
+
     /**
      * @param status null lists the open ones (not registered nor cancelled), the oldest change first
      */
     @Transactional
     public PageResponse<TransferResponse> list(TransferStatus status, int page, int size) {
+        return list(status, null, page, size);
+    }
+
+    /**
+     * @param origin null lists every origin; EXTERNAL only the files the notaries opened for vehicles that were not
+     *               sold through Motoria (add-tramite-notarial-externo)
+     */
+    @Transactional
+    public PageResponse<TransferResponse> list(TransferStatus status, TransferOrigin origin, int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
         Set<TransferStatus> statuses = status == null ? TransferStatus.OPEN : EnumSet.of(status);
-        PanacheQuery<TransferRequest> query = transferRepository.pageByStatuses(statuses, safePage, safeSize);
+        PanacheQuery<TransferRequest> query = origin == null
+                ? transferRepository.pageByStatuses(statuses, safePage, safeSize)
+                : transferRepository.pageByStatusesAndOrigin(statuses, origin, safePage, safeSize);
         return new PageResponse<>(views.forBackoffice(query.list()), safePage, safeSize, query.count());
     }
 
@@ -78,6 +93,10 @@ public class TransferBackofficeService {
     @Transactional
     public List<AssignableNotaryResponse> assignableNotaries(UUID transferId) {
         TransferRequest transfer = find(transferId);
+        if (transfer.isExternal()) {
+            // The parties chose their notary outside Motoria: nobody else can take the file.
+            return List.of();
+        }
         LocalDate today = settings.today();
         return transferRepository.listActiveNotaries(transfer.getCountryCode()).stream()
                 .filter(application -> application.isAssignable(today))
@@ -120,6 +139,9 @@ public class TransferBackofficeService {
         transferRepository.lockForUpdate(transfer);
         transfer.cancel(reason, true, actor(), Instant.now());
         caseFees.refundOnCancel(transfer, actor(), CaseAccess.MOTORIA);
+        if (transfer.isExternal()) {
+            caseParties.forgetUnlinked(transfer);
+        }
         return views.forBackoffice(transfer);
     }
 

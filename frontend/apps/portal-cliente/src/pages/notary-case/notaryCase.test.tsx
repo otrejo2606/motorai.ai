@@ -246,3 +246,30 @@ describe('revision del borrador por la parte', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
+
+// ---------- Expediente de un trámite externo visto por la parte (add-tramite-notarial-externo) ----------
+
+describe('expediente externo visto por una parte', () => {
+  it('avisa que el vehículo no tiene sello ni certificación de Motoria', () => {
+    current = detail({ origin: 'EXTERNAL' });
+    showReview();
+    expect(screen.getByRole('note').textContent).toContain('Vehículo sin sello ni certificación de Motoria.');
+  });
+
+  it('no muestra ese aviso en un expediente de una venta en Motoria', () => {
+    current = detail();
+    showReview();
+    expect(screen.queryByText('Vehículo sin sello ni certificación de Motoria.')).toBeNull();
+  });
+
+  it('muestra el precio declarado en su moneda mientras no haya precio pactado', () => {
+    current = detail({
+      origin: 'EXTERNAL',
+      terms: { agreedPrice: null, fiscalValue: null, costPayer: 'BUYER', feeOverride: null, feeOverrideReason: null, feeReviewStatus: null, feeReviewNote: null },
+      vehicle: { plate: 'DEMO472', brand: 'Toyota', style: null, model: 'Hilux', year: '2020', vin: null, color: null, listingPrice: 25000, listingCurrency: 'USD' },
+    });
+    showReview();
+    expect(screen.getByText(/(USD|\$)\s*25\D?000/)).toBeTruthy();
+    expect(screen.queryByText(/₡\s*25\D?000$/)).toBeNull();
+  });
+});

@@ -9,11 +9,17 @@ import ai.motoria.notary.domain.CheckStatus;
 import ai.motoria.notary.domain.OtpChannel;
 import ai.motoria.notary.domain.SigningMode;
 import ai.motoria.notary.domain.TextDiff;
+import ai.motoria.notary.domain.TransferOrigin;
 import ai.motoria.notary.domain.TransferStatus;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -34,19 +40,60 @@ public final class NotaryCaseDtos {
 
     // Views -------------------------------------------------------------------------------------------------------
 
+    /**
+     * @param origin        LISTING or EXTERNAL (add-tramite-notarial-externo)
+     * @param partiesLinked how many of the two parties entered the file with their account (always 2 for LISTING)
+     */
     public record CaseSummary(UUID id, String caseNumber, String title, String plate, TransferStatus status,
                               CaseStage stage, Instant scheduledAt, int acceptedCount, Integer reviewVersion,
                               long openChangeRequests, long documentsToReview, String sellerName, String buyerName,
-                              String notaryName, Instant statusChangedAt, Instant createdAt) {
+                              String notaryName, Instant statusChangedAt, Instant createdAt, TransferOrigin origin,
+                              int partiesLinked) {
     }
 
+    /**
+     * @param origin  LISTING or EXTERNAL. An EXTERNAL file is of a vehicle that was not sold through Motoria: its data
+     *                is what the notary declared and nothing of it carries Motoria's seal or certification
+     * @param invites the invitations of an EXTERNAL file, only for its notary and the backoffice (empty otherwise)
+     */
     public record CaseDetail(UUID id, String caseNumber, String title, TransferStatus status, CaseStage stage,
                              String viewerRole, Instant createdAt, Instant statusChangedAt, String cancellationReason,
                              VehicleView vehicle, PartyView seller, PartyView buyer, TransferNotaryResponse notary,
                              TermsView terms, List<CheckView> checks, List<DocumentView> documents,
                              List<CaseDocumentType> requiredDocuments, DraftView draft, AcceptanceView acceptance,
                              FeesView fees, SigningView signing, RegistryView registry,
-                             List<ChangeRequestView> changeRequests, long eventCount, List<String> actions) {
+                             List<ChangeRequestView> changeRequests, long eventCount, List<String> actions,
+                             TransferOrigin origin, List<InviteView> invites) {
+    }
+
+    /**
+     * Invitation of a party of an EXTERNAL file. {@code state}: PENDING, EXPIRED or LINKED. The e-mail and the phone
+     * are the ones the notary declared.
+     */
+    public record InviteView(String party, String state, String email, String phone, Instant lastSentAt,
+                             Instant expiresAt, int sendsLeft, Instant linkedAt) {
+    }
+
+    /**
+     * The link of an invitation, shown to the notary only in the answer that creates it (Motoria keeps its hash, not
+     * the link). {@code emailed}: Motoria also sent it to the party's e-mail.
+     */
+    public record InviteLink(String party, String url, Instant expiresAt, boolean emailed) {
+    }
+
+    public record ExternalCaseCreated(UUID id, String caseNumber, List<InviteLink> invites) {
+    }
+
+    /**
+     * What a person sees of an invitation before accepting it. {@code state}: OPEN, or LINKED when this same account
+     * already used it ({@code transferId} is then the file to open). No identity number in clear, no contact data.
+     */
+    public record InvitePreview(String state, UUID transferId, String caseNumber, String party, String invitedName,
+                                String maskedIdNumber, String notaryName, String officeName, String plate,
+                                String brand, String model, Integer year, String consentVersion, Instant expiresAt) {
+    }
+
+    public record InviteAccepted(UUID transferId, String party) {
     }
 
     public record VehicleView(String plate, String brand, String style, String model, String year, String vin,
@@ -54,11 +101,13 @@ public final class NotaryCaseDtos {
     }
 
     /**
+     * @param linked   the party has an account in the file (always true for LISTING; false for a party of an EXTERNAL
+     *                 file that has not accepted the invitation: its data is then what the notary declared)
      * @param idNumber full number only for the notary (with the party's consent) and the backoffice; the other party
      *                 and the party itself see it masked
      */
     public record PartyView(String role, String fullName, String idType, String idNumber, boolean identityVerified,
-                            boolean consentInForce, TransferContactResponse contact) {
+                            boolean consentInForce, TransferContactResponse contact, boolean linked) {
     }
 
     /**
@@ -213,6 +262,51 @@ public final class NotaryCaseDtos {
     public record RegistryRequest(@NotNull @Pattern(regexp = "PRESENT|DEFECTIVE|REGISTER") String action,
                                   @Size(max = 40) String presentationNumber, @NotNull LocalDate date,
                                   @Size(max = 2000) String defects) {
+    }
+
+    // add-tramite-notarial-externo ---------------------------------------------------------------------------------
+
+    /** A party as the notary declares it. The number is validated by type in the service. */
+    public record ExternalPartyRequest(@NotBlank @Size(max = 160) String fullName,
+                                       @NotBlank @Pattern(regexp = "NATIONAL_ID|RESIDENT_ID|PASSPORT") String idType,
+                                       @NotBlank @Size(max = 30) String idNumber,
+                                       @NotBlank @Email @Size(max = 254) String email,
+                                       @Pattern(regexp = "\\+?[0-9][0-9 ()-]{6,18}[0-9]") String phone) {
+    }
+
+    /**
+     * @param partiesAuthorized the notary declares that both parties authorised sharing these data with Motoria to
+     *                          invite them (Ley 8968); must be true
+     */
+    public record ExternalCaseRequest(@NotBlank @Size(max = 20) String plate,
+                                      @NotBlank @Size(max = 80) String brand,
+                                      @NotBlank @Size(max = 80) String model,
+                                      @NotNull @Min(1900) @Max(2100) Integer year,
+                                      @NotNull @Positive @Digits(integer = 16, fraction = 2) BigDecimal declaredPrice,
+                                      @NotBlank @Pattern(regexp = "CRC|USD") String currency,
+                                      TransferCostPayer costPayer,
+                                      @NotNull @Valid ExternalPartyRequest seller,
+                                      @NotNull @Valid ExternalPartyRequest buyer,
+                                      @NotNull Boolean partiesAuthorized) {
+    }
+
+    /** A new link for a party, optionally to a corrected e-mail or phone. */
+    public record ResendInviteRequest(@Email @Size(max = 254) String email,
+                                      @Pattern(regexp = "\\+?[0-9][0-9 ()-]{6,18}[0-9]") String phone) {
+    }
+
+    public record InviteTokenRequest(@NotBlank @Size(min = 20, max = 100) @Pattern(regexp = "[A-Za-z0-9_-]+") String token) {
+    }
+
+    /**
+     * @param consent        true: the person consents to share their data with the notary of the file (Ley 8968)
+     * @param consentVersion version of the consent text the person read
+     */
+    public record AcceptInviteRequest(@NotBlank @Size(min = 20, max = 100) @Pattern(regexp = "[A-Za-z0-9_-]+") String token,
+                                      @NotNull Boolean consent, @NotBlank @Size(max = 20) String consentVersion) {
+    }
+
+    public record NotaryCancelRequest(@NotBlank @Size(max = 500) String reason) {
     }
 
     public record TemplateRequest(@NotBlank @Size(max = 120) String name, @Size(max = 500) String description,

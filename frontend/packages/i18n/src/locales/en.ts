@@ -3887,7 +3887,16 @@ export const en: Messages = {
       close: 'Close',
       consents: 'Authorizations: buyer {{buyer}}, seller {{seller}}',
       done: 'Change saved.',
+      originFilter: 'Origin',
+      allOrigins: 'All origins',
+      origin: 'Origin',
+      plate: 'plate {{plate}}',
+      externalNote:
+        'External file: opened by the notary for a vehicle that was not sold on Motoria. Motoria did not verify the vehicle and cannot reassign it to another notary.',
     },
+    origin: { LISTING: 'Sale on Motoria', EXTERNAL: 'External file' },
+    externalNotice:
+      'External file: this vehicle was not sold on Motoria and has no Motoria seal or certification. It is handled by the notary who invited you.',
   },
   safePoints: {
     title: 'Safe points',

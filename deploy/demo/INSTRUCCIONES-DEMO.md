@@ -301,6 +301,10 @@ docker compose up -d --no-build portal backoffice
 3. **Notarios:** con `notario@motoria.demo` → **Expedientes** y **Plantillas**. El expediente sigue borrador → aceptación
    de comprador y vendedor (ligada a la versión del borrador) → firma con código OTP. La firma GAUDI está como puerto
    desactivado hasta tener el convenio con el BCCR.
+   **Trámite externo:** en **Expedientes** → **Nuevo trámite externo** la notaría abre un expediente para un vehículo que
+   no se vendió en Motoria (sin sello ni certificación de Motoria) e invita a las partes. El expediente de ejemplo
+   TR-2026-0143 (placa ficticia DEMO471) tiene al vendedor ya vinculado y a la compradora invitada; para probar la
+   aceptación entre con `comprador@motoria.demo` y abra `/transfers/invite#demo-invitacion-tramite-externo-0143`.
 4. **Ubicación:** al publicar, el cantón es obligatorio. En la ficha se ve «Escazú, San José» y, si el comprador
    permite su ubicación, «a ~N km de usted». La importación por CSV de agencias no lo exige por ahora.
 
