@@ -3,3 +3,4 @@ node_modules
 **/dist
 **/*.test.ts
 **/*.test.tsx
+e2e

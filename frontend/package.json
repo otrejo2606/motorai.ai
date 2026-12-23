@@ -15,7 +15,8 @@
     "dev:backoffice": "npm run dev --workspace @motoria/backoffice",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "node --test --test-concurrency=1 \"e2e/tests/*.e2e.js\""
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.0",
