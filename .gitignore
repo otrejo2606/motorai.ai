@@ -6,3 +6,6 @@
 
 # Semillas locales con datos reales o de terceros: nunca al repositorio.
 deploy/demo/seed/local/*.sql
+
+# Claves locales del demo (Google, Facebook): nunca al repositorio.
+deploy/demo/docker-compose.override.yml

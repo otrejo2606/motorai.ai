@@ -1,0 +1,14 @@
+# Ingreso con Google y Facebook en el demo.
+# 1. Copie este archivo como docker-compose.override.yml (junto a docker-compose.yml). Ese archivo NO se sube al repositorio.
+# 2. Reemplace los valores con sus propias credenciales de prueba.
+# 3. docker compose up -d --force-recreate keycloak
+services:
+  keycloak:
+    environment:
+      MOTORIA_GOOGLE_ENABLED: "true"
+      MOTORIA_GOOGLE_CLIENT_ID: "PEGUE-AQUI-SU-ID.apps.googleusercontent.com"
+      MOTORIA_GOOGLE_CLIENT_SECRET: "PEGUE-AQUI-SU-SECRETO"
+      # Quite el # de las tres líneas siguientes cuando tenga la app de Facebook.
+      # MOTORIA_FACEBOOK_ENABLED: "true"
+      # MOTORIA_FACEBOOK_CLIENT_ID: "PEGUE-AQUI-EL-ID-DE-LA-APP"
+      # MOTORIA_FACEBOOK_CLIENT_SECRET: "PEGUE-AQUI-EL-SECRETO-DE-LA-APP"
