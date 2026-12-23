@@ -62,6 +62,12 @@ public final class PostgresIt {
         @Override
         public Map<String, String> getConfigOverrides() {
             Map<String, String> overrides = new HashMap<>();
+            String configured = System.getenv(URL_VARIABLE);
+            if (configured == null || configured.isBlank()) {
+                // Quarkus reads the profile while JUnit discovers the classes, also in the normal `mvn test`, where
+                // these tests are excluded by tag and never start: nothing to override there, and nothing to fail.
+                return overrides;
+            }
             overrides.put("quarkus.datasource.jdbc.url", url());
             overrides.put("quarkus.datasource.username", user());
             overrides.put("quarkus.datasource.password", password());
