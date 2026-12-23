@@ -474,7 +474,8 @@ export function SearchPage() {
     panelRef.current?.scrollTo?.({ top: 0 });
   }, [split, openId]);
 
-  // ↑/↓ pasan al anterior/siguiente (si el foco no esta en un campo ni hay un dialogo abierto); Esc cierra el panel.
+  // ↑/↓ pasan al anterior/siguiente (con el foco en la lista o el panel, o sin foco; nunca en un campo ni con un
+  // dialogo abierto); Esc cierra el panel.
   useSplitKeyboard(split, visibleIds, openId, open, close);
 
   // Altura de la cabecera del sitio: la barra de filtros y el panel quedan pegados justo debajo.
