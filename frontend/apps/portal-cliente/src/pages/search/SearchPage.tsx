@@ -51,8 +51,15 @@ import {
   toggle,
   type SearchState,
 } from './searchState';
-import { FROM_SEARCH_STATE, saveSearchResults, shouldRestoreSearchScroll, useSearchReturnMemory } from './searchReturn';
-import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard } from './openListing';
+import {
+  FROM_SEARCH_STATE,
+  rememberGridScroll,
+  saveSearchResults,
+  shouldRestoreSearchScroll,
+  useGridScrollMemory,
+  useSearchReturnMemory,
+} from './searchReturn';
+import { OPEN_PARAM, afterRemoval, useOpenListing, useSplitKeyboard, withOpenId } from './openListing';
 import { useHiddenListings, useHiddenListingsSync } from './hiddenListings';
 import { NotInterestedButton, ResultCard, listingName } from './ResultCard';
 import { DetailPanel } from './DetailPanel';
@@ -418,6 +425,14 @@ export function SearchPage() {
     ready,
     shouldRestoreSearchScroll(location.state, navigationType, location.key),
   );
+  // Abrir un carro en el panel cambia la cuadrícula por una columna: al cerrarlo se vuelve a donde iba la cuadrícula.
+  const gridQuery = useMemo(() => withOpenId(new URLSearchParams(urlKey), null).toString(), [urlKey]);
+  const gridUrl = '/search' + (gridQuery ? '?' + gridQuery : '');
+  useGridScrollMemory(gridUrl, split);
+  const openFromGrid = (id: string) => {
+    rememberGridScroll(gridUrl);
+    open(id);
+  };
 
   // La ficha muestra «← N resultados» y «‹ Anterior · k de N · Siguiente ›» con los anuncios de esta pagina.
   const pageOffset = listings.data ? listings.data.page * listings.data.size : 0;
@@ -778,7 +793,7 @@ export function SearchPage() {
                     <Fragment key={listing.id}>
                       <ListingCard
                         listing={listing}
-                        onOpen={isWide ? open : undefined}
+                        onOpen={isWide ? openFromGrid : undefined}
                         linkState={FROM_SEARCH_STATE}
                         extraActions={
                           <NotInterestedButton name={name} className="m-fav m-fav--compact" onClick={() => hideListing(listing, name)} />

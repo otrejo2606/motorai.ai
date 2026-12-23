@@ -38,7 +38,10 @@ describe('vuelta a la busqueda desde el detalle', () => {
     expect(shouldRestoreSearchScroll(null, 'PUSH', 'k3x9a1')).toBe(false);
     expect(shouldRestoreSearchScroll(null, 'REPLACE', 'k3x9a1')).toBe(false);
     // Primera carga de la página (o recarga): react-router la marca con la clave «default».
-    expect(shouldRestoreSearchScroll(null, 'POP', 'default')).toBe(false);
+    expect(shouldRestoreSearchScroll(null, 'POP', 'default', false)).toBe(false);
+    // Quien entró directo a /search, abrió una ficha y vuelve con Atrás cae en esa misma entrada «default».
+    expect(shouldRestoreSearchScroll(null, 'POP', 'default', true)).toBe(true);
+    expect(shouldRestoreSearchScroll(null, 'PUSH', 'default', true)).toBe(false);
     // Los enlaces que lo piden siguen restaurando aunque sean una navegación nueva.
     expect(shouldRestoreSearchScroll({ restoreSearchScroll: true }, 'PUSH', 'k3x9a1')).toBe(true);
   });
