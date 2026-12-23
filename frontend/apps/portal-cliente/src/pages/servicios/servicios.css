@@ -744,6 +744,20 @@
   margin: 8px 0 4px;
 }
 
+/* Región viva de la agenda: siempre en el DOM (para que el lector de pantalla anuncie los cambios), sin ocupar
+   espacio mientras está vacía. */
+.m-svc-slots__status {
+  margin: 0;
+}
+
+.m-svc-slots__status:not(:empty) {
+  margin: 0 0 6px;
+}
+
+.m-svc-slots .m-alert {
+  margin: 0 0 8px;
+}
+
 .m-svc-thumbs {
   display: flex;
   gap: 6px;

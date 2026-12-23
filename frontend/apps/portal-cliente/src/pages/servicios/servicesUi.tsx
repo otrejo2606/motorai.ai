@@ -18,7 +18,7 @@ import {
   type VehicleRef,
   type VehicleSize,
 } from '@motoria/api';
-import { COSTA_RICA_TIME_ZONE, useFormat } from '@motoria/ui';
+import { Alert, Button, COSTA_RICA_TIME_ZONE, useFormat } from '@motoria/ui';
 import { withReturnTo } from '../payments/paymentReturn';
 import './servicios.css';
 
@@ -337,6 +337,8 @@ export function SlotPicker({
   const initial = firstSlot ? new Intl.DateTimeFormat('en-CA', { timeZone: COSTA_RICA_TIME_ZONE }).format(new Date(firstSlot)) : days[0]!;
   const [day, setDay] = useState<string>(days.includes(initial) ? initial : days[0]!);
   const availability = useServiceAvailability(serviceId, day);
+  // Sin datos y con error: la agenda no se pudo consultar (no confundir con una agenda sin cupo).
+  const failed = availability.isError && !availability.data;
   const locale = i18n.language === 'en' ? 'en-US' : 'es-CR';
   const dayLabel = (value: string) =>
     new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(value + 'T12:00:00Z'));
@@ -361,8 +363,19 @@ export function SlotPicker({
         ))}
       </div>
       <p className="m-svc-slots__label">{t('carServices.detail.slots')}</p>
-      {availability.isLoading ? <p className="m-svc-muted">…</p> : null}
-      {availability.data && availability.data.slots.length === 0 ? <p className="m-svc-muted">{t('carServices.detail.noSlots')}</p> : null}
+      {/* Tres estados distintos (F16): consultando, fallo recuperable y agenda sin cupo. Un fallo no es «sin horas». */}
+      <p className="m-svc-muted m-svc-slots__status" role="status" aria-live="polite">
+        {availability.isLoading ? t('carServices.detail.slotsLoading') : ''}
+        {!failed && availability.data && availability.data.slots.length === 0 ? t('carServices.detail.noSlots') : ''}
+      </p>
+      {failed ? (
+        <Alert tone="error" title={t('carServices.detail.slotsError')}>
+          <p>{t('carServices.detail.slotsErrorHint')}</p>
+          <Button variant="secondary" loading={availability.isFetching} onClick={() => void availability.refetch()}>
+            {t('carServices.detail.slotsRetry')}
+          </Button>
+        </Alert>
+      ) : null}
       <div className="m-svc-slots__times" role="group" aria-label={t('carServices.detail.slots')}>
         {(availability.data?.slots ?? []).map((slot) => (
           <button
