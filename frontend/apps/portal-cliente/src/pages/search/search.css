@@ -36,6 +36,9 @@
   grid-template-columns: 1fr;
   gap: 24px;
   align-items: start;
+  /* Al filtrar, las listas se reordenan y los resultados cambian: sin esto el navegador «sigue» a un elemento que se
+     movió y desplaza la página, y el control que la persona está arrastrando se le escapa del cursor. */
+  overflow-anchor: none;
 }
 
 @media (min-width: 960px) {
@@ -68,6 +71,8 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
+  /* Alto fijo: «Limpiar filtros» aparece y desaparece sin mover los filtros de abajo. */
+  min-height: 44px;
 }
 
 .m-search-aside__title {
