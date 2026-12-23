@@ -13,7 +13,9 @@ public enum ServiceCategory {
     WRAP(BookingMode.QUOTE, true),
     TINT_PPF(BookingMode.BOOK, true),
     INSTALLATION(BookingMode.BOOK, false),
-    PHOTO_SESSION(BookingMode.BOOK, false);
+    PHOTO_SESSION(BookingMode.BOOK, false),
+    /** Mechanical maintenance of a workshop (add-costo-de-uso): oil change, brakes, tune-up... See MaintenanceKind. */
+    MAINTENANCE(BookingMode.BOOK, true);
 
     private final BookingMode mode;
     private final boolean tab;
@@ -47,7 +49,7 @@ public enum ServiceCategory {
             case "BODY_PAINT" -> Set.of(BODY_PAINT);
             case "WRAP" -> Set.of(WRAP);
             case "TINT_PPF" -> Set.of(TINT_PPF);
-            case "WORKSHOP" -> Set.of(INSTALLATION, BODY_PAINT);
+            case "WORKSHOP" -> Set.of(INSTALLATION, BODY_PAINT, MAINTENANCE);
             case "PHOTO_CENTER" -> Set.of(PHOTO_SESSION);
             default -> Set.of();
         };

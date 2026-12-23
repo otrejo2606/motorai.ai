@@ -22,6 +22,9 @@ public final class AiErrorCodes {
     public static final String REFERENCE_PRICE_IMPORT_INVALID = "REFERENCE_PRICE_IMPORT_INVALID";
     public static final String RUNNING_COST_INVALID = "RUNNING_COST_INVALID";
     public static final String RUNNING_COST_NOT_FOUND = "RUNNING_COST_NOT_FOUND";
+    /** Line of the reference maintenance plan not valid; details name the problems (scope, yearRange, interval...). */
+    public static final String MAINTENANCE_PLAN_INVALID = "MAINTENANCE_PLAN_INVALID";
+    public static final String MAINTENANCE_PLAN_NOT_FOUND = "MAINTENANCE_PLAN_NOT_FOUND";
     public static final String AI_INFERENCE_NOT_FOUND = "AI_INFERENCE_NOT_FOUND";
     public static final String PRICING_USE_CASE_INVALID = "PRICING_USE_CASE_INVALID";
 

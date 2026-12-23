@@ -9,6 +9,8 @@ import ai.motoria.ai.service.ComparisonService;
 import ai.motoria.ai.service.FairPriceEstimate;
 import ai.motoria.ai.service.FairPriceResult;
 import ai.motoria.ai.service.FairPriceService;
+import ai.motoria.ai.service.MaintenancePlanService;
+import ai.motoria.ai.service.OwnershipCostService;
 import ai.motoria.ai.service.PricingInferenceQueryService;
 import ai.motoria.ai.service.RecommendationService;
 import ai.motoria.ai.service.ReferencePriceService;
@@ -66,6 +68,12 @@ class PricingResourceTest {
 
     @InjectMock
     RunningCostService runningCostService;
+
+    @InjectMock
+    OwnershipCostService ownershipCostService;
+
+    @InjectMock
+    MaintenancePlanService maintenancePlanService;
 
     @InjectMock
     PricingInferenceQueryService pricingInferenceQueryService;
@@ -306,6 +314,81 @@ class PricingResourceTest {
                 .get("/admin/pricing/running-costs")
                 .then()
                 .statusCode(200);
+    }
+
+    @Test
+    void runningCostsOfAListingShouldBePublicWithItsSourceAndAssumptions() {
+        UUID listingId = UUID.randomUUID();
+        when(ownershipCostService.forListing(listingId)).thenReturn(new PricingViews.OwnershipCost(listingId,
+                "GASOLINE",
+                new PricingViews.Consumption("EPA", "NO_TRANSMISSION", true, 2019, 2, new BigDecimal("11.1"),
+                        new BigDecimal("14.6"), new BigDecimal("12.5"), new BigDecimal("9.0"), new BigDecimal("6.8"),
+                        new BigDecimal("8.0"), null, null, null),
+                new PricingViews.FuelCostEstimate("GASOLINE", new BigDecimal("700"), "LITER", "CRC",
+                        java.time.LocalDate.of(2026, 1, 1), "Ejemplo", 15000, new BigDecimal("70000"),
+                        new BigDecimal("840000")),
+                new PricingViews.Maintenance("SUV", 3, List.of(new PricingViews.MaintenanceServicePrice("OIL_CHANGE",
+                        new BigDecimal("34000"), new BigDecimal("42000"), new BigDecimal("46000"), 3, "CRC")), 1,
+                        List.of(), null)));
+
+        given()
+                .when()
+                .get("/pricing/listings/" + listingId + "/running-costs")
+                .then()
+                .statusCode(200)
+                .body("consumption.source", equalTo("EPA"))
+                .body("consumption.matchLevel", equalTo("NO_TRANSMISSION"))
+                .body("consumption.approximate", equalTo(true))
+                .body("consumption.combinedKml", equalTo(12.5f))
+                .body("consumption.combinedL100", equalTo(8.0f))
+                .body("fuelCost.monthly", equalTo(70000))
+                .body("fuelCost.annualKm", equalTo(15000))
+                .body("fuelCost.priceDate", equalTo("2026-01-01"))
+                .body("maintenance.services[0].kind", equalTo("OIL_CHANGE"))
+                .body("maintenance.services[0].workshops", equalTo(3))
+                .body("maintenance.withheld", equalTo(1));
+    }
+
+    @Test
+    void maintenancePlansAndTheCostConfigShouldBeOnlyForTheAdmin() {
+        given().when().get("/admin/pricing/maintenance-plans").then().statusCode(401);
+        given().when().get("/admin/pricing/running-costs/config").then().statusCode(401);
+    }
+
+    @Test
+    @TestSecurity(user = "admin-1", roles = "ADMIN")
+    void adminShouldLoadAMaintenancePlanLineAndReadTheCostConfig() {
+        when(maintenancePlanService.list(any(), anyBoolean(), anyInt(), anyInt()))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0L));
+        when(maintenancePlanService.config()).thenReturn(new PricingViews.OwnershipCostConfig(15000, "CRC", null,
+                null, null, null, null));
+
+        given().when().get("/admin/pricing/maintenance-plans").then().statusCode(200);
+        given().when().get("/admin/pricing/running-costs/config").then().statusCode(200)
+                .body("annualKm", equalTo(15000))
+                .body("gasolinePrice", org.hamcrest.Matchers.nullValue());
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"vehicleSize": "SUV", "serviceKind": "OIL_CHANGE", "intervalKm": 10000, "costMin": 30000,
+                         "costMax": 45000, "currency": "CRC", "sourceName": "Manual del propietario",
+                         "sourceDate": "2026-11-30"}
+                        """)
+                .when()
+                .post("/admin/pricing/maintenance-plans")
+                .then()
+                .statusCode(201);
+        // A kind outside the list never reaches the service.
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"vehicleSize": "SUV", "serviceKind": "PAINT", "intervalKm": 10000, "costMin": 30000,
+                         "costMax": 45000, "currency": "CRC", "sourceName": "x", "sourceDate": "2026-11-30"}
+                        """)
+                .when()
+                .post("/admin/pricing/maintenance-plans")
+                .then()
+                .statusCode(400);
     }
 
     private static String referencePriceBody() {

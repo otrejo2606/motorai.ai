@@ -2,6 +2,7 @@ package ai.motoria.ai.service;
 
 import ai.motoria.ai.repository.RunningCostRepository;
 import ai.motoria.common.exception.MotoriaException;
+import ai.motoria.common.port.FuelEconomyPort;
 import ai.motoria.common.port.VehiclePricingPort;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,6 +24,9 @@ public class VehiclePricingPortAdapter implements VehiclePricingPort {
 
     @Inject
     RunningCostRepository runningCostRepository;
+
+    @Inject
+    FuelEconomyPort fuelEconomyPort;
 
     @Override
     public Optional<FairPrice> fairPrice(UUID listingId) {
@@ -54,8 +58,26 @@ public class VehiclePricingPortAdapter implements VehiclePricingPort {
         if (countryCode == null || brand == null || model == null || modelYear == null) {
             return Optional.empty();
         }
-        return runningCostRepository.findFor(countryCode, brand, model, modelYear)
-                .map(cost -> new RunningCost(cost.getKmPerLiter(), cost.getMaintenancePerYear(), cost.getCurrency(),
-                        cost.getSourceName(), cost.getSourceDate()));
+        ai.motoria.ai.domain.RunningCost loaded = runningCostRepository
+                .findFor(countryCode, brand, model, modelYear).orElse(null);
+        if (loaded != null && loaded.getKmPerLiter() != null) {
+            return Optional.of(new RunningCost(loaded.getKmPerLiter(), loaded.getMaintenancePerYear(),
+                    loaded.getCurrency(), loaded.getSourceName(), loaded.getSourceDate()));
+        }
+        // Without a consumption of the ADMIN: the reference of the EPA for the make, model and year. The report knows
+        // neither the engine nor the gearbox, so the answer is at best of an approximate version.
+        FuelEconomyPort.Reference reference = fuelEconomyPort.find(new FuelEconomyPort.Vehicle(brand, model, null,
+                modelYear, null, null, null, null)).filter(found -> found.combinedKml() != null).orElse(null);
+        if (loaded == null && reference == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new RunningCost(
+                reference == null ? null : reference.combinedKml(),
+                loaded == null ? null : loaded.getMaintenancePerYear(),
+                loaded == null ? null : loaded.getCurrency(),
+                loaded == null ? null : loaded.getSourceName(),
+                loaded == null ? null : loaded.getSourceDate(),
+                reference == null ? null : reference.source(),
+                reference != null));
     }
 }

@@ -87,6 +87,6 @@ class PartnerServicesServiceTest {
     private static ServiceRequests.SaveService save(UUID partnerId, ServiceCategory category) {
         return new ServiceRequests.SaveService(partnerId, category, "Detailing completo", null,
                 List.of("Lavado"), null, 180, CarServiceTestData.prices(35000, 40000, 48000, 55000, 62000), false,
-                null, List.of(), List.of(), List.of(), 10);
+                null, List.of(), List.of(), List.of(), 10, null);
     }
 }

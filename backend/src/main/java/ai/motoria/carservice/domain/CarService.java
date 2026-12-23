@@ -94,6 +94,11 @@ public class CarService extends AuditableEntity {
     @Column(name = "install_categories", nullable = false, columnDefinition = "jsonb")
     private List<String> installCategories = new ArrayList<>();
 
+    /** Which maintenance it is; only (and always) in the category MAINTENANCE (V123). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "maintenance_kind", length = 30)
+    private MaintenanceKind maintenanceKind;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 10)
     private ServiceStatus status;
@@ -113,7 +118,16 @@ public class CarService extends AuditableEntity {
     public record Data(ServiceCategory category, String title, String summary, List<String> includes, String warranty,
                        int durationMinutes, Map<VehicleSize, BigDecimal> prices, boolean mobileAvailable,
                        BigDecimal mobileSurcharge, List<Color> colors, List<WrapFinish> finishes,
-                       List<String> installCategories, int sortOrder) {
+                       List<String> installCategories, int sortOrder, MaintenanceKind maintenanceKind) {
+
+        /** Every category but MAINTENANCE: no maintenance kind. */
+        public Data(ServiceCategory category, String title, String summary, List<String> includes, String warranty,
+                    int durationMinutes, Map<VehicleSize, BigDecimal> prices, boolean mobileAvailable,
+                    BigDecimal mobileSurcharge, List<Color> colors, List<WrapFinish> finishes,
+                    List<String> installCategories, int sortOrder) {
+            this(category, title, summary, includes, warranty, durationMinutes, prices, mobileAvailable,
+                    mobileSurcharge, colors, finishes, installCategories, sortOrder, null);
+        }
     }
 
     protected CarService() {
@@ -222,6 +236,10 @@ public class CarService extends AuditableEntity {
         } else if (data.installCategories() != null && !data.installCategories().isEmpty()) {
             throw new IllegalArgumentException("installCategories");
         }
+        if ((data.category() == ServiceCategory.MAINTENANCE) != (data.maintenanceKind() != null)) {
+            throw new IllegalArgumentException("maintenanceKind");
+        }
+        this.maintenanceKind = data.maintenanceKind();
         this.category = data.category();
         this.bookingMode = data.category().mode();
         this.title = cleanTitle;
@@ -352,6 +370,10 @@ public class CarService extends AuditableEntity {
 
     public List<String> getInstallCategories() {
         return List.copyOf(installCategories);
+    }
+
+    public MaintenanceKind getMaintenanceKind() {
+        return maintenanceKind;
     }
 
     public ServiceStatus getStatus() {

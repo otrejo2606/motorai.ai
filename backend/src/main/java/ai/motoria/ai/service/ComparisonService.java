@@ -46,6 +46,9 @@ public class ComparisonService {
     @Inject
     RunningCostRepository runningCostRepository;
 
+    @Inject
+    OwnershipCostService ownershipCostService;
+
     @Transactional
     public PricingViews.Comparison compare(List<UUID> ids) {
         Set<UUID> distinct = new LinkedHashSet<>();
@@ -86,7 +89,8 @@ public class ComparisonService {
                     listing.features(),
                     PricingViewMapper.damages(damage),
                     fairPrice,
-                    PricingViewMapper.runningCostData(runningCost),
+                    PricingViewMapper.runningCostData(runningCost,
+                            ownershipCostService.consumption(listing, runningCost)),
                     NOT_AVAILABLE_YET,
                     NOT_AVAILABLE_YET));
         }

@@ -250,8 +250,14 @@ public final class VehicleReportViews {
                             Instant computedAt) {
     }
 
+    /**
+     * @param sourceName        source the ADMIN declared; null when only the EPA reference exists
+     * @param consumptionSource ADMIN or EPA (reference of the US EPA for an equivalent version); null without km/L
+     * @param approximate       the EPA figure is of an approximate version
+     */
     public record RunningCost(BigDecimal kmPerLiter, BigDecimal maintenancePerYear, String currency,
-                              String sourceName, LocalDate sourceDate) {
+                              String sourceName, LocalDate sourceDate, String consumptionSource,
+                              boolean approximate) {
     }
 
     /**

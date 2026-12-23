@@ -110,7 +110,7 @@ public class ServiceDirectory {
                 service.isMobileAvailable(), service.getMobileSurcharge(),
                 service.getColors().stream().map(color -> new ServiceViews.Color(color.hex(), color.name())).toList(),
                 service.getFinishes().stream().map(Enum::name).toList(), service.getInstallCategories(), slot,
-                sellerPrice);
+                sellerPrice, service.getMaintenanceKind() == null ? null : service.getMaintenanceKind().name());
     }
 
     /** «Detailing antes de las fotos»: the seller discount applies to detailing and to the photo session. */
