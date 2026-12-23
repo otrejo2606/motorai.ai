@@ -1,5 +1,6 @@
 package ai.motoria.carservice.dto;
 
+import ai.motoria.carservice.domain.MaintenanceKind;
 import ai.motoria.carservice.domain.ServiceCategory;
 import ai.motoria.carservice.domain.VehicleSize;
 import ai.motoria.carservice.domain.WrapFinish;
@@ -85,7 +86,7 @@ public final class ServiceRequests {
                               @Size(max = 24) List<@Valid @NotNull Color> colors,
                               @Size(max = 3) List<@NotNull WrapFinish> finishes,
                               @Size(max = 10) List<@Size(max = 40) String> installCategories,
-                              @Min(0) @Max(9999) int sortOrder) {
+                              @Min(0) @Max(9999) int sortOrder, MaintenanceKind maintenanceKind) {
     }
 
     public record SaveSettings(Map<ServiceCategory, @DecimalMin("0") @DecimalMax("50") BigDecimal> commissionPct,

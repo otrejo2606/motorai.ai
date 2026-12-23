@@ -7,6 +7,7 @@ import ai.motoria.ai.service.ComparablesService;
 import ai.motoria.ai.service.ComparisonService;
 import ai.motoria.ai.service.FairPriceService;
 import ai.motoria.ai.service.MarketPointsService;
+import ai.motoria.ai.service.OwnershipCostService;
 import ai.motoria.ai.service.PricingViewMapper;
 import ai.motoria.ai.service.RecommendationService;
 import io.quarkus.security.Authenticated;
@@ -50,6 +51,20 @@ public class PricingResource {
 
     @Inject
     MarketPointsService marketPointsService;
+
+    @Inject
+    OwnershipCostService ownershipCostService;
+
+    /**
+     * «Costo de uso estimado» (add-costo-de-uso): reference consumption, estimated fuel cost with its assumptions and
+     * maintenance by service of a published listing. Public like the fair price; every part without data is absent.
+     */
+    @GET
+    @Path("/listings/{listingId}/running-costs")
+    @PermitAll
+    public PricingViews.OwnershipCost runningCosts(@PathParam("listingId") UUID listingId) {
+        return ownershipCostService.forListing(listingId);
+    }
 
     /**
      * «Comparación de precios» (add-informe-vehiculo): anonymous points (price in colones, year, km) of the published

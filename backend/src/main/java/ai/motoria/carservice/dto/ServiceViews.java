@@ -46,7 +46,7 @@ public final class ServiceViews {
                               List<Price> prices, BigDecimal priceForSize, BigDecimal fromPrice,
                               boolean mobileAvailable, BigDecimal mobileSurcharge, List<Color> colors,
                               List<String> finishes, List<String> installCategories, Instant nextSlot,
-                              BigDecimal sellerPrice) {
+                              BigDecimal sellerPrice, String maintenanceKind) {
     }
 
     public record CategoryCount(String category, long count) {

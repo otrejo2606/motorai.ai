@@ -150,12 +150,172 @@ export interface ComparisonDamages {
   total: number;
 }
 
+/**
+ * Consumo y mantenimiento por año de una columna del comparador. El consumo es el que cargó el ADMIN o, si no hay,
+ * la referencia de la EPA (add-costo-de-uso); el mantenimiento por año solo existe si lo cargó el ADMIN.
+ */
 export interface RunningCostData {
   kmPerLiter: number | null;
   maintenancePerYear: number | null;
   currency: string | null;
+  /** Fuente que declaró el ADMIN; null cuando solo hay referencia de la EPA. */
+  sourceName: string | null;
+  sourceDate: string | null;
+  /** De dónde sale el consumo. Opcional: backends anteriores no lo envían (entonces es del ADMIN). */
+  consumptionSource?: ConsumptionSource | null;
+  /** La cifra de la EPA es de una versión aproximada (otro año, motor o transmisión). */
+  approximate?: boolean;
+}
+
+// ---------- «Costo de uso estimado» de la ficha (add-costo-de-uso) ----------
+
+/** ADMIN: cargado en el backoffice con su fuente. EPA: pruebas de la EPA de EE. UU. para una versión equivalente. */
+export type ConsumptionSource = 'ADMIN' | 'EPA';
+export type ConsumptionMatchLevel = 'EXACT' | 'NO_TRANSMISSION' | 'NO_DISPLACEMENT' | 'NEAREST_YEAR';
+
+export const MAINTENANCE_KINDS = [
+  'OIL_CHANGE',
+  'BRAKE_PADS',
+  'TUNE_UP',
+  'ALIGNMENT_BALANCE',
+  'TRANSMISSION_FLUID',
+  'COOLANT',
+  'BATTERY',
+  'TIMING_BELT',
+  'AIR_CONDITIONING',
+  'SCHEDULED_SERVICE',
+] as const;
+export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number];
+
+export interface RunningCostsConsumption {
+  source: ConsumptionSource;
+  /** Solo con fuente EPA. */
+  matchLevel: ConsumptionMatchLevel | null;
+  approximate: boolean;
+  referenceYear: number | null;
+  variants: number;
+  /** km por litro. Ciudad y carretera son null con fuente ADMIN; los tres son null en un eléctrico. */
+  cityKml: number | null;
+  highwayKml: number | null;
+  combinedKml: number | null;
+  /** Litros cada 100 km de las mismas cifras. */
+  cityL100: number | null;
+  highwayL100: number | null;
+  combinedL100: number | null;
+  /** Solo vehículos con enchufe. */
+  kwhPer100Km: number | null;
+  /** Fuente que declaró el ADMIN; null con fuente EPA. */
+  sourceName: string | null;
+  sourceDate: string | null;
+}
+
+/** Gasto estimado de combustible con sus supuestos: precio configurado (con fecha de vigencia) y km al año. */
+export interface RunningCostsFuelCost {
+  fuel: 'GASOLINE' | 'DIESEL' | 'ELECTRICITY';
+  pricePerUnit: number;
+  unit: 'LITER' | 'KWH';
+  currency: string;
+  priceDate: string | null;
+  priceSource: string | null;
+  annualKm: number;
+  monthly: number;
+  yearly: number;
+}
+
+/** Lo que cobran los talleres aliados por un tipo de mantenimiento, para el tamaño del vehículo. */
+export interface MaintenanceServicePrice {
+  kind: MaintenanceKind;
+  min: number;
+  median: number;
+  max: number;
+  workshops: number;
+  currency: string;
+}
+
+/** Línea del plan de mantenimiento de referencia que cargó el ADMIN: del modelo o del segmento. */
+export interface MaintenancePlanLine {
+  kind: MaintenanceKind;
+  intervalKm: number | null;
+  intervalMonths: number | null;
+  costMin: number;
+  costMax: number;
+  currency: string;
+  scope: 'MODEL' | 'SEGMENT';
   sourceName: string;
   sourceDate: string;
+}
+
+export interface RunningCostsMaintenance {
+  vehicleSize: string | null;
+  /** Talleres que necesita un tipo de servicio para mostrarse. */
+  minWorkshops: number;
+  services: MaintenanceServicePrice[];
+  /** Tipos de servicio con algún precio pero todavía sin suficientes talleres. */
+  withheld: number;
+  plan: MaintenancePlanLine[];
+  yearly: { amount: number; currency: string | null; sourceName: string; sourceDate: string } | null;
+}
+
+/** Cada parte viene null o vacía cuando Motoria no tiene datos: nada se estima sin fuente. */
+export interface RunningCosts {
+  listingId: Uuid;
+  fuel: string | null;
+  consumption: RunningCostsConsumption | null;
+  fuelCost: RunningCostsFuelCost | null;
+  maintenance: RunningCostsMaintenance;
+}
+
+/** Valores vigentes del costo de uso (configuración del despliegue, solo lectura en el backoffice). */
+export interface RunningCostsConfig {
+  annualKm: number;
+  currency: string;
+  gasolinePrice: number | null;
+  dieselPrice: number | null;
+  electricityKwhPrice: number | null;
+  priceDate: string | null;
+  priceSource: string | null;
+}
+
+export interface MaintenancePlan {
+  id: Uuid;
+  countryCode: string;
+  brand: string | null;
+  model: string | null;
+  vehicleSize: string | null;
+  yearFrom: number | null;
+  yearTo: number | null;
+  serviceKind: MaintenanceKind;
+  intervalKm: number | null;
+  intervalMonths: number | null;
+  costMin: number;
+  costMax: number;
+  currency: string;
+  sourceName: string;
+  sourceDate: string;
+  notes: string | null;
+  active: boolean;
+  createdAt: string;
+  createdBy: string;
+  deactivatedAt: string | null;
+  deactivatedBy: string | null;
+}
+
+export interface CreateMaintenancePlanRequest {
+  countryCode?: string;
+  brand?: string;
+  model?: string;
+  vehicleSize?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  serviceKind: MaintenanceKind;
+  intervalKm?: number;
+  intervalMonths?: number;
+  costMin: number;
+  costMax: number;
+  currency: string;
+  sourceName: string;
+  sourceDate: string;
+  notes?: string;
 }
 
 export interface ComparisonColumn {
@@ -361,6 +521,10 @@ export const pricingKeys = {
   referencePrices: (activeOnly: boolean, page: number) =>
     ['admin', 'pricing', 'reference-prices', activeOnly, page] as const,
   runningCosts: (activeOnly: boolean, page: number) => ['admin', 'pricing', 'running-costs', activeOnly, page] as const,
+  listingRunningCosts: (listingId: Uuid) => ['pricing', 'running-costs', listingId] as const,
+  runningCostsConfig: () => ['admin', 'pricing', 'running-costs', 'config'] as const,
+  maintenancePlans: (activeOnly: boolean, page: number) =>
+    ['admin', 'pricing', 'maintenance-plans', activeOnly, page] as const,
   inferences: (useCase: PricingUseCase, subject: string, page: number) =>
     ['backoffice', 'pricing', 'inferences', useCase, subject, page] as const,
   inference: (id: Uuid) => ['backoffice', 'pricing', 'inference', id] as const,
@@ -473,6 +637,59 @@ export function useCreateRunningCost() {
   return useMutation({
     mutationFn: (body: CreateRunningCostRequest) => client.post<RunningCost>('/admin/pricing/running-costs', body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'pricing', 'running-costs'] }),
+  });
+}
+
+/** «Costo de uso estimado» de un anuncio publicado (público, como el precio justo). */
+export function useListingRunningCosts(listingId: Uuid | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: pricingKeys.listingRunningCosts(listingId ?? ''),
+    queryFn: () => client.get<RunningCosts>('/pricing/listings/' + seg(listingId ?? '') + '/running-costs'),
+    enabled: Boolean(listingId),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useRunningCostsConfig() {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: pricingKeys.runningCostsConfig(),
+    queryFn: () => client.get<RunningCostsConfig>('/admin/pricing/running-costs/config'),
+  });
+}
+
+export function useMaintenancePlans(activeOnly: boolean, page = 0) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: pricingKeys.maintenancePlans(activeOnly, page),
+    queryFn: () =>
+      client.get<Page<MaintenancePlan>>('/admin/pricing/maintenance-plans', {
+        activeOnly,
+        page,
+        size: DEFAULT_PAGE_SIZE,
+      }),
+  });
+}
+
+export function useCreateMaintenancePlan() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateMaintenancePlanRequest) =>
+      client.post<MaintenancePlan>('/admin/pricing/maintenance-plans', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'pricing', 'maintenance-plans'] }),
+  });
+}
+
+export function useDeactivateMaintenancePlan() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: Uuid) =>
+      client.post<MaintenancePlan>('/admin/pricing/maintenance-plans/' + seg(id) + '/deactivate'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'pricing', 'maintenance-plans'] }),
   });
 }
 

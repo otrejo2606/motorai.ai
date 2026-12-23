@@ -79,6 +79,19 @@ export const servicesEn: LocaleShape<typeof servicesEs> = {
     TINT_PPF: 'Tint and PPF',
     INSTALLATION: 'Installation',
     PHOTO_SESSION: 'Photo session',
+    MAINTENANCE: 'Maintenance',
+  },
+  maintenanceKind: {
+    OIL_CHANGE: 'Oil and filter change',
+    BRAKE_PADS: 'Brake pad replacement',
+    TUNE_UP: 'Tune-up',
+    ALIGNMENT_BALANCE: 'Alignment and balancing',
+    TRANSMISSION_FLUID: 'Transmission fluid change',
+    COOLANT: 'Coolant change',
+    BATTERY: 'Battery replacement',
+    TIMING_BELT: 'Timing belt replacement',
+    AIR_CONDITIONING: 'Air conditioning service',
+    SCHEDULED_SERVICE: 'Scheduled service by mileage',
   },
   size: {
     COMPACT: 'Compact',
@@ -364,6 +377,9 @@ export const servicesEn: LocaleShape<typeof servicesEs> = {
     form: {
       partner: 'Partner',
       category: 'Category',
+      maintenanceKind: 'Kind of maintenance',
+      maintenanceKindHint:
+        'With this kind Motoria summarizes workshop prices on each listing page, without showing the name of your workshop.',
       title: 'Service name',
       summary: 'Short description',
       includes: 'What it includes (one line per item, up to 8)',

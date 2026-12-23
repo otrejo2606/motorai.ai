@@ -73,6 +73,20 @@ export const servicesEs = {
     TINT_PPF: 'Polarizado y PPF',
     INSTALLATION: 'Instalación',
     PHOTO_SESSION: 'Sesión de fotos',
+    MAINTENANCE: 'Mantenimiento',
+  },
+  // add-costo-de-uso: tipos de mantenimiento que publica un taller; también rotulan la ficha del anuncio.
+  maintenanceKind: {
+    OIL_CHANGE: 'Cambio de aceite y filtro',
+    BRAKE_PADS: 'Cambio de pastillas de freno',
+    TUNE_UP: 'Afinamiento',
+    ALIGNMENT_BALANCE: 'Alineado y balanceo',
+    TRANSMISSION_FLUID: 'Cambio de aceite de transmisión',
+    COOLANT: 'Cambio de refrigerante',
+    BATTERY: 'Cambio de batería',
+    TIMING_BELT: 'Cambio de faja de distribución',
+    AIR_CONDITIONING: 'Servicio de aire acondicionado',
+    SCHEDULED_SERVICE: 'Servicio programado por kilometraje',
   },
   size: {
     COMPACT: 'Compacto',
@@ -359,6 +373,9 @@ export const servicesEs = {
     form: {
       partner: 'Aliado',
       category: 'Categoría',
+      maintenanceKind: 'Tipo de mantenimiento',
+      maintenanceKindHint:
+        'Con este tipo Motoria resume los precios de los talleres en la ficha de cada anuncio, sin mostrar el nombre de su taller.',
       title: 'Nombre del servicio',
       summary: 'Descripción corta',
       includes: 'Qué incluye (una línea por punto, máximo 8)',

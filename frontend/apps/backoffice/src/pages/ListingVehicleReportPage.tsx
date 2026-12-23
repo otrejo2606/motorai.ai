@@ -290,6 +290,9 @@ function ReportBody({ report, format }: { report: VehicleReport; format: Format 
             {cost.runningCost.kmPerLiter !== null ? (
               <Row label={t('vehicleReport.cost.kmPerLiter')}>
                 {t('vehicleReport.cost.kmPerLiterValue', { value: format.number(cost.runningCost.kmPerLiter) })}
+                {cost.runningCost.consumptionSource === 'EPA'
+                  ? ' · ' + t(cost.runningCost.approximate ? 'runningCosts.shortEpaApprox' : 'runningCosts.shortEpa')
+                  : null}
               </Row>
             ) : null}
             {cost.runningCost.maintenancePerYear !== null ? (

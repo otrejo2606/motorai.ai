@@ -99,4 +99,27 @@ public final class PricingRequests {
             @NotNull @PastOrPresent LocalDate sourceDate,
             @Size(max = 500) String notes) {
     }
+
+    /**
+     * One line of the reference maintenance plan (add-costo-de-uso): of a brand and model (years optional) or of a
+     * segment by vehicle size, never both. At least one interval; the range of cost with its currency and source.
+     */
+    public record CreateMaintenancePlan(
+            @Pattern(regexp = "[A-Z]{2}") String countryCode,
+            @Size(max = 80) String brand,
+            @Size(max = 80) String model,
+            @Pattern(regexp = "COMPACT|SEDAN|SUV|LARGE|VAN") String vehicleSize,
+            @Min(1950) @Max(2100) Integer yearFrom,
+            @Min(1950) @Max(2100) Integer yearTo,
+            @NotBlank @Pattern(regexp = "OIL_CHANGE|BRAKE_PADS|TUNE_UP|ALIGNMENT_BALANCE|TRANSMISSION_FLUID|COOLANT"
+                    + "|BATTERY|TIMING_BELT|AIR_CONDITIONING|SCHEDULED_SERVICE") String serviceKind,
+            @Min(500) @Max(500000) Integer intervalKm,
+            @Min(1) @Max(240) Integer intervalMonths,
+            @NotNull @Positive BigDecimal costMin,
+            @NotNull @Positive BigDecimal costMax,
+            @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,
+            @NotBlank @Size(max = 200) String sourceName,
+            @NotNull @PastOrPresent LocalDate sourceDate,
+            @Size(max = 500) String notes) {
+    }
 }

@@ -125,9 +125,120 @@ public final class PricingViews {
     public record Damages(int minor, int moderate, int severe, int structural, int total) {
     }
 
-    /** Consumption and maintenance loaded by an ADMIN; absent (null) when there is no data. */
+    /**
+     * Consumption and yearly maintenance; absent (null) when there is no data. The consumption is the one an ADMIN
+     * loaded or, without it, the reference of the EPA matched by levels (add-costo-de-uso); the yearly maintenance is
+     * only the one an ADMIN loaded.
+     *
+     * @param sourceName        source the ADMIN declared; null when only the EPA reference exists
+     * @param consumptionSource ADMIN or EPA; null without consumption
+     * @param approximate       the EPA figure is of an approximate version (not the very year, engine or gearbox)
+     */
     public record RunningCostData(BigDecimal kmPerLiter, BigDecimal maintenancePerYear, String currency,
-                                  String sourceName, LocalDate sourceDate) {
+                                  String sourceName, LocalDate sourceDate, String consumptionSource,
+                                  boolean approximate) {
+    }
+
+    /**
+     * Reference consumption of a listing (add-costo-de-uso).
+     *
+     * @param source        ADMIN (loaded in the backoffice with its source) or EPA (US EPA tests, equivalent version)
+     * @param matchLevel    EXACT, NO_TRANSMISSION, NO_DISPLACEMENT or NEAREST_YEAR for EPA; null for ADMIN
+     * @param approximate   the figure is of an approximate version; always false for ADMIN
+     * @param referenceYear model year of the figures; null for ADMIN
+     * @param variants      versions averaged; 1 for ADMIN
+     * @param cityKml       km per liter; city and highway are null for ADMIN, all three for an electric vehicle
+     * @param cityL100      liters per 100 km of the same figures
+     * @param kwhPer100Km   electricity; null for a vehicle without plug
+     * @param sourceName    source declared by the ADMIN; null for EPA
+     */
+    public record Consumption(String source, String matchLevel, boolean approximate, Integer referenceYear,
+                              int variants, BigDecimal cityKml, BigDecimal highwayKml, BigDecimal combinedKml,
+                              BigDecimal cityL100, BigDecimal highwayL100, BigDecimal combinedL100,
+                              BigDecimal kwhPer100Km, String sourceName, LocalDate sourceDate) {
+    }
+
+    /**
+     * Estimated fuel cost with its assumptions: the price per unit the operator configured (with the date it is in
+     * force since) and the yearly distance assumed.
+     *
+     * @param fuel GASOLINE, DIESEL or ELECTRICITY
+     * @param unit LITER or KWH
+     */
+    public record FuelCostEstimate(String fuel, BigDecimal pricePerUnit, String unit, String currency,
+                                   LocalDate priceDate, String priceSource, int annualKm, BigDecimal monthly,
+                                   BigDecimal yearly) {
+    }
+
+    /** What the allied workshops charge for a kind of maintenance, for the size of the vehicle. */
+    public record MaintenanceServicePrice(String kind, BigDecimal min, BigDecimal median, BigDecimal max,
+                                          int workshops, String currency) {
+    }
+
+    /**
+     * A line of the reference plan an ADMIN loaded.
+     *
+     * @param scope MODEL (of this brand and model) or SEGMENT (of the vehicle size)
+     */
+    public record MaintenancePlanLine(String kind, Integer intervalKm, Integer intervalMonths, BigDecimal costMin,
+                                      BigDecimal costMax, String currency, String scope, String sourceName,
+                                      LocalDate sourceDate) {
+    }
+
+    /** Yearly maintenance an ADMIN loaded for the model ({@code ai.running_cost}). */
+    public record YearlyMaintenance(BigDecimal amount, String currency, String sourceName, LocalDate sourceDate) {
+    }
+
+    /**
+     * «Mantenimiento estimado por servicio».
+     *
+     * @param vehicleSize  size the workshop prices are for; null when the body has no size
+     * @param minWorkshops workshops a kind needs to be shown
+     * @param services     prices of the allied workshops, only the kinds with enough workshops
+     * @param withheld     kinds with some price but not enough workshops yet
+     * @param plan         reference plan of the ADMIN (of the model, else of the segment); empty when not loaded
+     * @param yearly       yearly maintenance of the ADMIN; null when not loaded
+     */
+    public record Maintenance(String vehicleSize, int minWorkshops, List<MaintenanceServicePrice> services,
+                              int withheld, List<MaintenancePlanLine> plan, YearlyMaintenance yearly) {
+    }
+
+    /**
+     * «Costo de uso estimado» of a published listing. Every part is absent (null or empty) when Motoria has no data:
+     * nothing is estimated without a source.
+     */
+    public record OwnershipCost(UUID listingId, String fuel, Consumption consumption, FuelCostEstimate fuelCost,
+                                Maintenance maintenance) {
+    }
+
+    /** Values in force of «Costo de uso estimado», read only (they are configuration of the deployment). */
+    public record OwnershipCostConfig(int annualKm, String currency, BigDecimal gasolinePrice,
+                                      BigDecimal dieselPrice, BigDecimal electricityKwhPrice, LocalDate priceDate,
+                                      String priceSource) {
+    }
+
+    public record MaintenancePlanView(
+            UUID id,
+            String countryCode,
+            String brand,
+            String model,
+            String vehicleSize,
+            Integer yearFrom,
+            Integer yearTo,
+            String serviceKind,
+            Integer intervalKm,
+            Integer intervalMonths,
+            BigDecimal costMin,
+            BigDecimal costMax,
+            String currency,
+            String sourceName,
+            LocalDate sourceDate,
+            String notes,
+            boolean active,
+            Instant createdAt,
+            String createdBy,
+            Instant deactivatedAt,
+            String deactivatedBy) {
     }
 
     /**

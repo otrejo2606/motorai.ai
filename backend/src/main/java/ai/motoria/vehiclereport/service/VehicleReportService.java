@@ -649,7 +649,8 @@ public class VehicleReportService {
         VehicleReportViews.RunningCost runningCost = pricingPort
                 .runningCost(settings.country(), header.brand(), header.model(), header.modelYear())
                 .map(cost -> new VehicleReportViews.RunningCost(cost.kmPerLiter(), cost.maintenancePerYear(),
-                        cost.currency(), cost.sourceName(), cost.sourceDate()))
+                        cost.currency(), cost.sourceName(), cost.sourceDate(), cost.consumptionSource(),
+                        cost.approximate()))
                 .orElse(null);
         Meta meta = fairPrice == null && runningCost == null
                 ? Meta.noData(SOURCE_MOTORIA, Instant.now(), "NO_PRICING_DATA")

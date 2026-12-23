@@ -76,7 +76,8 @@ class PostgresIntegrationTest {
         password = System.getenv().getOrDefault("MOTORIA_IT_DB_PASSWORD", "");
         String database = url.replaceAll("[?].*$", "").replaceAll("^.*/", "");
         assertTrue(database.endsWith("_it"), "MOTORIA_IT_DB_URL must name a database ending in _it, not " + database);
-        Flyway.configure().dataSource(url, user, password).locations("classpath:db/migration")
+        Flyway.configure().dataSource(url, user, password)
+                .locations("classpath:db/migration", "classpath:db/reference")
                 .baselineOnMigrate(true).baselineVersion("1").load().migrate();
     }
 
@@ -87,7 +88,7 @@ class PostgresIntegrationTest {
     @Test
     void flywayAppliesEveryMigrationUpToTheLatest() throws IOException {
         MigrationInfo[] applied = Flyway.configure().dataSource(url, user, password)
-                .locations("classpath:db/migration").load().info().applied();
+                .locations("classpath:db/migration", "classpath:db/reference").load().info().applied();
         for (MigrationInfo info : applied) {
             assertTrue(info.getState() == MigrationState.SUCCESS || info.getState() == MigrationState.BASELINE,
                     info.getVersion() + " is " + info.getState());
@@ -96,7 +97,13 @@ class PostgresIntegrationTest {
             int latest = files.map(file -> file.getFileName().toString())
                     .map(name -> Integer.parseInt(name.substring(1, name.indexOf("__")))).max(Integer::compare)
                     .orElseThrow();
-            assertEquals(String.valueOf(latest), applied[applied.length - 1].getVersion().getVersion());
+            // The repeatable migrations of db/reference (reference data, add-costo-de-uso) have no version and are
+            // applied after the versioned ones.
+            List<MigrationInfo> versioned = java.util.Arrays.stream(applied)
+                    .filter(info -> info.getVersion() != null).toList();
+            assertEquals(String.valueOf(latest), versioned.get(versioned.size() - 1).getVersion().getVersion());
+            assertTrue(java.util.Arrays.stream(applied).anyMatch(info -> info.getVersion() == null
+                    && info.getScript().endsWith("R__consumo_referencia_epa.sql")), "the reference consumption loads");
         }
     }
 

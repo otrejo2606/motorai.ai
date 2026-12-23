@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  MAINTENANCE_KINDS,
   VEHICLE_SIZES,
   WRAP_FINISHES,
   useAnswerQuote,
@@ -46,6 +47,8 @@ interface Draft {
   finishes: WrapFinish[];
   installs: string;
   sortOrder: string;
+  /** Qué mantenimiento es; solo cuenta en la categoría MAINTENANCE. */
+  maintenanceKind?: string;
 }
 
 function draftOf(service: ServiceCard | null, partner: PartnerServiceSummary): Draft {
@@ -65,6 +68,7 @@ function draftOf(service: ServiceCard | null, partner: PartnerServiceSummary): D
     finishes: service?.finishes ?? [],
     installs: (service?.installCategories ?? []).join('\n'),
     sortOrder: String(0),
+    maintenanceKind: service?.maintenanceKind ?? MAINTENANCE_KINDS[0],
   };
 }
 
@@ -101,6 +105,7 @@ export function requestOf(draft: Draft): SaveServiceRequest {
     finishes: draft.category === 'WRAP' ? draft.finishes : [],
     installCategories: draft.category === 'INSTALLATION' ? lines(draft.installs) : [],
     sortOrder: Number(draft.sortOrder) || 0,
+    maintenanceKind: draft.category === 'MAINTENANCE' ? (draft.maintenanceKind ?? MAINTENANCE_KINDS[0]) : null,
   };
 }
 
@@ -134,6 +139,15 @@ function ServiceForm({ initial, partners, onDone }: { initial: Draft; partners: 
         options={partner.categories.map((category) => ({ value: category, label: t('carServices.category.' + category) }))}
         onChange={(event) => set('category', event.target.value as ServiceCategory)}
       />
+      {draft.category === 'MAINTENANCE' ? (
+        <SelectField
+          label={t('carServices.partner.form.maintenanceKind')}
+          hint={t('carServices.partner.form.maintenanceKindHint')}
+          value={draft.maintenanceKind ?? MAINTENANCE_KINDS[0]}
+          options={MAINTENANCE_KINDS.map((kind) => ({ value: kind, label: t('carServices.maintenanceKind.' + kind) }))}
+          onChange={(event) => set('maintenanceKind', event.target.value)}
+        />
+      ) : null}
       <TextField label={t('carServices.partner.form.title')} value={draft.title} maxLength={120} required onChange={(event) => set('title', event.target.value)} />
       <TextAreaField label={t('carServices.partner.form.summary')} value={draft.summary} maxLength={500} onChange={(event) => set('summary', event.target.value)} />
       <TextAreaField label={t('carServices.partner.form.includes')} value={draft.includes} rows={4} onChange={(event) => set('includes', event.target.value)} />

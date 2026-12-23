@@ -206,10 +206,13 @@ export function ComparePage() {
           column.runningCost && column.runningCost.kmPerLiter !== null
             ? t('pricing.compare.consumptionValue', { value: format.number(column.runningCost.kmPerLiter) }) +
               ' · ' +
-              t('pricing.compare.source', {
-                source: column.runningCost.sourceName,
-                date: format.date(column.runningCost.sourceDate),
-              })
+              // add-costo-de-uso: sin dato cargado por Motoria, la referencia de la EPA (la misma de la ficha).
+              (column.runningCost.consumptionSource === 'EPA'
+                ? t(column.runningCost.approximate ? 'runningCosts.shortEpaApprox' : 'runningCosts.shortEpa')
+                : t('pricing.compare.source', {
+                    source: column.runningCost.sourceName,
+                    date: format.date(column.runningCost.sourceDate),
+                  }))
             : noData,
         ),
       },

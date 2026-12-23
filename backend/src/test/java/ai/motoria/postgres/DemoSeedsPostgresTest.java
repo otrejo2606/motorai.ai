@@ -51,7 +51,7 @@ class DemoSeedsPostgresTest {
         }
         url = PostgresIt.urlOfDatabase(DATABASE);
         Flyway.configure().dataSource(url, PostgresIt.user(), PostgresIt.password())
-                .locations("classpath:db/migration").baselineOnMigrate(true).baselineVersion("1").load().migrate();
+                .locations("classpath:db/migration", "classpath:db/reference").baselineOnMigrate(true).baselineVersion("1").load().migrate();
     }
 
     @Test

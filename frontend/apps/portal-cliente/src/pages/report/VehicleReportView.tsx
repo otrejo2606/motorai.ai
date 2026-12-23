@@ -597,6 +597,11 @@ export function VehicleReportView({ report }: { report: VehicleReport }) {
                 </div>
               ) : null}
             </dl>
+            {cost.runningCost.kmPerLiter !== null && cost.runningCost.consumptionSource === 'EPA' ? (
+              <p className="m-report-note">
+                {t(cost.runningCost.approximate ? 'runningCosts.reportEpaApprox' : 'runningCosts.reportEpa')}
+              </p>
+            ) : null}
             {cost.runningCost.sourceName ? (
               <p className="m-report-note">
                 {t('vehicleReport.cost.runningSource', {

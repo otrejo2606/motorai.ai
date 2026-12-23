@@ -28,6 +28,7 @@ import { BookingPanel } from './appointments/BookingPanel';
 import { ComparablesPanel } from './pricing/ComparablesPanel';
 import { CompareTray } from './pricing/CompareToggle';
 import { FairPricePanel } from './pricing/FairPricePanel';
+import { RunningCostsCard } from './pricing/RunningCostsCard';
 import { BluebookListingLink } from './bluebook/BluebookListingLink';
 import { HealthyMileageChip } from './report/HealthyMileage';
 import { FinancingCard } from './credit/FinancingCard';
@@ -450,6 +451,9 @@ export function ListingDetailPage() {
           <EquipmentByCategory equipment={equipment} />
         </>
       ) : null}
+
+      {/* add-costo-de-uso: consumo de referencia, gasto de combustible y mantenimiento por servicio. */}
+      {published ? <RunningCostsCard listingId={data.id} modelYear={data.modelYear} /> : null}
 
       {data.description ? (
         <Card title={t('listing.description')}>

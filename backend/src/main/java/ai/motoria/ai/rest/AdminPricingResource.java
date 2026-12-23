@@ -3,6 +3,7 @@ package ai.motoria.ai.rest;
 import ai.motoria.common.audit.Audited;
 import ai.motoria.ai.dto.PricingRequests;
 import ai.motoria.ai.dto.PricingViews;
+import ai.motoria.ai.service.MaintenancePlanService;
 import ai.motoria.ai.service.ReferencePriceService;
 import ai.motoria.ai.service.RunningCostService;
 import ai.motoria.common.dto.PageResponse;
@@ -38,6 +39,9 @@ public class AdminPricingResource {
 
     @Inject
     RunningCostService runningCostService;
+
+    @Inject
+    MaintenancePlanService maintenancePlanService;
 
     @GET
     @Path("/reference-prices")
@@ -97,5 +101,36 @@ public class AdminPricingResource {
     @Path("/running-costs/{id}/deactivate")
     public PricingViews.RunningCostView deactivateRunningCost(@PathParam("id") UUID id) {
         return runningCostService.deactivate(id);
+    }
+
+    /** Values in force of «Costo de uso estimado» (fuel prices and assumed distance), read only. */
+    @GET
+    @Path("/running-costs/config")
+    public PricingViews.OwnershipCostConfig ownershipCostConfig() {
+        return maintenancePlanService.config();
+    }
+
+    @GET
+    @Path("/maintenance-plans")
+    public PageResponse<PricingViews.MaintenancePlanView> maintenancePlans(
+            @QueryParam("country") String country,
+            @QueryParam("activeOnly") @DefaultValue("false") boolean activeOnly,
+            @QueryParam("page") @DefaultValue("0") int page,
+            @QueryParam("size") @DefaultValue("20") int size) {
+        return maintenancePlanService.list(country, activeOnly, page, size);
+    }
+
+    @Audited
+    @POST
+    @Path("/maintenance-plans")
+    public Response createMaintenancePlan(@Valid @NotNull PricingRequests.CreateMaintenancePlan request) {
+        return Response.status(Response.Status.CREATED).entity(maintenancePlanService.create(request)).build();
+    }
+
+    @Audited
+    @POST
+    @Path("/maintenance-plans/{id}/deactivate")
+    public PricingViews.MaintenancePlanView deactivateMaintenancePlan(@PathParam("id") UUID id) {
+        return maintenancePlanService.deactivate(id);
     }
 }

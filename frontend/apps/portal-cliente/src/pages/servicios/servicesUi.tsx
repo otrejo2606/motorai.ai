@@ -206,6 +206,8 @@ function categoryIcon(category: string): string {
       return '🛡️';
     case 'PHOTO_SESSION':
       return '📷';
+    case 'MAINTENANCE':
+      return '🛠️';
     default:
       return '🔩';
   }

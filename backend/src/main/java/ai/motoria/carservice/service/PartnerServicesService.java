@@ -137,7 +137,7 @@ public class PartnerServicesService {
                 request.warranty(), request.durationMinutes(), request.prices(), request.mobileAvailable(),
                 request.mobileSurcharge(), request.colors() == null ? List.of() : request.colors().stream()
                         .map(color -> new CarService.Color(color.hex(), color.name())).toList(),
-                request.finishes(), request.installCategories(), request.sortOrder());
+                request.finishes(), request.installCategories(), request.sortOrder(), request.maintenanceKind());
     }
 
     private static InvalidRequestException invalid(String field) {

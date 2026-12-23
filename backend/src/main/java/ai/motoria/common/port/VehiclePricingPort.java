@@ -28,10 +28,20 @@ public interface VehiclePricingPort {
     }
 
     /**
-     * @param kmPerLiter         consumption; null when not loaded
+     * @param kmPerLiter         consumption; null when there is none
      * @param maintenancePerYear yearly maintenance; null when not loaded
+     * @param sourceName         source the ADMIN declared; null when only the EPA reference exists
+     * @param consumptionSource  ADMIN or EPA (reference of the US EPA, add-costo-de-uso); null without consumption
+     * @param approximate        the EPA figure is of an approximate version
      */
     record RunningCost(BigDecimal kmPerLiter, BigDecimal maintenancePerYear, String currency, String sourceName,
-                       LocalDate sourceDate) {
+                       LocalDate sourceDate, String consumptionSource, boolean approximate) {
+
+        /** A row an ADMIN loaded with its source. */
+        public RunningCost(BigDecimal kmPerLiter, BigDecimal maintenancePerYear, String currency, String sourceName,
+                           LocalDate sourceDate) {
+            this(kmPerLiter, maintenancePerYear, currency, sourceName, sourceDate,
+                    kmPerLiter == null ? null : "ADMIN", false);
+        }
     }
 }

@@ -12,6 +12,7 @@ import { vehicleReportEs } from './vehicleReport.es';
 import { ronda2Es } from './ronda2.es';
 import { legalEs } from './legal.es';
 import { bluebookEs } from './bluebook.es';
+import { runningCostsEs } from './runningCosts.es';
 import {
   servicesChargePurposeEs,
   servicesEs,
@@ -1393,6 +1394,9 @@ export const es = {
     REFERENCE_PRICE_IMPORT_INVALID: 'Hay filas con errores; no se cargó ninguna fila de esta tanda. Revise las filas indicadas.',
     RUNNING_COST_INVALID: 'Revise los años, indique el consumo o el mantenimiento, y la moneda del mantenimiento.',
     RUNNING_COST_NOT_FOUND: 'No se encontró el dato de consumo o mantenimiento.',
+    MAINTENANCE_PLAN_INVALID:
+      'Revise la línea: una marca y modelo o un tamaño (no ambos), el intervalo, los años y el rango de costo.',
+    MAINTENANCE_PLAN_NOT_FOUND: 'No se encontró la línea del plan de mantenimiento.',
     AI_INFERENCE_NOT_FOUND: 'No se encontró el registro.',
     PRICING_USE_CASE_INVALID: 'Elija precio justo o recomendación.',
     CATALOG_DTC_IMPORT_INVALID: 'La carga de códigos OBD tiene filas con errores.',
@@ -4514,7 +4518,8 @@ export const es = {
       },
       runningCosts: {
         title: 'Consumo y mantenimiento',
-        subtitle: 'Datos que el comparador muestra cuando cubren la marca, el modelo y el año; si no, muestra «Sin dato».',
+        subtitle:
+          'Datos que cargan ustedes con su fuente. La ficha del anuncio, el comparador y el informe los muestran cuando cubren la marca, el modelo y el año.',
         add: 'Cargar dato',
         empty: 'No hay datos de consumo ni de mantenimiento.',
         created: 'Dato cargado.',
@@ -7261,6 +7266,7 @@ export const es = {
   legal: legalEs,
   bluebook: bluebookEs,
   carServices: servicesEs,
+  runningCosts: runningCostsEs,
   landing: landingEs,
 };
 
