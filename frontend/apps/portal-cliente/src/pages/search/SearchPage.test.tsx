@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiProvider, type ListingFacets, type ListingSummary } from '@motoria/api';
 import { initI18n } from '@motoria/i18n';
 import { SearchPage } from './SearchPage';
+import { saveBudget } from '../credit/savedBudget';
 
 // F06 (página fuera de rango sin salida) y F07 («Ver N vehículos» con el conteo de los filtros anteriores).
 
@@ -282,5 +283,31 @@ describe('encabezado compacto de la búsqueda en móvil', () => {
     await screen.findByText('Vehículo justo');
     const explained = screen.getAllByTitle('Según el precio justo de Motoria: anuncios parecidos y precios de referencia');
     expect(explained.map((chip) => chip.textContent)).toEqual(['Precio justo', 'Bajo el mercado']);
+  });
+});
+
+describe('chip «Dentro de mi presupuesto» (add-que-carro-me-alcanza)', () => {
+  it('sin un presupuesto calculado en la pestaña no aparece', async () => {
+    stub();
+    show('/search');
+    await screen.findByText('Vehículo p0a');
+    expect(screen.queryByRole('button', { name: 'Dentro de mi presupuesto' })).toBeNull();
+  });
+
+  it('con presupuesto aplica la moneda y el tope, lo nombra en el chip del precio y al pulsarlo de nuevo lo quita', async () => {
+    saveBudget({ currency: 'CRC', maxPrice: 15_000_000, downPayment: 3_000_000, termMonths: 72, monthlyPayment: 250_000 });
+    stub();
+    show('/search');
+    const chip = await screen.findByRole('button', { name: 'Dentro de mi presupuesto' });
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip);
+    await waitFor(() => expect(lastSearch()).toContain('maxPrice=15000000'));
+    expect(lastSearch()).toContain('currency=CRC');
+    expect(lastSearch()).not.toContain('minPrice');
+    expect(screen.getByRole('button', { name: 'Dentro de mi presupuesto' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/Dentro de mi presupuesto · hasta/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dentro de mi presupuesto' }));
+    await waitFor(() => expect(lastSearch()).not.toContain('maxPrice'));
   });
 });

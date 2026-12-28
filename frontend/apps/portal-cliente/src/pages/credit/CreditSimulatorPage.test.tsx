@@ -215,6 +215,23 @@ describe('Comparador de crédito', () => {
     expect(screen.getByTestId('search').textContent).toBe('?precio=18500000');
   });
 
+  it('sin carro ofrece «¿Qué carro me alcanza?» con su ancla; con carro no (add-que-carro-me-alcanza)', async () => {
+    stub(comparison([OFFER], { listingId: null, listingDownPayment: null }));
+    show('/financiamiento');
+    expect(await screen.findByRole('heading', { name: '¿Qué carro me alcanza?' })).toBeTruthy();
+    const anchor = screen.getByRole('link', { name: '¿No tiene un carro en mente? Vea qué carro le alcanza' });
+    expect(anchor.getAttribute('href')).toBe('#que-me-alcanza');
+    expect(document.getElementById('que-me-alcanza')).not.toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Cuota mensual en CRC' })).toBeTruthy();
+    cleanup();
+
+    stub(comparison([OFFER]));
+    show();
+    await screen.findByRole('heading', { name: 'Banco Austral' });
+    expect(screen.queryByRole('heading', { name: '¿Qué carro me alcanza?' })).toBeNull();
+    expect(document.getElementById('que-me-alcanza')).toBeNull();
+  });
+
   it('el detalle muestra la tabla resumida y solicita solo al banco elegido', async () => {
     auth.isAuthenticated = true;
     stub(comparison([OFFER], { signedIn: true, hasProfile: true }));

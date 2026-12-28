@@ -1,5 +1,6 @@
 import type { Messages } from './es';
 import { creditCompareErrorsEn, creditCompareEn } from './creditCompare.en';
+import { affordabilityEn } from './affordability.en';
 import { partsErrorsEn, partsEn } from './parts.en';
 import { exchangeRateErrorsEn, exchangeRateEn } from './exchangeRate.en';
 import { vehicleReportEn } from './vehicleReport.en';
@@ -29,6 +30,7 @@ export const en: Messages = {
   notaryCase: notaryCaseEn,
   fiscalStats: fiscalStatsEn,
   creditCompare: creditCompareEn,
+  affordability: affordabilityEn,
   location: locationEn,
   unsaved: unsavedEn,
   crumbs: crumbsEn,

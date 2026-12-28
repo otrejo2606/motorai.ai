@@ -35,6 +35,7 @@ export * from './market';
 export * from './hiddenListings';
 export * from './listingQuestions';
 export * from './financing';
+export * from './affordability';
 export * from './trustSeal';
 export * from './reviewModules';
 export * from './verification';
