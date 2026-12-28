@@ -171,11 +171,23 @@
  * solo las horas del dia elegido agrupadas en mañana, tarde y noche. El radio queda oculto a la vista pero sigue
  * siendo el control (teclado y lectores de pantalla); el foco se marca en la tarjeta.
  */
+/*
+ * Un fieldset mide por omisión al menos lo que su contenido (min-width: min-content): sin esto la tira de días lo
+ * ensancha y se sale de la tarjeta en vez de desplazarse dentro de ella.
+ */
+.m-appt-booking,
+.m-appt-booking fieldset {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .m-appt-days {
   display: flex;
   gap: 8px;
+  max-width: 100%;
   overflow-x: auto;
-  padding: 2px 2px 6px;
+  /* 6 px alrededor: el contorno de foco (3 px más 2 de separación) no se recorta en los bordes de la tira. */
+  padding: 6px;
   scroll-snap-type: x proximity;
 }
 
@@ -329,6 +341,17 @@
 @media (min-width: 640px) {
   .m-appt-dl {
     grid-template-columns: max-content 1fr;
+  }
+
+  /* Con espacio, los días bajan de fila dentro de la tarjeta en vez de desplazarse. */
+  .m-appt-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+    overflow-x: visible;
+  }
+
+  .m-appt-daychip {
+    min-width: 0;
   }
 
   .m-appt-slots {

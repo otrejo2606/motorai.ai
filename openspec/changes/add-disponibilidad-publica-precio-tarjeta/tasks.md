@@ -24,7 +24,9 @@
       `BookingPanel.tsx:155`, `:215`, `:221`, `:249`, `:296`, `:309`; agrupación por parte del día en hora de Costa
       Rica — `frontend/apps/portal-cliente/src/pages/appointments/appointmentUtils.ts:30`, `:39`, `:49`; partes cortas
       del día («lun», «28», «dic») — `frontend/packages/ui/src/format.ts:95`; estilos de la tira y de las horas, con el
-      radio invisible sobre toda la tarjeta — `appointments.css:174`, `:211`
+      radio invisible sobre toda la tarjeta — `appointments.css:184`, `:222`; la tira no se sale de la tarjeta
+      (`min-width: 0` en el bloque y su fieldset, que por omisión mide lo que su contenido) — `:178`; desde 640 px los
+      días bajan de fila en una cuadrícula en vez de desplazarse — `:346`
 - [x] i18n del selector: `dayLegend`, `period.morning|afternoon|evening` y `slotsCount` ahora cuenta las horas del
       día elegido («… ese día») — `frontend/packages/i18n/src/locales/es.ts:3805`, `en.ts:3799`
 - [x] Pruebas del selector: cambiar de día muestra solo las horas de ese día y su parte del día —
