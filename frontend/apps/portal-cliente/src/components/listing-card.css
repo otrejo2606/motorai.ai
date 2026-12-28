@@ -190,6 +190,11 @@
   font-weight: 700;
 }
 
+/* add-disponibilidad-publica-precio-tarjeta: veredicto de precio justo; el title explica de donde sale. */
+.m-lcard__tags li.m-lcard__fair {
+  cursor: help;
+}
+
 .m-lcard__actions {
   position: relative;
   z-index: 2;

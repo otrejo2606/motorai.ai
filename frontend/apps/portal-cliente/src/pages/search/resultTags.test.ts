@@ -30,6 +30,16 @@ describe('etiquetas de la tarjeta compacta', () => {
     expect(resultTags(base, NOW)).toEqual([]);
   });
 
+  it('el veredicto guardado de precio justo va primero: «Precio justo» o «Bajo el mercado», nunca «sobre el mercado»', () => {
+    expect(resultTags({ ...base, fairPricePosition: 'WITHIN' }, NOW)).toEqual([{ kind: 'fairPrice' }]);
+    expect(resultTags({ ...base, publishedAt: '2026-12-21T00:00:00Z', fairPricePosition: 'BELOW' }, NOW)).toEqual([
+      { kind: 'belowMarket' },
+      { kind: 'new' },
+    ]);
+    expect(resultTags({ ...base, fairPricePosition: 'ABOVE' }, NOW)).toEqual([]);
+    expect(resultTags({ ...base, fairPricePosition: null }, NOW)).toEqual([]);
+  });
+
   it('dias desde la publicacion', () => {
     expect(daysSincePublished('2026-12-22T08:00:00Z', NOW)).toBe(0);
     expect(daysSincePublished('2026-12-20T08:00:00Z', NOW)).toBe(2);

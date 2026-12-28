@@ -269,4 +269,18 @@ describe('encabezado compacto de la búsqueda en móvil', () => {
     fireEvent.click(within(header).getByRole('button', { name: 'Filtros (0)' }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
+
+  it('la tarjeta muestra el veredicto guardado de precio justo: «Precio justo» y «Bajo el mercado», nada si está sobre el mercado', async () => {
+    stub({
+      items: () => [
+        { ...summary('justo'), fairPricePosition: 'WITHIN' },
+        { ...summary('bajo'), fairPricePosition: 'BELOW' },
+        { ...summary('caro'), fairPricePosition: 'ABOVE' },
+      ],
+    });
+    show('/search');
+    await screen.findByText('Vehículo justo');
+    const explained = screen.getAllByTitle('Según el precio justo de Motoria: anuncios parecidos y precios de referencia');
+    expect(explained.map((chip) => chip.textContent)).toEqual(['Precio justo', 'Bajo el mercado']);
+  });
 });

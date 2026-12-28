@@ -163,6 +163,48 @@ public class ListingRepository implements PanacheRepositoryBase<Listing, UUID> {
                 modelCode, versionCode, listingId);
     }
 
+    // The literal PUBLISHED (not a parameter) lets PostgreSQL match the partial index WHERE status = 'PUBLISHED'.
+    static final String FAIR_PRICE_DUE = """
+            select l.id from Listing l
+            where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+              and l.priceOnRequest = false and l.price is not null and l.currency is not null
+              and (l.fairPriceCheckedAt is null or l.fairPriceCheckedAt < :before)
+            order by l.id""";
+    static final String FAIR_PRICE_DUE_AFTER = """
+            select l.id from Listing l
+            where l.status = ai.motoria.common.domain.ListingStatus.PUBLISHED
+              and l.priceOnRequest = false and l.price is not null and l.currency is not null
+              and (l.fairPriceCheckedAt is null or l.fairPriceCheckedAt < :before)
+              and l.id > :after
+            order by l.id""";
+
+    /**
+     * Ids of the PUBLISHED listings with a public price (not «Precio a consultar», price and currency present) whose
+     * fair price verdict is missing or older than {@code checkedBefore}, by id after
+     * {@code afterId} (null for the first page): the refresh job of add-disponibilidad-publica-precio-tarjeta, served
+     * by {@code ix_listing_published_fair_price_checked} (V125).
+     */
+    public List<UUID> listFairPriceDue(Instant checkedBefore, UUID afterId, int limit) {
+        var query = getEntityManager()
+                .createQuery(afterId == null ? FAIR_PRICE_DUE : FAIR_PRICE_DUE_AFTER, UUID.class)
+                .setParameter("before", checkedBefore);
+        if (afterId != null) {
+            query.setParameter("after", afterId);
+        }
+        return query.setMaxResults(limit).getResultList();
+    }
+
+    /**
+     * Writes the derived fair price verdict without touching the audit columns (it is not an edit of the seller), only
+     * while the listing keeps the price and the currency it was computed with.
+     *
+     * @return rows written (0 when the price changed meanwhile or the listing does not exist)
+     */
+    public int updateFairPrice(UUID listingId, String position, Instant checkedAt, BigDecimal price, String currency) {
+        return update("fairPricePosition = ?1, fairPriceCheckedAt = ?2 where id = ?3 and price = ?4 and currency = ?5",
+                position, checkedAt, listingId, price, currency);
+    }
+
     /**
      * Audit finding 5 (V122): price in colones and in dollars of every listing still on sale, with the rate in force.
      * Only the rows whose values differ are written, so a run without a new rate writes nothing; rows that never had

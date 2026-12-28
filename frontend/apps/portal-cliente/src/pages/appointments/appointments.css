@@ -106,11 +106,6 @@
   margin: var(--m-gap) 0;
 }
 
-.m-appt-booking__open {
-  width: 100%;
-  min-height: 48px;
-}
-
 .m-appt-booking h2:focus {
   outline: 3px solid var(--m-color-focus);
   outline-offset: 2px;
@@ -171,25 +166,101 @@
   margin-top: 12px;
 }
 
-.m-appt-day {
+/*
+ * Selector de dia y hora (add-disponibilidad-publica-precio-tarjeta): una tira de dias con horas libres y, debajo,
+ * solo las horas del dia elegido agrupadas en mañana, tarde y noche. El radio queda oculto a la vista pero sigue
+ * siendo el control (teclado y lectores de pantalla); el foco se marca en la tarjeta.
+ */
+.m-appt-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+}
+
+.m-appt-daychip {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 68px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.m-appt-daychip--on {
+  border-color: var(--m-color-primary);
+  background: var(--m-color-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--m-color-primary);
+}
+
+.m-appt-daychip:focus-within {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+/* El radio cubre toda la tarjeta, invisible: cada toque cae en él (también el de las pruebas de navegador). */
+.m-appt-daychip input,
+.m-appt-slots .m-appt-slot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.m-appt-daychip__weekday,
+.m-appt-daychip__month {
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.m-appt-daychip__day {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.m-appt-period {
   margin-top: 12px;
 }
 
-.m-appt-day__title {
-  margin: 0 0 6px;
+.m-appt-period__title {
+  margin: 12px 0 6px;
+  color: var(--m-color-muted);
+  font-size: 0.8rem;
   font-weight: 600;
-  text-transform: capitalize;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .m-appt-slots {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .m-appt-slot {
+  position: relative;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.m-appt-slot--on {
+  background: var(--m-color-primary-soft);
 }
 
 /* Paso «Venta y citas» del asistente de venta */
@@ -262,10 +333,6 @@
 
   .m-appt-slots {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .m-appt-booking__open {
-    width: auto;
   }
 
   .m-appt-parties {

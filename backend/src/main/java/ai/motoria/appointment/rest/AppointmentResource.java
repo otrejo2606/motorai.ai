@@ -11,6 +11,7 @@ import ai.motoria.appointment.service.AvailabilityService;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -31,7 +32,8 @@ import java.util.UUID;
 /**
  * Appointments to see a vehicle (add-citas-y-compraventa): the seller's availability per listing, the free slots, the
  * buyer's request and «Mis citas». Any authenticated user can be a buyer; a party who is not in the appointment gets
- * 404.
+ * 404. Only the free slots are public (add-disponibilidad-publica-precio-tarjeta); everything else, the request of
+ * the appointment included, needs a session.
  */
 @Path("/appointments")
 @Authenticated
@@ -60,8 +62,13 @@ public class AppointmentResource {
         return availabilityService.replace(listingId, request);
     }
 
+    /**
+     * Free slots of a published listing at an active safe point. Public (add-disponibilidad-publica-precio-tarjeta):
+     * the listing page shows them before signing in; the answer has only times and the zone, never the seller.
+     */
     @GET
     @Path("/listings/{listingId}/slots")
+    @PermitAll
     public AvailableSlotsResponse slots(@PathParam("listingId") UUID listingId,
                                         @QueryParam("safePointId") @NotNull UUID safePointId) {
         return availabilityService.slots(listingId, safePointId);
