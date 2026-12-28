@@ -118,7 +118,11 @@ jobs:
           python-version: '3.12'
       - name: semgrep (OWASP Top 10, Java, TypeScript, secretos)
         run: |
-          pip install semgrep==1.97.0
+          # Dependencias acotadas para semgrep 1.97.0, que es anterior a ellas:
+          #  - setuptools menor que 80: opentelemetry-instrumentation 0.46b0 importa pkg_resources, que las versiones
+          #    nuevas de setuptools ya no traen (ModuleNotFoundError).
+          #  - click menor que 8.2: click 8.2 cambió la firma de Parameter.make_metavar que usa la CLI de semgrep.
+          pip install semgrep==1.97.0 "setuptools<80" "click<8.2"
           semgrep scan --error --config p/owasp-top-ten --config p/java --config p/typescript --config p/secrets \
             --exclude frontend/node_modules --exclude backend/target
 
