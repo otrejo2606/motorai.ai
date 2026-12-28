@@ -1,4 +1,4 @@
-import { costaRicaDateKey } from '@motoria/ui';
+import { COSTA_RICA_TIME_ZONE, costaRicaDateKey } from '@motoria/ui';
 import type { AppointmentStatus, Slot, TransferStatus } from '@motoria/api';
 
 /** Hoy (AAAA-MM-DD) en Costa Rica: limite inferior de las fechas bloqueadas. */
@@ -19,6 +19,38 @@ export function groupSlotsByDay(slots: readonly Slot[]): { day: string; slots: S
     }
   }
   return groups;
+}
+
+/** Parte del dia de una hora libre: mañana (antes de las 12), tarde (12 a 18) y noche (desde las 18). */
+export type DayPeriod = 'morning' | 'afternoon' | 'evening';
+
+const DAY_PERIODS: readonly DayPeriod[] = ['morning', 'afternoon', 'evening'];
+
+/** Hora (0 a 23) de un instante en Costa Rica. */
+export function costaRicaHour(value: string): number {
+  const text = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    hourCycle: 'h23',
+    timeZone: COSTA_RICA_TIME_ZONE,
+  }).format(new Date(value));
+  return Number.parseInt(text, 10) % 24;
+}
+
+export function dayPeriodOf(hour: number): DayPeriod {
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
+}
+
+/**
+ * Agrupa las horas libres de un dia por parte del dia (mañana, tarde, noche), en ese orden y sin grupos vacios, para
+ * que el selector muestre solo las horas del dia elegido (add-disponibilidad-publica-precio-tarjeta).
+ */
+export function groupSlotsByPeriod(slots: readonly Slot[]): { period: DayPeriod; slots: Slot[] }[] {
+  return DAY_PERIODS.map((period) => ({
+    period,
+    slots: slots.filter((slot) => dayPeriodOf(costaRicaHour(slot.startsAt)) === period),
+  })).filter((group) => group.slots.length > 0);
 }
 
 /** Tono de la insignia de estado de una cita. */

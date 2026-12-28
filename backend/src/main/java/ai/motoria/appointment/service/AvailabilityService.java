@@ -91,8 +91,9 @@ public class AvailabilityService {
     }
 
     /**
-     * Free slots of a published listing at an active safe point. Any authenticated user may ask (they are the buyer's
-     * choices); the seller's own data never travels.
+     * Free slots of a published listing at an active safe point. Anyone may ask, even without a session
+     * (add-disponibilidad-publica-precio-tarjeta): it does not read the current user and the seller's own data never
+     * travels.
      */
     @Transactional
     public AvailableSlotsResponse slots(UUID listingId, UUID safePointId) {

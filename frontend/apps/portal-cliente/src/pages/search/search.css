@@ -917,6 +917,14 @@
   color: var(--m-review-critical-text);
 }
 
+/* add-disponibilidad-publica-precio-tarjeta: veredicto de precio justo (mismos tonos que el panel). */
+.m-rtag--fairPrice,
+.m-rtag--belowMarket {
+  background: var(--m-color-success-soft);
+  color: var(--m-color-success-text);
+  cursor: help;
+}
+
 .m-rcard__actions {
   position: relative;
   z-index: 2;

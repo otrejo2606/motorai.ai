@@ -13,6 +13,7 @@ import type {
 } from './equipment';
 import type { WeekDay } from './notary';
 import type { ObdCodeStatus, ObdCodeView, ObdReportSummary } from './obd';
+import type { PricePosition } from './pricing';
 
 export type Uuid = string;
 export type IsoDateTime = string;
@@ -393,6 +394,11 @@ export interface ListingSummary {
   publicCode?: string | null;
   /** add-ubicacion-cercania: canton y punto aproximado; null si el vendedor no lo eligio. */
   place?: ListingPlace | null;
+  /**
+   * add-disponibilidad-publica-precio-tarjeta: ultimo veredicto de precio justo guardado (BELOW, WITHIN o ABOVE); null
+   * sin estimacion, con confianza baja o con «Precio a consultar».
+   */
+  fairPricePosition?: PricePosition | null;
 }
 
 /** Estado de la consulta al registro despues del pago (add-publicacion-pagada). */

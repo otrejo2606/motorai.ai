@@ -291,7 +291,7 @@ class ListingResourceTest {
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
                 null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null,
                 CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"), null,
-                null, null, null, null, null, null, null, null, null, null, "MOT-1001");
+                null, null, null, null, null, null, null, null, null, null, "MOT-1001", null, "WITHIN");
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()
@@ -303,7 +303,9 @@ class ListingResourceTest {
                 .body("page", equalTo(0))
                 .body("items[0].brand", equalTo("TOYOTA"))
                 .body("items[0].taxPaid", equalTo(true))
-                .body("items[0].certificationLevel", equalTo("PARTNER_INSPECTED"));
+                .body("items[0].certificationLevel", equalTo("PARTNER_INSPECTED"))
+                // add-disponibilidad-publica-precio-tarjeta: the card reads the stored fair price verdict.
+                .body("items[0].fairPricePosition", equalTo("WITHIN"));
     }
 
     @Test

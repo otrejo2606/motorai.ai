@@ -88,6 +88,18 @@ export function useFormat(defaultCurrency: string) {
             timeZone: COSTA_RICA_TIME_ZONE,
           }).format(new Date(value))
         : '',
+    /**
+     * Partes cortas del dia en la hora de Costa Rica, para el selector de dias de las citas: «lun», «28», «dic»
+     * (sin el punto de la abreviatura).
+     */
+    crDayParts: (value: string) => {
+      const date = new Date(value);
+      const part = (options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat(locale, { ...options, timeZone: COSTA_RICA_TIME_ZONE })
+          .format(date)
+          .replace(/[.]$/, '');
+      return { weekday: part({ weekday: 'short' }), day: part({ day: 'numeric' }), month: part({ month: 'short' }) };
+    },
     /** Solo la hora en la hora de Costa Rica. */
     crTime: (value: string | null | undefined) =>
       value
