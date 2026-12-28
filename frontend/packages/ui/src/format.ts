@@ -58,8 +58,14 @@ export function useFormat(defaultCurrency: string) {
         : { dateStyle: 'medium' };
       return new Intl.DateTimeFormat(locale, options).format(new Date(value));
     },
-    dateTime: (value: string | null | undefined) =>
-      value ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '',
+    dateTime: (value: string | null | undefined) => {
+      if (!value) return '';
+      // Un dato que solo trae la fecha (LocalDate) no tiene hora: no se inventa «12:00 a. m.» ni se cambia de día.
+      if (DATE_ONLY.test(value)) {
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+      }
+      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+    },
     /** Fecha y hora en la hora de Costa Rica (citas y traspasos, add-citas-y-compraventa), sin importar el equipo. */
     crDateTime: (value: string | null | undefined) =>
       value
@@ -99,6 +105,11 @@ export function useFormat(defaultCurrency: string) {
         new Date('1970-01-01T' + value + ':00Z'),
       );
     },
+    /** Tasa o porcentaje que ya viene en por ciento (9.75 → «9,75 %»), con hasta dos decimales (add-estudio-crediticio). */
+    rate: (value: number | null | undefined) =>
+      value === null || value === undefined
+        ? ''
+        : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100),
     percent: (value: number | null | undefined) =>
       value === null || value === undefined
         ? ''

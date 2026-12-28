@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -25,7 +26,7 @@ class CredidVehicleRegistryAdapterTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final CredidVehicleRegistryAdapter adapter = new CredidVehicleRegistryAdapter(
             objectMapper, Optional.of("https://credid.example.test/api/Vehiculo"), Optional.of("test-token"),
-            Duration.ofSeconds(5));
+            Duration.ofSeconds(5), Optional.of("ValorHacienda"));
 
     @Test
     void foundVehicleShouldKeepTheRegistryValuesAndTheOwner() {
@@ -58,6 +59,44 @@ class CredidVehicleRegistryAdapterTest {
         assertEquals("100000001", record.ownerIdNumber());
         assertEquals("4321", record.providerReference());
         assertFalse(record.toString().contains("100000001"));
+        assertEquals(0, new BigDecimal("7500000.00").compareTo(record.fiscalValue()));
+        assertFalse(record.toString().contains("7500000"));
+    }
+
+    @Test
+    void fiscalValueIsReadAsTextWithCostaRicanSeparators() {
+        VehicleRegistryRecord record = adapter.parse(200, """
+                {"Dato": {"Bien": "BCD123", "Marca": "NISSAN", "ValorHacienda": "₡7.500.000,50"}}
+                """, PLATE);
+
+        assertEquals(0, new BigDecimal("7500000.50").compareTo(record.fiscalValue()));
+    }
+
+    @Test
+    void fiscalValueAbsentOrUnreadableIsNull() {
+        assertNull(adapter.parse(200, """
+                {"Dato": {"Bien": "BCD123", "Marca": "NISSAN"}}
+                """, PLATE).fiscalValue());
+        assertNull(adapter.parse(200, """
+                {"Dato": {"Bien": "BCD123", "Marca": "NISSAN", "ValorHacienda": "no disponible"}}
+                """, PLATE).fiscalValue());
+        assertNull(adapter.parse(200, """
+                {"Dato": {"Bien": "BCD123", "Marca": "NISSAN", "ValorHacienda": 0}}
+                """, PLATE).fiscalValue());
+    }
+
+    @Test
+    void fiscalValueIsNotKeptWhenItsFieldIsNotConfigured() {
+        CredidVehicleRegistryAdapter withoutField = new CredidVehicleRegistryAdapter(objectMapper,
+                Optional.of("https://credid.example.test/api/Vehiculo"), Optional.of("test-token"),
+                Duration.ofSeconds(5), Optional.empty());
+
+        VehicleRegistryRecord record = withoutField.parse(200, """
+                {"Dato": {"Bien": "BCD123", "Marca": "NISSAN", "ValorHacienda": 7500000}}
+                """, PLATE);
+
+        assertTrue(record.found());
+        assertNull(record.fiscalValue());
     }
 
     @Test
@@ -167,7 +206,8 @@ class CredidVehicleRegistryAdapterTest {
     @Test
     void missingUrlFailsWithoutCallingOut() {
         CredidVehicleRegistryAdapter unconfigured = new CredidVehicleRegistryAdapter(
-                new ObjectMapper(), Optional.empty(), Optional.of("test-token"), Duration.ofSeconds(5));
+                new ObjectMapper(), Optional.empty(), Optional.of("test-token"), Duration.ofSeconds(5),
+                Optional.empty());
 
         DependencyUnavailableException exception = assertThrows(VehicleRegistryUnavailableException.class,
                 () -> unconfigured.lookup(PLATE));

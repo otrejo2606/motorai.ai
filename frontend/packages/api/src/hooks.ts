@@ -3,6 +3,7 @@ import { ApiError, seg } from './client';
 import { useApiClient, useUploadLimits } from './context';
 import { uploadFile, type UploadFileInput } from './upload';
 import type {
+  DeclaredVehicleRequest,
   BackofficeIdentityVerification,
   Consent,
   ConsentRequest,
@@ -44,7 +45,7 @@ export const queryKeys = {
   listingFacets: (params: ListingSearchParams) => ['listings', 'facets', params] as const,
   listing: (id: Uuid) => ['listing', id] as const,
   myListings: (page: number) => ['me', 'listings', page] as const,
-  photoProtocol: (country: string) => ['photo-protocol', country] as const,
+  photoProtocol: (country: string, category = 'CAR') => ['photo-protocol', country, category] as const,
   profile: () => ['me', 'profile'] as const,
   consents: () => ['me', 'consents'] as const,
   identityLatest: () => ['me', 'identity-verification', 'latest'] as const,
@@ -98,13 +99,17 @@ export function useListing(id: Uuid | null | undefined) {
   });
 }
 
-export function usePhotoProtocol(country: string, enabled = true) {
+/**
+ * category: CAR, MOTORCYCLE, ATV o RV (add-motos-cuadraciclos, add-casas-rodantes); cada tipo de vehiculo tiene sus
+ * propias tomas.
+ */
+export function usePhotoProtocol(country: string, enabled = true, category = 'CAR') {
   const client = useApiClient();
   return useQuery({
     enabled: enabled && Boolean(country),
-    queryKey: queryKeys.photoProtocol(country),
+    queryKey: queryKeys.photoProtocol(country, category),
     queryFn: async () => {
-      const slots = await client.get<PhotoSlot[]>('/media/photo-protocol', { country });
+      const slots = await client.get<PhotoSlot[]>('/media/photo-protocol', { country, category });
       return [...slots].sort((a, b) => a.order - b.order);
     },
   });
@@ -353,6 +358,21 @@ export function useSubmitListingForReview() {
   return useListingTransition('submit-review');
 }
 
+/** add-publicacion-pagada: marca, modelo, anio y combustible declarados por el vendedor (solo en borrador). */
+export function useDeclareListingVehicle() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, body }: { listingId: Uuid; body: DeclaredVehicleRequest }) =>
+      client.put<ListingDetail>('/listings/' + seg(listingId) + '/declared-vehicle', body),
+    onSuccess: (listing) => {
+      if (listing && listing.id) {
+        queryClient.setQueryData(queryKeys.listing(listing.id), listing);
+      }
+    },
+  });
+}
+
 export function useMarkListingSold() {
   return useListingTransition('mark-sold');
 }
@@ -505,6 +525,22 @@ export function usePublishListing() {
   return useListingTransition('publish');
 }
 
+/** El analista devuelve al vendedor un anuncio en revision, con el motivo que el vendedor recibe en su bandeja. */
+export function useReturnListingToSeller() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listingId, reason }: { listingId: Uuid; reason: string }) =>
+      client.patch<ListingDetail>('/listings/' + seg(listingId) + '/return-to-seller', { reason }),
+    onSuccess: (listing) => {
+      if (listing && listing.id) {
+        queryClient.setQueryData(queryKeys.listing(listing.id), listing);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['backoffice', 'listings'] });
+    },
+  });
+}
+
 /** Bandeja del analista: fotos UNCERTAIN, UNAVAILABLE o con una lectura que no calza (add-captura-guiada-fotos). */
 export function usePhotoReviews(page = 0) {
   const client = useApiClient();
@@ -533,9 +569,21 @@ export function useUpdatePhotoSlot() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ country, code, body }: { country: string; code: PhotoSlotCode; body: PhotoSlotUpdateRequest }) =>
-      client.put<PhotoSlot>('/backoffice/photo-protocol/' + seg(country) + '/' + seg(code), body),
-    onSuccess: (_data, variables) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.photoProtocol(variables.country) }),
+    mutationFn: ({
+      country,
+      code,
+      body,
+      category = 'CAR',
+    }: {
+      country: string;
+      code: PhotoSlotCode;
+      body: PhotoSlotUpdateRequest;
+      category?: string;
+    }) =>
+      client.put<PhotoSlot>(
+        '/backoffice/photo-protocol/' + seg(country) + '/' + seg(code) + '?category=' + encodeURIComponent(category),
+        body,
+      ),
+    onSuccess: (_data, variables) => queryClient.invalidateQueries({ queryKey: ['photo-protocol', variables.country] }),
   });
 }

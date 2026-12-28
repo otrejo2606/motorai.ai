@@ -9,6 +9,7 @@ import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,5 +44,19 @@ public class InspectionRepository implements PanacheRepositoryBase<Inspection, U
         return find("listingId = :listing and status in :statuses",
                 Parameters.with("listing", listingId).and("statuses", InspectionStatus.ACTIVE))
                 .firstResultOptional();
+    }
+
+    /** Completed inspections of a listing, latest decision first (add-sello-trust-verified). */
+    public List<Inspection> listCompletedByListing(UUID listingId) {
+        return find("listingId = :listing and status = :status", Sort.descending("decidedAt"),
+                Parameters.with("listing", listingId).and("status", InspectionStatus.COMPLETED))
+                .page(0, 20).list();
+    }
+
+    /** Completed inspections of a seller for a plate (add-mi-garaje), latest decision first. */
+    public List<Inspection> listCompletedBySellerAndPlate(UUID sellerId, String plateKey) {
+        return find("sellerId = :seller and status = :status and upper(plate) = :plate", Sort.descending("decidedAt"),
+                Parameters.with("seller", sellerId).and("status", InspectionStatus.COMPLETED).and("plate", plateKey))
+                .page(0, 20).list();
     }
 }

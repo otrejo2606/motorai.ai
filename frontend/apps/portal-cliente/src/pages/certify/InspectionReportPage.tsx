@@ -1,10 +1,24 @@
+import { useState, type SyntheticEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useDownloadReportPdf, useInspectionReport, type InspectionReport } from '@motoria/api';
-import { Alert, Badge, Button, Card, ErrorAlert, Loading, PageTitle, useFormat } from '@motoria/ui';
+import { useAuth } from 'react-oidc-context';
+import {
+  inspectionReportModules,
+  useDownloadObdReportPdf,
+  useDownloadReportPdf,
+  useInspectionReport,
+  useInspectionDamages,
+  type InspectionReport,
+} from '@motoria/api';
+import { Alert, Badge, Button, Card, ErrorAlert, Loading, ObdCodesTable, PageTitle, ReviewModules, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { InsuranceContactCard } from '../coverage/InsuranceContactDialog';
 
-/** Foto publica con las cajas de los danos marcadas encima (coordenadas relativas 0..1). */
+/**
+ * Foto publica con las cajas de los danos marcadas encima (coordenadas relativas 0..1 de la imagen original). La foto se
+ * muestra completa, con su proporcion natural (sin el recorte 4:3 de .m-photo), y el contenedor de las cajas tiene
+ * exactamente el tamano de la imagen: asi cada caja senala la zona correcta sea cual sea la proporcion de la foto.
+ */
 function MarkedPhoto({ photo, findings, alt }: {
   photo: InspectionReport['photos'][number];
   findings: InspectionReport['findings'];
@@ -14,10 +28,25 @@ function MarkedPhoto({ photo, findings, alt }: {
     (finding) => finding.slot === photo.slot && finding.boxX !== null && finding.boxY !== null
       && finding.boxWidth !== null && finding.boxHeight !== null,
   );
+  // 4:3 mientras carga (proporcion habitual del protocolo); luego la proporcion real de la imagen.
+  const [ratio, setRatio] = useState<number>(4 / 3);
+  const measure = (image: HTMLImageElement | null) => {
+    if (image && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0) {
+      setRatio(image.naturalWidth / image.naturalHeight);
+    }
+  };
   return (
     <figure className="m-card" style={{ position: 'relative' }}>
-      <div style={{ position: 'relative' }}>
-        <img className="m-photo" src={photo.publicUrl} alt={alt} loading="lazy" />
+      <div style={{ position: 'relative', width: '100%', aspectRatio: String(ratio) }}>
+        <img
+          ref={measure}
+          className="m-photo m-photo--contain"
+          style={{ display: 'block', width: '100%', height: '100%' }}
+          src={photo.publicUrl}
+          alt={alt}
+          loading="lazy"
+          onLoad={(event: SyntheticEvent<HTMLImageElement>) => measure(event.currentTarget)}
+        />
         {boxes.map((finding, index) => (
           <span
             key={index}
@@ -28,6 +57,7 @@ function MarkedPhoto({ photo, findings, alt }: {
               top: String((finding.boxY ?? 0) * 100) + '%',
               width: String((finding.boxWidth ?? 0) * 100) + '%',
               height: String((finding.boxHeight ?? 0) * 100) + '%',
+              boxSizing: 'border-box',
               border: '3px solid #d9480f',
               borderRadius: '4px',
             }}
@@ -48,14 +78,18 @@ export function InspectionReportPage() {
   const { t, i18n } = useTranslation();
   const format = useFormat(appConfig.currency);
   const report = useInspectionReport(id);
+  const auth = useAuth();
+  // «Cotizar este arreglo» (add-servicios-carro): solo si el informe es del usuario; el backend responde 404 si no.
+  const damages = useInspectionDamages(report.data && report.data.findings.length > 0 ? report.data.inspectionId : null, auth.isAuthenticated);
   const download = useDownloadReportPdf();
+  const obdPdf = useDownloadObdReportPdf();
 
   if (report.isLoading) return <Loading />;
   if (!report.data) {
     return (
       <>
         <ErrorAlert error={report.error} />
-        <Link to="/">{t('listing.backToSearch')}</Link>
+        <Link to="/search">{t('listing.backToSearch')}</Link>
       </>
     );
   }
@@ -63,8 +97,8 @@ export function InspectionReportPage() {
   const money = (value: number | null) => format.price(value, data.currency);
   const vehicle = [data.vehicle.brand, data.vehicle.model, data.vehicle.year].filter(Boolean).join(' ');
 
-  const openPdf = () => {
-    download.mutate(
+  const openPdf = (kind: 'report' | 'obd' = 'report') => {
+    (kind === 'obd' ? obdPdf : download).mutate(
       { inspectionId: data.inspectionId, language: i18n.language },
       {
         onSuccess: (blob) => {
@@ -79,7 +113,7 @@ export function InspectionReportPage() {
   return (
     <article>
       <PageTitle subtitle={vehicle}>{t('report.title')}</PageTitle>
-      <ErrorAlert error={download.error} />
+      <ErrorAlert error={download.error ?? obdPdf.error} />
       <Card title={t('report.level')}>
         <p>
           {data.level ? (
@@ -109,9 +143,13 @@ export function InspectionReportPage() {
             value: [data.model.provider, data.model.model, data.model.promptVersion].filter(Boolean).join(' / ') || '-',
           })}
         </p>
-        <Button variant="secondary" loading={download.isPending} onClick={openPdf}>
+        <Button variant="secondary" loading={download.isPending} onClick={() => openPdf()}>
           {t('report.downloadPdf')}
         </Button>
+      </Card>
+
+      <Card title={t('reviewModules.title')}>
+        <ReviewModules modules={inspectionReportModules(data)} title={null} />
       </Card>
 
       <Card title={t('report.findings')}>
@@ -130,6 +168,14 @@ export function InspectionReportPage() {
         {data.findings.length > 0 && data.totalCostMax !== null ? (
           <p>
             <strong>{t('report.totalCost', { min: money(data.totalCostMin), max: money(data.totalCostMax) })}</strong>
+          </p>
+        ) : null}
+        {damages.data && damages.data.length > 0 ? (
+          <p className="m-report-quote">
+            <Link className="m-btn m-btn--primary" to={'/servicios/cotizar?inspeccion=' + encodeURIComponent(data.inspectionId)}>
+              {t('carServices.report.quote')}
+            </Link>{' '}
+            <small>{t('carServices.report.quoteHint')}</small>
           </p>
         ) : null}
       </Card>
@@ -169,15 +215,12 @@ export function InspectionReportPage() {
             ))}
           </ul>
           <h3>{t('report.obd')}</h3>
-          {data.obdCodes.length === 0 ? <p>{t('report.noObd')}</p> : null}
-          <ul>
-            {data.obdCodes.map((obd) => (
-              <li key={obd.code}>
-                {obd.code}
-                {obd.description ? ': ' + obd.description : ''}
-              </li>
-            ))}
-          </ul>
+          {data.obdCodes.length === 0 ? <p>{t('report.noObd')}</p> : <ObdCodesTable codes={data.obdCodes} />}
+          <div className="m-actions">
+            <Button variant="secondary" loading={obdPdf.isPending} onClick={() => openPdf('obd')}>
+              {t('obd.print')}
+            </Button>
+          </div>
         </Card>
       ) : null}
 
@@ -195,6 +238,9 @@ export function InspectionReportPage() {
             ))}
           </div>
         </section>
+      ) : null}
+      {data.certificationValid ? (
+        <InsuranceContactCard origin="CERTIFICATION_REPORT" target={{ inspectionId: data.inspectionId }} />
       ) : null}
       <p className="m-field__hint">{t('report.disclaimer')}</p>
     </article>

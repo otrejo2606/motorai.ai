@@ -2,9 +2,13 @@ package ai.motoria.vehicle.service;
 
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.DependencyUnavailableException;
+import ai.motoria.common.exception.InvalidStateException;
+import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.common.security.IdNumberHasher;
 import ai.motoria.vehicle.domain.RegistryLookupPurpose;
+import ai.motoria.vehicle.domain.RegistryLookupStatus;
+import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.dto.RegistryLookupResponse;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import ai.motoria.vehicle.integration.CredidPlateClass;
@@ -41,14 +45,24 @@ public class VehicleRegistryLookupService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    VehicleRegistrySettings settings;
+
     /**
      * Seller lookup: reuses fresh registry data, otherwise queries the registry and applies the answer.
      */
     @Audited
     public RegistryLookupResponse lookup(UUID vehicleId) {
-        RegistryLookupResult result = run(vehicleId, currentUser.id(), RegistryLookupPurpose.SELLER_LOOKUP, false);
+        // add-publicacion-pagada: with a publication fee the registry is queried after the payment, never before;
+        // fresh registry data (or a verified document) is still shown, it costs nothing.
+        UUID requester = currentUser.id();
+        // Only a claimant or seller of the vehicle (or the backoffice) may spend a registry query on it; anyone else
+        // gets 404. Fresh data produced by someone else is not reused for the caller (P1/R1): their own query runs.
+        boolean notOwnData = vehicleService.requireAccessForLookup(vehicleId);
+        RegistryLookupResult result = run(vehicleId, requester, RegistryLookupPurpose.SELLER_LOOKUP, notOwnData,
+                settings.publicationPaid());
         return new RegistryLookupResponse(result.status(), result.errorCode(), result.anomalies(),
-                vehicleService.get(vehicleId));
+                vehicleService.getForCaller(vehicleId));
     }
 
     /**
@@ -64,11 +78,49 @@ public class VehicleRegistryLookupService {
         return run(vehicleId, null, purpose, true);
     }
 
+    /**
+     * Registry check of a listing whose publication was paid (add-publicacion-pagada), outside a transaction: fresh
+     * data is reused, otherwise the registry is queried once.
+     */
+    public VehicleRegistryPort.RegistryCheckAnswer checkForPaidListing(UUID vehicleId, UUID sellerId) {
+        return check(vehicleId, sellerId, RegistryLookupPurpose.LISTING_PAID);
+    }
+
+    /** Check asked by an operator for a verification order (add-orden-verificacion). */
+    public VehicleRegistryPort.RegistryCheckAnswer checkForAnalyst(UUID vehicleId, UUID operatorId) {
+        return check(vehicleId, operatorId, RegistryLookupPurpose.ANALYST);
+    }
+
+    private VehicleRegistryPort.RegistryCheckAnswer check(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose) {
+        RegistryLookupResult result;
+        try {
+            result = run(vehicleId, requester, purpose, false);
+        } catch (InvalidStateException exception) {
+            // The registry data of the vehicle waits for the analyst; the listing is reconciled when it is approved.
+            return VehicleRegistryPort.RegistryCheckAnswer.WAITING;
+        }
+        return switch (result.status()) {
+            case FOUND, REUSED -> vehicleService.get(vehicleId).status() == VehicleStatus.REGISTRY_VERIFIED
+                    ? VehicleRegistryPort.RegistryCheckAnswer.DATA
+                    : VehicleRegistryPort.RegistryCheckAnswer.WAITING;
+            case UNAVAILABLE, QUOTA_EXHAUSTED -> VehicleRegistryPort.RegistryCheckAnswer.RETRY;
+            case NOT_FOUND, NOT_CONFIGURED, DEFERRED -> VehicleRegistryPort.RegistryCheckAnswer.NO_DATA;
+        };
+    }
+
     RegistryLookupResult run(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose, boolean force) {
+        return run(vehicleId, requester, purpose, force, false);
+    }
+
+    RegistryLookupResult run(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose, boolean force,
+                             boolean deferPaidCall) {
         String provider = registryLookupPort.providerName();
         VehicleRegistryLookupApplier.Prepared prepared = applier.prepare(vehicleId, requester, purpose, force, provider);
         if (!prepared.callsProvider()) {
             return prepared.result();
+        }
+        if (deferPaidCall) {
+            return RegistryLookupResult.of(RegistryLookupStatus.DEFERRED);
         }
         String plateClass = CredidPlateClass.of(prepared.plate()).plateClass();
         VehicleRegistryRecord record;

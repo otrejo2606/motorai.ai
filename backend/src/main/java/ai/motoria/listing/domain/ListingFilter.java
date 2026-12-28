@@ -16,13 +16,19 @@ import java.util.TreeSet;
  *     <li>multi-value groups match any of their values (OR); {@code features} must all be declared (AND);</li>
  *     <li>boolean flags only filter when true (a buyer never asks for "marchamo not paid"); {@code notarialTransfer}
  *     (add-citas-y-compraventa) keeps the listings that include the transfer with the allied notary;</li>
- *     <li>{@code currency} applies to {@code minPrice} and {@code maxPrice}: there is no exchange rate in the project,
- *     so a price range only matches listings published in that currency (design D5);</li>
+ *     <li>{@code currency} is the currency of {@code minPrice} and {@code maxPrice}: the range matches listings of
+ *     both currencies by their price in that currency (audit finding 5, the normalized columns of V122);</li>
  *     <li>{@code textTokens}: words of the free text, without accents and in lower case; every word must appear in
  *     the brand, the model or the title.</li>
  *     <li>{@code certification} (add-inspeccion-ia-certificacion): minimum certification level with a certificate
  *     still valid when the query runs (the database clock), null for any. It is not the registry {@code trustLevel}
  *     nor the {@code certified} flag (registry verified).</li>
+ *     <li>{@code makeCodes}, {@code modelCodes}, {@code versionCodes} (add-catalogo-vehiculos, design D6): catalog
+ *     codes. A make chosen through one of its models only matches with those models (as brands and brand models);
+ *     a listing without catalog codes matches by the slug of its text (fallback). Makes and models belong to the
+ *     BRAND and MODEL groups; versions to the VERSION group.</li>
+ *     <li>{@code origin} (add-ubicacion-cercania): the buyer's point, rounded to about 1 km, for the «Más cercanos»
+ *     order and, with a radius, the «A menos de N km» filter; null without a buyer location.</li>
  * </ul>
  */
 public record ListingFilter(
@@ -60,7 +66,15 @@ public record ListingFilter(
         boolean notarialTransfer,
         TrustLevel trustLevel,
         CertificationLevel certification,
-        List<String> textTokens) {
+        List<String> textTokens,
+        List<String> makeCodes,
+        List<String> modelCodes,
+        List<String> versionCodes,
+        List<ListingCategory> categories,
+        boolean premium,
+        SellerKind sellerKind,
+        VehicleStock stock,
+        SearchOrigin origin) {
 
     /** Separator of a brand and a model in {@code brandModels} and in the {@code model} query parameter. */
     public static final String MODEL_SEPARATOR = ":";
@@ -81,13 +95,69 @@ public record ListingFilter(
         plateLastDigits = List.copyOf(plateLastDigits);
         features = List.copyOf(features);
         textTokens = List.copyOf(textTokens);
+        makeCodes = List.copyOf(makeCodes);
+        modelCodes = List.copyOf(modelCodes);
+        versionCodes = List.copyOf(versionCodes);
+        categories = categories == null ? List.of() : List.copyOf(categories);
+    }
+
+    /** Without a buyer location (add-ubicacion-cercania): the former shape of the filter. */
+    public ListingFilter(List<String> brands, List<String> brandModels, List<String> looseModels,
+                         List<Province> provinces, List<Fuel> fuels, List<Transmission> transmissions,
+                         List<Drivetrain> drivetrains, List<BodyType> bodyTypes, List<VehicleUsage> usages,
+                         List<CargoBodyType> cargoBodyTypes, List<VehicleColor> exteriorColors,
+                         List<VehicleCondition> conditions, List<Integer> plateLastDigits, List<VehicleFeature> features,
+                         String currency, BigDecimal minPrice, BigDecimal maxPrice, Integer yearFrom, Integer yearTo,
+                         Integer minMileage, Integer maxMileage, Integer minDisplacement, Integer maxDisplacement,
+                         Integer minSeats, Integer minCargoCapacityKg, boolean taxPaid, boolean inspectionCurrent,
+                         boolean singleOwner, boolean acceptsTradeIn, boolean negotiable, boolean certified,
+                         boolean notarialTransfer, TrustLevel trustLevel, CertificationLevel certification,
+                         List<String> textTokens, List<String> makeCodes, List<String> modelCodes,
+                         List<String> versionCodes, List<ListingCategory> categories, boolean premium,
+                         SellerKind sellerKind, VehicleStock stock) {
+        this(brands, brandModels, looseModels, provinces, fuels, transmissions, drivetrains, bodyTypes, usages,
+                cargoBodyTypes, exteriorColors, conditions, plateLastDigits, features, currency, minPrice, maxPrice,
+                yearFrom, yearTo, minMileage, maxMileage, minDisplacement, maxDisplacement, minSeats,
+                minCargoCapacityKg, taxPaid, inspectionCurrent, singleOwner, acceptsTradeIn, negotiable, certified,
+                notarialTransfer, trustLevel, certification, textTokens, makeCodes, modelCodes, versionCodes,
+                categories, premium, sellerKind, stock, null);
+    }
+
+    /** The same filter with the buyer's point (add-ubicacion-cercania); null removes it. */
+    public ListingFilter withOrigin(SearchOrigin newOrigin) {
+        return new ListingFilter(brands, brandModels, looseModels, provinces, fuels, transmissions, drivetrains,
+                bodyTypes, usages, cargoBodyTypes, exteriorColors, conditions, plateLastDigits, features, currency,
+                minPrice, maxPrice, yearFrom, yearTo, minMileage, maxMileage, minDisplacement, maxDisplacement,
+                minSeats, minCargoCapacityKg, taxPaid, inspectionCurrent, singleOwner, acceptsTradeIn, negotiable,
+                certified, notarialTransfer, trustLevel, certification, textTokens, makeCodes, modelCodes,
+                versionCodes, categories, premium, sellerKind, stock, newOrigin);
     }
 
     /** No filter at all: every published listing. */
     public static ListingFilter none() {
         return new ListingFilter(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null,
-                null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of());
+                null, null, null, null, null, false, false, false, false, false, false, false, null, null, List.of(),
+                List.of(), List.of(), List.of(), List.of(), false, null, null);
+    }
+
+    /**
+     * Makes chosen alone or through one of their catalog models (sorted): the makes of the catalog model facet
+     * (add-catalogo-vehiculos, design D6). The make of a model code is the part before its first dot.
+     */
+    public List<String> selectedMakeCodes() {
+        TreeSet<String> all = new TreeSet<>(makeCodes);
+        for (String model : modelCodes) {
+            int dot = model.indexOf('.');
+            if (dot > 0) {
+                all.add(model.substring(0, dot));
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    public boolean hasCatalogMakeOrModel() {
+        return !makeCodes.isEmpty() || !modelCodes.isEmpty();
     }
 
     /** Brands chosen alone or through one of their models (lower case, sorted): the brands of the model facet. */

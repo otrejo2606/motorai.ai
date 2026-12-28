@@ -1,5 +1,6 @@
 package ai.motoria.listing.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.listing.dto.PhotoReviewItemResponse;
 import ai.motoria.listing.dto.PhotoReviewRequest;
@@ -38,6 +39,7 @@ public class BackofficePhotoReviewResource {
         return listingPhotoReviewService.pending(page, size);
     }
 
+    @Audited
     @POST
     @Path("/{listingId}/{slot}")
     public PhotoReviewItemResponse review(@PathParam("listingId") UUID listingId,

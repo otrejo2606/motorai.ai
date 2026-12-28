@@ -2,6 +2,7 @@ package ai.motoria.user.service;
 
 import ai.motoria.common.audit.Audited;
 import ai.motoria.common.exception.BusinessRuleException;
+import ai.motoria.common.exception.ForbiddenOperationException;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.exception.InvalidStateException;
 import ai.motoria.common.persistence.UniqueViolations;
@@ -21,6 +22,7 @@ import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -46,15 +48,29 @@ public class UserProfileService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    RegistrationConsentService registrationConsentService;
+
     @ConfigProperty(name = "motoria.media.default-country", defaultValue = "CR")
     String defaultCountry;
+
+    /**
+     * The profile only stores an e-mail the identity provider verified (security audit P2). False only in the local
+     * demo, whose realm does not verify the e-mail of the users who register themselves.
+     */
+    @ConfigProperty(name = "motoria.user.email.require-verified", defaultValue = "true")
+    boolean requireVerifiedEmail = true;
 
     /**
      * Returns the caller's profile, creating it at LEVEL_1 on first access.
      */
     @Transactional
     public UserProfileResponse getMine() {
-        return toResponse(findOrCreate(currentUser.id()));
+        UserProfile profile = findOrCreate(currentUser.id());
+        // First call of a new session: the consent accepted at registration reaches the ledger before any feature
+        // asks for it (the portal loads the profile right after signing in).
+        registrationConsentService.importForCaller();
+        return toResponse(profile);
     }
 
     @Audited
@@ -93,8 +109,26 @@ public class UserProfileService {
     }
 
     public UserProfile findOrCreate(UUID userId) {
-        return userProfileRepository.findByIdOptional(userId)
+        UserProfile profile = userProfileRepository.findByIdOptional(userId)
                 .orElseGet(() -> createOrLoad(userId));
+        // A profile created before the e-mail was verified gets it on the first request after the verification.
+        if (profile.getEmail() == null && isCaller(userId)) {
+            trustedEmail().ifPresent(profile::assignEmail);
+        }
+        return profile;
+    }
+
+    private boolean isCaller(UUID userId) {
+        try {
+            return userId.equals(currentUser.id());
+        } catch (ForbiddenOperationException exception) {
+            return false;
+        }
+    }
+
+    /** The e-mail of the caller's token that may be stored in the profile. */
+    private Optional<String> trustedEmail() {
+        return requireVerifiedEmail ? currentUser.verifiedEmail() : currentUser.email();
     }
 
     /**
@@ -102,7 +136,7 @@ public class UserProfileService {
      */
     UserProfile createOrLoad(UUID userId) {
         try {
-            userProfileCreator.create(userId, currentUser.email().orElse(null), defaultCountry);
+            userProfileCreator.create(userId, trustedEmail().orElse(null), defaultCountry);
         } catch (PersistenceException exception) {
             if (!UniqueViolations.isUniqueViolation(exception)) {
                 throw exception;

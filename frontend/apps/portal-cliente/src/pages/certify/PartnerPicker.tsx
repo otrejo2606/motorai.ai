@@ -7,8 +7,22 @@ import {
   type PartnerService,
   type Uuid,
 } from '@motoria/api';
-import { Badge, Button, Card, EmptyState, ErrorAlert, Loading, TextField, useFormat } from '@motoria/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  Pagination,
+  TextField,
+  sortByDistance,
+  useBuyerLocation,
+  useFormat,
+} from '@motoria/ui';
 import { appConfig } from '../../config';
+import { DistanceLabel } from '../../components/location/DistanceLabel';
+import '../../components/location/location.css';
 
 /** Fecha de hoy en formato YYYY-MM-DD de la zona del navegador. */
 function today(): string {
@@ -22,6 +36,8 @@ function today(): string {
  * Aliados activos y sus horarios libres; reservar un horario agenda la inspeccion (inspection.scheduled).
  * Los horarios vienen en UTC y se muestran en la hora de Costa Rica (motoria.partner.zone), como las citas de
  * add-citas-y-compraventa (useFormat().crTime).
+ * La lista es paginada; cambiar la provincia o el servicio vuelve a la primera pagina y quita el aliado elegido y sus
+ * horarios, para no reservar con un aliado que ya no cumple los filtros.
  */
 export function PartnerPicker({
   inspectionId,
@@ -34,14 +50,25 @@ export function PartnerPicker({
 }) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
-  const partners = usePartners(province, service);
-  const [partnerId, setPartnerId] = useState<Uuid | undefined>(undefined);
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<{ id: Uuid; name: string } | null>(null);
+  const [filters, setFilters] = useState({ province, service });
+  if (filters.province !== province || filters.service !== service) {
+    // Ajuste durante el render (patron de React para derivar estado de props): sin un render con datos viejos.
+    setFilters({ province, service });
+    setPage(0);
+    setSelected(null);
+  }
+  const partners = usePartners(province, service, page);
+  const buyer = useBuyerLocation();
+  const partnerId = selected?.id;
   const [date, setDate] = useState(today());
   const availability = usePartnerAvailability(partnerId, date);
   const book = useBookPartnerAppointment();
 
   if (partners.isLoading) return <Loading />;
-  const items = partners.data?.items ?? [];
+  // add-ubicacion-cercania: con ubicacion del comprador, los aliados de la pagina se ordenan por cercania.
+  const items = sortByDistance(partners.data?.items ?? [], buyer.location, (partner) => partner);
 
   return (
     <>
@@ -51,7 +78,8 @@ export function PartnerPicker({
         {items.map((partner) => (
           <Card key={partner.id} title={partner.name}>
             <p>
-              <Badge tone="neutral">{t('partnerKind.' + partner.kind)}</Badge> {t('province.' + partner.province)}
+              <Badge tone="neutral">{t('partnerKind.' + partner.kind)}</Badge> {t('province.' + partner.province)}{' '}
+              <DistanceLabel place={partner} />
             </p>
             <p>{partner.address}</p>
             <ul>
@@ -62,15 +90,19 @@ export function PartnerPicker({
             <Button
               variant={partnerId === partner.id ? 'primary' : 'secondary'}
               aria-pressed={partnerId === partner.id}
-              onClick={() => setPartnerId(partner.id)}
+              onClick={() => setSelected({ id: partner.id, name: partner.name })}
             >
               {partner.name}
             </Button>
           </Card>
         ))}
       </div>
-      {partnerId ? (
+      {partners.data && partners.data.total > partners.data.size ? (
+        <Pagination page={page} size={partners.data.size} total={partners.data.total} onChange={setPage} />
+      ) : null}
+      {selected && partnerId ? (
         <section aria-live="polite">
+          <h3>{t('certify.slotsFor', { name: selected.name })}</h3>
           <TextField label={t('certify.date')} type="date" value={date} min={today()} onChange={(event) => setDate(event.target.value)} />
           {availability.isLoading ? <Loading /> : null}
           <ErrorAlert error={availability.error} />

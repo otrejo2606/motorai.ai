@@ -3,7 +3,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
-import { usePhotoProtocol, useUpdatePhotoSlot, type PhotoSlot } from '@motoria/api';
+import {
+  VEHICLE_FAMILIES,
+  usePhotoProtocol,
+  useUpdatePhotoSlot,
+  type PhotoSlot,
+  type VehicleFamily,
+} from '@motoria/api';
 import {
   Badge,
   Button,
@@ -11,6 +17,7 @@ import {
   EmptyState,
   ErrorAlert,
   Loading,
+  SelectField,
   PageTitle,
   TextField,
   useFieldError,
@@ -20,7 +27,7 @@ import { appConfig } from '../config';
 const slotSchema = z.object({
   required: z.boolean(),
   order: z
-    .number({ invalid_type_error: 'validation.number', required_error: 'validation.required' })
+    .number({ error: (issue) => (issue.input === undefined ? 'validation.required' : 'validation.number') })
     .int('validation.integer')
     .min(1, 'validation.orderRange')
     .max(99, 'validation.orderRange'),
@@ -34,7 +41,7 @@ const slotSchema = z.object({
 
 type SlotValues = z.infer<typeof slotSchema>;
 
-function SlotRow({ country, slot }: { country: string; slot: PhotoSlot }) {
+function SlotRow({ country, category, slot }: { country: string; category: VehicleFamily; slot: PhotoSlot }) {
   const { t } = useTranslation();
   const fieldError = useFieldError();
   const update = useUpdatePhotoSlot();
@@ -54,7 +61,7 @@ function SlotRow({ country, slot }: { country: string; slot: PhotoSlot }) {
         <form
           className="m-form"
           noValidate
-          onSubmit={handleSubmit((values) => update.mutate({ country, code: slot.code, body: values }))}
+          onSubmit={handleSubmit((values) => update.mutate({ country, category, code: slot.code, body: values }))}
         >
           <div className="m-form-grid">
             <CheckboxField label={t('backoffice.protocol.required')} {...register('required')} />
@@ -97,7 +104,10 @@ function SlotRow({ country, slot }: { country: string; slot: PhotoSlot }) {
 export function PhotoProtocolPage() {
   const { t } = useTranslation();
   const [country, setCountry] = useState(appConfig.country);
-  const protocol = usePhotoProtocol(country, country.length === 2);
+  // add-motos-cuadraciclos y add-casas-rodantes: carros, motos, cuadraciclos y casas rodantes tienen cada uno su
+  // protocolo de tomas.
+  const [category, setCategory] = useState<VehicleFamily>('CAR');
+  const protocol = usePhotoProtocol(country, country.length === 2, category);
 
   return (
     <>
@@ -110,6 +120,15 @@ export function PhotoProtocolPage() {
           const value = event.target.value.toUpperCase();
           if (/^[A-Z]{0,2}$/.test(value)) setCountry(value);
         }}
+      />
+      <SelectField
+        label={t('backoffice.protocol.category')}
+        value={category}
+        options={VEHICLE_FAMILIES.map((value) => ({
+          value,
+          label: t('listingCategory.' + value),
+        }))}
+        onChange={(event) => setCategory(event.target.value as VehicleFamily)}
       />
       {country.length === 2 ? (
         <>
@@ -130,7 +149,7 @@ export function PhotoProtocolPage() {
                 </thead>
                 <tbody>
                   {protocol.data.map((slot) => (
-                    <SlotRow key={slot.code} country={country} slot={slot} />
+                    <SlotRow key={category + slot.code} country={country} category={category} slot={slot} />
                   ))}
                 </tbody>
               </table>

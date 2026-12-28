@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,8 +24,10 @@ import {
   TextField,
   useEnumOptions,
   useFieldError,
+  UnsavedChangesGuard,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
+import { LOCATION_TIMEOUT_MS, locationErrorState, type LocationLookupState } from './locationLookup';
 
 const time = z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/, 'validation.time');
 const integer = (min: number, max: number) =>
@@ -38,6 +41,8 @@ const coordinate = (limit: number) =>
     'validation.outOfRange',
   );
 
+const CAR_SERVICE_ONLY_KINDS: readonly string[] = ['DETAILING', 'BODY_PAINT', 'WRAP', 'TINT_PPF'];
+
 const schema = z
   .object({
     legalName: z.string().trim().min(3, 'validation.tooShort3').max(200, 'validation.tooLong'),
@@ -49,7 +54,7 @@ const schema = z
     longitude: coordinate(180),
     phone: z.string().trim().regex(/^[0-9+ ]{8,20}$/, 'validation.phone'),
     email: z.string().trim().email('validation.email').max(200, 'validation.tooLong'),
-    services: z.array(z.enum(PARTNER_SERVICES)).min(1, 'validation.required'),
+    services: z.array(z.enum(PARTNER_SERVICES)),
     dailyCapacity: integer(1, 200),
     bays: integer(1, 20),
     slotMinutes: integer(15, 480),
@@ -58,6 +63,10 @@ const schema = z
     workingDays: z.array(z.enum(WEEK_DAYS)).min(1, 'validation.required'),
   })
   .superRefine((values, ctx) => {
+    // add-servicios-carro: los aliados solo de servicios (detailing, latonería, wrap, polarizado) no hacen inspecciones.
+    if (values.services.length === 0 && !CAR_SERVICE_ONLY_KINDS.includes(values.kind)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['services'], message: 'validation.required' });
+    }
     if (values.openingTime >= values.closingTime) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['closingTime'], message: 'validation.closingAfterOpening' });
     }
@@ -98,12 +107,23 @@ export function PartnerApplyPage() {
   });
   const { formState, handleSubmit, setValue } = form;
 
+  const [location, setLocation] = useState<LocationLookupState>('idle');
+
   const fillMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((position) => {
-      setValue('latitude', position.coords.latitude.toFixed(6), { shouldValidate: true });
-      setValue('longitude', position.coords.longitude.toFixed(6), { shouldValidate: true });
-    });
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocation('unsupported');
+      return;
+    }
+    setLocation('locating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setValue('latitude', position.coords.latitude.toFixed(6), { shouldValidate: true });
+        setValue('longitude', position.coords.longitude.toFixed(6), { shouldValidate: true });
+        setLocation('located');
+      },
+      (error) => setLocation(locationErrorState(error.code)),
+      { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_MS, maximumAge: 60000 },
+    );
   };
 
   const onSubmit = (values: Values) => {
@@ -148,6 +168,8 @@ export function PartnerApplyPage() {
       {register.isSuccess ? <Alert tone="success" title={t('partnerApply.submitted')} /> : null}
       <ErrorAlert error={register.error} />
       <form className="m-card m-form" noValidate onSubmit={handleSubmit(onSubmit)}>
+        {/* La solicitud se envia entera (no hay borrador): al salir con datos escritos solo se puede descartar o seguir. */}
+        <UnsavedChangesGuard when={formState.isDirty && !register.isPending} />
         <div className="m-form-grid">
           <TextField label={t('fields.legalName')} required error={fieldError(formState.errors.legalName)} {...form.register('legalName')} />
           <TextField label={t('fields.legalId')} required error={fieldError(formState.errors.legalId)} {...form.register('legalId')} />
@@ -183,10 +205,16 @@ export function PartnerApplyPage() {
           <TextField label={t('fields.closingTime')} error={fieldError(formState.errors.closingTime)} {...form.register('closingTime')} />
         </div>
         <div className="m-actions">
-          <Button variant="secondary" onClick={fillMyLocation}>
-            {t('partnerApply.useMyLocation')}
+          <Button variant="secondary" loading={location === 'locating'} onClick={fillMyLocation}>
+            {location === 'locating' ? t('partnerApply.location.locating') : t('partnerApply.useMyLocation')}
           </Button>
         </div>
+        {location === 'located' ? <Alert tone="success" title={t('partnerApply.location.located')} /> : null}
+        {location !== 'idle' && location !== 'locating' && location !== 'located' ? (
+          <Alert tone="warning" title={t('partnerApply.location.' + location)}>
+            {t('partnerApply.location.manual')}
+          </Alert>
+        ) : null}
         <fieldset>
           <legend>{t('fields.services')}</legend>
           {PARTNER_SERVICES.map((service) => (

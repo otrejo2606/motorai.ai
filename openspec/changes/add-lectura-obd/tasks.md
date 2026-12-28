@@ -1,0 +1,23 @@
+# Tareas · add-lectura-obd
+
+- [x] V83: `catalog.dtc_code` (FK a la marca, protocolo, años), `catalog.obd_make_setting`, `inspection.obd_report` y columnas nuevas de `inspection.obd_code`; semilla demo propia
+- [x] Puerto `DtcCatalogPort` y `CatalogDtcService`: resolución marca → genérico, corte OBD-I/OBD-II por año y por marca, búsqueda, edición e importación por fuente
+- [x] `DtcCode`, `DtcSeverityPolicy`, estados con precedencia, origen REGLAS / IA / MANUAL
+- [x] `ObdReportParser` agnóstico: sufijos UDS, repetidos, estados por línea, por la línea «Estado:» o por sección, VIN, km (también en millas), OBD-I sin falsos positivos
+- [x] `ObdReportTextExtractor`: PDF (5 MB, 30 páginas, cifrado rechazado), CSV y TXT (UTF-8 o Windows-1252), fotos y PDF escaneado → imágenes
+- [x] IA como respaldo: `OBD_REPORT_READING`, prompt `obd-report-reading-v1`, `ObdReportReadingService` y stub determinista; validación de lo propuesto por la IA
+- [x] `ObdReportService`: vista previa, confirmación con evidencia en S3 privado, archivo original para el backoffice, PDF
+- [x] Captura manual resuelta contra el catálogo y con estado
+- [x] Semáforo y sello: crítico → `MECHANICAL_RISK`; alto, medio o bajo → observación; pendiente e informativo no cuentan
+- [x] Informe OBD impreso (`ObdPdfRenderer`, etiquetas es y en)
+- [x] Portal: «Importar reporte del escáner» con vista previa editable, alertas de VIN y km, confirmación «sin códigos»; tabla de códigos e «Imprimir informe OBD» en el informe
+- [x] Backoffice: «Códigos de falla OBD» (filtros por marca y protocolo, edición, importación CSV) con acceso desde el catálogo de marcas; tabla de códigos, «Imprimir informe OBD» y reporte original en la revisión
+- [x] i18n es y en
+- [x] Pruebas backend: reportes de ejemplo (CSV con columnas y en otro orden, escáner de mano, texto pegado desordenado, inglés, varios módulos, PDF generado, foto con stub, OBD-I), casos negativos, gravedad, catálogo, extractor, IA, PDF, sello y roles REST
+- [x] Pruebas vitest: CSV del catálogo, tonos, líneas a confirmar, captura manual
+- [ ] Dueño: comprar el anexo digital SAE J2012-DA y cargarlo con la importación CSV como fuente propia (licencia de uso interno)
+- [ ] Dueño: elegir un proveedor de códigos del fabricante (ALLDATA, Mitchell 1, Autodata, MOTOR u otro) después del piloto
+- [ ] Dueño: confirmar qué escáneres usan los talleres del piloto y conseguir reportes reales (anonimizados) para ampliar las pruebas
+- [ ] Dueño: confirmar si una gravedad alta debe suspender el sello (hoy solo la crítica; `motoria.inspection.obd.seal-critical-min-severity`)
+- [ ] Dueño: aprobar el uso del proveedor de IA real para fotos de reportes (hoy stub) y revisar el costo por lectura
+- [ ] Pantalla para el año de corte OBD-II por marca (hoy `catalog.obd_make_setting` por SQL)

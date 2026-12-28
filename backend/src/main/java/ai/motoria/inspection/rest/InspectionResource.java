@@ -1,5 +1,6 @@
 package ai.motoria.inspection.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.inspection.dto.InspectionReport;
 import ai.motoria.inspection.dto.InspectionRequests;
@@ -8,11 +9,13 @@ import ai.motoria.inspection.service.ChecklistService;
 import ai.motoria.inspection.service.InspectionCaptureService;
 import ai.motoria.inspection.service.InspectionReportService;
 import ai.motoria.inspection.service.InspectionRequestService;
+import ai.motoria.inspection.service.ObdReportService;
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -49,6 +52,9 @@ public class InspectionResource {
 
     @Inject
     ChecklistService checklistService;
+
+    @Inject
+    ObdReportService obdReportService;
 
     // ---------- Seller ----------
 
@@ -150,6 +156,28 @@ public class InspectionResource {
         return inspectionCaptureService.saveChecklist(inspectionId, request);
     }
 
+    /**
+     * add-lectura-obd: reads the scanner report of any scanner (file or pasted text) and returns what it says,
+     * resolved against the catalog; nothing is saved.
+     */
+    @POST
+    @DailyQuota(value = "obd-previews", defaultLimit = 30)
+    @Path("/{inspectionId}/obd-report/preview")
+    @RolesAllowed("PARTNER")
+    public InspectionViews.ObdPreview previewObdReport(@PathParam("inspectionId") UUID inspectionId,
+                                                      @Valid @NotNull InspectionRequests.ObdReportInput request) {
+        return obdReportService.preview(inspectionId, request);
+    }
+
+    /** add-lectura-obd: saves the report as evidence and the codes the workshop confirmed. */
+    @POST
+    @Path("/{inspectionId}/obd-report")
+    @RolesAllowed("PARTNER")
+    public InspectionViews.CaptureSession confirmObdReport(@PathParam("inspectionId") UUID inspectionId,
+                                                          @Valid @NotNull InspectionRequests.ConfirmObdReport request) {
+        return obdReportService.confirm(inspectionId, request);
+    }
+
     @POST
     @Path("/{inspectionId}/capture-complete")
     @RolesAllowed("PARTNER")
@@ -175,6 +203,20 @@ public class InspectionResource {
         byte[] pdf = inspectionReportService.pdf(inspectionId, language);
         return Response.ok(pdf, "application/pdf")
                 .header("Content-Disposition", "inline; filename=motoria-inspection-" + inspectionId + ".pdf")
+                .header("Cache-Control", "no-store")
+                .build();
+    }
+
+    /** add-lectura-obd: printed OBD report, same access as the report (plate and VIN only for seller and backoffice). */
+    @GET
+    @Path("/{inspectionId}/obd-report.pdf")
+    @PermitAll
+    @Produces({"application/pdf", MediaType.APPLICATION_JSON})
+    public Response obdReportPdf(@PathParam("inspectionId") UUID inspectionId,
+                                 @QueryParam("language") @DefaultValue("es") String language) {
+        byte[] pdf = obdReportService.pdf(inspectionId, language);
+        return Response.ok(pdf, "application/pdf")
+                .header("Content-Disposition", "inline; filename=motoria-obd-" + inspectionId + ".pdf")
                 .header("Cache-Control", "no-store")
                 .build();
     }

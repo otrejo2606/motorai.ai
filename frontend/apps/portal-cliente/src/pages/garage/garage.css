@@ -1,0 +1,176 @@
+/* «Mi Garaje» (add-mi-garaje): movil primero, una columna; dos columnas de tarjetas desde tableta. */
+
+.m-garage {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 960px;
+}
+
+.m-garage__cars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .m-garage__cars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.m-garage__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.m-garage__empty {
+  background: #132c38;
+  color: #faf7f2;
+  border-radius: var(--m-radius-xl, 24px);
+  padding: 2rem 1.25rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.m-garage__empty p {
+  margin: 0;
+  max-width: 36rem;
+}
+
+.m-garage__empty-icon {
+  color: #c6f632;
+}
+
+.m-garage__empty-title {
+  font-family: var(--m-font-display);
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.m-garage-car {
+  background: var(--m-color-surface, #ffffff);
+  border: 1px solid var(--m-color-border, #e4ded3);
+  border-radius: var(--m-radius, 12px);
+  box-shadow: var(--m-shadow-sm);
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.m-garage-car__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.m-garage-car__title {
+  font-family: var(--m-font-display);
+  font-size: 1.25rem;
+  margin: 0;
+  color: #132c38;
+}
+
+.m-garage-car__plate {
+  display: inline-block;
+  margin: 0.25rem 0;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #132c38;
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.m-garage-car__section {
+  border-top: 1px solid var(--m-color-border, #e4ded3);
+  padding-top: 0.75rem;
+}
+
+.m-garage-car__section p {
+  margin: 0.25rem 0;
+}
+
+.m-garage-car__h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.m-garage-car__days {
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-garage-car__inline {
+  display: flex;
+  gap: 1rem;
+}
+
+.m-garage-car__form {
+  margin-top: 0.5rem;
+}
+
+.m-garage-car__actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m-garage-car__actions .m-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 600px) {
+  .m-garage-car__actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .m-garage-car__actions .m-btn {
+    width: auto;
+  }
+}
+
+.m-garage-car__remove {
+  margin: 0;
+  text-align: right;
+}
+
+.m-garage-reports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m-garage-reports__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.m-garage-reports__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.m-garage__privacy {
+  font-size: 0.875rem;
+  color: var(--m-color-muted);
+}
+
+.m-garage__privacy-title {
+  font-size: 1rem;
+  color: var(--m-color-text);
+  margin: 0 0 0.25rem;
+}

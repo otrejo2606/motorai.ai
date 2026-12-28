@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useFieldArray, useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +33,7 @@ import {
   useFieldError,
   useFormat,
   type Tone,
+  UnsavedChangesGuard,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { NotaryConsentPanel } from './NotaryConsentPanel';
@@ -40,10 +41,11 @@ import { NotaryDocumentsStep } from './NotaryDocumentsStep';
 import { NotaryErrorAlert } from './NotaryErrorAlert';
 import { INSURER_SUGGESTIONS } from './insurers';
 import { EMPTY_SLOT, emptyValues, notarySchema, toRequest, valuesFrom, type NotaryFormValues } from './notaryForm';
+import { NOTARY_STEPS, collectStepIssues, type NotaryStepKey, type StepIssue } from './notarySteps';
 import './notary.css';
 
-const STEPS = ['person', 'bar', 'dnn', 'office', 'policy', 'documents', 'review'] as const;
-type StepKey = (typeof STEPS)[number];
+const STEPS = NOTARY_STEPS;
+type StepKey = NotaryStepKey;
 
 const STATUS_TONES: Record<NotaryStatus, Tone> = {
   DRAFT: 'info',
@@ -112,19 +114,23 @@ function StatusPanel({ application }: { application: NotaryApplication }) {
 }
 
 function NotaryWizard({ application }: { application: NotaryApplication | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fieldError = useFieldError();
   const insurerListId = useId();
   const save = useSaveNotaryApplication();
   const submit = useSubmitNotaryApplication();
   const [step, setStep] = useState(0);
   const [savedNotice, setSavedNotice] = useState(false);
+  // Tras un intento fallido se muestra el resumen de errores de todos los pasos (se actualiza al corregir).
+  const [showIssues, setShowIssues] = useState(false);
+  const [pendingFocus, setPendingFocus] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const idTypeOptions = useEnumOptions(NOTARY_ID_TYPES, 'notary.idType');
   const provinceOptions = useEnumOptions(PROVINCES, 'province');
   const dayOptions = useEnumOptions(WEEK_DAYS, 'notary.weekDay');
   const currencyOptions = useEnumOptions(POLICY_CURRENCIES, 'currency');
 
-  const { register, control, handleSubmit, formState, reset, watch } = useForm<NotaryFormValues>({
+  const { register, control, handleSubmit, formState, reset, watch, setFocus } = useForm<NotaryFormValues>({
     resolver: zodResolver(notarySchema),
     defaultValues: application ? valuesFrom(application) : emptyValues(),
   });
@@ -140,8 +146,38 @@ function NotaryWizard({ application }: { application: NotaryApplication | null }
     application !== null && application.dataConsentVersion === application.currentDataConsentVersion;
   const termsCurrent = application !== null && application.termsVersion === application.currentTermsVersion;
 
+  const issues = showIssues ? collectStepIssues(errors) : [];
+
+  // El campo se enfoca despues de montar el paso que lo contiene.
+  useEffect(() => {
+    if (pendingFocus === null) return;
+    setPendingFocus(null);
+    const before = document.activeElement;
+    setFocus(pendingFocus as keyof NotaryFormValues);
+    // Campo deshabilitado o no montado: el foco va al resumen para que el lector de pantalla lo anuncie.
+    if (document.activeElement === before) summaryRef.current?.focus();
+  }, [pendingFocus, setFocus]);
+
+  const openIssue = (issue: StepIssue) => {
+    setStep(issue.stepIndex);
+    setPendingFocus(issue.path);
+  };
+
+  const onInvalid = (invalid: FieldErrors<NotaryFormValues>) => {
+    setSavedNotice(false);
+    setShowIssues(true);
+    const first = collectStepIssues(invalid)[0];
+    if (first) openIssue(first);
+  };
+
+  const issueLabel = (issue: StepIssue) => {
+    const key = 'notary.fields.' + issue.field;
+    return i18n.exists(key) ? t(key) : t('notary.steps.' + issue.step);
+  };
+
   const persist = (values: NotaryFormValues, then?: () => void) => {
     setSavedNotice(false);
+    setShowIssues(false);
     save.mutate(toRequest(values), {
       onSuccess: (saved) => {
         reset(valuesFrom(saved));
@@ -150,9 +186,27 @@ function NotaryWizard({ application }: { application: NotaryApplication | null }
       },
     });
   };
-  const saveDraft = handleSubmit((values) => persist(values));
-  const saveAndNext = handleSubmit((values) => persist(values, () => setStep((current) => Math.min(current + 1, STEPS.length - 1))));
-  const sendApplication = handleSubmit((values) => persist(values, () => submit.mutate()));
+  const saveDraft = handleSubmit((values) => persist(values), onInvalid);
+  // Salir con cambios sin guardar (UnsavedChangesGuard → «Guardar y salir»): valida y guarda el borrador.
+  const saveBeforeExit = async (): Promise<boolean> => {
+    let ok = false;
+    await handleSubmit(async (values) => {
+      setShowIssues(false);
+      try {
+        const saved = await save.mutateAsync(toRequest(values));
+        reset(valuesFrom(saved));
+        ok = true;
+      } catch {
+        // El error queda en save.error (NotaryErrorAlert).
+      }
+    }, onInvalid)();
+    return ok;
+  };
+  const saveAndNext = handleSubmit(
+    (values) => persist(values, () => setStep((current) => Math.min(current + 1, STEPS.length - 1))),
+    onInvalid,
+  );
+  const sendApplication = handleSubmit((values) => persist(values, () => submit.mutate()), onInvalid);
 
   const stepperSteps = STEPS.map((key) => ({
     key,
@@ -169,9 +223,27 @@ function NotaryWizard({ application }: { application: NotaryApplication | null }
           <p>{t('notary.portal.saved')}</p>
         </Alert>
       ) : null}
+      {issues.length > 0 ? (
+        <div ref={summaryRef} tabIndex={-1} className="m-notary-issues">
+          <Alert tone="error" title={t('notary.portal.issuesTitle', { count: issues.length })}>
+            <p>{t('notary.portal.issuesBody')}</p>
+            <ul>
+              {issues.map((issue) => (
+                <li key={issue.path}>
+                  <Button variant="link" onClick={() => openIssue(issue)}>
+                    {t('notary.steps.' + issue.step)}: {issueLabel(issue)}
+                  </Button>{' '}
+                  — {t(issue.message)}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        </div>
+      ) : null}
       <NotaryErrorAlert error={save.error ?? submit.error} />
 
       <form className="m-form" noValidate onSubmit={(event) => event.preventDefault()}>
+        <UnsavedChangesGuard when={editable && formState.isDirty} onSave={saveBeforeExit} />
         <fieldset className="m-notary-fieldset" disabled={!editable || busy}>
           {stepKey === 'person' ? (
             <Card title={t('notary.steps.person')}>

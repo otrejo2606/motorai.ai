@@ -35,7 +35,7 @@ Rutas de evidencia relativas a `backend/src/main/java/ai/motoria/` (código), `b
 - [x] 3.2 (A) Comparación de nombres. Evidencia: `user/service/RegistryNameMatcherTest.java`.
 - [x] 3.3 (A) El cotejo solo se guarda con el caso en revisión. Evidencia: `user/domain/IdentityVerificationTest.java` (`registryCheckIsRecordedOnlyWhileWaitingForReview`).
 - [x] 3.4 (A) Roles y validación de los endpoints. Evidencia: `user/rest/UserResourcesTest.java` (`sellerCannotLookUpPeopleInTheRegistry`, `registryLookupWithoutReasonIsRejected`, `analystCanLookUpAPersonInTheRegistry`, `sellerCannotRecheckTheRegistryOfAVerification`).
-- [ ] 3.5 (A) Prueba de integración contra PostgreSQL de V8, la caché y el cupo: pendiente; el proyecto aún no tiene pruebas con base de datos.
+- [ ] 3.5 (A) Prueba de integración contra PostgreSQL de V8, la caché y el cupo: pendiente; el proyecto aún no tiene pruebas con base de datos. Avance 2026-12-12: V8 aplicada por el Flyway real y sus CHECK e índices con nombre verificados en `common/persistence/PostgresIntegrationTest.java` (Flyway real sobre PostgreSQL 16; corre cuando existe `MOTORIA_IT_DB_URL` hacia una base `*_it`); faltan las pruebas de repositorios y flujos, que necesitan un perfil de prueba con Hibernate.
 
 ## 4. Fuera de este cambio
 

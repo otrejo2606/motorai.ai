@@ -1,18 +1,23 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.common.domain.GeoPoint;
 import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.listing.domain.BodyType;
 import ai.motoria.listing.domain.CargoBodyType;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Drivetrain;
 import ai.motoria.listing.domain.Fuel;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
 import ai.motoria.listing.domain.Province;
+import ai.motoria.listing.domain.SearchOrigin;
 import ai.motoria.listing.domain.Transmission;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleColor;
+import ai.motoria.listing.domain.SellerKind;
 import ai.motoria.listing.domain.VehicleCondition;
+import ai.motoria.listing.domain.VehicleStock;
 import ai.motoria.listing.domain.VehicleFeature;
 import ai.motoria.listing.domain.VehicleUsage;
 import ai.motoria.listing.dto.ListingSearchRequest;
@@ -51,6 +56,8 @@ public final class ListingSearchParser {
     public static final int MAX_NAME_LENGTH = 80;
     public static final int MAX_TEXT_LENGTH = 80;
     public static final int MAX_PAGE_SIZE = 50;
+    /** Longest catalog code (catalog.version.code, V41). */
+    public static final int MAX_CODE_LENGTH = 160;
     private static final BigDecimal MAX_PRICE = new BigDecimal("100000000000");
     private static final int MAX_NUMBER = 10000000;
 
@@ -79,6 +86,13 @@ public final class ListingSearchParser {
         }
         // A brand chosen through one of its models only matches with the chosen models.
         brands.removeAll(pairBrands);
+        // Catalog codes (add-catalogo-vehiculos): the same rule for a make chosen through one of its models.
+        List<String> catalogModels = catalogCodes("modelCode", request.modelCode, MAX_MODELS, 1);
+        TreeSet<String> catalogMakeSet = new TreeSet<>(catalogCodes("make", request.make, MAX_BRANDS, 0));
+        for (String modelCode : catalogModels) {
+            catalogMakeSet.remove(modelCode.substring(0, modelCode.indexOf('.')));
+        }
+        List<String> catalogMakes = List.copyOf(catalogMakeSet);
 
         String currency = currency(request.currency, defaultCurrency);
         BigDecimal minPrice = price("minPrice", request.minPrice);
@@ -136,7 +150,116 @@ public final class ListingSearchParser {
                 flag("notarialTransfer", request.notarialTransfer),
                 single("trustLevel", request.trustLevel, TrustLevel.class),
                 single("certification", request.certification, CertificationLevel.class),
-                textTokens(request.q));
+                textTokens(request.q),
+                catalogMakes,
+                List.copyOf(catalogModels),
+                catalogCodes("version", request.version, MAX_MODELS, 2),
+                categories(request.category),
+                flag("premium", request.premium),
+                single("sellerKind", request.sellerKind, SellerKind.class),
+                single("stock", request.stock, VehicleStock.class),
+                origin(request.nearLat, request.nearLng, request.radiusKm));
+    }
+
+    /**
+     * The buyer's point (add-ubicacion-cercania): latitude and longitude come together, are decimal degrees in range
+     * and are rounded to about 1 km; the radius is one of {@link SearchOrigin#RADII_KM} and is ignored without a
+     * point. Anything else gives {@code LISTING_SEARCH_VALUE_INVALID}.
+     */
+    static SearchOrigin origin(String rawLatitude, String rawLongitude, String rawRadius) {
+        boolean hasLatitude = rawLatitude != null && !rawLatitude.isBlank();
+        boolean hasLongitude = rawLongitude != null && !rawLongitude.isBlank();
+        if (!hasLatitude && !hasLongitude) {
+            return null;
+        }
+        if (!hasLatitude || !hasLongitude) {
+            throw invalid(hasLatitude ? "nearLng" : "nearLat", "");
+        }
+        double latitude = coordinate("nearLat", rawLatitude, 90);
+        double longitude = coordinate("nearLng", rawLongitude, 180);
+        Integer radius = null;
+        if (rawRadius != null && !rawRadius.isBlank()) {
+            radius = number("radiusKm", rawRadius);
+            if (!SearchOrigin.RADII_KM.contains(radius)) {
+                throw invalid("radiusKm", rawRadius);
+            }
+        }
+        return new SearchOrigin(new GeoPoint(latitude, longitude), radius);
+    }
+
+    private static double coordinate(String parameter, String value, double limit) {
+        String trimmed = value.trim();
+        if (trimmed.length() > 20) {
+            throw invalid(parameter, trimmed.substring(0, 20));
+        }
+        double coordinate;
+        try {
+            coordinate = Double.parseDouble(trimmed);
+        } catch (NumberFormatException exception) {
+            throw invalid(parameter, trimmed);
+        }
+        if (!Double.isFinite(coordinate) || Math.abs(coordinate) > limit) {
+            throw invalid(parameter, trimmed);
+        }
+        return coordinate;
+    }
+
+    /** A family includes its members: CAR also finds trucks and vans (add-motos-cuadraciclos). */
+    static List<ListingCategory> categories(List<String> raw) {
+        java.util.EnumSet<ListingCategory> categories = java.util.EnumSet.noneOf(ListingCategory.class);
+        for (ListingCategory family : catalog("category", raw, ListingCategory.class)) {
+            for (ListingCategory member : ListingCategory.values()) {
+                if (member.family() == family.family()) {
+                    categories.add(member);
+                }
+            }
+        }
+        return List.copyOf(categories);
+    }
+
+    /**
+     * Catalog codes (add-catalogo-vehiculos, design D6): upper-case letters, digits, hyphens and dots, with at least
+     * {@code minDots} dots (0 for a make, 1 for a model, 2 for a version) and no empty part. Anything else gives
+     * {@code LISTING_SEARCH_VALUE_INVALID}; a well-formed code that is not in the catalog simply matches nothing.
+     */
+    static List<String> catalogCodes(String parameter, List<String> raw, int max, int minDots) {
+        TreeSet<String> codes = new TreeSet<>();
+        for (String value : distinct(parameter, raw, max)) {
+            if (!validCode(value, minDots)) {
+                throw invalid(parameter, value);
+            }
+            codes.add(value);
+        }
+        return List.copyOf(codes);
+    }
+
+    public static boolean validCode(String value, int minDots) {
+        if (value.isEmpty() || value.length() > MAX_CODE_LENGTH) {
+            return false;
+        }
+        int dots = 0;
+        char previous = '.';
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            boolean letterOrDigit = (current >= 'A' && current <= 'Z') || (current >= '0' && current <= '9');
+            if (current == '.') {
+                if (previous == '.' || previous == '-') {
+                    return false;
+                }
+                dots++;
+            } else if (current == '-') {
+                if (previous == '.' || previous == '-') {
+                    return false;
+                }
+            } else if (!letterOrDigit) {
+                return false;
+            }
+            previous = current;
+        }
+        if (previous == '.' || previous == '-') {
+            return false;
+        }
+        return minDots == 0 ? dots == 0 : dots >= minDots;
     }
 
     public static ListingSort sort(String value) {

@@ -2,7 +2,10 @@ package ai.motoria.listing.domain;
 
 import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.domain.TransferCostPayer;
+import ai.motoria.common.exception.InvalidRequestException;
 import ai.motoria.common.persistence.AuditSubject;
+import ai.motoria.common.port.OwnershipMatch;
+import ai.motoria.listing.exception.ListingErrorCodes;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -15,12 +18,14 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -36,12 +41,32 @@ import java.util.UUID;
 @Table(name = "listing", schema = "listing")
 public class Listing {
 
+    /** Past the draft: sent to review, published, paused or sold (it went through the registry check). */
+    public static final List<ListingStatus> BEYOND_DRAFT = List.of(ListingStatus.PENDING_REVIEW,
+            ListingStatus.PUBLISHED, ListingStatus.PAUSED, ListingStatus.SOLD);
+
     @Id
     @Column(name = "id", nullable = false)
     private UUID id;
 
     @Column(name = "title", nullable = false, length = 120)
     private String title;
+
+    /**
+     * Short public code «MOT-2587» (add-plan-maestro-comercial D1): stable, shown on the page and used in WhatsApp. The
+     * database assigns it from a sequence on insert; null only on an entity not yet flushed.
+     */
+    @Generated
+    @Column(name = "public_code", insertable = false, updatable = false, length = 14)
+    private String publicCode;
+
+    /**
+     * WhatsApp number (digits with country code) the seller chose to receive buyers on for this listing; null when the
+     * seller did not give one. Never sent to the public: the portal gets a flag and the click goes through the backend.
+     */
+    @Column(name = "contact_whatsapp", length = 15)
+    private String contactWhatsapp;
+
 
     @Column(name = "description", nullable = false, length = 1024)
     private String description;
@@ -53,6 +78,16 @@ public class Listing {
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 20)
     private ListingCategory category;
+
+    /** Private seller or dealer (add-atajos-agencia-premium); set at creation from the DEALER role. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "seller_kind", nullable = false, length = 10)
+    private SellerKind sellerKind = SellerKind.PRIVATE;
+
+    /** New (0 km) or used; only a dealer marks a listing as new (add-atajos-agencia-premium). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stock", nullable = false, length = 10)
+    private VehicleStock stock = VehicleStock.USED;
 
     @Column(name = "seller_id", nullable = false)
     private UUID sellerId;
@@ -68,6 +103,17 @@ public class Listing {
 
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
+
+    // Audit finding 5 (V122): the price in both currencies with the reference rate in force, for the order and the
+    // price range of the search. Derived data: see {@link #normalizePrice(BigDecimal)}.
+    @Column(name = "price_crc", precision = 18, scale = 2)
+    private BigDecimal priceCrc;
+
+    @Column(name = "price_usd", precision = 18, scale = 2)
+    private BigDecimal priceUsd;
+
+    @Column(name = "price_fx_rate", precision = 12, scale = 4)
+    private BigDecimal priceFxRate;
 
     @Embedded
     private PriceRange recommendedPriceRange;
@@ -92,6 +138,10 @@ public class Listing {
     @Column(name = "province", length = 40)
     private Province province;
 
+    /** Canton, optional district and their approximate point (add-ubicacion-cercania); null when not chosen. */
+    @Embedded
+    private ListingPlace place;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "transmission", length = 20)
     private Transmission transmission;
@@ -99,6 +149,33 @@ public class Listing {
     @Enumerated(EnumType.STRING)
     @Column(name = "trust_level", nullable = false, length = 30)
     private TrustLevel trustLevel;
+
+    /** Open or paid charge of the publication (add-publicacion-pagada); null while there is none. */
+    @Column(name = "publication_charge_id")
+    private UUID publicationChargeId;
+
+    @Column(name = "publication_paid_at")
+    private Instant publicationPaidAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "registry_check_status", nullable = false, length = 20)
+    private RegistryCheckStatus registryCheckStatus = RegistryCheckStatus.NOT_REQUESTED;
+
+    @Column(name = "registry_check_attempts", nullable = false)
+    private int registryCheckAttempts;
+
+    /** Last attempt of the registry check, or when it finished. */
+    @Column(name = "registry_checked_at")
+    private Instant registryCheckedAt;
+
+    /** Whether the seller is the registry owner; null until the registry was checked. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "seller_ownership", length = 10)
+    private OwnershipMatch sellerOwnership;
+
+    /** Declared values the registry replaced, comma separated (BRAND, MODEL, YEAR, FUEL); null when none. */
+    @Column(name = "registry_corrections", length = 60)
+    private String registryCorrections;
 
     // The former free list declared_equipment (V6) is no longer mapped: V11 copied its codes to vehicle_features and
     // gave the column a default; it stays in the table as history only (add-caracteristicas-vehiculo, design D2).
@@ -196,6 +273,17 @@ public class Listing {
     @Column(name = "plate_last_digit", columnDefinition = "smallint")
     private Integer plateLastDigit;
 
+    // Canonical catalog codes (add-catalogo-vehiculos, V41): null while the text of the registry or of the seller does
+    // not match the catalog. Brand and model keep the text as received, so the search falls back to it.
+    @Column(name = "catalog_make_code", length = 40)
+    private String catalogMakeCode;
+
+    @Column(name = "catalog_model_code", length = 120)
+    private String catalogModelCode;
+
+    @Column(name = "catalog_version_code", length = 160)
+    private String catalogVersionCode;
+
     // Sale coordinated by Motoria with an allied notary (add-citas-y-compraventa, V14).
     /** «Incluir la compraventa y el traspaso con el notario aliado de Motoria», chosen by the seller. */
     @Column(name = "includes_notarial_transfer", nullable = false)
@@ -205,6 +293,20 @@ public class Listing {
     @Enumerated(EnumType.STRING)
     @Column(name = "transfer_cost_payer", length = 10)
     private TransferCostPayer transferCostPayer;
+
+    // Segments of «Gama alta y colección» (add-gama-alta-coleccion): written only by the high-end module through
+    // ListingSegmentPort, so the search, the showcase and the public price read them without crossing modules.
+    /** Belongs to «Gama alta» (premium make, sport or luxury version, price or a manual inclusion). */
+    @Column(name = "high_end", nullable = false)
+    private boolean highEnd;
+
+    /** Collection or classic vehicle approved by the backoffice. */
+    @Column(name = "collection", nullable = false)
+    private boolean collection;
+
+    /** «Precio a consultar»: the price is kept for search and ranges but never shown to the public. */
+    @Column(name = "price_on_request", nullable = false)
+    private boolean priceOnRequest;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -240,6 +342,133 @@ public class Listing {
 
     @Column(name = "certified_until")
     private Instant certifiedUntil;
+
+    /** End of the paid featured placement (add-promocion-redes); only the date decides whether it is featured now. */
+    @Column(name = "featured_until")
+    private Instant featuredUntil;
+
+    /** add-captacion-mercado D1: last time the seller said the vehicle is still for sale. */
+    @Column(name = "availability_confirmed_at")
+    private Instant availabilityConfirmedAt;
+
+    @Column(name = "availability_reminders", nullable = false)
+    private int availabilityReminders;
+
+    @Column(name = "availability_reminded_at")
+    private Instant availabilityRemindedAt;
+
+    @Column(name = "paused_at")
+    private Instant pausedAt;
+
+    @Column(name = "sold_at")
+    private Instant soldAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sold_via", length = 20)
+    private SoldVia soldVia;
+
+    /** add-captacion-mercado D3: price before the last drop, while the "price dropped" label applies. */
+    @Column(name = "previous_price")
+    private BigDecimal previousPrice;
+
+    @Column(name = "price_dropped_at")
+    private Instant priceDroppedAt;
+
+    /* add-sello-trust-verified (design D3): evidence of the three reviews of the seal; shown or not is decided at read time. */
+    @Column(name = "seal_registry_at")
+    private Instant sealRegistryAt;
+
+    @Column(name = "seal_registry_until")
+    private Instant sealRegistryUntil;
+
+    @Column(name = "seal_ai_at")
+    private Instant sealAiAt;
+
+    @Column(name = "seal_ai_until")
+    private Instant sealAiUntil;
+
+    @Column(name = "seal_mechanical_at")
+    private Instant sealMechanicalAt;
+
+    @Column(name = "seal_mechanical_until")
+    private Instant sealMechanicalUntil;
+
+    /** Comma separated codes of the critical alerts, null when none. */
+    @Column(name = "seal_critical", length = 1000)
+    private String sealCritical;
+
+    /** Comma separated codes of the minor observations, null when none. */
+    @Column(name = "seal_observations", length = 1000)
+    private String sealObservations;
+
+    @Column(name = "seal_evaluated_at")
+    private Instant sealEvaluatedAt;
+
+    /** End of the seal last seen ACTIVE by the job; null when it was not active (detects the expiry to notify). */
+    @Column(name = "seal_granted_until")
+    private Instant sealGrantedUntil;
+
+    /* add-sello-trust-verified (design D7): suspension of the seal and what the backoffice did about it. */
+    /** Start of the open suspension, null when the seal is not suspended. */
+    @Column(name = "seal_suspended_at")
+    private Instant sealSuspendedAt;
+
+    /** Comma separated {@link TrustSealSuspensionReason} of the open suspension, null when none. */
+    @Column(name = "seal_suspension_reasons", length = 200)
+    private String sealSuspensionReasons;
+
+    /** Comma separated critical codes lifted by the backoffice with a note; shown as observations. */
+    @Column(name = "seal_waived", length = 1000)
+    private String sealWaived;
+
+    @Column(name = "seal_lifted_at")
+    private Instant sealLiftedAt;
+
+    @Column(name = "seal_lifted_by", length = 120)
+    private String sealLiftedBy;
+
+    @Column(name = "seal_lift_note", length = 500)
+    private String sealLiftNote;
+
+    /* Mileage «por verificar»: the seller explains the difference and the analyst decides (V121). */
+    @Column(name = "mileage_explanation", length = 1000)
+    private String mileageExplanation;
+
+    @Column(name = "mileage_explanation_at")
+    private Instant mileageExplanationAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mileage_explanation_status", length = 16)
+    private MileageExplanationStatus mileageExplanationStatus;
+
+    @Column(name = "mileage_explanation_reviewed_at")
+    private Instant mileageExplanationReviewedAt;
+
+    @Column(name = "mileage_explanation_reviewed_by", length = 120)
+    private String mileageExplanationReviewedBy;
+
+    /** The analyst closed the inconsistency for the mileage declared then ({@link #mileageReviewClosedKm}). */
+    @Column(name = "mileage_review_closed_at")
+    private Instant mileageReviewClosedAt;
+
+    @Column(name = "mileage_review_closed_km")
+    private Integer mileageReviewClosedKm;
+
+    @Column(name = "mileage_review_closed_by", length = 120)
+    private String mileageReviewClosedBy;
+
+    @Column(name = "mileage_review_note", length = 500)
+    private String mileageReviewNote;
+
+    /** A new damage reported by the backoffice after the last review; pending until a newer inspection. */
+    @Column(name = "seal_damage_reported_at")
+    private Instant sealDamageReportedAt;
+
+    @Column(name = "seal_damage_reported_by", length = 120)
+    private String sealDamageReportedBy;
+
+    @Column(name = "seal_damage_report_note", length = 500)
+    private String sealDamageReportNote;
 
     protected Listing() {
     }
@@ -338,6 +567,29 @@ public class Listing {
     }
 
     /**
+     * The end of the featured placement while it is still in the future (add-promocion-redes).
+     */
+    public Optional<Instant> featuredUntil(Instant now) {
+        return featuredUntil != null && featuredUntil.isAfter(now) ? Optional.of(featuredUntil) : Optional.empty();
+    }
+
+    public boolean isFeatured(Instant now) {
+        return featuredUntil(now).isPresent();
+    }
+
+    /**
+     * Extends the featured placement; a later paid plan never shortens it.
+     */
+    public void featureUntil(Instant until) {
+        if (until == null) {
+            throw new IllegalArgumentException("until is required");
+        }
+        if (featuredUntil == null || until.isAfter(featuredUntil)) {
+            featuredUntil = until;
+        }
+    }
+
+    /**
      * The certification level only while it is valid; an expired certificate is never shown even if the expiry job
      * has not run yet.
      */
@@ -405,10 +657,58 @@ public class Listing {
     }
 
     /**
+     * Catalog codes of the vehicle (add-catalogo-vehiculos, design D4), resolved by the catalog module from the registry
+     * text or chosen by the seller. A model needs its make and a version its model; any of them may be null (not
+     * matched). Derived data: it does not touch the update time.
+     */
+    public void applyCatalogCodes(String makeCode, String modelCode, String versionCode) {
+        if ((modelCode != null && makeCode == null) || (versionCode != null && modelCode == null)) {
+            throw new IllegalArgumentException("A catalog model needs its make and a version its model");
+        }
+        this.catalogMakeCode = makeCode;
+        this.catalogModelCode = modelCode;
+        this.catalogVersionCode = versionCode;
+    }
+
+    /**
      * Replaces the declared equipment block as a whole (add-caracteristicas-vehiculo, design D4). The caller has
      * already checked it with {@link ListingEquipmentPolicy}: features are stored in catalog order, a blank extra text
      * as null, and null values mean "not declared".
      */
+    /**
+     * Kind of vehicle chosen by the seller (add-motos-cuadraciclos). Only while editable; changing it drops the
+     * equipment and technical sheet values that do not apply to the new kind, so the listing stays valid.
+     */
+    public void changeCategory(ListingCategory newCategory) {
+        ListingCategory target = ListingCategory.orCar(newCategory);
+        if (target == category) {
+            return;
+        }
+        this.category = target;
+        TechnicalSpecs specs = getTechnicalSpecs();
+        List<VehicleFeature> kept = getFeatures().stream()
+                .filter(feature -> ListingEquipmentPolicy.applies(feature, specs, fuel, target))
+                .toList();
+        boolean carFamily = target.isCarFamily();
+        TechnicalSpecs pruned = new TechnicalSpecs(
+                specs.bodyType() != null && specs.bodyType().fits(target) ? specs.bodyType() : null,
+                target.family() == ListingCategory.MOTORCYCLE ? null : specs.drivetrain(),
+                specs.usage(),
+                carFamily ? specs.cargoBodyType() : null,
+                carFamily ? specs.cargoCapacityKg() : null,
+                carFamily ? specs.axles() : null,
+                carFamily ? specs.cabType() : null,
+                carFamily ? specs.doors() : null,
+                specs.seats(),
+                specs.exteriorColor(),
+                carFamily ? specs.interiorColor() : null,
+                specs.engineDisplacementCc(),
+                specs.cylinders(),
+                specs.origin(),
+                specs.electricRangeKm());
+        updateEquipment(new DeclaredEquipment(kept, featuresExtra, taxPaid, inspectionCurrent, pruned));
+    }
+
     public void updateEquipment(DeclaredEquipment equipment) {
         Objects.requireNonNull(equipment);
         List<String> codes = new ArrayList<>();
@@ -449,8 +749,92 @@ public class Listing {
         return status == ListingStatus.DRAFT;
     }
 
+    public boolean isBeyondDraft() {
+        return BEYOND_DRAFT.contains(status);
+    }
+
     public boolean isActive() {
-        return status == ListingStatus.DRAFT || status == ListingStatus.PENDING_REVIEW || status == ListingStatus.PUBLISHED;
+        return status == ListingStatus.DRAFT || status == ListingStatus.PENDING_REVIEW || status == ListingStatus.PUBLISHED
+                || status == ListingStatus.PAUSED;
+    }
+
+    // ---------- add-captacion-mercado D1: valid until sold ----------
+
+    /** Start of the current availability cycle: the last confirmation, or the publication. */
+    public Instant availabilityCycleStart() {
+        if (availabilityConfirmedAt != null && (publishedAt == null || availabilityConfirmedAt.isAfter(publishedAt))) {
+            return availabilityConfirmedAt;
+        }
+        return publishedAt;
+    }
+
+    /** The seller says it is still for sale: the cycle starts again. */
+    public void confirmAvailability(Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a published or paused listing can be confirmed, it was " + status);
+        }
+        availabilityConfirmedAt = now;
+        availabilityReminders = 0;
+        availabilityRemindedAt = null;
+        if (status == ListingStatus.PAUSED) {
+            status = ListingStatus.PUBLISHED;
+            pausedAt = null;
+        }
+        touch();
+    }
+
+    public void reactivate(Instant now) {
+        if (status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a paused listing can be reactivated, it was " + status);
+        }
+        confirmAvailability(now);
+    }
+
+    public void availabilityReminderSent(Instant now) {
+        ensureState(ListingStatus.PUBLISHED);
+        availabilityReminders++;
+        availabilityRemindedAt = now;
+    }
+
+    /** Hidden, never deleted: the seller did not answer the reminders. */
+    public void pauseForSilence(Instant now) {
+        ensureState(ListingStatus.PUBLISHED);
+        status = ListingStatus.PAUSED;
+        pausedAt = now;
+        touch();
+    }
+
+    // ---------- add-captacion-mercado D3: price changes of a published listing ----------
+
+    /**
+     * @return true when the price went down (the people who saved it are told)
+     */
+    public boolean changePublishedPrice(BigDecimal newPrice, Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Only a published or paused listing can change its price, it was " + status);
+        }
+        if (newPrice == null || newPrice.signum() <= 0) {
+            throw new IllegalArgumentException("The price must be positive");
+        }
+        if (price != null && newPrice.compareTo(price) == 0) {
+            throw new IllegalArgumentException("The price did not change");
+        }
+        boolean dropped = price != null && newPrice.compareTo(price) < 0;
+        if (dropped) {
+            // The label compares with the highest recent price, so two small drops still show the full drop.
+            previousPrice = priceDroppedAt != null && previousPrice != null ? previousPrice.max(price) : price;
+            priceDroppedAt = now;
+        } else {
+            previousPrice = null;
+            priceDroppedAt = null;
+        }
+        price = newPrice;
+        // Changing the price is also a sign the vehicle is still for sale.
+        availabilityConfirmedAt = now;
+        availabilityReminders = 0;
+        availabilityRemindedAt = null;
+        touch();
+        return dropped;
     }
 
     public void attachPhoto(String slot, UUID mediaId, String publicUrl) {
@@ -502,6 +886,122 @@ public class Listing {
         touch();
     }
 
+    /**
+     * Vehicle data declared by the seller (add-publicacion-pagada): used until the registry confirms or replaces it.
+     * Null values keep what the listing had.
+     */
+    public void declareVehicle(String brand, String model, Integer modelYear, Fuel fuel) {
+        if (brand != null) {
+            this.brand = brand;
+        }
+        if (model != null) {
+            this.model = model;
+        }
+        if (modelYear != null) {
+            this.modelYear = modelYear;
+        }
+        if (fuel != null) {
+            this.fuel = fuel;
+        }
+        touch();
+    }
+
+    /** Brand, model and year are known (declared or from the registry): required to go to review. */
+    public boolean hasVehicleData() {
+        return brand != null && !brand.isBlank() && model != null && !model.isBlank() && modelYear != null;
+    }
+
+    public boolean isPublicationPaid() {
+        return publicationPaidAt != null;
+    }
+
+    /** A charge of the publication was opened; the listing stays a DRAFT until it is paid. */
+    public void awaitPublicationPayment(UUID chargeId) {
+        ensureState(ListingStatus.DRAFT);
+        this.publicationChargeId = Objects.requireNonNull(chargeId);
+        touch();
+    }
+
+    /**
+     * The publication was paid: the listing goes to review and the registry check is queued.
+     *
+     * @return false when the listing can no longer use the payment (another charge, or no longer a DRAFT) and the
+     *         charge must be refunded
+     */
+    public boolean publicationPaid(UUID chargeId, Instant now) {
+        if (publicationPaidAt != null && chargeId.equals(publicationChargeId)) {
+            return true;
+        }
+        if (publicationPaidAt != null || !chargeId.equals(publicationChargeId) || status != ListingStatus.DRAFT) {
+            return false;
+        }
+        this.publicationPaidAt = now;
+        this.status = ListingStatus.PENDING_REVIEW;
+        requestRegistryCheck();
+        return true;
+    }
+
+    /** The charge expired or failed: the seller can pay again. */
+    public void publicationUnpaid(UUID chargeId) {
+        if (publicationPaidAt == null && chargeId.equals(publicationChargeId)) {
+            this.publicationChargeId = null;
+            touch();
+        }
+    }
+
+    /** Queues the registry check (after the payment, or at once when the publication has no fee). */
+    public void requestRegistryCheck() {
+        if (registryCheckStatus == RegistryCheckStatus.DONE) {
+            return;
+        }
+        this.registryCheckStatus = RegistryCheckStatus.PENDING;
+        this.registryCheckAttempts = 0;
+        this.registryCheckedAt = null;
+        touch();
+    }
+
+    /** The registry is waiting for the analyst: no attempt is counted, the check is tried again later. */
+    public void registryCheckPostponed(Instant now) {
+        this.registryCheckedAt = now;
+        touch();
+    }
+
+    /** The registry could not answer; after {@code maxAttempts} the check gives up (UNAVAILABLE, low trust). */
+    public void registryCheckFailed(Instant now, int maxAttempts) {
+        this.registryCheckAttempts++;
+        this.registryCheckedAt = now;
+        if (registryCheckAttempts >= maxAttempts) {
+            this.registryCheckStatus = RegistryCheckStatus.UNAVAILABLE;
+        }
+        touch();
+    }
+
+    /** The registry has no data for the plate: the check ends with the seller data and low trust. */
+    public void registryCheckWithoutData(Instant now) {
+        this.registryCheckAttempts++;
+        this.registryCheckedAt = now;
+        this.registryCheckStatus = RegistryCheckStatus.UNAVAILABLE;
+        touch();
+    }
+
+    /**
+     * The registry data was applied ({@link #applyVehicleData}): records the ownership and what was corrected.
+     */
+    public void registryChecked(OwnershipMatch ownership, Collection<String> corrections,
+                                Instant now) {
+        this.sellerOwnership = ownership;
+        this.registryCorrections = corrections == null || corrections.isEmpty() ? null : String.join(",", corrections);
+        this.registryCheckStatus = RegistryCheckStatus.DONE;
+        this.registryCheckedAt = now;
+        touch();
+    }
+
+    /** Ownership refreshed without a new check (for example the analyst approved the registry later). */
+    public void updateSellerOwnership(OwnershipMatch ownership) {
+        this.sellerOwnership = ownership;
+        touch();
+    }
+
     public void publish() {
         ensureState(ListingStatus.PENDING_REVIEW);
         this.status = ListingStatus.PUBLISHED;
@@ -510,8 +1010,18 @@ public class Listing {
     }
 
     public void markSold() {
-        ensureState(ListingStatus.PUBLISHED);
+        markSold(null, Instant.now());
+    }
+
+    /** add-captacion-mercado D1: a paused listing can also be marked sold; how it was sold is optional. */
+    public void markSold(SoldVia via, Instant now) {
+        if (status != ListingStatus.PUBLISHED && status != ListingStatus.PAUSED) {
+            throw new IllegalStateException("Listing must be in state PUBLISHED but was " + status);
+        }
         this.status = ListingStatus.SOLD;
+        this.soldAt = now;
+        this.soldVia = via;
+        this.pausedAt = null;
         touch();
     }
 
@@ -532,6 +1042,37 @@ public class Listing {
 
     public UUID getId() {
         return id;
+    }
+
+    public String getPublicCode() {
+        return publicCode;
+    }
+
+    public String getContactWhatsapp() {
+        return contactWhatsapp;
+    }
+
+    /** @param digits normalized digits with country code, or null to stop receiving WhatsApp contacts */
+    public void changeContactWhatsapp(String digits) {
+        this.contactWhatsapp = digits;
+        touch();
+    }
+
+    /** Name shown to buyers: the title, or brand, model and year. */
+    public String displayName() {
+        if (title != null && !title.isBlank()) {
+            return title.strip();
+        }
+        StringBuilder name = new StringBuilder();
+        for (Object part : new Object[]{brand, model, modelYear}) {
+            if (part != null && !part.toString().isBlank()) {
+                if (name.length() > 0) {
+                    name.append(' ');
+                }
+                name.append(part);
+            }
+        }
+        return name.toString();
     }
 
     public String getTitle() {
@@ -570,6 +1111,30 @@ public class Listing {
         return currency;
     }
 
+    /**
+     * Recomputes the price in colones and in dollars with the rate in force (audit finding 5). Called by the services
+     * after every change of the price or the currency; {@code ListingPriceNormalizer} does the same in bulk when the
+     * daily rate changes. Not an edit of the seller: the audit columns are not touched.
+     */
+    public void normalizePrice(BigDecimal colonesPerDollar) {
+        NormalizedPrice normalized = NormalizedPrice.of(price, currency, colonesPerDollar);
+        this.priceCrc = normalized.colones();
+        this.priceUsd = normalized.dollars();
+        this.priceFxRate = normalized.colonesPerDollar();
+    }
+
+    public BigDecimal getPriceCrc() {
+        return priceCrc;
+    }
+
+    public BigDecimal getPriceUsd() {
+        return priceUsd;
+    }
+
+    public BigDecimal getPriceFxRate() {
+        return priceFxRate;
+    }
+
     public PriceRange getRecommendedPriceRange() {
         return recommendedPriceRange;
     }
@@ -598,12 +1163,62 @@ public class Listing {
         return province;
     }
 
+    /** add-ubicacion-cercania: the canton or district chosen by the seller, empty when not chosen. */
+    public Optional<ListingPlace> getPlace() {
+        return Optional.ofNullable(place).filter(value -> value.getCantonCode() != null);
+    }
+
+    /**
+     * Sets the canton (and optional district) of the listing. The place must be of the listing province; a null
+     * place clears it. Only the approximate reference point of the place is kept.
+     *
+     * @throws IllegalArgumentException when the place belongs to another province
+     */
+    public void locateIn(ai.motoria.common.port.GeoPlace geoPlace) {
+        if (geoPlace == null) {
+            this.place = null;
+            return;
+        }
+        if (province == null || !province.name().equals(geoPlace.province())) {
+            throw new IllegalArgumentException("The canton is not of the listing province");
+        }
+        this.place = ListingPlace.of(geoPlace);
+    }
+
     public Transmission getTransmission() {
         return transmission;
     }
 
     public TrustLevel getTrustLevel() {
         return trustLevel;
+    }
+
+    public UUID getPublicationChargeId() {
+        return publicationChargeId;
+    }
+
+    public Instant getPublicationPaidAt() {
+        return publicationPaidAt;
+    }
+
+    public RegistryCheckStatus getRegistryCheckStatus() {
+        return registryCheckStatus;
+    }
+
+    public int getRegistryCheckAttempts() {
+        return registryCheckAttempts;
+    }
+
+    public Instant getRegistryCheckedAt() {
+        return registryCheckedAt;
+    }
+
+    public OwnershipMatch getSellerOwnership() {
+        return sellerOwnership;
+    }
+
+    public List<String> registryCorrectionList() {
+        return registryCorrections == null ? List.of() : List.of(registryCorrections.split(","));
     }
 
     public String getMaintenanceHistory() {
@@ -629,6 +1244,14 @@ public class Listing {
         return taxPaid;
     }
 
+    /**
+     * add-lectura-tive-dekra: the backoffice confirmed the TIVE card of DEKRA; the RTV state it shows (valid and
+     * favorable) replaces the one the seller declared.
+     */
+    public void recordVerifiedInspection(boolean current) {
+        this.inspectionCurrent = current;
+    }
+
     public Boolean getInspectionCurrent() {
         return inspectionCurrent;
     }
@@ -649,8 +1272,100 @@ public class Listing {
         return condition;
     }
 
+    public SellerKind getSellerKind() {
+        return sellerKind;
+    }
+
+    public VehicleStock getStock() {
+        return stock;
+    }
+
+    /** The listing is published by a dealer account (add-atajos-agencia-premium). */
+    public void markSoldByDealer() {
+        this.sellerKind = SellerKind.DEALER;
+        touch();
+    }
+
+    /**
+     * New or used (add-atajos-agencia-premium). Null keeps the current mark. Only a dealer may mark a vehicle as new,
+     * and a new vehicle carries at most {@link VehicleStock#NEW_MAX_MILEAGE_KM} km.
+     */
+    public void markStock(VehicleStock value) {
+        if (value == null) {
+            return;
+        }
+        if (value == VehicleStock.NEW) {
+            if (sellerKind != SellerKind.DEALER) {
+                throw new InvalidRequestException(ListingErrorCodes.LISTING_NEW_REQUIRES_DEALER,
+                        "Only a dealer can publish a new vehicle", List.of());
+            }
+            if (mileage != null && mileage > VehicleStock.NEW_MAX_MILEAGE_KM) {
+                throw new InvalidRequestException(ListingErrorCodes.LISTING_NEW_MILEAGE_TOO_HIGH,
+                        "A new vehicle has at most " + VehicleStock.NEW_MAX_MILEAGE_KM + " km",
+                        List.of(String.valueOf(VehicleStock.NEW_MAX_MILEAGE_KM)));
+            }
+        }
+        this.stock = value;
+        touch();
+    }
+
     public Integer getPlateLastDigit() {
         return plateLastDigit;
+    }
+
+    public boolean isHighEnd() {
+        return highEnd;
+    }
+
+    public boolean isCollection() {
+        return collection;
+    }
+
+    public boolean isPriceOnRequest() {
+        return priceOnRequest;
+    }
+
+    /**
+     * The only place that decides what price leaves the module (add-gama-alta-coleccion, «Precio a consultar»): null
+     * for such a listing unless the reader is its owner or the backoffice. Every public read (detail, cards, market
+     * snapshots, financing, alerts, notices) goes through here.
+     *
+     * @param privileged the reader is the owner or the backoffice
+     */
+    public BigDecimal priceFor(boolean privileged) {
+        return privileged || !priceOnRequest ? price : null;
+    }
+
+    /** {@link #priceFor(boolean)} for a public reader. */
+    public BigDecimal publicPrice() {
+        return priceFor(false);
+    }
+
+    /**
+     * add-gama-alta-coleccion: segments decided by the high-end module. «Precio a consultar» only applies to a
+     * high-end or collection listing. Does not touch {@code updatedAt}: it is not an edit of the seller.
+     *
+     * @return whether something changed
+     */
+    public boolean applySegment(boolean highEndValue, boolean collectionValue, boolean priceOnRequestValue) {
+        boolean hidden = priceOnRequestValue && (highEndValue || collectionValue);
+        boolean changed = highEnd != highEndValue || collection != collectionValue || priceOnRequest != hidden;
+        highEnd = highEndValue;
+        collection = collectionValue;
+        priceOnRequest = hidden;
+        return changed;
+    }
+
+    public String getCatalogMakeCode() {
+        return catalogMakeCode;
+    }
+
+    public String getCatalogModelCode() {
+        return catalogModelCode;
+    }
+
+    public String getCatalogVersionCode() {
+        return catalogVersionCode;
     }
 
     public boolean isIncludesNotarialTransfer() {
@@ -659,6 +1374,38 @@ public class Listing {
 
     public TransferCostPayer getTransferCostPayer() {
         return transferCostPayer;
+    }
+
+    public Instant getAvailabilityConfirmedAt() {
+        return availabilityConfirmedAt;
+    }
+
+    public int getAvailabilityReminders() {
+        return availabilityReminders;
+    }
+
+    public Instant getAvailabilityRemindedAt() {
+        return availabilityRemindedAt;
+    }
+
+    public Instant getPausedAt() {
+        return pausedAt;
+    }
+
+    public Instant getSoldAt() {
+        return soldAt;
+    }
+
+    public SoldVia getSoldVia() {
+        return soldVia;
+    }
+
+    public BigDecimal getPreviousPrice() {
+        return previousPrice;
+    }
+
+    public Instant getPriceDroppedAt() {
+        return priceDroppedAt;
     }
 
     public Instant getPublishedAt() {
@@ -703,5 +1450,265 @@ public class Listing {
 
     public List<ListingPhoto> getPhotos() {
         return photos;
+    }
+
+    /**
+     * Stores the evidence of the seal (add-sello-trust-verified) and opens, updates or closes its suspension (design
+     * D7). A lifted code stops being lifted once a review no longer reports it, so it suspends again if it comes back.
+     *
+     * @return true when this evidence opens a new suspension (the backoffice queue and the seller are told once)
+     */
+    public boolean applyTrustSeal(TrustSealStamp stamp, Instant now) {
+        TrustSealStamp value = stamp == null ? TrustSealStamp.EMPTY : stamp;
+        List<String> waived = splitCodes(sealWaived).stream().filter(value.criticalReasons()::contains).toList();
+        this.sealWaived = joinCodes(waived);
+        List<String> open = value.criticalReasons().stream().filter(code -> !waived.contains(code)).toList();
+        List<TrustSealSuspensionReason> reasons = TrustSealSuspensionReason.of(open);
+        boolean opened = !reasons.isEmpty() && sealSuspendedAt == null;
+        if (reasons.isEmpty()) {
+            this.sealSuspendedAt = null;
+            this.sealSuspensionReasons = null;
+        } else {
+            if (opened) {
+                this.sealSuspendedAt = now;
+            }
+            this.sealSuspensionReasons = joinCodes(reasons.stream().map(Enum::name).toList());
+        }
+        this.sealRegistryAt = value.registryAt();
+        this.sealRegistryUntil = value.registryUntil();
+        this.sealAiAt = value.aiInspectionAt();
+        this.sealAiUntil = value.aiInspectionUntil();
+        this.sealMechanicalAt = value.mechanicalReviewAt();
+        this.sealMechanicalUntil = value.mechanicalReviewUntil();
+        this.sealCritical = joinCodes(value.criticalReasons());
+        this.sealObservations = joinCodes(value.observations());
+        this.sealEvaluatedAt = now;
+        return opened;
+    }
+
+    /**
+     * The backoffice lifts the suspension with a note (design D7): the critical codes reported now stop suspending the
+     * seal and stay visible as observations. A pending damage report is closed too.
+     */
+    public void liftTrustSealSuspension(String note, String by, Instant now) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A note is required to lift the suspension");
+        }
+        List<String> waived = new ArrayList<>(splitCodes(sealWaived));
+        splitCodes(sealCritical).stream().filter(code -> !waived.contains(code)).forEach(waived::add);
+        this.sealWaived = joinCodes(waived);
+        this.sealSuspendedAt = null;
+        this.sealSuspensionReasons = null;
+        this.sealLiftedAt = now;
+        this.sealLiftedBy = by;
+        this.sealLiftNote = note.strip();
+        this.sealDamageReportedAt = null;
+        this.sealDamageReportedBy = null;
+        this.sealDamageReportNote = null;
+    }
+
+    /**
+     * The seller explains why the declared mileage differs from the technical review card or the history. A new
+     * explanation waits for the analyst again; it never closes the inconsistency by itself.
+     */
+    public void explainMileage(String explanation, Instant now) {
+        if (explanation == null || explanation.isBlank()) {
+            throw new IllegalArgumentException("An explanation is required");
+        }
+        this.mileageExplanation = explanation.strip();
+        this.mileageExplanationAt = now;
+        this.mileageExplanationStatus = MileageExplanationStatus.PENDING;
+        this.mileageExplanationReviewedAt = null;
+        this.mileageExplanationReviewedBy = null;
+        touch();
+    }
+
+    /** The analyst accepts the explanation: the inconsistency is closed for the mileage declared now. */
+    public void acceptMileageExplanation(String note, String by, Instant now) {
+        if (mileageExplanationStatus == null) {
+            throw new IllegalStateException("The seller has not explained the mileage");
+        }
+        this.mileageExplanationStatus = MileageExplanationStatus.ACCEPTED;
+        this.mileageExplanationReviewedAt = now;
+        this.mileageExplanationReviewedBy = by;
+        closeMileageReview(note, by, now, false);
+    }
+
+    /** The analyst does not accept the explanation: the inconsistency stays (or goes back to) open. */
+    public void rejectMileageExplanation(String note, String by, Instant now) {
+        if (mileageExplanationStatus == null) {
+            throw new IllegalStateException("The seller has not explained the mileage");
+        }
+        this.mileageExplanationStatus = MileageExplanationStatus.REJECTED;
+        this.mileageExplanationReviewedAt = now;
+        this.mileageExplanationReviewedBy = by;
+        this.mileageReviewClosedAt = null;
+        this.mileageReviewClosedKm = null;
+        this.mileageReviewClosedBy = null;
+        this.mileageReviewNote = note == null || note.isBlank() ? null : note.strip();
+    }
+
+    /** The analyst closes the inconsistency without an explanation of the seller: a note says why. */
+    public void closeMileageReview(String note, String by, Instant now) {
+        closeMileageReview(note, by, now, true);
+    }
+
+    private void closeMileageReview(String note, String by, Instant now, boolean noteRequired) {
+        if (noteRequired && (note == null || note.isBlank())) {
+            throw new IllegalArgumentException("A note is required to close the mileage review");
+        }
+        this.mileageReviewClosedAt = now;
+        this.mileageReviewClosedKm = mileage;
+        this.mileageReviewClosedBy = by;
+        this.mileageReviewNote = note == null || note.isBlank() ? null : note.strip();
+    }
+
+    /**
+     * Whether the analyst already closed the mileage inconsistency for the mileage declared today. Changing the
+     * declared mileage reopens the question: the closure was about another number.
+     */
+    public boolean mileageReviewClosed() {
+        return mileageReviewClosedAt != null && java.util.Objects.equals(mileageReviewClosedKm, mileage);
+    }
+
+    /** The public may read «El vendedor explicó la diferencia»: accepted, and still about today's mileage. */
+    public boolean mileageExplanationAccepted() {
+        return mileageExplanationStatus == MileageExplanationStatus.ACCEPTED && mileageReviewClosed();
+    }
+
+    public String getMileageExplanation() {
+        return mileageExplanation;
+    }
+
+    public Instant getMileageExplanationAt() {
+        return mileageExplanationAt;
+    }
+
+    public MileageExplanationStatus getMileageExplanationStatus() {
+        return mileageExplanationStatus;
+    }
+
+    public Instant getMileageReviewClosedAt() {
+        return mileageReviewClosed() ? mileageReviewClosedAt : null;
+    }
+
+    public String getMileageReviewNote() {
+        return mileageReviewNote;
+    }
+
+    /** The backoffice reports a damage that appeared after the last review (design D7). */
+    public void reportTrustSealDamage(String note, String by, Instant now) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A note is required to report a damage");
+        }
+        this.sealDamageReportedAt = now;
+        this.sealDamageReportedBy = by;
+        this.sealDamageReportNote = note.strip();
+    }
+
+    /**
+     * Whether a damage report still waits for a review: none of the inspections was decided after it.
+     * A newer inspection closes the report (its own findings then decide).
+     */
+    public boolean trustSealDamageReportPending(Instant latestInspectionAt) {
+        if (sealDamageReportedAt == null) {
+            return false;
+        }
+        if (latestInspectionAt != null && latestInspectionAt.isAfter(sealDamageReportedAt)) {
+            this.sealDamageReportedAt = null;
+            this.sealDamageReportedBy = null;
+            this.sealDamageReportNote = null;
+            return false;
+        }
+        return true;
+    }
+
+    public Instant getSealSuspendedAt() {
+        return sealSuspendedAt;
+    }
+
+    public List<TrustSealSuspensionReason> getSealSuspensionReasons() {
+        return splitCodes(sealSuspensionReasons).stream().map(TrustSealSuspensionReason::valueOf).toList();
+    }
+
+    public List<String> getSealWaived() {
+        return splitCodes(sealWaived);
+    }
+
+    public Instant getSealLiftedAt() {
+        return sealLiftedAt;
+    }
+
+    public String getSealLiftedBy() {
+        return sealLiftedBy;
+    }
+
+    public String getSealLiftNote() {
+        return sealLiftNote;
+    }
+
+    public Instant getSealDamageReportedAt() {
+        return sealDamageReportedAt;
+    }
+
+    public String getSealDamageReportedBy() {
+        return sealDamageReportedBy;
+    }
+
+    public String getSealDamageReportNote() {
+        return sealDamageReportNote;
+    }
+
+    public TrustSealStamp trustSealStamp() {
+        return new TrustSealStamp(sealRegistryAt, sealRegistryUntil, sealAiAt, sealAiUntil, sealMechanicalAt,
+                sealMechanicalUntil, splitCodes(sealCritical), splitCodes(sealObservations));
+    }
+
+    /** The seal now; an expired review hides it even if the job has not run yet. */
+    public TrustSeal trustSeal(Instant now) {
+        return TrustSealPolicy.evaluate(trustSealStamp(), splitCodes(sealWaived), sealSuspendedAt, now);
+    }
+
+    /**
+     * Records whether the seal is active after an evaluation.
+     *
+     * @return true when the seal was active and is not anymore (the seller is notified once)
+     */
+    public boolean recordTrustSealState(TrustSeal seal) {
+        boolean wasGranted = sealGrantedUntil != null;
+        sealGrantedUntil = seal.isActive() ? seal.validUntil() : null;
+        return wasGranted && !seal.isActive();
+    }
+
+    public Instant getSealGrantedUntil() {
+        return sealGrantedUntil;
+    }
+
+    public Instant getSealEvaluatedAt() {
+        return sealEvaluatedAt;
+    }
+
+    private static String joinCodes(List<String> codes) {
+        if (codes == null || codes.isEmpty()) {
+            return null;
+        }
+        StringBuilder joined = new StringBuilder();
+        for (String code : codes) {
+            if (joined.length() + code.length() + 1 > 1000) {
+                break;
+            }
+            if (joined.length() > 0) {
+                joined.append(',');
+            }
+            joined.append(code);
+        }
+        return joined.toString();
+    }
+
+    private static List<String> splitCodes(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(value.split(",")).map(String::strip).filter(code -> !code.isEmpty()).toList();
     }
 }

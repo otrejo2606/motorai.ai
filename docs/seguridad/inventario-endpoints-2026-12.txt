@@ -1,0 +1,620 @@
+GET    /admin/pricing/reference-prices  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:41 referencePrices
+POST   /admin/pricing/reference-prices  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:51 createReferencePrice
+POST   /admin/pricing/reference-prices/import  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:61 importReferencePrices
+POST   /admin/pricing/reference-prices/{id}/deactivate  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:68 deactivateReferencePrice
+GET    /admin/pricing/running-costs  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:74 runningCosts
+POST   /admin/pricing/running-costs  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:84 createRunningCost
+POST   /admin/pricing/running-costs/{id}/deactivate  [@RolesAllowed("ADMIN")]  AdminPricingResource.java:90 deactivateRunningCost
+GET    /backoffice/pricing/inferences  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePricingResource.java:30 inferences
+GET    /backoffice/pricing/inferences/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePricingResource.java:40 inference
+GET    /backoffice/pricing/parameters  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePricingResource.java:46 parameters
+GET    /pricing/listings/{listingId}/fair-price  [@PermitAll]  PricingResource.java:49 fairPrice
+GET    /pricing/listings/{listingId}/comparables  [@PermitAll]  PricingResource.java:56 comparables
+GET    /pricing/compare  [@PermitAll]  PricingResource.java:66 compare
+POST   /pricing/recommendations  [@Authenticated]  PricingResource.java:73 recommend
+
+GET    /admin/safe-points  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  AdminSafePointResource.java:34 listAll
+POST   /admin/safe-points  [@RolesAllowed(Roles.ADMIN)]  AdminSafePointResource.java:40 create
+PUT    /admin/safe-points/{safePointId}  [@RolesAllowed(Roles.ADMIN)]  AdminSafePointResource.java:46 update
+GET    /appointments/listings/{listingId}/availability  [@RolesAllowed({Roles.SELLER, Roles.DEALER, Roles.ADMIN})]  AppointmentResource.java:48 availability
+PUT    /appointments/listings/{listingId}/availability  [@RolesAllowed({Roles.SELLER, Roles.DEALER, Roles.ADMIN})]  AppointmentResource.java:55 replaceAvailability
+GET    /appointments/listings/{listingId}/slots  [@Authenticated]  AppointmentResource.java:63 slots
+POST   /appointments  [@Authenticated]  AppointmentResource.java:70 request
+GET    /appointments/mine  [@Authenticated]  AppointmentResource.java:78 mine
+GET    /appointments/{appointmentId}  [@Authenticated]  AppointmentResource.java:86 get
+POST   /appointments/{appointmentId}/cancel  [@Authenticated]  AppointmentResource.java:92 cancel
+POST   /appointments/{appointmentId}/accept-reschedule  [@Authenticated]  AppointmentResource.java:99 acceptReschedule
+GET    /backoffice/appointments  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:43 list
+GET    /backoffice/appointments/{appointmentId}/alternatives  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:50 alternatives
+POST   /backoffice/appointments/{appointmentId}/confirm  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:56 confirm
+POST   /backoffice/appointments/{appointmentId}/propose  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:62 propose
+POST   /backoffice/appointments/{appointmentId}/cancel  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:69 cancel
+POST   /backoffice/appointments/{appointmentId}/complete  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:76 complete
+POST   /backoffice/appointments/{appointmentId}/no-show  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeAppointmentResource.java:82 noShow
+GET    /safe-points  [@Authenticated]  SafePointResource.java:25 listActive
+GET    /assisted-sales/terms  [@PermitAll]  AssistedSaleResource.java:38 terms
+GET    /assisted-sales/mine  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  AssistedSaleResource.java:45 mine
+POST   /assisted-sales  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  AssistedSaleResource.java:52 request
+POST   /assisted-sales/{saleId}/cancel  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  AssistedSaleResource.java:59 cancel
+GET    /backoffice/assisted-sales  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeAssistedSaleResource.java:38 list
+GET    /backoffice/assisted-sales/{saleId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeAssistedSaleResource.java:45 get
+POST   /backoffice/assisted-sales/{saleId}/accept  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeAssistedSaleResource.java:51 accept
+POST   /backoffice/assisted-sales/{saleId}/leads  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeAssistedSaleResource.java:57 addLead
+POST   /backoffice/assisted-sales/{saleId}/close  [@RolesAllowed("ADMIN")]  BackofficeAssistedSaleResource.java:65 close
+POST   /backoffice/assisted-sales/{saleId}/charge  [@RolesAllowed("ADMIN")]  BackofficeAssistedSaleResource.java:74 retryCharge
+POST   /backoffice/assisted-sales/{saleId}/cancel  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeAssistedSaleResource.java:81 cancel
+GET    /admin/catalog/dtc-codes  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  AdminCatalogDtcResource.java:41 search
+GET    /admin/catalog/dtc-codes/sources  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  AdminCatalogDtcResource.java:53 sources
+POST   /admin/catalog/dtc-codes/import  [@RolesAllowed("ADMIN")]  AdminCatalogDtcResource.java:61 importCodes
+PUT    /admin/catalog/dtc-codes/{id}  [@RolesAllowed("ADMIN")]  AdminCatalogDtcResource.java:67 update
+GET    /admin/catalog/makes  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:54 makes
+POST   /admin/catalog/makes  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:60 createMake
+PUT    /admin/catalog/makes/{code}/name  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:66 renameMake
+PUT    /admin/catalog/makes/{code}/active  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:73 setMakeActive
+PUT    /admin/catalog/makes/{code}/logo  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:81 uploadLogo
+DELETE /admin/catalog/makes/{code}/logo  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:89 removeLogo
+PUT    /admin/catalog/makes/{code}/logo/enabled  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:96 setLogoEnabled
+GET    /admin/catalog/makes/{code}/models  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:103 models
+POST   /admin/catalog/models  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:110 createModel
+PUT    /admin/catalog/models/{code}/name  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:116 renameModel
+PUT    /admin/catalog/models/{code}/active  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:123 setModelActive
+GET    /admin/catalog/models/{code}/versions  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:130 versions
+POST   /admin/catalog/versions  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:138 createVersion
+PUT    /admin/catalog/versions/{code}/name  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:144 renameVersion
+PUT    /admin/catalog/versions/{code}/active  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:151 setVersionActive
+POST   /admin/catalog/versions/import  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:159 importVersions
+GET    /admin/catalog/pending  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:165 pending
+GET    /admin/catalog/pending/{id}/listings  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:173 pendingListings
+POST   /admin/catalog/pending/{id}/decision  [@RolesAllowed("ADMIN")]  AdminCatalogResource.java:179 decide
+
+GET    /catalog/makes  [@PermitAll]  CatalogResource.java:39 makes
+GET    /catalog/makes/{makeCode}/models  [@PermitAll]  CatalogResource.java:51 models
+GET    /catalog/models/{modelCode}/versions  [@PermitAll]  CatalogResource.java:58 versions
+GET    /catalog/vin/{vin}  [@PermitAll]  CatalogResource.java:66 vin
+POST   /backoffice/certifications/{certificationId}/revoke  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCertificationResource.java:30 revoke
+GET    /certifications/{certificationId}  [@PermitAll]  CertificationResource.java:25 verify
+
+GET    /backoffice/coverage/insurance-quotes  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:72 quotes
+GET    /backoffice/coverage/insurance-quotes/counts  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:80 quoteCounts
+GET    /backoffice/coverage/insurance-quotes/{quoteId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:86 quote
+POST   /backoffice/coverage/insurance-quotes/{quoteId}/options  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:93 loadQuoteOptions
+POST   /backoffice/coverage/insurance-quotes/{quoteId}/fail  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:101 failQuote
+GET    /backoffice/coverage/partners  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:111 partners
+POST   /backoffice/coverage/partners  [@RolesAllowed("ADMIN")]  BackofficeCoverageResource.java:117 createPartner
+PUT    /backoffice/coverage/partners/{partnerId}  [@RolesAllowed("ADMIN")]  BackofficeCoverageResource.java:125 updatePartner
+GET    /backoffice/coverage/agreements  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:134 agreements
+POST   /backoffice/coverage/agreements  [@RolesAllowed("ADMIN")]  BackofficeCoverageResource.java:140 createAgreement
+PUT    /backoffice/coverage/agreements/{agreementId}  [@RolesAllowed("ADMIN")]  BackofficeCoverageResource.java:148 updateAgreement
+GET    /backoffice/coverage/requests  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:159 requests
+GET    /backoffice/coverage/requests/counts  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:169 counts
+GET    /backoffice/coverage/requests/{requestId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:175 request
+POST   /backoffice/coverage/requests/{requestId}/transition  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:181 transition
+POST   /backoffice/coverage/requests/{requestId}/offers  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:189 offer
+PUT    /backoffice/coverage/requests/{requestId}/partner-decision  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:197 decision
+PUT    /backoffice/coverage/requests/{requestId}/prior-customer  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:205 priorCustomer
+POST   /backoffice/coverage/requests/{requestId}/issue  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:213 issue
+POST   /backoffice/coverage/requests/{requestId}/disburse  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:221 disburse
+GET    /backoffice/coverage/claims  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:232 claims
+GET    /backoffice/coverage/claims/{claimId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:241 claim
+POST   /backoffice/coverage/claims/{claimId}/move  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:247 move
+GET    /backoffice/coverage/reconciliations  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:257 reconciliations
+POST   /backoffice/coverage/reconciliations/generate  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:264 generate
+GET    /backoffice/coverage/reconciliations/{reconciliationId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:271 reconciliation
+POST   /backoffice/coverage/reconciliations/{reconciliationId}/move  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:277 moveReconciliation
+PUT    /backoffice/coverage/reconciliations/{reconciliationId}/lines/{lineId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:285 answer
+GET    /backoffice/coverage/included-warranties  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:296 included
+POST   /backoffice/coverage/included-warranties/{warrantyId}/sale  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:304 sale
+POST   /backoffice/coverage/included-warranties/{warrantyId}/premium-paid  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:312 premiumPaid
+POST   /backoffice/coverage/included-warranties/{warrantyId}/refresh  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeCoverageResource.java:319 refresh
+GET    /coverage/public/settings  [@PermitAll]  CoverageResource.java:54 settings
+GET    /coverage/partners  [@PermitAll]  CoverageResource.java:62 partners
+GET    /coverage/listings/{listingId}/warranty  [@PermitAll]  CoverageResource.java:68 listing
+GET    /coverage/listings/warranty  [@PermitAll]  CoverageResource.java:75 listings
+GET    /me/coverage  [@Authenticated]  MyCoverageResource.java:62 mine
+POST   /me/coverage/requests  [@Authenticated]  MyCoverageResource.java:67 create
+POST   /me/coverage/insurance-contact  [@Authenticated]  MyCoverageResource.java:78 insuranceContact
+GET    /me/coverage/insurance-quotes  [@Authenticated]  MyCoverageResource.java:88 quotes
+GET    /me/coverage/insurance-quotes/prefill  [@Authenticated]  MyCoverageResource.java:95 prefill
+POST   /me/coverage/insurance-quotes  [@Authenticated]  MyCoverageResource.java:106 quote
+GET    /me/coverage/insurance-quotes/{quoteId}  [@Authenticated]  MyCoverageResource.java:115 quote
+POST   /me/coverage/insurance-quotes/{quoteId}/options/{optionId}/choose  [@Authenticated]  MyCoverageResource.java:121 choose
+POST   /me/coverage/requests/{requestId}/offers/{offerId}/accept  [@Authenticated]  MyCoverageResource.java:129 accept
+POST   /me/coverage/requests/{requestId}/withdraw  [@Authenticated]  MyCoverageResource.java:136 withdraw
+POST   /me/coverage/claims  [@Authenticated]  MyCoverageResource.java:143 report
+POST   /me/coverage/claims/{claimId}/review  [@Authenticated]  MyCoverageResource.java:150 review
+GET    /me/coverage/included-warranties  [@Authenticated]  MyCoverageResource.java:157 included
+POST   /me/coverage/included-warranties  [@Authenticated]  MyCoverageResource.java:163 enroll
+GET    /admin/financing/banks  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:62 banks
+POST   /admin/financing/banks  [@RolesAllowed("ADMIN")]  BankAdminResource.java:69 create
+PUT    /admin/financing/banks/{bankId}  [@RolesAllowed("ADMIN")]  BankAdminResource.java:77 update
+POST   /admin/financing/banks/{bankId}/operators  [@RolesAllowed("ADMIN")]  BankAdminResource.java:85 addOperator
+DELETE /admin/financing/banks/{bankId}/operators/{userId}  [@RolesAllowed("ADMIN")]  BankAdminResource.java:93 removeOperator
+POST   /admin/financing/banks/{bankId}/products  [@RolesAllowed("ADMIN")]  BankAdminResource.java:100 addProduct
+PUT    /admin/financing/loan-products/{productId}  [@RolesAllowed("ADMIN")]  BankAdminResource.java:108 updateProduct
+GET    /admin/financing/credit-applications  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:116 applications
+GET    /admin/financing/agreement-defaults  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:125 agreementDefaults
+GET    /admin/financing/banks/{bankId}/agreement  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:132 agreement
+PUT    /admin/financing/banks/{bankId}/agreement  [@RolesAllowed("ADMIN")]  BankAdminResource.java:139 saveAgreement
+GET    /admin/financing/settlements  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:147 settlements
+POST   /admin/financing/settlements/generate  [@RolesAllowed("ADMIN")]  BankAdminResource.java:154 generate
+GET    /admin/financing/settlements/{id}  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:162 settlement
+GET    /admin/financing/settlements/{id}/csv  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:169 settlementCsv
+POST   /admin/financing/settlements/{id}/reconcile  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  BankAdminResource.java:177 reconcile
+GET    /bank/me  [@RolesAllowed("BANK")]  BankPortalResource.java:66 myBank
+POST   /bank/products  [@RolesAllowed("BANK")]  BankPortalResource.java:72 addProduct
+PUT    /bank/products/{productId}  [@RolesAllowed("BANK")]  BankPortalResource.java:79 updateProduct
+GET    /bank/credit-applications  [@RolesAllowed("BANK")]  BankPortalResource.java:86 applications
+GET    /bank/credit-applications/{id}  [@RolesAllowed("BANK")]  BankPortalResource.java:94 application
+POST   /bank/credit-applications/{id}/decision  [@RolesAllowed("BANK")]  BankPortalResource.java:100 decide
+POST   /bank/credit-applications/{id}/lead  [@RolesAllowed("BANK")]  BankPortalResource.java:107 lead
+POST   /bank/credit-applications/{id}/prior-contact  [@RolesAllowed("BANK")]  BankPortalResource.java:114 priorContact
+POST   /bank/credit-applications/{id}/formalization  [@RolesAllowed("BANK")]  BankPortalResource.java:121 formalize
+POST   /bank/credit-applications/{id}/cancellation  [@RolesAllowed("BANK")]  BankPortalResource.java:128 cancel
+GET    /bank/agreement  [@RolesAllowed("BANK")]  BankPortalResource.java:135 agreement
+GET    /bank/settlements  [@RolesAllowed("BANK")]  BankPortalResource.java:141 settlements
+GET    /bank/settlements/{id}  [@RolesAllowed("BANK")]  BankPortalResource.java:147 settlement
+GET    /bank/settlements/{id}/csv  [@RolesAllowed("BANK")]  BankPortalResource.java:153 settlementCsv
+GET    /admin/financing/reference-rates  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  ComparisonAdminResource.java:39 referenceRates
+PUT    /admin/financing/reference-rates/{code}  [@RolesAllowed("ADMIN")]  ComparisonAdminResource.java:46 saveReferenceRate
+GET    /admin/financing/transfer-tariffs  [@RolesAllowed({"ADMIN", "BACKOFFICE"})]  ComparisonAdminResource.java:55 transferTariffs
+POST   /admin/financing/transfer-tariffs  [@RolesAllowed("ADMIN")]  ComparisonAdminResource.java:62 saveTransferTariff
+POST   /financing/comparisons  [@PermitAll]  CreditComparisonResource.java:28 compare
+GET    /financing/products  [@PermitAll]  FinancingResource.java:41 products
+POST   /financing/simulations  [@PermitAll]  FinancingResource.java:47 simulate
+GET    /financing/products/{productId}/schedule  [@PermitAll]  FinancingResource.java:54 schedule
+GET    /me/financial-profile  [@Authenticated]  MyCreditResource.java:38 profile
+PUT    /me/financial-profile  [@Authenticated]  MyCreditResource.java:44 save
+DELETE /me/financial-profile  [@Authenticated]  MyCreditResource.java:51 delete
+GET    /me/credit-applications  [@Authenticated]  MyCreditResource.java:57 applications
+POST   /me/credit-applications  [@Authenticated]  MyCreditResource.java:63 apply
+POST   /me/credit-applications/{id}/withdraw  [@Authenticated]  MyCreditResource.java:70 withdraw
+
+GET    /backoffice/garage/summary  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeGarageResource.java:36 summary
+GET    /backoffice/garage/cars  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeGarageResource.java:42 list
+POST   /backoffice/garage/cars/{carId}/insurance/verify  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeGarageResource.java:50 verifyInsurance
+GET    /me/garage  [@Authenticated]  MyGarageResource.java:39 mine
+DELETE /me/garage  [@Authenticated]  MyGarageResource.java:45 deleteAll
+POST   /me/garage/cars  [@Authenticated]  MyGarageResource.java:51 create
+PUT    /me/garage/cars/{carId}  [@Authenticated]  MyGarageResource.java:58 update
+DELETE /me/garage/cars/{carId}  [@Authenticated]  MyGarageResource.java:65 delete
+PUT    /me/garage/cars/{carId}/insurance  [@Authenticated]  MyGarageResource.java:72 saveInsurance
+DELETE /me/garage/cars/{carId}/insurance  [@Authenticated]  MyGarageResource.java:80 clearInsurance
+DELETE /me/garage/cars/{carId}/reports/{reportId}  [@Authenticated]  MyGarageResource.java:86 removeReport
+POST   /me/garage/verifications/{orderId}  [@Authenticated]  MyGarageResource.java:93 saveVerification
+PUT    /me/garage/reminder-consent  [@Authenticated]  MyGarageResource.java:100 changeConsent
+GET    /me/location  [@Authenticated]  BuyerLocationResource.java:30 current
+PUT    /me/location  [@Authenticated]  BuyerLocationResource.java:35 save
+DELETE /me/location  [@Authenticated]  BuyerLocationResource.java:41 delete
+GET    /geo/places  [@PermitAll]  GeoResource.java:28 places
+GET    /geo/nearest  [@PermitAll]  GeoResource.java:36 nearest
+GET    /backoffice/high-end/rules  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:57 rules
+PUT    /backoffice/high-end/rules  [@RolesAllowed("ADMIN")]  BackofficeHighEndResource.java:64 updateRules
+POST   /backoffice/high-end/evaluate  [@RolesAllowed("ADMIN")]  BackofficeHighEndResource.java:74 evaluate
+GET    /backoffice/high-end/segments  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:83 segments
+GET    /backoffice/high-end/segments/{listingId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:94 detail
+PUT    /backoffice/high-end/segments/{listingId}/override  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:100 override
+POST   /backoffice/high-end/segments/{listingId}/collection-review  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:109 reviewCollection
+POST   /backoffice/high-end/segments/{listingId}/chassis-vin  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:118 chassisVin
+POST   /backoffice/high-end/segments/{listingId}/appraisals  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:126 appraisal
+POST   /backoffice/high-end/segments/{listingId}/inspections  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:134 inspection
+GET    /backoffice/high-end/documents/pending  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:142 pendingDocuments
+POST   /backoffice/high-end/documents/{documentId}/review  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:148 reviewDocument
+GET    /backoffice/high-end/reservations  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:158 reservations
+POST   /backoffice/high-end/reservations/{reservationId}/refund  [@RolesAllowed("ADMIN")]  BackofficeHighEndResource.java:166 refund
+POST   /backoffice/high-end/reservations/{reservationId}/apply  [@RolesAllowed("ADMIN")]  BackofficeHighEndResource.java:175 apply
+GET    /backoffice/high-end/advisor-requests  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:186 advisorRequests
+POST   /backoffice/high-end/advisor-requests/{requestId}/handle  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeHighEndResource.java:194 handle
+GET    /high-end/terms  [@PermitAll]  HighEndResource.java:50 terms
+GET    /high-end/badges  [@PermitAll]  HighEndResource.java:58 badges
+GET    /high-end/listings/{listingId}  [@PermitAll]  HighEndResource.java:65 detail
+POST   /high-end/listings/{listingId}/advisor  [@Authenticated]  HighEndResource.java:72 ask
+POST   /high-end/listings/{listingId}/contact  [@Authenticated]  HighEndResource.java:81 contact
+POST   /high-end/listings/{listingId}/reservation  [@Authenticated]  HighEndResource.java:88 reserve
+GET    /high-end/reservations/mine  [@Authenticated]  HighEndResource.java:96 myReservations
+GET    /high-end/my-listings/{listingId}  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  SellerHighEndResource.java:38 get
+PUT    /high-end/my-listings/{listingId}/options  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  SellerHighEndResource.java:43 options
+PUT    /high-end/my-listings/{listingId}/collection  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  SellerHighEndResource.java:51 collection
+POST   /high-end/my-listings/{listingId}/documents  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  SellerHighEndResource.java:59 addDocument
+DELETE /high-end/my-listings/{listingId}/documents/{documentId}  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  SellerHighEndResource.java:67 removeDocument
+GET    /backoffice/inspections/{inspectionId}/obd-report/file  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:38 obdReportFile
+GET    /backoffice/inspections  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:48 tray
+GET    /backoffice/inspections/{inspectionId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:55 detail
+PUT    /backoffice/inspections/{inspectionId}/readings  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:61 correctReadings
+POST   /backoffice/inspections/{inspectionId}/findings  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:68 addFinding
+PUT    /backoffice/inspections/{inspectionId}/findings/{findingId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:75 reviewFinding
+PUT    /backoffice/inspections/{inspectionId}/alerts/{alertId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:83 resolveAlert
+POST   /backoffice/inspections/{inspectionId}/approve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:91 approve
+POST   /backoffice/inspections/{inspectionId}/reject  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:98 reject
+POST   /backoffice/inspections/{inspectionId}/reanalyze  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeInspectionResource.java:105 reanalyze
+GET    /backoffice/tive-cards  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:36 queue
+GET    /backoffice/tive-cards/{cardId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:43 review
+GET    /backoffice/tive-cards/{cardId}/file  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:50 file
+POST   /backoffice/tive-cards/{cardId}/check  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:57 check
+POST   /backoffice/tive-cards/{cardId}/confirm  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:63 confirm
+POST   /backoffice/tive-cards/{cardId}/reject  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeTiveResource.java:69 reject
+GET    /admin/inspection-checklist/{country}  [@RolesAllowed("ADMIN")]  ChecklistAdminResource.java:31 list
+PUT    /admin/inspection-checklist/{country}/{code}  [@RolesAllowed("ADMIN")]  ChecklistAdminResource.java:37 upsert
+GET    /inspections/options  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:60 options
+POST   /inspections  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:67 create
+GET    /inspections  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:74 listMine
+GET    /inspections/checklist  [@Authenticated]  InspectionResource.java:82 checklist
+GET    /inspections/{inspectionId}  [@RolesAllowed({"SELLER", "DEALER", "PARTNER", "BACKOFFICE", "ADMIN"})]  InspectionResource.java:89 get
+POST   /inspections/{inspectionId}/appointment  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:96 book
+DELETE /inspections/{inspectionId}/appointment  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:104 cancelAppointment
+POST   /inspections/{inspectionId}/cancel  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  InspectionResource.java:111 cancel
+POST   /inspections/{inspectionId}/check-in  [@RolesAllowed("PARTNER")]  InspectionResource.java:120 checkIn
+POST   /inspections/{inspectionId}/no-show  [@RolesAllowed("PARTNER")]  InspectionResource.java:127 noShow
+GET    /inspections/{inspectionId}/capture  [@RolesAllowed("PARTNER")]  InspectionResource.java:134 capture
+PUT    /inspections/{inspectionId}/captured-photos/{slot}  [@RolesAllowed("PARTNER")]  InspectionResource.java:141 capturePhoto
+PUT    /inspections/{inspectionId}/checklist  [@RolesAllowed("PARTNER")]  InspectionResource.java:150 saveChecklist
+POST   /inspections/{inspectionId}/obd-report/preview  [@RolesAllowed("PARTNER")]  InspectionResource.java:162 previewObdReport
+POST   /inspections/{inspectionId}/obd-report  [@RolesAllowed("PARTNER")]  InspectionResource.java:171 confirmObdReport
+POST   /inspections/{inspectionId}/capture-complete  [@RolesAllowed("PARTNER")]  InspectionResource.java:179 completeCapture
+GET    /inspections/{inspectionId}/report  [@PermitAll]  InspectionResource.java:188 report
+GET    /inspections/{inspectionId}/report.pdf  [@PermitAll]  InspectionResource.java:195 reportPdf
+GET    /inspections/{inspectionId}/obd-report.pdf  [@PermitAll]  InspectionResource.java:209 obdReportPdf
+GET    /inspections/{inspectionId}/tive  [@RolesAllowed({"PARTNER", "SELLER", "DEALER", "BACKOFFICE", "ADMIN"})]  InspectionTiveResource.java:23 get
+GET    /listings/{listingId}/tive  [@PermitAll]  TiveCardResource.java:32 get
+POST   /listings/{listingId}/tive/preview  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  TiveCardResource.java:39 preview
+POST   /listings/{listingId}/tive  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  TiveCardResource.java:48 submit
+
+GET    /backoffice/listing-questions  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingQuestionResource.java:28 toReview
+POST   /backoffice/listing-questions/{questionId}/approve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingQuestionResource.java:34 approve
+POST   /backoffice/listing-questions/{questionId}/remove  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingQuestionResource.java:40 remove
+GET    /backoffice/listings  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingResource.java:35 list
+POST   /backoffice/listings/{listingId}/trust-seal/refresh  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingResource.java:46 refreshTrustSeal
+GET    /backoffice/listings/trust-seals/suspended  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingResource.java:53 suspendedTrustSeals
+POST   /backoffice/listings/{listingId}/trust-seal/damage-report  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingResource.java:61 reportTrustSealDamage
+POST   /backoffice/listings/{listingId}/trust-seal/lift  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeListingResource.java:70 liftTrustSeal
+GET    /backoffice/photo-reviews  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePhotoReviewResource.java:35 list
+POST   /backoffice/photo-reviews/{listingId}/{slot}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePhotoReviewResource.java:41 review
+POST   /dealer/listings/import  [@RolesAllowed({"DEALER", "ADMIN"})]  DealerImportResource.java:24 importCsv
+GET    /me/favorites  [@Authenticated]  FavoriteResource.java:30 list
+GET    /me/favorites/ids  [@Authenticated]  FavoriteResource.java:36 ids
+PUT    /me/favorites/{listingId}  [@Authenticated]  FavoriteResource.java:42 add
+DELETE /me/favorites/{listingId}  [@Authenticated]  FavoriteResource.java:48 remove
+GET    /me/hidden-listings  [@Authenticated]  HiddenListingResource.java:37 ids
+PUT    /me/hidden-listings  [@Authenticated]  HiddenListingResource.java:42 merge
+PUT    /me/hidden-listings/{listingId}  [@Authenticated]  HiddenListingResource.java:48 hide
+DELETE /me/hidden-listings/{listingId}  [@Authenticated]  HiddenListingResource.java:54 show
+GET    /listing-availability/{token}  [@PermitAll]  ListingAvailabilityResource.java:28 describe
+POST   /listing-availability/{token}  [@PermitAll]  ListingAvailabilityResource.java:33 apply
+POST   /listing-availability/{token}  [@PermitAll]  ListingAvailabilityResource.java:40 applyWithoutBody
+GET    /listings/{listingId}/questions  [@PermitAll]  ListingQuestionResource.java:30 list
+POST   /listings/{listingId}/questions  [@Authenticated]  ListingQuestionResource.java:38 ask
+POST   /listings/{listingId}/questions/{questionId}/answer  [@Authenticated]  ListingQuestionResource.java:46 answer
+POST   /listings/{listingId}/questions/{questionId}/hide  [@Authenticated]  ListingQuestionResource.java:56 hide
+POST   /listings/{listingId}/questions/{questionId}/show  [@Authenticated]  ListingQuestionResource.java:64 show
+POST   /listings/{listingId}/questions/{questionId}/report  [@Authenticated]  ListingQuestionResource.java:72 report
+POST   /listings/{listingId}/questions/{questionId}/report  [@Authenticated]  ListingQuestionResource.java:81 reportWithoutBody
+POST   /listings  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:93 create
+GET    /listings  [@PermitAll]  ListingResource.java:102 search
+GET    /listings/featured  [@PermitAll]  ListingResource.java:111 featured
+GET    /listings/facets  [@PermitAll]  ListingResource.java:121 facets
+GET    /listings/{listingId}  [@PermitAll]  ListingResource.java:128 getById
+GET    /listings/{listingId}/whatsapp  [@PermitAll]  ListingResource.java:144 sellerWhatsapp
+POST   /listings/{listingId}/verify-click  [@PermitAll]  ListingResource.java:156 verifyClick
+PUT    /listings/{listingId}/contact-whatsapp  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:168 updateContactWhatsapp
+PUT    /listings/{listingId}  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:177 update
+PUT    /listings/{listingId}/notarial-transfer  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:187 updateTransferTerms
+PUT    /listings/{listingId}/declared-vehicle  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:203 declareVehicle
+PUT    /listings/{listingId}/catalog  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:211 updateCatalog
+PUT    /listings/{listingId}/photos/{slot}  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:219 attachPhoto
+DELETE /listings/{listingId}/photos/{slot}  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:228 removePhoto
+POST   /listings/{listingId}/copy-suggestions  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:235 copySuggestions
+PATCH  /listings/{listingId}/submit-review  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:243 submitForReview
+PATCH  /listings/{listingId}/publish  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  ListingResource.java:250 publish
+PATCH  /listings/{listingId}/return-to-seller  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  ListingResource.java:257 returnToSeller
+PATCH  /listings/{listingId}/mark-sold  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:265 markSold
+PATCH  /listings/{listingId}/request-certification  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:272 requestCertification
+POST   /listings/{listingId}/availability/confirm  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:281 confirmAvailability
+POST   /listings/{listingId}/reactivate  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:289 reactivate
+POST   /listings/{listingId}/sold  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:297 sold
+POST   /listings/{listingId}/sold  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:304 soldWithoutBody
+PUT    /listings/{listingId}/price  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:312 changePrice
+GET    /listings/{listingId}/stats  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:320 stats
+POST   /listings/import/parse  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  ListingResource.java:328 parseImport
+GET    /showcase/listings  [@PermitAll]  ListingShowcaseResource.java:29 listings
+GET    /showcase/counts  [@PermitAll]  ListingShowcaseResource.java:39 counts
+GET    /me/listings  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  MyListingsResource.java:23 list
+GET    /me/saved-searches  [@Authenticated]  SavedSearchResource.java:33 list
+POST   /me/saved-searches  [@Authenticated]  SavedSearchResource.java:38 create
+PUT    /me/saved-searches/{id}  [@Authenticated]  SavedSearchResource.java:44 update
+DELETE /me/saved-searches/{id}  [@Authenticated]  SavedSearchResource.java:51 delete
+POST   /media/uploads  [@Authenticated]  MediaResource.java:42 requestUpload
+POST   /media/{mediaId}/confirm  [@Authenticated]  MediaResource.java:51 confirm
+GET    /media/{mediaId}/read-url  [@Authenticated]  MediaResource.java:58 readUrl
+GET    /media/photo-protocol  [@PermitAll]  MediaResource.java:65 photoProtocol
+PUT    /backoffice/photo-protocol/{country}/{code}  [@RolesAllowed("ADMIN")]  PhotoProtocolAdminResource.java:27 upsert
+POST   /backoffice/media/service-photos/sanitize  [@RolesAllowed("ADMIN")]  MediaMaintenanceResource.java:30 sanitizeServicePhotos  (añadido tras la segunda auditoría, S2)
+
+GET    /backoffice/whatsapp/status  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:36 status
+GET    /backoffice/whatsapp/conversations  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:43 list
+GET    /backoffice/whatsapp/conversations/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:51 get
+POST   /backoffice/whatsapp/conversations/{id}/take-over  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:57 takeOver
+POST   /backoffice/whatsapp/conversations/{id}/return-to-bot  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:63 returnToBot
+POST   /backoffice/whatsapp/conversations/{id}/close  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:69 close
+POST   /backoffice/whatsapp/conversations/{id}/messages  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:75 reply
+POST   /backoffice/whatsapp/conversations/{id}/reopen-template  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:83 reopenTemplate
+POST   /backoffice/whatsapp/simulator/messages  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeWhatsAppResource.java:89 simulate
+GET    /whatsapp/webhook  [@PermitAll]  WhatsAppWebhookResource.java:46 verify
+POST   /whatsapp/webhook  [@PermitAll]  WhatsAppWebhookResource.java:58 receive
+
+GET    /admin/notaries  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:50 list
+GET    /admin/notaries/{applicationId}  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:58 detail
+POST   /admin/notaries/{applicationId}/credentials/{credential}  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:64 verifyCredential
+POST   /admin/notaries/{applicationId}/documents/{type}/review  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:72 reviewDocument
+GET    /admin/notaries/{applicationId}/documents/{type}/view  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:80 viewDocument
+POST   /admin/notaries/{applicationId}/approve  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:87 approve
+POST   /admin/notaries/{applicationId}/reject  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:93 reject
+POST   /admin/notaries/{applicationId}/request-changes  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:100 requestChanges
+POST   /admin/notaries/{applicationId}/suspend  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:107 suspend
+POST   /admin/notaries/{applicationId}/reinstate  [@RolesAllowed(Roles.ADMIN)]  AdminNotaryResource.java:114 reinstate
+GET    /backoffice/notary-cases/{id}  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeCaseResource.java:29 get
+GET    /backoffice/notary-cases/{id}/events  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeCaseResource.java:35 events
+GET    /backoffice/transfers  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeTransferResource.java:43 list
+GET    /backoffice/transfers/{transferId}/assignable-notaries  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeTransferResource.java:50 assignableNotaries
+POST   /backoffice/transfers/{transferId}/assign  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeTransferResource.java:56 assign
+POST   /backoffice/transfers/{transferId}/cancel  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  BackofficeTransferResource.java:63 cancel
+GET    /notary/deed-templates  [@RolesAllowed(Roles.NOTARY)]  DeedTemplateResources.java:40 list
+GET    /notary/deed-templates/variables  [@RolesAllowed(Roles.NOTARY)]  DeedTemplateResources.java:45 variables
+POST   /notary/deed-templates  [@RolesAllowed(Roles.NOTARY)]  DeedTemplateResources.java:51 create
+PUT    /notary/deed-templates/{id}  [@RolesAllowed(Roles.NOTARY)]  DeedTemplateResources.java:56 update
+GET    /backoffice/deed-templates  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  DeedTemplateResources.java:72 list
+GET    /backoffice/deed-templates/variables  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  DeedTemplateResources.java:77 variables
+POST   /backoffice/deed-templates  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  DeedTemplateResources.java:83 create
+PUT    /backoffice/deed-templates/{id}  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  DeedTemplateResources.java:88 update
+GET    /notary/application  [@Authenticated]  NotaryApplicationResource.java:35 mine
+PUT    /notary/application  [@Authenticated]  NotaryApplicationResource.java:40 save
+POST   /notary/application/submit  [@Authenticated]  NotaryApplicationResource.java:45 submit
+POST   /notary/application/consents/{consent}/withdraw  [@Authenticated]  NotaryApplicationResource.java:52 withdrawConsent
+PUT    /notary/application/documents/{type}  [@Authenticated]  NotaryApplicationResource.java:58 attachDocument
+GET    /notary/cases  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:55 list
+GET    /notary/cases/{id}  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:61 get
+PUT    /notary/cases/{id}/terms  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:67 terms
+POST   /notary/cases/{id}/checks/{kind}  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:73 check
+POST   /notary/cases/{id}/documents  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:80 upload
+POST   /notary/cases/{id}/documents/{documentId}/review  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:86 review
+GET    /notary/cases/{id}/documents/{documentId}/url  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:93 documentUrl
+POST   /notary/cases/{id}/drafts/generate  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:99 generate
+POST   /notary/cases/{id}/drafts  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:105 saveDraft
+POST   /notary/cases/{id}/drafts/{version}/send  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:111 send
+GET    /notary/cases/{id}/drafts/diff  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:117 diff
+GET    /notary/cases/{id}/drafts/{version}/pdf  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:123 pdf
+POST   /notary/cases/{id}/change-requests/{requestId}/resolve  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:129 resolve
+POST   /notary/cases/{id}/fees/offline  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:136 offline
+PUT    /notary/cases/{id}/invoice  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:142 invoice
+POST   /notary/cases/{id}/signing  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:148 schedule
+POST   /notary/cases/{id}/signing/digital  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:154 digital
+POST   /notary/cases/{id}/deed  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:161 sign
+POST   /notary/cases/{id}/registry  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:167 registry
+GET    /notary/cases/{id}/events  [@RolesAllowed(Roles.NOTARY)]  NotaryCaseResource.java:173 events
+GET    /notary/transfers  [@RolesAllowed(Roles.NOTARY)]  NotaryTransferResource.java:36 assigned
+GET    /notary/transfers/{transferId}  [@RolesAllowed(Roles.NOTARY)]  NotaryTransferResource.java:42 get
+POST   /notary/transfers/{transferId}/status  [@RolesAllowed(Roles.NOTARY)]  NotaryTransferResource.java:48 advance
+GET    /transfers/{transferId}/case  [@Authenticated]  PartyCaseResource.java:40 get
+GET    /transfers/{transferId}/case/draft/pdf  [@Authenticated]  PartyCaseResource.java:45 pdf
+GET    /transfers/{transferId}/case/draft/diff  [@Authenticated]  PartyCaseResource.java:51 diff
+POST   /transfers/{transferId}/case/change-requests  [@Authenticated]  PartyCaseResource.java:57 changeRequest
+POST   /transfers/{transferId}/case/code  [@Authenticated]  PartyCaseResource.java:64 code
+POST   /transfers/{transferId}/case/accept  [@Authenticated]  PartyCaseResource.java:70 accept
+POST   /transfers/{transferId}/case/documents  [@Authenticated]  PartyCaseResource.java:76 upload
+GET    /transfers/{transferId}/case/documents/{documentId}/url  [@Authenticated]  PartyCaseResource.java:82 documentUrl
+POST   /transfers/{transferId}/case/fees/checkout  [@Authenticated]  PartyCaseResource.java:89 checkout
+GET    /transfers/{transferId}/case/events  [@Authenticated]  PartyCaseResource.java:95 events
+POST   /transfers  [@Authenticated]  TransferResource.java:39 request
+GET    /transfers/consent-version  [@Authenticated]  TransferResource.java:44 consentVersion
+GET    /transfers/mine  [@Authenticated]  TransferResource.java:50 mine
+GET    /transfers/{transferId}  [@Authenticated]  TransferResource.java:57 get
+POST   /transfers/{transferId}/consent  [@Authenticated]  TransferResource.java:63 consent
+POST   /transfers/{transferId}/cancel  [@Authenticated]  TransferResource.java:70 cancel
+GET    /me/notifications  [@Authenticated]  NotificationResource.java:34 list
+GET    /me/notifications/unread-count  [@Authenticated]  NotificationResource.java:42 unreadCount
+POST   /me/notifications/{notificationId}/read  [@Authenticated]  NotificationResource.java:48 markRead
+POST   /me/notifications/read-all  [@Authenticated]  NotificationResource.java:54 markAllRead
+GET    /me/notification-preferences  [@Authenticated]  NotificationResource.java:60 preferences
+PUT    /me/notification-preferences  [@Authenticated]  NotificationResource.java:66 updatePreferences
+
+GET    /backoffice/integrations/omniabrain/status  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:56 status
+GET    /backoffice/integrations/omniabrain/outbox  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:62 outbox
+POST   /backoffice/integrations/omniabrain/outbox/{id}/retry  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:71 retry
+POST   /backoffice/integrations/omniabrain/outbox/{id}/handled  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:77 handled
+GET    /backoffice/integrations/omniabrain/log  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:83 log
+GET    /backoffice/integrations/omniabrain/alerts  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:91 alerts
+POST   /backoffice/integrations/omniabrain/alerts/{id}/resolve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:97 resolve
+POST   /backoffice/integrations/omniabrain/reconciliation/run  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:103 reconcile
+POST   /backoffice/integrations/omniabrain/charges/{chargeId}/mark-paid  [@RolesAllowed("ADMIN")]  BackofficeOmniaBrainResource.java:109 markPaid
+POST   /backoffice/integrations/omniabrain/charges/{chargeId}/mark-refunded  [@RolesAllowed("ADMIN")]  BackofficeOmniaBrainResource.java:117 markRefunded
+GET    /backoffice/integrations/omniabrain/contracts  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:125 contracts
+PUT    /backoffice/integrations/omniabrain/contracts/{dealerId}  [@RolesAllowed("ADMIN")]  BackofficeOmniaBrainResource.java:131 setContract
+POST   /backoffice/integrations/omniabrain/simulator/charge  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:141 simulateCharge
+POST   /backoffice/integrations/omniabrain/simulator/contracts/{dealerId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:149 simulateContract
+POST   /backoffice/integrations/omniabrain/simulator/ticket  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:168 simulateTicket
+POST   /backoffice/integrations/omniabrain/simulator/reconciliation  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeOmniaBrainResource.java:184 simulateReconciliation
+POST   /integrations/omniabrain/webhook  [@PermitAll]  OmniaBrainWebhookResource.java:31 receive
+GET    /admin/partners  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:41 list
+GET    /admin/partners/{partnerId}  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:48 detail
+PUT    /admin/partners/{partnerId}  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:54 update
+POST   /admin/partners/{partnerId}/approve  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:60 approve
+POST   /admin/partners/{partnerId}/suspend  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:66 suspend
+POST   /admin/partners/{partnerId}/reactivate  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:72 reactivate
+POST   /admin/partners/{partnerId}/operators  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:78 addOperator
+DELETE /admin/partners/{partnerId}/operators/{userId}  [@RolesAllowed("ADMIN")]  PartnerAdminResource.java:84 removeOperator
+GET    /partner-portal/partners  [@RolesAllowed("PARTNER")]  PartnerPortalResource.java:31 partners
+GET    /partner-portal/appointments  [@RolesAllowed("PARTNER")]  PartnerPortalResource.java:37 appointments
+GET    /partners  [@PermitAll]  PartnerResource.java:45 list
+GET    /partners/{partnerId}/availability  [@PermitAll]  PartnerResource.java:54 availability
+POST   /partners  [@Authenticated]  PartnerResource.java:61 register
+GET    /partners/mine  [@Authenticated]  PartnerResource.java:68 mine
+
+GET    /backoffice/parts/summary  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:63 summary
+GET    /backoffice/parts/stores  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:71 stores
+GET    /backoffice/parts/stores/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:77 store
+POST   /backoffice/parts/stores/{id}/approve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:83 approve
+POST   /backoffice/parts/stores/{id}/suspend  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:90 suspend
+POST   /backoffice/parts/stores/{id}/reactivate  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:97 reactivate
+PUT    /backoffice/parts/stores/{id}/commission  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:103 commission
+POST   /backoffice/parts/stores/{id}/operators  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:110 addOperator
+DELETE /backoffice/parts/stores/{id}/operators  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:117 removeOperator
+GET    /backoffice/parts/stores/{id}/account/pending  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:123 pending
+GET    /backoffice/parts/offers  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:131 offers
+POST   /backoffice/parts/offers/{id}/block  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:143 block
+POST   /backoffice/parts/offers/{id}/unblock  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:150 unblock
+PUT    /backoffice/parts/offers/{id}/sponsorship  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:156 sponsor
+DELETE /backoffice/parts/offers/{id}/sponsorship  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:163 endSponsorship
+GET    /backoffice/parts/brands  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:171 brands
+POST   /backoffice/parts/brands  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:177 createBrand
+PUT    /backoffice/parts/brands/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:184 updateBrand
+POST   /backoffice/parts/brands/{id}/logo  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:191 uploadLogo
+PUT    /backoffice/parts/brands/{id}/logo  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:198 switchLogo
+GET    /backoffice/parts/categories  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:207 categories
+POST   /backoffice/parts/categories  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:213 createCategory
+PUT    /backoffice/parts/categories/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:220 updateCategory
+GET    /backoffice/parts/orders  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:230 orders
+POST   /backoffice/parts/orders/{id}/return  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:239 resolveReturn
+POST   /backoffice/parts/orders/{id}/refund  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:248 refund
+GET    /backoffice/parts/settlements  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:257 settlements
+POST   /backoffice/parts/settlements  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:264 generate
+GET    /backoffice/parts/settlements/{id}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:271 settlement
+GET    /backoffice/parts/settlements/{id}/csv  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:277 settlementCsv
+POST   /backoffice/parts/settlements/{id}/paid  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePartsResource.java:285 markPaid
+GET    /parts/home  [@PermitAll]  MarketplaceResource.java:56 home
+GET    /parts/categories  [@PermitAll]  MarketplaceResource.java:63 categories
+GET    /parts/brands  [@PermitAll]  MarketplaceResource.java:70 brands
+GET    /parts/tires/sizes  [@PermitAll]  MarketplaceResource.java:77 sizes
+GET    /parts/products  [@PermitAll]  MarketplaceResource.java:84 search
+GET    /parts/products/{id}  [@PermitAll]  MarketplaceResource.java:121 product
+GET    /parts/context  [@PermitAll]  MarketplaceResource.java:129 context
+POST   /parts/stores  [@Authenticated]  MarketplaceResource.java:136 apply
+GET    /parts/stores/mine  [@Authenticated]  MarketplaceResource.java:144 mine
+GET    /me/parts/orders  [@Authenticated]  MyPartsResource.java:34 mine
+GET    /me/parts/orders/{id}  [@Authenticated]  MyPartsResource.java:39 one
+POST   /me/parts/orders  [@Authenticated]  MyPartsResource.java:45 place
+POST   /me/parts/orders/{id}/cancel  [@Authenticated]  MyPartsResource.java:51 cancel
+POST   /me/parts/orders/{id}/return  [@Authenticated]  MyPartsResource.java:58 requestReturn
+GET    /store-portal/me  [@RolesAllowed("STORE")]  StorePortalResource.java:58 me
+PUT    /store-portal/me  [@RolesAllowed("STORE")]  StorePortalResource.java:64 update
+GET    /store-portal/brands  [@RolesAllowed("STORE")]  StorePortalResource.java:71 brands
+GET    /store-portal/offers  [@RolesAllowed("STORE")]  StorePortalResource.java:77 offers
+POST   /store-portal/offers  [@RolesAllowed("STORE")]  StorePortalResource.java:83 create
+PUT    /store-portal/offers/{id}  [@RolesAllowed("STORE")]  StorePortalResource.java:90 update
+POST   /store-portal/offers/{id}/pause  [@RolesAllowed("STORE")]  StorePortalResource.java:97 pause
+POST   /store-portal/offers/{id}/activate  [@RolesAllowed("STORE")]  StorePortalResource.java:103 activate
+POST   /store-portal/offers/import  [@RolesAllowed("STORE")]  StorePortalResource.java:109 importOffers
+POST   /store-portal/photos  [@RolesAllowed("STORE")]  StorePortalResource.java:116 photo
+GET    /store-portal/categories  [@RolesAllowed("STORE")]  StorePortalResource.java:123 categories
+GET    /store-portal/orders  [@RolesAllowed("STORE")]  StorePortalResource.java:129 orders
+POST   /store-portal/orders/{id}/confirm  [@RolesAllowed("STORE")]  StorePortalResource.java:135 confirm
+POST   /store-portal/orders/{id}/reject  [@RolesAllowed("STORE")]  StorePortalResource.java:142 reject
+POST   /store-portal/orders/{id}/deliver  [@RolesAllowed("STORE")]  StorePortalResource.java:149 deliver
+POST   /store-portal/orders/{id}/cancel  [@RolesAllowed("STORE")]  StorePortalResource.java:156 cancel
+POST   /store-portal/orders/{id}/return  [@RolesAllowed("STORE")]  StorePortalResource.java:163 resolveReturn
+GET    /store-portal/account/pending  [@RolesAllowed("STORE")]  StorePortalResource.java:171 pending
+GET    /store-portal/settlements  [@RolesAllowed("STORE")]  StorePortalResource.java:177 settlements
+GET    /store-portal/settlements/{id}  [@RolesAllowed("STORE")]  StorePortalResource.java:183 settlement
+GET    /store-portal/settlements/{id}/csv  [@RolesAllowed("STORE")]  StorePortalResource.java:189 settlementCsv
+GET    /admin/payments/charges  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  AdminPaymentResource.java:36 list
+POST   /admin/payments/charges/{chargeId}/refund  [@RolesAllowed("ADMIN")]  AdminPaymentResource.java:46 refund
+GET    /payments/charges/mine  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  PaymentResource.java:63 mine
+GET    /payments/charges/{chargeId}  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  PaymentResource.java:71 get
+POST   /payments/charges/{chargeId}/checkout-form  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  PaymentResource.java:82 checkoutForm
+POST   /payments/returns/{provider}  [@PermitAll]  PaymentResource.java:95 browserReturn
+POST   /payments/charges/{chargeId}/sandbox-complete  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  PaymentResource.java:121 sandboxComplete
+POST   /payments/webhooks/{provider}  [@PermitAll]  PaymentResource.java:133 webhook
+POST   /listings/{listingId}/promotions  [@RolesAllowed({Roles.SELLER, Roles.DEALER, Roles.ADMIN})]  ListingPromotionResource.java:39 create
+GET    /listings/{listingId}/promotions  [@RolesAllowed({Roles.SELLER, Roles.DEALER, Roles.ADMIN})]  ListingPromotionResource.java:45 list
+POST   /listings/{listingId}/promotions/redeem  [@RolesAllowed({Roles.SELLER, Roles.DEALER, Roles.ADMIN})]  ListingPromotionResource.java:51 redeem
+GET    /me/promotion-credits  [@Authenticated]  PromotionCreditResource.java:23 credits
+GET    /promotions/options  [@PermitAll]  PromotionResource.java:22 options
+GET    /seo/listings/{listingId}  [@PermitAll]  SeoResource.java:30 listing
+GET    /seo/carros  [@PermitAll]  SeoResource.java:37 hub
+GET    /seo/motos  [@PermitAll]  SeoResource.java:44 motos
+GET    /seo/cuadraciclos  [@PermitAll]  SeoResource.java:51 cuadraciclos
+GET    /seo/casas-rodantes  [@PermitAll]  SeoResource.java:58 casasRodantes
+GET    /seo/carros/provincia/{province}  [@PermitAll]  SeoResource.java:65 province
+GET    /seo/carros/{make}  [@PermitAll]  SeoResource.java:72 make
+GET    /seo/carros/{make}/{model}  [@PermitAll]  SeoResource.java:79 model
+GET    /seo/sitemap.xml  [@PermitAll]  SeoResource.java:86 sitemap
+GET    /seo/robots.txt  [@PermitAll]  SeoResource.java:96 robots
+GET    /share/listings/{listingId}  [@PermitAll]  ShareResource.java:26 listing
+GET    /backoffice/social-posts  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:40 list
+GET    /backoffice/social-posts/{postId}  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:48 get
+POST   /backoffice/social-posts  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:54 create
+PUT    /backoffice/social-posts/{postId}/caption  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:61 editCaption
+POST   /backoffice/social-posts/roundups  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:70 createRoundup
+POST   /backoffice/social-posts/{postId}/render  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:78 render
+POST   /backoffice/social-posts/{postId}/approve  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:84 approve
+POST   /backoffice/social-posts/{postId}/reject  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:90 reject
+POST   /backoffice/social-posts/{postId}/publish  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:98 publish
+POST   /backoffice/social-posts/{postId}/mark-published  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialPostBackofficeResource.java:104 markPublished
+GET    /backoffice/social-videos  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:42 list
+POST   /backoffice/social-videos  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:49 create
+GET    /backoffice/social-videos/{id}  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:55 get
+PUT    /backoffice/social-videos/{id}/scenes/{index}  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:61 editScene
+PUT    /backoffice/social-videos/{id}/voice  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:69 changeVoice
+PUT    /backoffice/social-videos/{id}/scenes/{index}/recording  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:77 record
+GET    /backoffice/social-videos/{id}/scenes/{index}/recording-url  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:86 recordingUrl
+PUT    /backoffice/social-videos/{id}/overdub  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:93 overdub
+DELETE /backoffice/social-videos/{id}/overdub  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:102 removeOverdub
+GET    /backoffice/social-videos/{id}/overdub-url  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:108 overdubUrl
+POST   /backoffice/social-videos/{id}/render  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:114 render
+GET    /backoffice/social-videos/{id}/video-url  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:120 videoUrl
+GET    /backoffice/social-videos/{id}/cover-url  [@RolesAllowed({Roles.BACKOFFICE, Roles.ADMIN})]  SocialVideoBackofficeResource.java:126 coverUrl
+POST   /internal/social-videos/claim  [@PermitAll]  SocialVideoWorkerResource.java:37 claim
+GET    /internal/social-videos/{id}/scenes/{index}/recording  [@PermitAll]  SocialVideoWorkerResource.java:45 recording
+GET    /internal/social-videos/{id}/overdub  [@PermitAll]  SocialVideoWorkerResource.java:54 overdub
+GET    /internal/social-videos/{id}/scenes/{index}/photo  [@PermitAll]  SocialVideoWorkerResource.java:62 photo
+PUT    /internal/social-videos/{id}/{part:video|cover}  [@PermitAll]  SocialVideoWorkerResource.java:71 upload
+POST   /internal/social-videos/{id}/rendered  [@PermitAll]  SocialVideoWorkerResource.java:81 rendered
+POST   /internal/social-videos/{id}/failed  [@PermitAll]  SocialVideoWorkerResource.java:91 failed
+
+GET    /agency-plans  [@PermitAll]  AgencyPlanResource.java:20 plans
+
+GET    /backoffice/identity-verifications  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeIdentityVerificationResource.java:32 list
+POST   /backoffice/identity-verifications/{verificationId}/approve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeIdentityVerificationResource.java:39 approve
+POST   /backoffice/identity-verifications/{verificationId}/registry-check  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeIdentityVerificationResource.java:45 recheckRegistry
+POST   /backoffice/identity-verifications/{verificationId}/reject  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeIdentityVerificationResource.java:51 reject
+POST   /backoffice/person-registry/lookups  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficePersonRegistryResource.java:29 lookup
+GET    /me/consents  [@Authenticated]  ConsentResource.java:31 list
+POST   /me/consents  [@Authenticated]  ConsentResource.java:36 record
+POST   /me/identity-verifications  [@Authenticated]  IdentityVerificationResource.java:31 start
+PUT    /me/identity-verifications/{verificationId}  [@Authenticated]  IdentityVerificationResource.java:37 submit
+GET    /me/identity-verifications/latest  [@Authenticated]  IdentityVerificationResource.java:44 latest
+GET    /me/profile  [@Authenticated]  ProfileResource.java:25 get
+PUT    /me/profile  [@Authenticated]  ProfileResource.java:30 update
+GET    /me/referral  [@Authenticated]  ReferralResource.java:26 mine
+POST   /me/referral  [@Authenticated]  ReferralResource.java:31 attach
+
+GET    /backoffice/registry-requests  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryRequestBackofficeResource.java:32 list
+POST   /backoffice/registry-requests/{requestId}/document  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryRequestBackofficeResource.java:39 fulfill
+GET    /backoffice/registry-reviews  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryReviewResource.java:36 list
+GET    /backoffice/registry-reviews/{vehicleId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryReviewResource.java:43 detail
+PUT    /backoffice/registry-reviews/{vehicleId}/attributes/{key}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryReviewResource.java:49 correctAttribute
+POST   /backoffice/registry-reviews/{vehicleId}/approve  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryReviewResource.java:57 approve
+POST   /backoffice/registry-reviews/{vehicleId}/reject  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  RegistryReviewResource.java:63 reject
+POST   /vehicles  [@RolesAllowed({"SELLER", "DEALER", "BACKOFFICE", "ADMIN"})]  VehicleResource.java:41 register
+GET    /vehicles/{vehicleId}  [@RolesAllowed({"SELLER", "DEALER", "BACKOFFICE", "ADMIN"})]  VehicleResource.java:46 get
+POST   /vehicles/{vehicleId}/registry-documents  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  VehicleResource.java:52 attachRegistryDocument
+POST   /vehicles/{vehicleId}/registry-lookup  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  VehicleResource.java:64 lookUpRegistry
+POST   /vehicles/{vehicleId}/registry-requests  [@RolesAllowed({"SELLER", "DEALER", "ADMIN"})]  VehicleResource.java:71 requestRegistry
+
+GET    /backoffice/verification-orders  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:42 list
+GET    /backoffice/verification-orders/{orderId}  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:49 get
+POST   /backoffice/verification-orders/{orderId}/start  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:55 start
+POST   /backoffice/verification-orders/{orderId}/registry-check  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:61 checkRegistry
+PUT    /backoffice/verification-orders/{orderId}/partner  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:67 assignPartner
+POST   /backoffice/verification-orders/{orderId}/waiting-owner  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:75 waitForOwner
+POST   /backoffice/verification-orders/{orderId}/owner-ready  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:81 ownerReady
+PUT    /backoffice/verification-orders/{orderId}/inspection  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:87 linkInspection
+PUT    /backoffice/verification-orders/{orderId}/results  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:95 saveResults
+POST   /backoffice/verification-orders/{orderId}/deliver  [@RolesAllowed({"BACKOFFICE", "ADMIN"})]  BackofficeVerificationResource.java:103 deliver
+POST   /backoffice/verification-orders/{orderId}/refund  [@RolesAllowed("ADMIN")]  BackofficeVerificationResource.java:109 refund
+GET    /verification-orders/offers  [@PermitAll]  VerificationOrderResource.java:41 offers
+POST   /verification-orders  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:48 create
+GET    /verification-orders  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:55 mine
+GET    /verification-orders/{orderId}  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:62 get
+POST   /verification-orders/{orderId}/cancel  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:69 cancel
+GET    /verification-orders/{orderId}/report  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:76 report
+POST   /verification-orders/{orderId}/share-link  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:84 share
+DELETE /verification-orders/{orderId}/share-link  [@RolesAllowed({"BUYER", "SELLER", "DEALER", "PARTNER", "NOTARY", "BACKOFFICE", "ADMIN"})]  VerificationOrderResource.java:91 revokeShare
+GET    /verification-reports/{token}  [@PermitAll]  VerificationReportResource.java:24 report

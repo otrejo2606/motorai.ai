@@ -1,0 +1,12 @@
+# Falsos positivos de gitleaks revisados a mano (2026-12-28): valores inventados de pruebas, nunca claves reales.
+# Formato: commit:archivo:regla:línea (el «Fingerprint» que imprime gitleaks --verbose).
+
+# Credenciales ficticias de CyberSource (secuencias hex y Base64 de "motoria-test-shared-secret-32by").
+87d7a893cfb851ef41ec9014adc72e4160b97771:backend/src/test/java/ai/motoria/payment/integration/cybersource/CybersourceFixtures.java:generic-api-key:10
+87d7a893cfb851ef41ec9014adc72e4160b97771:backend/src/test/java/ai/motoria/payment/integration/cybersource/CybersourceFixtures.java:generic-api-key:11
+87d7a893cfb851ef41ec9014adc72e4160b97771:backend/src/test/java/ai/motoria/payment/integration/cybersource/CybersourceFixtures.java:generic-api-key:13
+87d7a893cfb851ef41ec9014adc72e4160b97771:backend/src/test/java/ai/motoria/payment/integration/cybersource/CybersourceFixtures.java:generic-api-key:16
+
+# Tokens de prueba con el abecedario y dígitos (formato del token, no un token emitido).
+bd96d03ce2eac67aaabad303aef4c46bac555e52:frontend/apps/portal-cliente/src/pages/notary-case/externalCase.test.tsx:generic-api-key:21
+10672124dedcab581f322a3aec3cde91ab8b8590:frontend/packages/api/src/verification.test.ts:generic-api-key:11

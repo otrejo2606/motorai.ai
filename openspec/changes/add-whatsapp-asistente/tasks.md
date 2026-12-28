@@ -1,0 +1,27 @@
+# Tareas · add-whatsapp-asistente
+
+- [x] V75: esquema `messaging` (`conversation`, `message`, `consent`, `conversation_link`) con CHECK de estados, índice único del id de Meta; tipo de aviso `WHATSAPP_HANDOFF`
+- [x] Dominio: `Conversation` (BOT/HUMAN/CLOSED, ventana), `Message` (estados que solo avanzan), `Consent` (libro de solo inserción), `ConversationLink`, `CustomerServiceWindow`, `WaIds`
+- [x] Puerto `WhatsAppGateway`: `StubWhatsAppGateway` (simulador) y `CloudApiWhatsAppGateway` (Graph API, texto y plantillas); selección por `motoria.whatsapp.gateway`
+- [x] Webhook: verificación de la suscripción, firma `X-Hub-Signature-256`, lectura de mensajes y estados, idempotencia, una transacción por mensaje
+- [x] Registro de plantillas (`TemplateKey`, nombres desde configuración); texto libre solo dentro de la ventana de 24 h
+- [x] Asistente por reglas con clasificador intercambiable: menú, verificación con creación de orden, estado por código solo para el dueño, preguntas frecuentes, ALTA/BAJA, paso a persona; textos en `messaging/assistant_es.properties`
+- [x] Puertos `VerificationOrderingPort` (verification), `CoverageCaseLookupPort` (coverage), `UserLookupPort.findUserIdByPhone` (user)
+- [x] Avisos proactivos: `PersonNotifiedSignal` desde `notification`, `ProactiveNotifier` después del commit, solo con consentimiento y con la función activa (apagada por defecto)
+- [x] Aviso a operadores al pasar a persona (`motoria.whatsapp.handoff.notify-user-ids`)
+- [x] REST: `/whatsapp/webhook` y `/backoffice/whatsapp/**` (estado del canal, bandeja, detalle, tomar, devolver, cerrar, responder, plantilla para retomar, simulador)
+- [x] Backoffice: página WhatsApp con bandeja, detalle, acciones, caja de respuesta con la regla de la ventana y simulador; ícono, menú y rutas
+- [x] i18n es/en, tipo de aviso nuevo en el portal
+- [x] Configuración en `application.properties`; variables `MOTORIA_WHATSAPP_*` en `deploy/prod/.env.example` y pasos en `deploy/prod/README.md`
+- [x] Pruebas backend: firma, verificación de suscripción, lectura del webhook, idempotencia, ventana de 24 h, plantillas fuera de la ventana, flujos del asistente (orden, estado por código, paso a persona, consentimiento), avisos proactivos, adaptador de verificación; vitest de las ayudas del backoffice
+- [ ] **Dueño**: verificar el negocio en Meta Business Manager, registrar el número oficial y crear el usuario del sistema con su token (semanas; requiere documentos de la empresa)
+- [ ] **Dueño**: pedir la aprobación de las 3 plantillas de design D5 (categoría Utility, español) y luego activar `MOTORIA_WHATSAPP_NOTIFICATIONS_ENABLED`
+- [ ] **Dueño / legal**: revisar el texto del consentimiento de avisos (Ley 8968) y el horario de atención que menciona el asistente
+- [ ] Pasar las variables `MOTORIA_WHATSAPP_*` al servicio `backend` en `deploy/prod/docker-compose.yml` y configurar la URL del webhook en Meta
+- [ ] Eximir `/whatsapp/webhook` del límite general por IP (o subirlo) antes de tener volumen
+- [x] Enviar los mensajes después del commit en vez de dentro de la transacción del mensaje entrante (`OutboundDispatcher`: el mensaje se guarda QUEUED, se envía al confirmar la transacción y un barrido retoma los que queden en cola). Pendiente: reintentos automáticos de un envío que Meta rechaza (hoy queda FAILED y lo ve el operador)
+- [ ] Enlazar las órdenes hechas por WhatsApp sin cuenta a la cuenta del portal cuando la persona se registre con el mismo teléfono
+- [ ] Consentimiento de avisos desde el portal (perfil) y desde el backoffice
+- [ ] Clasificador con IA (`LlmPort`) como respaldo de las reglas, con registro de costo
+- [ ] Multimedia (fotos del carro, documentos) y botones interactivos de WhatsApp en el menú
+- [ ] Integración con OmniaBrain (CRM) cuando se defina el contrato

@@ -61,6 +61,17 @@ class ListingPersistenceServiceEquipmentTest {
     @Mock
     ListingAccess listingAccess;
 
+    @Mock
+    ListingCatalogService listingCatalogService;
+
+    @org.mockito.Spy
+    ListingVehicleViews listingVehicleViews = new ListingVehicleViews();
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireListingVehicleViews() {
+        listingVehicleViews.vehicleRegistryPort = vehicleRegistryPort;
+    }
+
     @InjectMocks
     ListingPersistenceService service;
 
@@ -149,6 +160,6 @@ class ListingPersistenceServiceEquipmentTest {
 
     private static UpdateListingRequest update(ListingEquipmentRequest equipment, Boolean acceptsTradeIn, String condition) {
         return new UpdateListingRequest(BigDecimal.valueOf(12000), "CRC", 16000, Province.HEREDIA, Transmission.MANUAL,
-                null, false, "New title", "New description", equipment, acceptsTradeIn, condition);
+                null, false, "New title", "New description", equipment, acceptsTradeIn, condition, null, null);
     }
 }

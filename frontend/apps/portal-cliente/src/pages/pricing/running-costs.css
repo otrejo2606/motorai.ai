@@ -1,0 +1,58 @@
+/* «Costo de uso estimado» de la ficha del anuncio (add-costo-de-uso). Usa los tokens de @motoria/ui; a 390 px las
+   cifras del consumo pasan a una columna y las tablas a filas apiladas con su rótulo. */
+.m-usecost { display: grid; gap: 20px; }
+.m-usecost__lead { margin: 0; color: var(--m-color-muted); }
+.m-usecost__section { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--m-color-border); }
+.m-usecost__section h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.m-usecost__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.m-usecost__subheading { margin: 8px 0 0; font-size: 1rem; }
+.m-usecost__icon { flex: none; color: var(--m-color-jade); }
+
+.m-usecost__figures {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.m-usecost__figure {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; background: var(--m-color-bg);
+  border: 1px solid var(--m-color-border); border-top: 4px solid var(--m-color-jade);
+}
+.m-usecost__figure--combined { border-top-color: var(--m-color-primary); }
+.m-usecost__figure--plug { border-top-color: var(--m-color-amber); }
+.m-usecost__figure .m-usecost__icon { grid-row: span 3; align-self: start; margin-top: 2px; }
+.m-usecost__label { font-size: 0.85rem; font-weight: 600; color: var(--m-color-muted); }
+.m-usecost__value { font-size: 1.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.m-usecost__alt { display: block; font-size: 0.85rem; font-weight: 400; color: var(--m-color-muted); }
+
+.m-usecost__note, .m-usecost__source, .m-usecost__empty { margin: 0; font-size: 0.9rem; color: var(--m-color-muted); }
+.m-usecost__source { padding: 10px 12px; border-radius: 10px; background: var(--m-color-bg); }
+.m-usecost__empty strong { color: var(--m-color-text); }
+
+.m-usecost__money { display: flex; align-items: center; gap: 12px; }
+.m-usecost__money .m-usecost__icon { width: 36px; height: 36px; }
+.m-usecost__monthly { margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.m-usecost__yearly { margin: 2px 0 0; color: var(--m-color-muted); }
+.m-usecost__assumptions { padding: 10px 12px; border-radius: 10px; background: var(--m-color-amber-soft); color: var(--m-color-amber-text); font-size: 0.9rem; }
+.m-usecost__assumptions-title { margin: 0 0 4px; font-weight: 700; }
+.m-usecost__assumptions ul { margin: 0; padding-left: 18px; }
+
+.m-usecost__table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.m-usecost__table th, .m-usecost__table td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--m-color-border); }
+.m-usecost__table thead th { font-size: 0.8rem; font-weight: 700; color: var(--m-color-muted); }
+.m-usecost__table tbody th { font-weight: 600; }
+.m-usecost__table td { font-variant-numeric: tabular-nums; }
+.m-usecost__cta { margin: 4px 0 0; }
+
+@media (prefers-color-scheme: dark) {
+  .m-usecost__assumptions { background: color-mix(in srgb, var(--m-color-amber) 18%, transparent); color: var(--m-color-text); }
+}
+
+@media (max-width: 520px) {
+  .m-usecost__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .m-usecost__table, .m-usecost__table tbody, .m-usecost__table tr, .m-usecost__table th, .m-usecost__table td { display: block; }
+  .m-usecost__table tr { padding: 10px 0; border-bottom: 1px solid var(--m-color-border); }
+  .m-usecost__table th, .m-usecost__table td { padding: 2px 0; border: 0; }
+  .m-usecost__table td { display: flex; justify-content: space-between; gap: 12px; }
+  .m-usecost__table td::before { content: attr(data-label); color: var(--m-color-muted); font-size: 0.85rem; }
+  .m-usecost__cta .m-btn { display: flex; justify-content: center; width: 100%; }
+}

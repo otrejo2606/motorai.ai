@@ -45,68 +45,74 @@ class TransferRequestTest {
     }
 
     @Test
-    void theNotaryShouldFollowTheDesignedFlow() {
+    void theGenericMoveOnlyMarksDocumentsPending() {
         TransferRequest transfer = assigned();
         transfer.grantConsent(TransferParty.BUYER, VERSION, NOW);
         transfer.grantConsent(TransferParty.SELLER, VERSION, NOW);
 
         transfer.advance(TransferStatus.DOCUMENTS_PENDING, null, "Traer cedula y RTV", VERSION, "notary", NOW);
         assertEquals("Traer cedula y RTV", transfer.getStatusNote());
-        transfer.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(3)), null, VERSION, "notary", NOW);
-        assertEquals(NOW.plus(Duration.ofDays(3)), transfer.getScheduledAt());
-        transfer.advance(TransferStatus.SIGNED, null, null, VERSION, "notary", NOW);
-        transfer.advance(TransferStatus.REGISTERED, null, null, VERSION, "notary", NOW);
-
-        assertEquals(TransferStatus.REGISTERED, transfer.getStatus());
+        assertEquals(TransferStatus.DOCUMENTS_PENDING, transfer.getStatus());
         assertTrue(transfer.getStatus().notaryMoves().isEmpty());
     }
 
     @Test
-    void theNotaryShouldNotSkipStates() {
-        TransferRequest transfer = assigned();
-
-        InvalidStateException error = assertThrows(InvalidStateException.class,
-                () -> transfer.advance(TransferStatus.SIGNED, null, null, VERSION, "notary", NOW));
-        assertEquals(TransferErrorCodes.TRANSFER_INVALID_TRANSITION, error.getCode());
-        assertEquals(Set.of(TransferStatus.DOCUMENTS_PENDING, TransferStatus.SCHEDULED),
-                TransferStatus.NOTARY_ASSIGNED.notaryMoves());
-    }
-
-    @Test
-    void schedulingShouldNeedAFutureDateAndBothConsents() {
-        TransferRequest transfer = assigned();
-
-        InvalidRequestException missing = assertThrows(InvalidRequestException.class,
-                () -> transfer.advance(TransferStatus.SCHEDULED, null, null, VERSION, "notary", NOW));
-        assertEquals(TransferErrorCodes.TRANSFER_SCHEDULE_REQUIRED, missing.getCode());
-
-        InvalidRequestException past = assertThrows(InvalidRequestException.class,
-                () -> transfer.advance(TransferStatus.SCHEDULED, NOW.minusSeconds(60), null, VERSION, "notary", NOW));
-        assertEquals(TransferErrorCodes.TRANSFER_SCHEDULE_IN_PAST, past.getCode());
-
-        transfer.grantConsent(TransferParty.BUYER, VERSION, NOW);
-        InvalidStateException consent = assertThrows(InvalidStateException.class,
-                () -> transfer.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(1)), null, VERSION, "notary",
-                        NOW));
-        assertEquals(TransferErrorCodes.TRANSFER_CONSENT_PENDING, consent.getCode());
-        assertEquals(TransferStatus.NOTARY_ASSIGNED, transfer.getStatus());
-    }
-
-    @Test
-    void schedulingShouldNeedConsentsForTheCurrentTextVersion() {
+    void theGenericMoveCannotSkipTheDraftTheAcceptanceThePaymentOrTheRegistry() {
         TransferRequest transfer = assigned();
         transfer.grantConsent(TransferParty.BUYER, VERSION, NOW);
         transfer.grantConsent(TransferParty.SELLER, VERSION, NOW);
 
+        for (TransferStatus target : Set.of(TransferStatus.SCHEDULED, TransferStatus.SIGNED, TransferStatus.REGISTERED)) {
+            InvalidStateException error = assertThrows(InvalidStateException.class,
+                    () -> transfer.advance(target, NOW.plus(Duration.ofDays(3)), null, VERSION, "notary", NOW));
+            assertEquals(TransferErrorCodes.TRANSFER_INVALID_TRANSITION, error.getCode());
+        }
+        assertEquals(Set.of(TransferStatus.DOCUMENTS_PENDING), TransferStatus.NOTARY_ASSIGNED.notaryMoves());
+        assertTrue(TransferStatus.DOCUMENTS_PENDING.notaryMoves().isEmpty());
+        assertTrue(TransferStatus.SCHEDULED.notaryMoves().isEmpty());
+        assertTrue(TransferStatus.SIGNED.notaryMoves().isEmpty(), "registering needs the presentation to the Registry");
+
+        TransferRequest signed = paid();
+        signed.scheduleSigning(NOW.plus(Duration.ofDays(1)), null, VERSION, "notary", NOW);
+        signed.markSigned("142", null, java.time.LocalDate.of(2026, 12, 3), "notary", NOW);
+        assertThrows(InvalidStateException.class,
+                () -> signed.advance(TransferStatus.REGISTERED, null, null, VERSION, "notary", NOW));
+        assertThrows(InvalidStateException.class,
+                () -> signed.markRegistered(java.time.LocalDate.of(2026, 12, 4), 10, "notary", NOW));
+        assertEquals(TransferStatus.SIGNED, signed.getStatus());
+    }
+
+    @Test
+    void schedulingShouldNeedAFutureDateAndBothConsents() {
+        TransferRequest transfer = paid();
+
+        InvalidRequestException missing = assertThrows(InvalidRequestException.class,
+                () -> transfer.scheduleSigning(null, null, VERSION, "notary", NOW));
+        assertEquals(TransferErrorCodes.TRANSFER_SCHEDULE_REQUIRED, missing.getCode());
+
+        InvalidRequestException past = assertThrows(InvalidRequestException.class,
+                () -> transfer.scheduleSigning(NOW.minusSeconds(60), null, VERSION, "notary", NOW));
+        assertEquals(TransferErrorCodes.TRANSFER_SCHEDULE_IN_PAST, past.getCode());
+
+        transfer.revokeConsent(TransferParty.SELLER, NOW);
+        InvalidStateException consent = assertThrows(InvalidStateException.class,
+                () -> transfer.scheduleSigning(NOW.plus(Duration.ofDays(1)), null, VERSION, "notary", NOW));
+        assertEquals(TransferErrorCodes.TRANSFER_CONSENT_PENDING, consent.getCode());
+        assertEquals(TransferStatus.FEES_PENDING, transfer.getStatus());
+    }
+
+    @Test
+    void schedulingShouldNeedConsentsForTheCurrentTextVersion() {
+        TransferRequest transfer = paid();
+
         InvalidStateException outdated = assertThrows(InvalidStateException.class,
-                () -> transfer.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(1)), null, NEW_VERSION,
-                        "notary", NOW));
+                () -> transfer.scheduleSigning(NOW.plus(Duration.ofDays(1)), null, NEW_VERSION, "notary", NOW));
         assertEquals(TransferErrorCodes.TRANSFER_CONSENT_PENDING, outdated.getCode(),
                 "consents given for an older text are not in force after the text changes");
 
         transfer.grantConsent(TransferParty.BUYER, NEW_VERSION, NOW);
         transfer.grantConsent(TransferParty.SELLER, NEW_VERSION, NOW);
-        transfer.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(1)), null, NEW_VERSION, "notary", NOW);
+        transfer.scheduleSigning(NOW.plus(Duration.ofDays(1)), null, NEW_VERSION, "notary", NOW);
         assertEquals(TransferStatus.SCHEDULED, transfer.getStatus());
     }
 
@@ -131,10 +137,8 @@ class TransferRequestTest {
 
     @Test
     void reassigningShouldGoBackToNotaryAssignedAndClearTheDate() {
-        TransferRequest transfer = assigned();
-        transfer.grantConsent(TransferParty.BUYER, VERSION, NOW);
-        transfer.grantConsent(TransferParty.SELLER, VERSION, NOW);
-        transfer.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(2)), null, VERSION, "notary", NOW);
+        TransferRequest transfer = paid();
+        transfer.scheduleSigning(NOW.plus(Duration.ofDays(2)), null, VERSION, "notary", NOW);
         UUID other = UUID.randomUUID();
 
         transfer.assignNotary(UUID.randomUUID(), other, "operator", NOW);
@@ -158,11 +162,9 @@ class TransferRequestTest {
                 () -> byMotoria.cancel(" ", true, "operator", NOW));
         assertEquals(TransferErrorCodes.TRANSFER_REASON_REQUIRED, reason.getCode());
 
-        TransferRequest signed = assigned();
-        signed.grantConsent(TransferParty.BUYER, VERSION, NOW);
-        signed.grantConsent(TransferParty.SELLER, VERSION, NOW);
-        signed.advance(TransferStatus.SCHEDULED, NOW.plus(Duration.ofDays(1)), null, VERSION, "notary", NOW);
-        signed.advance(TransferStatus.SIGNED, null, null, VERSION, "notary", NOW);
+        TransferRequest signed = paid();
+        signed.scheduleSigning(NOW.plus(Duration.ofDays(1)), null, VERSION, "notary", NOW);
+        signed.markSigned("142", null, java.time.LocalDate.of(2026, 12, 3), "notary", NOW);
         InvalidStateException late = assertThrows(InvalidStateException.class,
                 () -> signed.cancel("Cambio de opinion", false, "buyer", NOW));
         assertEquals(TransferErrorCodes.TRANSFER_INVALID_TRANSITION, late.getCode());
@@ -173,6 +175,17 @@ class TransferRequestTest {
                         UUID.randomUUID(), sellerId, buyerId, TransferCostPayer.SPLIT, new BigDecimal("12500000.00"),
                         "CRC"),
                 TransferParty.BUYER, buyerId.toString(), NOW);
+    }
+
+    /** Draft accepted by both parties and expenses paid: ready to schedule the signing. */
+    private TransferRequest paid() {
+        TransferRequest transfer = assigned();
+        transfer.grantConsent(TransferParty.BUYER, VERSION, NOW);
+        transfer.grantConsent(TransferParty.SELLER, VERSION, NOW);
+        transfer.sendForReview(1, "notary", NOW);
+        transfer.partiesAccepted("motoria", NOW);
+        transfer.feesSettled("ONLINE", null, NOW);
+        return transfer;
     }
 
     private TransferRequest assigned() {

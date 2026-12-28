@@ -1,0 +1,760 @@
+/* add-informe-vehiculo: «Informe Motoria», kilometraje saludable y comparación de precios. Tokens de @motoria/ui.
+   El jade se reserva para lo esperado o verificado, el ámbar para lo que hay que revisar y el rojo para la baja de
+   kilometraje. Los textos de las gráficas usan la tinta del sitio, nunca el color de la serie. */
+
+.m-report {
+  display: grid;
+  gap: 24px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.m-report__eyebrow {
+  margin: 0 0 6px;
+  color: var(--m-color-success);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.m-report__title {
+  margin: 0;
+  font-family: var(--m-font-display);
+  font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.m-report__vehicle {
+  display: block;
+  margin-top: 6px;
+  color: var(--m-color-muted);
+  font-size: 0.6em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.m-report__ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.m-report__ids li {
+  padding: 4px 10px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+}
+
+.m-report__lead {
+  max-width: 680px;
+  margin: 14px 0 0;
+  color: var(--m-color-muted);
+}
+
+.m-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.m-report-summary {
+  padding: 20px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-sm);
+}
+
+.m-report-summary__title {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}
+
+.m-report-summary__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-report-summary__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-color-border);
+  border-left-width: 4px;
+  border-radius: 10px;
+  color: var(--m-color-text);
+  text-decoration: none;
+}
+
+.m-report-summary__item:hover {
+  background: var(--m-color-bg);
+}
+
+.m-report-summary__item--DISPONIBLE {
+  border-left-color: var(--m-color-success);
+}
+
+.m-report-summary__item--SIN_DATOS,
+.m-report-summary__item--NO_CONSULTADO {
+  border-left-color: var(--m-review-pending);
+}
+
+.m-report-summary__name {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.m-report-summary__status {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-report-summary__item--DISPONIBLE .m-report-summary__status {
+  color: var(--m-review-complete-text);
+  font-weight: 600;
+}
+
+.m-report-summary__disclaimer {
+  margin: 14px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-report-section {
+  padding: 20px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-sm);
+  scroll-margin-top: 88px;
+}
+
+.m-report-section__head h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.m-report-section__body h3 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+.m-report-section__body > :first-child {
+  margin-top: 12px;
+}
+
+.m-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-report-empty {
+  padding: 12px 14px;
+  border: 1px dashed var(--m-color-border);
+  border-radius: 10px;
+  background: var(--m-color-bg);
+}
+
+.m-report-empty p {
+  margin: 0;
+}
+
+.m-report-empty p + p {
+  margin-top: 4px;
+}
+
+.m-report-empty__title {
+  font-weight: 700;
+}
+
+.m-report-muted {
+  color: var(--m-color-muted);
+}
+
+.m-report-note {
+  margin: 12px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-report-quote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--m-color-border);
+}
+
+.m-report-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.m-report-list li + li {
+  margin-top: 6px;
+}
+
+.m-report-list p {
+  margin: 2px 0 0;
+}
+
+.m-report-recalls {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-report-recall {
+  padding: 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 10px;
+}
+
+.m-report-recall p {
+  margin: 6px 0 0;
+}
+
+.m-report-recall__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 !important;
+}
+
+.m-report-recall__head span {
+  font-size: 0.8125rem;
+}
+
+.m-report-table__sub {
+  display: block;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-report-range {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.m-dl--two {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 24px;
+}
+
+/* ---------- Kilometraje saludable ---------- */
+
+.m-hm__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.m-hm__verdict p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.m-hm__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.m-hm__figures > div {
+  padding: 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 10px;
+}
+
+.m-hm__figures dt {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-hm__figures dd {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.m-hm__note {
+  display: block;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.m-hm__compared {
+  margin: 14px 0 0;
+  font-size: 0.9375rem;
+}
+
+.m-hm-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.m-hm-chip__basis {
+  flex-basis: 100%;
+  color: var(--m-color-muted);
+}
+
+/* ---------- Gráficas (SVG propio) ---------- */
+
+.m-hm-chart,
+.m-scatter {
+  margin: 16px 0 0;
+}
+
+/* El SVG se dibuja en píxeles con el ancho medido del contenedor; va en posición absoluta para que su ancho nunca
+   empuje el diseño (en el teléfono no debe haber desplazamiento horizontal). */
+.m-hm-chart__plot,
+.m-scatter__plot {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.m-hm-chart__plot svg,
+.m-scatter__plot svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.m-report > *,
+.m-report-section__body > *,
+.m-hm,
+.m-hm-chart,
+.m-scatter,
+.m-scatter-box {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.m-chart__grid {
+  stroke: var(--m-color-border);
+  stroke-width: 1;
+}
+
+.m-chart__axis {
+  stroke: var(--m-color-muted);
+  stroke-width: 1;
+}
+
+.m-chart__tick,
+.m-chart__axis-label {
+  fill: var(--m-color-muted);
+  font-family: var(--m-font);
+  font-size: 12px;
+}
+
+.m-chart__label {
+  fill: var(--m-color-text);
+  font-family: var(--m-font);
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--m-color-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.m-hm-chart__band {
+  fill: color-mix(in srgb, var(--m-color-jade) 16%, var(--m-color-surface));
+  stroke: none;
+}
+
+.m-hm-chart__median {
+  fill: none;
+  stroke: var(--m-color-jade);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m-hm-chart__path {
+  stroke: var(--m-color-primary);
+  stroke-width: 2;
+}
+
+.m-hm-chart__path--drop {
+  stroke: var(--m-color-danger);
+  stroke-dasharray: 6 4;
+}
+
+.m-hm-chart__history {
+  fill: var(--m-color-surface);
+  stroke: var(--m-color-primary);
+  stroke-width: 2;
+}
+
+.m-hm-chart__vehicle {
+  fill: var(--m-color-primary);
+  stroke: var(--m-color-surface);
+  stroke-width: 2;
+}
+
+.m-hm-chart__review {
+  fill: var(--m-color-accent);
+  stroke: var(--m-color-primary);
+  stroke-width: 2;
+}
+
+.m-hm-review {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-hm-review h3 {
+  margin: 0 0 8px;
+}
+
+.m-hm-review p {
+  margin: 6px 0;
+}
+
+.m-hm-review__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.m-scatter__point {
+  fill: var(--m-review-pending);
+  fill-opacity: 0.75;
+  stroke: var(--m-color-surface);
+  stroke-width: 2;
+}
+
+.m-scatter__subject {
+  fill: var(--m-color-accent);
+  stroke: var(--m-color-primary);
+  stroke-width: 2.5;
+}
+
+.m-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+  color: var(--m-color-text);
+  font-size: 0.8125rem;
+}
+
+.m-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.m-chart__swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.m-chart__swatch--band {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--m-color-jade) 16%, var(--m-color-surface));
+  border: 1px solid color-mix(in srgb, var(--m-color-jade) 40%, var(--m-color-surface));
+}
+
+.m-chart__swatch--median {
+  height: 0;
+  border-top: 2px solid var(--m-color-jade);
+  border-radius: 0;
+}
+
+.m-chart__swatch--vehicle {
+  background: var(--m-color-primary);
+}
+
+.m-chart__swatch--history {
+  background: var(--m-color-surface);
+  border: 2px solid var(--m-color-primary);
+}
+
+.m-chart__swatch--review {
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  background: var(--m-color-accent);
+  border: 2px solid var(--m-color-primary);
+  transform: rotate(45deg);
+}
+
+.m-chart__swatch--drop {
+  height: 0;
+  border-top: 2px dashed var(--m-color-danger);
+  border-radius: 0;
+}
+
+.m-chart__swatch--others {
+  background: var(--m-review-pending);
+  opacity: 0.75;
+}
+
+.m-chart__swatch--subject {
+  background: var(--m-color-accent);
+  border: 2px solid var(--m-color-primary);
+}
+
+.m-chart__data {
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+
+.m-chart__data summary,
+.m-price-bar__explain summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--m-color-jade);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-scatter__summary,
+.m-scatter__note {
+  margin: 10px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-scatter__empty {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--m-color-border);
+  border-radius: 10px;
+  background: var(--m-color-bg);
+}
+
+.m-scatter-box__title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.m-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-bg);
+}
+
+.m-tabs__tab {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-tabs__tab.is-active {
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+}
+
+.m-tabs__tab:focus-visible {
+  outline: 2px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Barra de posición del precio ---------- */
+
+.m-price-bar {
+  margin: 14px 0 8px;
+}
+
+.m-price-bar__plot {
+  position: relative;
+  padding-top: 44px;
+}
+
+.m-price-bar__track {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+  height: 12px;
+}
+
+.m-price-bar__seg {
+  opacity: 0.45;
+}
+
+.m-price-bar__seg.is-active {
+  opacity: 1;
+}
+
+.m-price-bar__seg--below {
+  border-radius: 6px 0 0 6px;
+  background: var(--m-color-info);
+}
+
+.m-price-bar__seg--within {
+  background: var(--m-color-jade);
+}
+
+.m-price-bar__seg--above {
+  border-radius: 0 6px 6px 0;
+  background: var(--m-color-amber-fill);
+}
+
+.m-price-bar__marker {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 60px;
+}
+
+.m-price-bar__pin {
+  position: absolute;
+  top: 28px;
+  left: -2px;
+  width: 4px;
+  height: 32px;
+  border-radius: 2px;
+  background: var(--m-color-primary);
+  box-shadow: 0 0 0 2px var(--m-color-surface);
+}
+
+.m-price-bar__flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.m-price-bar__flag--start {
+  transform: translateX(-12px);
+}
+
+.m-price-bar__flag--end {
+  transform: translateX(calc(-100% + 12px));
+}
+
+.m-price-bar__limits {
+  position: relative;
+  height: 22px;
+  margin-top: 4px;
+  color: var(--m-color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.m-price-bar__limits span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.m-price-bar__labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.m-price-bar__labels .is-active {
+  color: var(--m-color-text);
+  font-weight: 700;
+}
+
+.m-price-bar__explain p {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+}
+
+.m-fair-price__compare {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+/* ---------- Impresión: solo el informe, sin navegación ni botones ---------- */
+
+@media print {
+  .m-no-print,
+  .m-report__actions,
+  body:has(.m-report) .m-header,
+  body:has(.m-report) .m-footer,
+  body:has(.m-report) .m-site-footer,
+  body:has(.m-report) .m-breadcrumbs,
+  body:has(.m-report) .m-main > :not(.m-report):not(:has(.m-report)) {
+    display: none !important;
+  }
+
+  .m-report {
+    max-width: none;
+    gap: 12px;
+  }
+
+  .m-report-section,
+  .m-report-summary {
+    box-shadow: none;
+    break-inside: avoid-page;
+  }
+
+  .m-report-section details > :not(summary) {
+    display: none;
+  }
+
+  .m-price-bar__seg,
+  .m-hm-chart__band,
+  .m-scatter__point,
+  .m-scatter__subject,
+  .m-hm-chart__vehicle {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

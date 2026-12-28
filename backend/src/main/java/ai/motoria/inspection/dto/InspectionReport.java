@@ -1,5 +1,10 @@
 package ai.motoria.inspection.dto;
 
+import ai.motoria.common.port.ObdProtocol;
+import ai.motoria.inspection.domain.DtcSeverity;
+import ai.motoria.inspection.domain.DtcSystem;
+import ai.motoria.inspection.domain.ObdCodeOrigin;
+import ai.motoria.inspection.domain.ObdCodeStatus;
 import ai.motoria.inspection.domain.ChecklistCategory;
 import ai.motoria.inspection.domain.ChecklistOutcome;
 import ai.motoria.inspection.domain.DamageSeverity;
@@ -97,8 +102,20 @@ public record InspectionReport(
             String notes) {
     }
 
+    /**
+     * A code read by the workshop (add-lectura-obd): catalog description, the scanner's own text, state, severity and
+     * whether it suspends the seal. Never the report file.
+     */
     public record Obd(
             String code,
-            String description) {
+            String description,
+            String scannerDescription,
+            ObdProtocol protocol,
+            ObdCodeStatus status,
+            DtcSeverity severity,
+            DtcSystem system,
+            String catalogSource,
+            ObdCodeOrigin origin,
+            boolean critical) {
     }
 }

@@ -1,0 +1,488 @@
+/* Captacion de mercado (add-captacion-mercado): campana, favoritos, rotulo de precio, estadisticas y referidos.
+   Tokens de @motoria/ui. */
+
+/* ---------- Campana de notificaciones ---------- */
+.m-bell {
+  position: relative;
+}
+
+.m-bell__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 50%;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  cursor: pointer;
+}
+
+.m-bell__button:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-bell__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--m-color-danger);
+  /* Contraste AA para digitos pequenos: blanco sobre #b42318 = 6.57:1 (claro); en oscuro el fondo es #f97066 y el
+     blanco solo da 2.79:1, por eso se usa texto casi negro #1a0a08 = 6.91:1. */
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .m-bell__badge {
+    color: #1a0a08;
+  }
+}
+
+.m-bell__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: min(360px, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-md);
+}
+
+.m-bell__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+
+.m-bell__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.m-bell__link {
+  border: 0;
+  background: none;
+  color: var(--m-color-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.m-bell__link:disabled {
+  color: var(--m-color-muted);
+  cursor: default;
+}
+
+.m-bell__list,
+.m-notif-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-bell__empty,
+.m-bell__footer {
+  margin: 8px;
+  font-size: 0.875rem;
+}
+
+.m-notif {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--m-radius);
+  background: none;
+  color: var(--m-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.m-notif-list .m-notif {
+  border-color: var(--m-color-border);
+  background: var(--m-color-surface);
+}
+
+.m-notif:hover {
+  background: var(--m-color-primary-soft);
+}
+
+.m-notif:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+}
+
+.m-notif--unread {
+  border-left: 4px solid var(--m-color-primary);
+}
+
+.m-notif--unread .m-notif__title {
+  font-weight: 700;
+}
+
+.m-notif__body {
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+
+.m-notif__meta {
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+/* ---------- Favoritos y rotulo de precio ---------- */
+.m-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.m-fav--compact {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+}
+
+.m-fav--on {
+  border-color: var(--m-color-danger);
+  color: var(--m-color-danger);
+}
+
+.m-fav:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+/* Aviso cuando no se pudo guardar o quitar un favorito. Se abre hacia arriba porque la tarjeta recorta lo que sale
+   por debajo (overflow: hidden). */
+.m-fav-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.m-fav__error {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  padding: 8px 6px 8px 10px;
+  border: 1px solid var(--m-color-danger);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-md);
+  color: var(--m-color-text);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.m-fav__error-close {
+  flex: none;
+  min-width: 24px;
+  min-height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--m-color-muted);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.m-fav__error-close:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 1px;
+}
+
+.m-lcard__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-price-drop {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.m-price-drop__label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--m-color-success-soft);
+  color: var(--m-color-success-text);
+  font-weight: 700;
+}
+
+.m-price-drop__old {
+  color: var(--m-color-muted);
+}
+
+/* ---------- Mis anuncios ---------- */
+.m-mylist__note {
+  display: block;
+  margin-top: 4px;
+}
+
+.m-credit-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-credit-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ---------- Estadisticas ---------- */
+.m-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+}
+
+.m-kpi__value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-kpi__label {
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-stats-chart {
+  margin: 0;
+}
+
+.m-stats-chart__svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+.m-stats-chart__grid {
+  stroke: var(--m-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.m-stats-chart__mark {
+  fill: var(--m-color-primary);
+}
+
+.m-stats-chart__bar:hover .m-stats-chart__mark {
+  fill: var(--m-color-primary-strong);
+}
+
+.m-stats-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+.m-stats-chart__data {
+  margin-top: 8px;
+}
+
+@media (forced-colors: active) {
+  .m-stats-chart__mark {
+    fill: CanvasText;
+  }
+}
+
+/* ---------- Alertas, referidos, importar ---------- */
+.m-alert-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-alert-list__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-save-search {
+  white-space: nowrap;
+}
+
+.m-referral {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 900px) {
+  .m-referral {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.m-referral__code {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.m-referral__link code {
+  overflow-wrap: anywhere;
+}
+
+.m-referral__stats {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.m-referral__stats dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.m-import-text {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px dashed var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+}
+
+.m-import-text > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.m-avail__price {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* «Mis anuncios» en móvil (menos de 700 px): una tarjeta por anuncio con la acción principal y «Más». */
+.m-mylist-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.m-mylist-card__title {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.m-mylist-card__price {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.m-mylist-card__price .m-mylist__note {
+  font-weight: 400;
+}
+
+.m-mylist-card__status,
+.m-mylist-card__trust {
+  margin: 0 0 8px;
+}
+
+.m-mylist-card__actions {
+  margin-top: 4px;
+}
+
+.m-mylist-card__actions > *,
+.m-mylist-card__more > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.m-mylist-card__more {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--m-color-border);
+}
+
+.m-mylist-card__more[hidden] {
+  display: none;
+}
+
+/* Notificación sin leer: además del borde y la negrita, fondo suave para distinguirla de un vistazo. */
+.m-notif--unread {
+  background: var(--m-review-complete-soft);
+}

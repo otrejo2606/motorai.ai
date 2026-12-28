@@ -1,0 +1,8 @@
+resultado del escaneo 12/03/2025 10:42
+p0 301 misfire cil 1 (activo)
+P-0301 otra vez
+P0301-00
+U0100 87 perdida comunicacion ECM
+B1A00-4B airbag pasajero
+P0420:00 pendiente
+ref. pieza 12345-P0420X   hex 0xC0035  fecha 2025-03-12

@@ -41,7 +41,23 @@ class ListingSearchSqlTest {
         assertEquals(List.of(HOSTILE.toLowerCase()), statement.parameters().get("brands"));
         assertEquals("%hilux'--%", statement.parameters().get("text0"));
         assertTrue(statement.sql().contains("lower(l.brand) IN (:brands)"));
-        assertTrue(statement.sql().contains(" ORDER BY l.price ASC, l.id"));
+        assertTrue(statement.sql().contains(" ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL"
+                + " ELSE l.price_crc END ASC NULLS LAST, l.id"));
+    }
+
+    @Test
+    void hiddenPricesShouldNeverAnswerAPriceRangeNorTheSlider() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.minPrice = "10000000";
+        request.maxPrice = "11000000";
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+
+        assertTrue(ListingSearchSql.searchIds(filter, ListingSort.NEWEST).sql().contains("NOT l.price_on_request"));
+        assertTrue(ListingSearchSql.count(filter).sql().contains("NOT l.price_on_request"));
+        String stats = ListingSearchSql.priceStats(ListingFilter.none()).sql();
+        assertTrue(stats.contains("WHERE l.status = 'PUBLISHED' AND NOT l.price_on_request"), stats);
+        assertTrue(ListingSearchSql.searchIds(ListingFilter.none(), ListingSort.PRICE_DESC).sql().contains(
+                "ORDER BY l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END DESC"));
     }
 
     @Test
@@ -221,18 +237,62 @@ class ListingSearchSqlTest {
     }
 
     @Test
-    void thePriceRangeShouldApplyToTheListingsOfItsCurrency() {
+    void thePriceRangeShouldCompareEveryListingInTheCurrencyTheBuyerChose() {
         ListingSearchRequest request = new ListingSearchRequest();
         request.currency = "USD";
+        request.minPrice = "9000";
         request.maxPrice = "20000";
 
         ListingFilter filter = ListingSearchParser.parse(request, "CRC");
         ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
 
-        assertTrue(where.sql().contains(" AND l.currency = :priceCurrency AND l.price <= :maxPrice"));
-        assertEquals("USD", where.parameters().get("priceCurrency"));
+        // Audit finding 5: listings of both currencies, by their price in dollars (V122); no currency condition.
+        assertTrue(where.sql().contains(" AND NOT l.price_on_request AND l.price_usd >= :minPrice"
+                + " AND l.price_usd <= :maxPrice"), where.sql());
+        assertFalse(where.sql().contains("l.currency"), where.sql());
+        assertFalse(where.parameters().containsKey("priceCurrency"));
+        assertEquals(new java.math.BigDecimal("20000"), where.parameters().get("maxPrice"));
         Map<String, Object> stats = ListingSearchSql.priceStats(filter).parameters();
         assertFalse(stats.containsKey("maxPrice"));
+    }
+
+    @Test
+    void aRangeInColonesShouldUseThePriceInColones() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.maxPrice = "9000000";
+
+        ListingSearchSql.Statement where = ListingSearchSql.where(ListingSearchParser.parse(request, "CRC"), Set.of());
+
+        assertTrue(where.sql().contains(" AND NOT l.price_on_request AND l.price_crc <= :maxPrice"), where.sql());
+        assertFalse(where.sql().contains("price_usd"), where.sql());
+    }
+
+    @Test
+    void thePriceColumnShouldBeAConstantChosenByTheCurrency() {
+        assertEquals("l.price_crc", ListingSearchSql.priceColumn("CRC"));
+        assertEquals("l.price_usd", ListingSearchSql.priceColumn("USD"));
+        assertEquals(null, ListingSearchSql.priceColumn("EUR"));
+        assertEquals(null, ListingSearchSql.priceColumn(null));
+    }
+
+    @Test
+    void thePriceOrdersShouldCompareColonesAndLeaveListingsWithoutNormalizedPriceLast() {
+        assertEquals("l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END ASC NULLS LAST,"
+                + " l.id", ListingSearchSql.orderBy(ListingSort.PRICE_ASC));
+        assertEquals("l.price_on_request, CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END DESC NULLS LAST,"
+                + " l.id", ListingSearchSql.orderBy(ListingSort.PRICE_DESC));
+    }
+
+    @Test
+    void thePriceStatsShouldGiveTheRangeOfEveryListingInEachCurrency() {
+        String stats = ListingSearchSql.priceStats(ListingFilter.none()).sql();
+
+        assertTrue(stats.startsWith("SELECT c.currency, min(CASE c.currency WHEN 'CRC' THEN p.price_crc"
+                + " ELSE p.price_usd END)"), stats);
+        assertTrue(stats.contains("FROM (SELECT l.price_crc, l.price_usd FROM listing.listing l"
+                + " WHERE l.status = 'PUBLISHED' AND NOT l.price_on_request) p"
+                + " CROSS JOIN (VALUES ('CRC'), ('USD')) AS c(currency) GROUP BY c.currency"), stats);
+        assertTrue(stats.endsWith(" > 0 ORDER BY c.currency"), stats);
     }
 
     @Test
@@ -277,5 +337,122 @@ class ListingSearchSqlTest {
     void onlyCatalogGroupsShouldHaveAFacetColumn() {
         assertEquals("l.plate_last_digit", ListingSearchSql.facetColumn(ListingFacetGroup.PLATE_DIGIT));
         assertThrows(IllegalArgumentException.class, () -> ListingSearchSql.facetColumn(ListingFacetGroup.PRICE));
+    }
+
+    // ---------- Catalog codes (add-catalogo-vehiculos, design D6) ----------
+
+    private static ListingFilter catalogFilter(List<String> makes, List<String> models, List<String> versions) {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.make = makes;
+        request.modelCode = models;
+        request.version = versions;
+        return ListingSearchParser.parse(request, "CRC");
+    }
+
+    @Test
+    void catalogCodesShouldMatchTheCodeOrTheSlugOfTheText() {
+        ListingFilter filter = catalogFilter(List.of("NISSAN", "TOYOTA"), List.of("TOYOTA.COROLLA"), List.of());
+
+        // TOYOTA is chosen through one of its models: only NISSAN stays as a make alone.
+        assertEquals(List.of("NISSAN"), filter.makeCodes());
+        assertEquals(List.of("NISSAN", "TOYOTA"), filter.selectedMakeCodes());
+        ListingSearchSql.Statement statement = ListingSearchSql.searchIds(filter, ListingSort.NEWEST);
+        assertTrue(statement.sql().contains(ListingSearchSql.MAKE_KEY + " IN (:makeCodes)"), statement.sql());
+        assertTrue(statement.sql().contains(ListingSearchSql.MODEL_KEY + " IN (:modelCodes)"), statement.sql());
+        assertTrue(ListingSearchSql.MAKE_KEY.startsWith("coalesce(l.catalog_make_code, "));
+        assertEquals(List.of("NISSAN"), statement.parameters().get("makeCodes"));
+        assertEquals(List.of("TOYOTA.COROLLA"), statement.parameters().get("modelCodes"));
+        assertEquals(ListingSearchSql.SLUG_FROM, statement.parameters().get("slugFrom"));
+        assertEquals(ListingSearchSql.SLUG_TO, statement.parameters().get("slugTo"));
+        assertEquals(ListingSearchSql.SLUG_FROM.length(), ListingSearchSql.SLUG_TO.length());
+        assertFalse(statement.sql().contains("NISSAN"));
+    }
+
+    @Test
+    void theOldBrandAndModelParametersShouldStillWork() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.brand = List.of("Toyota");
+        request.model = List.of("Nissan:Frontier");
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+
+        ListingSearchSql.Statement statement = ListingSearchSql.count(filter);
+        assertTrue(statement.sql().contains("lower(l.brand) IN (:brands)"));
+        assertFalse(statement.sql().contains("catalog_make_code"));
+        assertNull(statement.parameters().get("slugFrom"));
+    }
+
+    @Test
+    void aVersionShouldFilterByItsCodeOnlyAndBeItsOwnGroup() {
+        ListingFilter filter = catalogFilter(List.of(), List.of("TOYOTA.COROLLA"),
+                List.of("TOYOTA.COROLLA.2020.XEI"));
+
+        assertTrue(ListingSearchSql.count(filter).sql().contains(" AND l.catalog_version_code IN (:versionCodes)"));
+        ListingSearchSql.Statement versions = ListingSearchSql.versionFacet(filter);
+        assertFalse(versions.sql().contains("IN (:versionCodes)"), "the version facet leaves out its own filter");
+        assertTrue(versions.sql().contains(ListingSearchSql.MODEL_KEY + " IN (:modelCodes)"));
+        assertEquals(List.of("TOYOTA.COROLLA"), versions.parameters().get("facetModels"));
+    }
+
+    @Test
+    void theMakeFacetShouldLeaveOutMakeModelAndVersion() {
+        ListingFilter filter = catalogFilter(List.of("NISSAN"), List.of("TOYOTA.COROLLA"),
+                List.of("TOYOTA.COROLLA.2020.XEI"));
+
+        ListingSearchSql.Statement makes = ListingSearchSql.makeFacet(filter);
+        assertFalse(makes.sql().contains("(:makeCodes)"));
+        assertFalse(makes.sql().contains("(:modelCodes)"));
+        assertFalse(makes.sql().contains("(:versionCodes)"));
+        assertTrue(makes.sql().contains("FROM listing.listing l WHERE l.status = 'PUBLISHED'"));
+        assertTrue(makes.sql().contains("GROUP BY 1"));
+
+        ListingSearchSql.Statement models = ListingSearchSql.catalogModelFacet(filter);
+        assertEquals(List.of("NISSAN", "TOYOTA"), models.parameters().get("facetMakes"));
+        assertFalse(models.sql().contains("(:modelCodes)"));
+    }
+
+    @Test
+    void noMakeOrModelMeansNoModelOrVersionList() {
+        ListingFilter filter = ListingFilter.none();
+        assertNull(ListingSearchSql.catalogModelFacet(filter));
+        assertNull(ListingSearchSql.versionFacet(filter));
+        assertTrue(ListingSearchSql.makeFacet(filter).sql().contains("count(*) FILTER (WHERE TRUE)"));
+    }
+
+    @Test
+    void badCatalogCodesShouldBeRejected() {
+        for (String bad : List.of("toyota", "TOYOTA'--", "TOYOTA..COROLLA", ".TOYOTA", "TOYOTA.")) {
+            ListingSearchRequest request = new ListingSearchRequest();
+            request.make = List.of(bad);
+            assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                    () -> ListingSearchParser.parse(request, "CRC"), bad);
+        }
+        ListingSearchRequest model = new ListingSearchRequest();
+        model.modelCode = List.of("TOYOTA");
+        assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                () -> ListingSearchParser.parse(model, "CRC"), "a model code needs its make");
+        assertTrue(ListingSearchParser.validCode("LAND-ROVER.RANGE-ROVER.2020.HSE", 2));
+    }
+
+    @Test
+    void shortcutsFilterPremiumMakesDealersAndNewVehicles() {
+        ListingSearchRequest request = new ListingSearchRequest();
+        request.premium = "true";
+        request.sellerKind = "DEALER";
+        request.stock = "NEW";
+
+        ListingFilter filter = ListingSearchParser.parse(request, "CRC");
+        ListingSearchSql.Statement where = ListingSearchSql.where(filter, Set.of());
+
+        // add-gama-alta-coleccion: «premium» is the «Gama alta» segment decided by the high-end module.
+        assertTrue(where.sql().contains(" AND l.high_end"));
+        assertTrue(where.sql().contains("l.seller_kind = :sellerKind"));
+        assertTrue(where.sql().contains("l.stock = :stock"));
+        assertEquals("DEALER", where.parameters().get("sellerKind"));
+        assertEquals("NEW", where.parameters().get("stock"));
+
+        ListingSearchRequest unknown = new ListingSearchRequest();
+        unknown.stock = "SEMI_NEW";
+        assertThrows(ai.motoria.common.exception.InvalidRequestException.class,
+                () -> ListingSearchParser.parse(unknown, "CRC"));
     }
 }

@@ -58,6 +58,9 @@ class TransferBackofficeServiceTest {
         service.events = events;
         service.settings = settings;
         service.currentUser = currentUser;
+        service.draftService = mock(DraftService.class);
+        service.eventLog = mock(CaseEventLog.class);
+        service.caseFees = mock(CaseFeesService.class);
 
         when(currentUser.id()).thenReturn(UUID.randomUUID());
         transfer = TransferRequest.request(new TransferRequest.Sale("CR", UUID.randomUUID(), UUID.randomUUID(),

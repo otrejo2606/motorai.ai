@@ -9,5 +9,7 @@ public enum RegistryLookupPurpose {
     SELLER_LOOKUP,
     TRANSFER_BEFORE,
     TRANSFER_AFTER,
-    ANALYST
+    ANALYST,
+    /** Check of the seller data once the publication was paid (add-publicacion-pagada). */
+    LISTING_PAID
 }

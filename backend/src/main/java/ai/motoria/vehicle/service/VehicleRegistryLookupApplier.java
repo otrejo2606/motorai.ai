@@ -5,6 +5,7 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.OwnershipMatch;
 import ai.motoria.common.port.UserIdentityPort;
 import ai.motoria.common.port.UserIdentitySnapshot;
+import ai.motoria.vehicle.domain.FiscalValueSource;
 import ai.motoria.vehicle.domain.OwnershipPolicy;
 import ai.motoria.vehicle.domain.RegistryAnomaly;
 import ai.motoria.vehicle.domain.RegistryAnomalyPolicy;
@@ -19,7 +20,9 @@ import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.exception.VehicleErrorCodes;
 import ai.motoria.vehicle.integration.VehicleRegistryRecord;
+import ai.motoria.vehicle.repository.RegistryExtraRepository;
 import ai.motoria.vehicle.repository.RegistryLookupRepository;
+import ai.motoria.vehicle.repository.VehicleFiscalValueRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -58,6 +61,12 @@ public class VehicleRegistryLookupApplier {
     @Inject
     UserIdentityPort userIdentityPort;
 
+    @Inject
+    VehicleFiscalValueRepository fiscalValueRepository;
+
+    @Inject
+    RegistryExtraRepository registryExtraRepository;
+
     /**
      * @param plate  normalized plate to send to the registry; null when no call is needed
      * @param result final result when no call is needed (reused data, unsupported country, quota exhausted)
@@ -76,6 +85,11 @@ public class VehicleRegistryLookupApplier {
     @Transactional
     public Prepared prepare(UUID vehicleId, UUID requester, RegistryLookupPurpose purpose, boolean force, String provider) {
         Vehicle vehicle = find(vehicleId);
+        if (vehicle.getStatus() == VehicleStatus.REGISTRY_IN_REVIEW && requester != null
+                && purpose == RegistryLookupPurpose.SELLER_LOOKUP && !requester.equals(vehicle.getRequestedBy())) {
+            throw new InvalidStateException(VehicleErrorCodes.VEHICLE_REGISTRY_REVIEW_IN_PROGRESS,
+                    "Another registry document of this vehicle is being reviewed; try again later");
+        }
         if (vehicle.getStatus() == VehicleStatus.REGISTRY_IN_REVIEW) {
             throw new InvalidStateException(VehicleErrorCodes.VEHICLE_INVALID_STATE,
                     "The registry data of the vehicle is waiting for the analyst");
@@ -93,6 +107,20 @@ public class VehicleRegistryLookupApplier {
         if (registryLookupRepository.countAnsweredSince(provider, startOfToday()) >= settings.dailyQuota()) {
             return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
                     VehicleErrorCodes.VEHICLE_REGISTRY_QUOTA_EXHAUSTED));
+        }
+        if (purpose == RegistryLookupPurpose.SELLER_LOOKUP) {
+            // Each query is paid: a seller (or many sellers on one plate) cannot drain the global quota.
+            Instant today = startOfToday();
+            if (requester != null && registryLookupRepository.countRequestedBySince(requester, purpose, today)
+                    >= settings.dailyQuotaPerUser()) {
+                return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
+                        VehicleErrorCodes.VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED));
+            }
+            if (registryLookupRepository.countForVehicleSince(vehicleId, purpose, today)
+                    >= settings.dailyQuotaPerVehicle()) {
+                return new Prepared(null, RegistryLookupResult.failed(RegistryLookupStatus.QUOTA_EXHAUSTED,
+                        VehicleErrorCodes.VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED));
+            }
         }
         return new Prepared(vehicle.getPlate(), null);
     }
@@ -127,6 +155,18 @@ public class VehicleRegistryLookupApplier {
                 null, plateClass, record.providerReference(), requester, now));
         if (!record.found()) {
             return RegistryLookupResult.of(RegistryLookupStatus.NOT_FOUND);
+        }
+        if (record.fiscalValue() != null) {
+            // Internal datum for the aggregated statistics (add-valor-fiscal-estadisticas): kept even when the rest of
+            // the answer is not applied, because it describes the vehicle of the plate, not the seller's case.
+            fiscalValueRepository.upsert(vehicleId, record.fiscalValue(), FiscalValueSource.CREDID,
+                    LocalDate.now(settings.quotaZone()), record.providerReference());
+        }
+        if (!record.extras().isEmpty()) {
+            // Optional data of the «Informe Motoria» (add-informe-vehiculo): like the fiscal value, it describes the
+            // vehicle of the plate, so it is kept whatever happens with the rest of the answer.
+            record.extras().forEach((key, value) -> registryExtraRepository.upsert(vehicleId, key, value,
+                    RegistryExtraRepository.SOURCE_CREDID, now));
         }
         if (!vehicle.canApplyAgreementLookup()) {
             Log.infov("Registry agreement data not applied to vehicle {0}: it is now {1}", vehicleId, vehicle.getStatus());
@@ -167,7 +207,9 @@ public class VehicleRegistryLookupApplier {
         if (purpose != RegistryLookupPurpose.SELLER_LOOKUP || requester == null) {
             return List.of();
         }
+        // Only a verified identity number counts: a declared one proves nothing (see OwnershipPolicy).
         String sellerHash = userIdentityPort.findIdentity(requester)
+                .filter(identity -> identity.identityRank() >= VehicleService.VERIFIED_IDENTITY_RANK)
                 .map(UserIdentitySnapshot::idNumberHash)
                 .orElse(null);
         OwnershipMatch ownership = OwnershipPolicy.compare(

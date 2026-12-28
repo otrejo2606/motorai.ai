@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -5,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   acceptFor,
   useAttachRegistryDocument,
+  safeCheckoutUrl,
   useRequestRegistryDocument,
   useUploadFile,
   useUploadLimits,
@@ -22,7 +24,8 @@ import {
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../../config';
-import type { WizardProps } from './wizard';
+import { rememberPaymentReturn, withReturnTo } from '../payments/paymentReturn';
+import { resumePath, type WizardProps } from './wizard';
 
 const requestSchema = z.object({
   acceptedFee: z.boolean().refine((value) => value, { message: 'validation.mustAccept' }),
@@ -30,7 +33,7 @@ const requestSchema = z.object({
 
 type RequestValues = z.infer<typeof requestSchema>;
 
-export function RegistryStep({ vehicleId, go }: WizardProps) {
+export function RegistryStep({ vehicleId, listingId, go }: WizardProps) {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const fieldError = useFieldError();
@@ -39,6 +42,7 @@ export function RegistryStep({ vehicleId, go }: WizardProps) {
   const upload = useUploadFile();
   const attach = useAttachRegistryDocument();
   const request = useRequestRegistryDocument();
+  const navigate = useNavigate();
   const { register, handleSubmit, formState } = useForm<RequestValues>({
     resolver: zodResolver(requestSchema),
     defaultValues: { acceptedFee: false },
@@ -65,7 +69,23 @@ export function RegistryStep({ vehicleId, go }: WizardProps) {
   const onRequest = () => {
     if (!fee) return;
     // El backend exige que acceptedFee sea exactamente el monto mostrado.
-    request.mutate({ vehicleId, acceptedFee: fee.amount }, { onSuccess: () => go('status') });
+    request.mutate(
+      { vehicleId, acceptedFee: fee.amount },
+      {
+        // add-cobros-motoria: la solicitud espera el pago; el operador solo compra el informe cuando esta pagado.
+        onSuccess: (created) => {
+          // Tras pagar se vuelve al estado del registro de este mismo borrador (vehiculo y anuncio).
+          const returnTo = resumePath('status', { vehicleId, listingId });
+          if (created.chargeId) rememberPaymentReturn(created.chargeId, returnTo);
+          const url = safeCheckoutUrl(created.checkoutUrl, window.location.origin);
+          if (url && url.startsWith('/')) navigate(withReturnTo(url, returnTo));
+          else if (url) window.location.assign(url);
+          else if (created.chargeId) {
+            navigate(withReturnTo('/payments/' + encodeURIComponent(created.chargeId), returnTo));
+          } else go('status');
+        },
+      },
+    );
   };
 
   return (

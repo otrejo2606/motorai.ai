@@ -19,10 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19 and F2
- * in V20 to V39, the columns of V11 that the listing entity maps, the notary tables of V12 (add-inscripcion-notarios) and
- * the search columns and indexes of V13 (add-busqueda-dinamica), the appointment and transfer tables of V14
- * (add-citas-y-compraventa) and V20 to V25 of add-inspeccion-ia-certificacion.
+ * Convention of the Flyway migrations (add-caracteristicas-vehiculo task 2.x): unique versions, F1 in V1 to V19, F2 in
+ * V20 to V39 and F3 in V40 to V59, the columns of V11 that the listing entity maps, the notary tables of V12
+ * (add-inscripcion-notarios) and the search columns and indexes of V13 (add-busqueda-dinamica), the appointment and
+ * transfer tables of V14 (add-citas-y-compraventa), V20 to V25 of add-inspeccion-ia-certificacion and V40 of
+ * add-comparador-precio.
  */
 class MigrationVersionsTest {
 
@@ -42,8 +43,15 @@ class MigrationVersionsTest {
         }
         Set<Integer> unique = new HashSet<>(versions);
         assertEquals(versions.size(), unique.size(), "repeated migration version");
-        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 39),
-                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39): " + versions);
+        // F3 (add-comparador-precio) uses V40 to V59: F2 keeps V26 to V39 for its fixes, and Flyway applies in order, so
+        // every F3 migration comes after every F2 one.
+        // F5 (add-cobros-motoria and later F5 changes) uses V60 to V79; the changes of the master plan use V80 to V99
+        // (V80 is the suspension of the seal, add-sello-trust-verified D7). V80 to V99 is full: the next changes use V100
+        // to V199 (V100 is add-gama-alta-coleccion), always above the highest version already committed.
+        assertTrue(versions.stream().allMatch(v -> v >= 1 && v <= 199),
+                "migration version outside the reserved ranges (F1 V1 to V19, F2 V20 to V39, F3 V40 to V59, F5 V60 to V79,"
+                        + " master plan V80 to V199): "
+                        + versions);
         assertTrue(unique.contains(11), "V11 (add-caracteristicas-vehiculo) is missing");
         assertTrue(unique.contains(12), "V12 (add-inscripcion-notarios) is missing");
         assertTrue(unique.contains(13), "V13 (add-busqueda-dinamica) is missing");
@@ -51,6 +59,108 @@ class MigrationVersionsTest {
         for (int version = 20; version <= 25; version++) {
             assertTrue(unique.contains(version), "V" + version + " (add-inspeccion-ia-certificacion) is missing");
         }
+        assertTrue(unique.contains(40), "V40 (add-comparador-precio) is missing");
+        assertTrue(unique.contains(60), "V60 (add-cobros-motoria) is missing");
+    }
+
+    @Test
+    void v40ShouldCreateThePricingTablesInTheAiSchemaWithAuditChecksAndIndexes() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V40__comparador_precio.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V40 must be plain ASCII");
+        for (String table : List.of("ai.reference_price", "ai.running_cost")) {
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, "V40 must create " + table);
+            String body = sql.substring(start, sql.indexOf(");", start));
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(body.contains(column + " "), table + " needs the audit column " + column);
+            }
+        }
+        for (String constraint : List.of("reference_price_model_year_ck", "reference_price_price_ck",
+                "reference_price_currency_ck", "reference_price_mileage_ck", "reference_price_validity_ck",
+                "reference_price_deactivation_ck", "running_cost_years_ck", "running_cost_data_ck",
+                "running_cost_km_per_liter_ck", "running_cost_maintenance_ck", "running_cost_deactivation_ck")) {
+            assertTrue(sql.contains("CONSTRAINT " + constraint + " CHECK"), "V40 needs the check " + constraint);
+        }
+        assertTrue(sql.contains("CREATE INDEX ix_reference_price_lookup"), "V40 needs the reference price lookup index");
+        assertTrue(sql.contains("CREATE INDEX ix_running_cost_lookup"), "V40 needs the running cost lookup index");
+        assertTrue(sql.contains("ON listing.listing (lower(brand), lower(model), model_year)")
+                && sql.contains("WHERE status = 'SOLD';"), "V40 needs the index of the sold comparables");
+        assertFalse(sql.contains("UPDATE "), "V40 must not rewrite rows");
+        assertFalse(sql.contains("DROP "), "V40 must not drop anything");
+        assertFalse(sql.contains("CREATE SCHEMA"), "V40 uses the ai schema of V5");
+        assertFalse(sql.contains("REFERENCES "), "no FK between schemas");
+    }
+
+    @Test
+    void v70ShouldCompleteTheCatalogOfCostaRicaWithIsoCountriesWithoutDroppingAnything() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V70__catalogo_mercado_cr.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V70 must be plain ASCII");
+        assertFalse(sql.contains("DROP "), "V70 must not drop anything");
+        assertFalse(sql.contains("DELETE "), "V70 must not delete rows");
+        assertTrue(sql.contains("ALTER TABLE catalog.wmi ADD COLUMN country_code varchar(2);"), "ISO 3780 country");
+        assertTrue(sql.contains("CONSTRAINT wmi_country_ck CHECK"), "the ISO 3166-1 alpha-2 format is checked");
+        assertTrue(sql.contains("WHERE m.code = v.make_code AND m.manufacturer_code IS NULL"),
+                "only the makes without manufacturer get one");
+        assertTrue(sql.contains("WHERE catalog.pending.status = 'PENDING'"), "a decision of an ADMIN is kept");
+        assertEquals(4, Pattern.compile("ON CONFLICT [(]").matcher(sql).results().count(), "every insert is idempotent");
+    }
+
+    @Test
+    void v41ShouldCreateTheCatalogSchemaWithAuditChecksAndOnlyInternalForeignKeys() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V41__catalogo_vehiculos.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V41 must be plain ASCII");
+        assertTrue(sql.contains("CREATE SCHEMA IF NOT EXISTS catalog;"), "V41 creates the catalog schema");
+        for (String table : List.of("catalog.manufacturer", "catalog.wmi", "catalog.make", "catalog.model",
+                "catalog.version", "catalog.sync_run", "catalog.pending", "catalog.pending_listing")) {
+            int start = sql.indexOf("CREATE TABLE " + table + " (");
+            assertTrue(start >= 0, "V41 must create " + table);
+            String body = sql.substring(start, sql.indexOf(");", start));
+            for (String column : List.of("created_at", "created_by", "updated_at", "updated_by")) {
+                assertTrue(Pattern.compile(column + " +(timestamptz|varchar[(]255[)]) +NOT NULL").matcher(body).find(),
+                        table + " needs the NOT NULL audit column " + column);
+            }
+        }
+        for (String constraint : List.of("make_code_ck", "model_code_ck", "version_code_ck", "version_years_ck",
+                "wmi_format_ck", "pending_level_ck", "pending_status_ck", "pending_origin_ck", "pending_resolved_ck",
+                "pending_decision_ck", "make_source_ck")) {
+            assertTrue(sql.contains("CONSTRAINT " + constraint + " CHECK"), "V41 needs the check " + constraint);
+        }
+        assertTrue(sql.contains("'PENDING', 'APPROVED', 'MAPPED', 'REJECTED'"), "the statuses of the inbox");
+        assertTrue(sql.contains("'NHTSA_VPIC', 'MOTORIA'"), "the sources of the catalog");
+        Matcher references = Pattern.compile("REFERENCES ([a-z_]+)[.]").matcher(sql);
+        while (references.find()) {
+            assertEquals("catalog", references.group(1), "foreign keys only inside the catalog schema");
+        }
+        for (String column : List.of("catalog_make_code", "catalog_model_code", "catalog_version_code")) {
+            assertTrue(sql.contains("ADD COLUMN " + column), "listing.listing needs " + column);
+        }
+        for (String index : List.of("ix_listing_published_catalog_make", "ix_listing_published_catalog_model",
+                "ix_listing_published_catalog_version", "ix_listing_sold_catalog_model", "ix_listing_catalog_unmatched",
+                "ix_reference_price_catalog", "ux_catalog_pending_level_code", "ux_catalog_pending_listing")) {
+            assertTrue(sql.contains(" " + index + " ON "), "V41 needs the index " + index);
+        }
+        assertFalse(sql.contains("UPDATE "), "V41 must not rewrite rows");
+        assertFalse(sql.contains("DELETE "), "V41 must not delete rows");
+        assertFalse(sql.contains("DROP "), "V41 must not drop anything");
+        assertFalse(sql.contains("ROW LEVEL SECURITY"), "no RLS in this repository");
+        assertFalse(sql.contains("GRANT "), "no GRANT in this repository");
+    }
+
+    @Test
+    void v42ShouldOnlyInsertTheSeedOfOmniaAsSystem() throws IOException {
+        String sql = Files.readString(MIGRATIONS.resolve("V42__catalogo_vehiculos_carga.sql"), StandardCharsets.UTF_8);
+        assertTrue(sql.chars().allMatch(character -> character < 128), "V42 must be plain ASCII");
+        for (String table : List.of("catalog.manufacturer", "catalog.wmi", "catalog.make", "catalog.model")) {
+            assertTrue(sql.contains("INSERT INTO " + table + " ("), "V42 loads " + table);
+        }
+        assertEquals(4, sql.split("INSERT INTO ", -1).length - 1, "one INSERT per table");
+        assertEquals(4, sql.split("DO NOTHING;", -1).length - 1, "every INSERT is idempotent");
+        assertTrue(sql.contains("'system'"), "the seed is audited as system");
+        assertTrue(sql.contains("'NHTSA_VPIC'"), "the seed comes from vPIC, the source of OMNIA");
+        assertFalse(sql.contains("UPDATE "), "V42 must not rewrite rows");
+        assertFalse(sql.contains("DELETE "), "V42 must not delete rows");
+        assertFalse(sql.contains("DROP "), "V42 must not drop anything");
+        assertFalse(sql.contains("CREATE "), "V42 only loads data");
     }
 
     @Test

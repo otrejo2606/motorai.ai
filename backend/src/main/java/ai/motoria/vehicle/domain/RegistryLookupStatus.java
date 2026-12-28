@@ -10,7 +10,9 @@ public enum RegistryLookupStatus {
     NOT_FOUND,
     UNAVAILABLE,
     NOT_CONFIGURED,
-    QUOTA_EXHAUSTED;
+    QUOTA_EXHAUSTED,
+    /** The publication is paid (add-publicacion-pagada): the registry is queried once the seller pays, not before. */
+    DEFERRED;
 
     public boolean hasRegistryData() {
         return this == FOUND || this == REUSED;

@@ -13,4 +13,12 @@ public interface CertificationStatusPort {
      * The certificate issued for the inspection, whatever its status. Callers check {@link CertificationSnapshot#isActiveAt}.
      */
     Optional<CertificationSnapshot> findByInspection(UUID inspectionId);
+
+    /**
+     * The latest ACTIVE certificate of a listing (add-respaldo-aliados D11), if any. Callers still check
+     * {@link CertificationSnapshot#isActiveAt}.
+     */
+    default Optional<CertificationSnapshot> findCurrentByListing(UUID listingId) {
+        return Optional.empty();
+    }
 }

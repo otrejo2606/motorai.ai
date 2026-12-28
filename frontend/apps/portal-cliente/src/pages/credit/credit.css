@@ -1,0 +1,71 @@
+/* Estudio crediticio (add-estudio-crediticio): simulador, perfil financiero, solicitudes y portal del banco.
+   Tokens de @motoria/ui. */
+
+.m-credit__section-title {
+  margin: 24px 0 8px;
+  font-size: 1.25rem;
+}
+
+.m-credit-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-credit-schedule {
+  max-height: 50vh;
+}
+
+.m-credit-schedule td,
+.m-credit-schedule th {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m-credit-schedule tfoot th,
+.m-credit-schedule tfoot td {
+  font-weight: 700;
+}
+
+.m-credit-checklist {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-credit-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.m-credit-check__label {
+  flex: 1 1 220px;
+}
+
+.m-credit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m-credit-note {
+  margin-top: 12px;
+  padding: 12px;
+  border-left: 4px solid var(--m-color-primary);
+  background: var(--m-color-bg);
+}
+
+.m-credit-note__label {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.m-credit-tabs {
+  margin: 16px 0;
+}

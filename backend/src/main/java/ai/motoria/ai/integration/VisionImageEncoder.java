@@ -1,5 +1,6 @@
 package ai.motoria.ai.integration;
 
+import ai.motoria.common.file.SafeImages;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import javax.imageio.IIOImage;
@@ -10,7 +11,6 @@ import javax.imageio.stream.ImageOutputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -19,24 +19,28 @@ import java.util.Iterator;
 
 /**
  * Reduces a vehicle photo to a bounded size and encodes it as JPEG in base64 for the vision model (F2 design D4).
- * The photo was already validated by media (type, size and decompression limits) when it was confirmed.
+ * The photo was validated by media when it was confirmed; its size is checked again on the header before decoding.
  */
 @ApplicationScoped
 public class VisionImageEncoder {
 
     private static final float JPEG_QUALITY = 0.85f;
+    /** Same limits as the upload of a photo (media ImageSanitizer). */
+    static final int MAX_SOURCE_SIDE = 12000;
+    static final long MAX_SOURCE_PIXELS = 60_000_000L;
 
     public String toJpegBase64(byte[] content, int maxSide) {
+        int targetSide = Math.max(256, maxSide);
         BufferedImage source;
         try {
-            source = ImageIO.read(new ByteArrayInputStream(content));
+            // The header is checked before decoding (the stored original is not trusted to be the confirmed one), and
+            // the photo is decoded subsampled close to the size sent to the model (audit M1/M2).
+            source = SafeImages.decode(content, MAX_SOURCE_SIDE, MAX_SOURCE_PIXELS, SafeImages.MAX_DECODED_PIXELS,
+                    targetSide).image();
         } catch (IOException exception) {
             throw new UncheckedIOException("Unable to decode the photo", exception);
         }
-        if (source == null) {
-            throw new UncheckedIOException(new IOException("Unsupported photo format"));
-        }
-        BufferedImage scaled = scale(source, Math.max(256, maxSide));
+        BufferedImage scaled = scale(source, targetSide);
         return Base64.getEncoder().encodeToString(encode(scaled));
     }
 

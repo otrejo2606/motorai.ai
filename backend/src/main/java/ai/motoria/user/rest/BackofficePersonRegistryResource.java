@@ -1,5 +1,7 @@
 package ai.motoria.user.rest;
 
+import ai.motoria.common.audit.Audited;
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.user.dto.PersonRegistryLookupRequest;
 import ai.motoria.user.dto.PersonRegistryLookupResponse;
 import ai.motoria.user.service.PersonRegistryService;
@@ -26,7 +28,9 @@ public class BackofficePersonRegistryResource {
     @Inject
     PersonRegistryService personRegistryService;
 
+    @Audited
     @POST
+    @DailyQuota(value = "person-registry-lookups", defaultLimit = 100)
     @Path("/lookups")
     public PersonRegistryLookupResponse lookup(@Valid @NotNull PersonRegistryLookupRequest request) {
         return personRegistryService.lookup(request);

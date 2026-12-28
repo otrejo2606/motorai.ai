@@ -4,5 +4,6 @@ public record PhotoSlotResponse(
         String code,
         boolean required,
         int order,
-        String instructionKey) {
+        String instructionKey,
+        String category) {
 }

@@ -1,0 +1,4 @@
+status,description,dtc,module
+stored,Engine coolant temperature circuit high,p0118,ECM
+pending,Evap system small leak detected,P0442,ECM
+permanent,Lost communication with ABS control module,U0121,BCM

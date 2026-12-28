@@ -20,6 +20,9 @@ public class ListingInspectionPortAdapter implements ListingInspectionPort {
     @Inject
     ListingRepository listingRepository;
 
+    @Inject
+    TrustSealService trustSealService;
+
     @Override
     @Transactional
     public Optional<ListingInspectionSnapshot> findForInspection(UUID listingId) {
@@ -33,6 +36,21 @@ public class ListingInspectionPortAdapter implements ListingInspectionPort {
                         listing.getMileage(),
                         listing.getPhotos().stream()
                                 .map(photo -> new ListingPhotoRef(photo.getSlot(), photo.getMediaId()))
-                                .toList()));
+                                .toList(),
+                        listing.getCategory().name(),
+                        listing.getBrand(),
+                        listing.getCatalogMakeCode(),
+                        listing.getModelYear()));
+    }
+
+    /** add-lectura-tive-dekra: the RTV confirmed with the TIVE card replaces the declared one; the seal is re-read. */
+    @Override
+    @Transactional
+    public void recordVerifiedRtv(UUID listingId, boolean current) {
+        listingRepository.findByIdOptional(listingId).ifPresent(listing -> {
+            listing.recordVerifiedInspection(current);
+            listingRepository.flush();
+            trustSealService.refresh(listingId);
+        });
     }
 }

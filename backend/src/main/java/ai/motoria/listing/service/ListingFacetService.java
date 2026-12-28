@@ -1,9 +1,12 @@
 package ai.motoria.listing.service;
 
+import ai.motoria.common.port.CatalogEntry;
+import ai.motoria.common.port.CatalogPort;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.dto.ListingFacetsResponse;
+import ai.motoria.listing.dto.ListingFacetsResponse.CatalogFacetCount;
 import ai.motoria.listing.dto.ListingFacetsResponse.FacetCount;
 import ai.motoria.listing.dto.ListingFacetsResponse.FlagCounts;
 import ai.motoria.listing.dto.ListingFacetsResponse.ModelFacetCount;
@@ -12,13 +15,20 @@ import ai.motoria.listing.dto.ListingFacetsResponse.RangeStats;
 import ai.motoria.listing.repository.ListingRepository;
 import ai.motoria.listing.repository.ListingSearchSql;
 import io.quarkus.cache.CacheResult;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Live facets of the public search (add-busqueda-dinamica, design D2 and D3): about 16 aggregate statements with GROUP
@@ -31,6 +41,9 @@ public class ListingFacetService {
 
     @Inject
     ListingRepository listingRepository;
+
+    @Inject
+    CatalogPort catalogPort;
 
     @CacheResult(cacheName = "listing-facets")
     @Transactional
@@ -74,7 +87,87 @@ public class ListingFacetService {
                 new RangeStats(integer(column(ranges, 0)), integer(column(ranges, 1))),
                 new RangeStats(integer(column(ranges, 2)), integer(column(ranges, 3))),
                 new RangeStats(integer(column(ranges, 4)), integer(column(ranges, 5))),
-                List.copyOf(certificationLevels));
+                List.copyOf(certificationLevels),
+                makes(filter),
+                catalogModels(filter),
+                versions(filter));
+    }
+
+    // ---------- Catalog lists (add-catalogo-vehiculos, design D6) ----------
+
+    private List<CatalogFacetCount> makes(ListingFilter filter) {
+        Map<String, CatalogFacetCount> rows = new LinkedHashMap<>();
+        for (Object[] row : listingRepository.facetRows(ListingSearchSql.makeFacet(filter))) {
+            String key = text(row[0]);
+            if (key != null && !key.isBlank()) {
+                rows.put(key, new CatalogFacetCount(key, text(row[1]), null, null, null, false, count(row[2])));
+            }
+        }
+        return mergeWithCatalog(rows, safeCatalog(catalogPort::activeMakes));
+    }
+
+    private List<CatalogFacetCount> catalogModels(ListingFilter filter) {
+        ListingSearchSql.Statement statement = ListingSearchSql.catalogModelFacet(filter);
+        if (statement == null) {
+            return List.of();
+        }
+        Map<String, CatalogFacetCount> rows = new LinkedHashMap<>();
+        for (Object[] row : listingRepository.facetRows(statement)) {
+            String key = text(row[1]);
+            if (key != null && !key.isBlank() && !key.endsWith(".")) {
+                rows.put(key, new CatalogFacetCount(key, text(row[2]), text(row[0]), null, null, false,
+                        count(row[3])));
+            }
+        }
+        return mergeWithCatalog(rows, safeCatalog(() -> catalogPort.activeModels(filter.selectedMakeCodes())));
+    }
+
+    private List<CatalogFacetCount> versions(ListingFilter filter) {
+        ListingSearchSql.Statement statement = ListingSearchSql.versionFacet(filter);
+        if (statement == null) {
+            return List.of();
+        }
+        Map<String, CatalogFacetCount> rows = new LinkedHashMap<>();
+        for (Object[] row : listingRepository.facetRows(statement)) {
+            String key = text(row[0]);
+            if (key != null) {
+                rows.put(key, new CatalogFacetCount(key, key, null, null, null, false, count(row[1])));
+            }
+        }
+        return mergeWithCatalog(rows, safeCatalog(() -> catalogPort.activeVersions(filter.modelCodes())));
+    }
+
+    /**
+     * Every active catalog entry with its count (0 when no listing has it), in the order of the catalog, then the keys of
+     * listings that are not in the catalog (pending names), most published first.
+     */
+    static List<CatalogFacetCount> mergeWithCatalog(Map<String, CatalogFacetCount> rows, List<CatalogEntry> catalog) {
+        List<CatalogFacetCount> merged = new ArrayList<>(catalog.size() + rows.size());
+        Set<String> seen = new HashSet<>();
+        for (CatalogEntry entry : catalog) {
+            if (!seen.add(entry.code())) {
+                continue;
+            }
+            CatalogFacetCount row = rows.get(entry.code());
+            merged.add(new CatalogFacetCount(entry.code(), entry.name(), entry.parentCode(), entry.yearFrom(),
+                    entry.yearTo(), true, row == null ? 0L : row.count()));
+        }
+        rows.values().stream()
+                .filter(row -> !seen.contains(row.code()))
+                .sorted(Comparator.comparingLong(CatalogFacetCount::count).reversed()
+                        .thenComparing(CatalogFacetCount::code))
+                .forEach(merged::add);
+        return List.copyOf(merged);
+    }
+
+    /** The catalog never breaks the search: without it the lists only show what the listings have. */
+    private static List<CatalogEntry> safeCatalog(Supplier<List<CatalogEntry>> read) {
+        try {
+            return read.get();
+        } catch (RuntimeException exception) {
+            Log.warnv("Catalog lists of the facets skipped | error={0}", exception.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private List<FacetCount> catalog(ListingFacetGroup group, ListingFilter filter) {

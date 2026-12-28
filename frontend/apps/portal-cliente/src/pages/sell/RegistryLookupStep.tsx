@@ -36,7 +36,7 @@ export function RegistryLookupStep(props: WizardProps) {
 
   const back = (
     <div className="m-actions">
-      <Button variant="secondary" onClick={() => go('photos')}>
+      <Button variant="secondary" onClick={() => go('sale')}>
         {t('common.back')}
       </Button>
     </div>
@@ -88,6 +88,23 @@ export function RegistryLookupStep(props: WizardProps) {
       </Alert>
     ) : null;
 
+  // add-publicacion-pagada: con tarifa de publicacion el registro se consulta despues del pago, no ahora.
+  if (result.registryLookupStatus === 'DEFERRED') {
+    return (
+      <Card title={t('sell.lookup.title', { plate: current.plate })}>
+        <Alert tone="info" title={t('sell.lookup.deferredTitle')}>
+          <p>{t('sell.lookup.status.DEFERRED')}</p>
+        </Alert>
+        <div className="m-actions">
+          <Button onClick={() => go('submit')}>{t('common.continue')}</Button>
+          <Button variant="secondary" onClick={() => go('sale')}>
+            {t('common.back')}
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
   if (!hasRegistryData(result)) {
     return (
       <>
@@ -121,7 +138,7 @@ export function RegistryLookupStep(props: WizardProps) {
         ) : (
           <Button onClick={() => go('status')}>{t('sell.vehicle.goToStatus')}</Button>
         )}
-        <Button variant="secondary" onClick={() => go('photos')}>
+        <Button variant="secondary" onClick={() => go('sale')}>
           {t('common.back')}
         </Button>
       </div>

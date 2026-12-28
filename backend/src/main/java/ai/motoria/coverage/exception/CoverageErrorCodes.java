@@ -1,0 +1,46 @@
+package ai.motoria.coverage.exception;
+
+/** Error codes of add-respaldo-aliados. The portals translate them. */
+public final class CoverageErrorCodes {
+
+    public static final String COVERAGE_CONSENT_REQUIRED = "COVERAGE_CONSENT_REQUIRED";
+    public static final String COVERAGE_REQUEST_DUPLICATE = "COVERAGE_REQUEST_DUPLICATE";
+    public static final String COVERAGE_VEHICLE_REQUIRED = "COVERAGE_VEHICLE_REQUIRED";
+    public static final String COVERAGE_PARTNER_NOT_AVAILABLE = "COVERAGE_PARTNER_NOT_AVAILABLE";
+    public static final String COVERAGE_FINANCING_USES_CREDIT = "COVERAGE_FINANCING_USES_CREDIT";
+    public static final String COVERAGE_REQUEST_NOT_FOUND = "COVERAGE_REQUEST_NOT_FOUND";
+    public static final String COVERAGE_OFFER_NOT_FOUND = "COVERAGE_OFFER_NOT_FOUND";
+    public static final String COVERAGE_INVALID_STATE = "COVERAGE_INVALID_STATE";
+    public static final String COVERAGE_INVALID_DATA = "COVERAGE_INVALID_DATA";
+    public static final String COVERAGE_CONTRACT_NOT_FOUND = "COVERAGE_CONTRACT_NOT_FOUND";
+    public static final String COVERAGE_NO_ACTIVE_WARRANTY = "COVERAGE_NO_ACTIVE_WARRANTY";
+    public static final String COVERAGE_CLAIM_NOT_FOUND = "COVERAGE_CLAIM_NOT_FOUND";
+    public static final String COVERAGE_REVIEW_NOT_AVAILABLE = "COVERAGE_REVIEW_NOT_AVAILABLE";
+    public static final String COVERAGE_PARTNER_NOT_FOUND = "COVERAGE_PARTNER_NOT_FOUND";
+    public static final String COVERAGE_AGREEMENT_NOT_FOUND = "COVERAGE_AGREEMENT_NOT_FOUND";
+    public static final String COVERAGE_RECONCILIATION_NOT_FOUND = "COVERAGE_RECONCILIATION_NOT_FOUND";
+    public static final String COVERAGE_INCLUDED_NOT_AVAILABLE = "COVERAGE_INCLUDED_NOT_AVAILABLE";
+    public static final String COVERAGE_INCLUDED_PRICE_MISMATCH = "COVERAGE_INCLUDED_PRICE_MISMATCH";
+    public static final String COVERAGE_INCLUDED_NOT_FOUND = "COVERAGE_INCLUDED_NOT_FOUND";
+    public static final String COVERAGE_INCLUDED_ALREADY = "COVERAGE_INCLUDED_ALREADY";
+    public static final String COVERAGE_LISTING_NOT_FOUND = "COVERAGE_LISTING_NOT_FOUND";
+    public static final String COVERAGE_LISTING_NOT_SOLD = "COVERAGE_LISTING_NOT_SOLD";
+    public static final String COVERAGE_CERTIFICATION_NOT_CURRENT = "COVERAGE_CERTIFICATION_NOT_CURRENT";
+    public static final String COVERAGE_BUYER_NOT_FOUND = "COVERAGE_BUYER_NOT_FOUND";
+    public static final String COVERAGE_PLAN_NOT_AVAILABLE = "COVERAGE_PLAN_NOT_AVAILABLE";
+    public static final String COVERAGE_RV_SCOPE_REQUIRED = "COVERAGE_RV_SCOPE_REQUIRED";
+    public static final String COVERAGE_BROKER_NOT_AVAILABLE = "COVERAGE_BROKER_NOT_AVAILABLE";
+    public static final String COVERAGE_CONTACT_PHONE_REQUIRED = "COVERAGE_CONTACT_PHONE_REQUIRED";
+    public static final String COVERAGE_POLICY_EVIDENCE_REQUIRED = "COVERAGE_POLICY_EVIDENCE_REQUIRED";
+    // D14: online insurance quote
+    public static final String COVERAGE_QUOTE_NOT_AVAILABLE = "COVERAGE_QUOTE_NOT_AVAILABLE";
+    public static final String COVERAGE_QUOTE_NOT_FOUND = "COVERAGE_QUOTE_NOT_FOUND";
+    public static final String COVERAGE_QUOTE_OPTION_NOT_FOUND = "COVERAGE_QUOTE_OPTION_NOT_FOUND";
+    public static final String COVERAGE_QUOTE_EXPIRED = "COVERAGE_QUOTE_EXPIRED";
+    public static final String COVERAGE_QUOTE_IN_PROGRESS = "COVERAGE_QUOTE_IN_PROGRESS";
+    public static final String COVERAGE_HOLDER_ID_INVALID = "COVERAGE_HOLDER_ID_INVALID";
+    public static final String COVERAGE_HOLDER_UNDERAGE = "COVERAGE_HOLDER_UNDERAGE";
+
+    private CoverageErrorCodes() {
+    }
+}

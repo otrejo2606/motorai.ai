@@ -3,7 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '@motoria/api';
 import { Alert, PageTitle, Stepper } from '@motoria/ui';
-import { SELL_STEPS, isSellStep, stepBlock, type LeaveGuard, type SellStep, type WizardIds } from './wizard';
+import {
+  SELL_STAGES,
+  SELL_STEPS,
+  isSellStep,
+  stageEntrySteps,
+  stagePosition,
+  stageTarget,
+  stepBlock,
+  wizardProgress,
+  type LeaveGuard,
+  type SellStep,
+  type WizardIds,
+} from './wizard';
+import './sell-stages.css';
 import { PlateStep } from './PlateStep';
 import { RegistryLookupStep } from './RegistryLookupStep';
 import { RegistryStep } from './RegistryStep';
@@ -62,6 +75,7 @@ export function SellPage() {
   const ids: WizardIds = {
     vehicleId: searchParams.get('vehicleId') ?? undefined,
     listingId: searchParams.get('listingId') ?? undefined,
+    category: searchParams.get('category') ?? undefined,
   };
   const rawStep = searchParams.get('step');
   const step = resolveStep(isSellStep(rawStep) ? rawStep : 'plate', ids);
@@ -74,6 +88,7 @@ export function SellPage() {
       const merged = { ...ids, ...nextIds };
       if (merged.vehicleId) params.set('vehicleId', merged.vehicleId);
       if (merged.listingId) params.set('listingId', merged.listingId);
+      if (merged.category) params.set('category', merged.category);
       setSearchParams(params);
       window.scrollTo({ top: 0 });
     },
@@ -95,8 +110,8 @@ export function SellPage() {
   }, []);
   const [leaving, setLeaving] = useState(false);
 
-  const selectStep = async (index: number) => {
-    if (leaving) return;
+  const selectStep = async (next: SellStep) => {
+    if (leaving || next === step) return;
     const guard = leaveGuard.current;
     if (guard) {
       setLeaving(true);
@@ -108,33 +123,92 @@ export function SellPage() {
       }
       if (!canLeave) return;
     }
-    go(SELL_STEPS[index]);
+    go(next);
   };
 
-  const stepperSteps = SELL_STEPS.map((item, index) => {
-    const block = stepBlock(index, ids, currentIndex, furthest);
+  // Cuatro etapas visibles sobre los diez pasos (ninguno se quito): la barra muestra las etapas y, debajo, las partes
+  // de la etapa actual con su avance.
+  const position = stagePosition(step);
+  const stageTargets = SELL_STAGES.map((_, index) => stageTarget(index, ids, currentIndex, furthest));
+  const stageSteps = SELL_STAGES.map((stage, index) => ({
+    key: stage.key,
+    label: t('sell.stages.' + stage.key),
+    disabledReason: stageTargets[index].block ? t('sell.stepper.blocked.' + stageTargets[index].block) : null,
+  }));
+  const parts = stageEntrySteps(position.stage).map((entry, index) => {
+    const block = stepBlock(SELL_STEPS.indexOf(entry), ids, currentIndex, furthest);
     return {
-      key: item,
-      label: t('sell.steps.' + item),
-      disabledReason: block ? t('sell.stepper.blocked.' + block) : null,
+      step: entry,
+      label: t('sell.parts.' + entry),
+      current: index === position.part,
+      done: index < position.part,
+      reason: index === position.part || !block ? null : t('sell.stepper.blocked.' + block),
     };
   });
+  const progress = wizardProgress(step);
 
-  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, go, registerLeaveGuard };
+  const wizard = { vehicleId: ids.vehicleId, listingId: ids.listingId, category: ids.category, go, registerLeaveGuard };
   const needsIdentity = profile.data !== undefined && profile.data.identityLevel === 'LEVEL_1';
 
   return (
     <>
       <PageTitle subtitle={t('sell.subtitle')}>{t('sell.title')}</PageTitle>
       <Stepper
-        steps={stepperSteps}
-        current={currentIndex}
+        steps={stageSteps}
+        current={position.stage}
         label={t('sell.stepper.label')}
         busy={leaving}
         onSelect={(index) => {
-          void selectStep(index);
+          void selectStep(stageTargets[index].step);
         }}
       />
+      <div className="m-sell-stage">
+        <p className="m-sell-stage__where">
+          <strong>
+            {t('sell.stageOf', { current: position.stage + 1, total: SELL_STAGES.length })}
+            {': '}
+            {t('sell.stages.' + SELL_STAGES[position.stage].key)}
+          </strong>
+          {parts.length > 1 ? ' · ' + t('sell.partOf', { current: position.part + 1, total: parts.length }) : ''}
+        </p>
+        <div
+          className="m-sell-stage__bar"
+          role="progressbar"
+          aria-label={t('sell.progressLabel')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-valuetext={t('sell.progressText', { percent: progress })}
+        >
+          <span style={{ width: progress + '%' }} />
+        </div>
+        {parts.length > 1 ? (
+          <ol className="m-sell-stage__parts" aria-label={t('sell.partsLabel')}>
+            {parts.map((part) => (
+              <li key={part.step}>
+                <button
+                  type="button"
+                  className={
+                    'm-sell-stage__part' +
+                    (part.current ? ' m-sell-stage__part--current' : part.done ? ' m-sell-stage__part--done' : '')
+                  }
+                  aria-current={part.current ? 'step' : undefined}
+                  aria-disabled={part.reason || leaving ? true : undefined}
+                  title={part.reason ?? part.label}
+                  onClick={() => {
+                    if (part.reason || part.current) return;
+                    void selectStep(part.step);
+                  }}
+                >
+                  {part.label}
+                  {part.reason ? <span className="m-visually-hidden"> ({part.reason})</span> : null}
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <p className="m-field__hint">{t('sell.autosaveHint')}</p>
+      </div>
       <p className="m-visually-hidden" role="status">
         {leaving ? t('sell.stepper.saving') : ''}
       </p>

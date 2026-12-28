@@ -1,10 +1,12 @@
 package ai.motoria.inspection.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.inspection.domain.InspectionStatus;
 import ai.motoria.inspection.dto.InspectionRequests;
 import ai.motoria.inspection.dto.InspectionViews;
 import ai.motoria.inspection.service.InspectionReviewService;
+import ai.motoria.inspection.service.ObdReportService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -31,6 +33,17 @@ import java.util.UUID;
 public class BackofficeInspectionResource {
 
     @Inject
+    ObdReportService obdReportService;
+
+    /** add-lectura-obd: short-lived URL of the original scanner report (private evidence). */
+    @GET
+    @Path("/{inspectionId}/obd-report/file")
+    public InspectionViews.ObdReportFile obdReportFile(@PathParam("inspectionId") UUID inspectionId) {
+        return obdReportService.reportFile(inspectionId);
+    }
+
+
+    @Inject
     InspectionReviewService inspectionReviewService;
 
     @GET
@@ -46,6 +59,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.detail(inspectionId);
     }
 
+    @Audited
     @PUT
     @Path("/{inspectionId}/readings")
     public InspectionViews.ReviewDetail correctReadings(@PathParam("inspectionId") UUID inspectionId,
@@ -53,6 +67,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.correctReadings(inspectionId, request);
     }
 
+    @Audited
     @POST
     @Path("/{inspectionId}/findings")
     public InspectionViews.ReviewDetail addFinding(@PathParam("inspectionId") UUID inspectionId,
@@ -60,6 +75,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.addFinding(inspectionId, request);
     }
 
+    @Audited
     @PUT
     @Path("/{inspectionId}/findings/{findingId}")
     public InspectionViews.ReviewDetail reviewFinding(@PathParam("inspectionId") UUID inspectionId,
@@ -68,6 +84,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.reviewFinding(inspectionId, findingId, request);
     }
 
+    @Audited
     @PUT
     @Path("/{inspectionId}/alerts/{alertId}")
     public InspectionViews.ReviewDetail resolveAlert(@PathParam("inspectionId") UUID inspectionId,
@@ -76,6 +93,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.resolveAlert(inspectionId, alertId, request);
     }
 
+    @Audited
     @POST
     @Path("/{inspectionId}/approve")
     public InspectionViews.Inspection approve(@PathParam("inspectionId") UUID inspectionId,
@@ -83,6 +101,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.approve(inspectionId, request);
     }
 
+    @Audited
     @POST
     @Path("/{inspectionId}/reject")
     public InspectionViews.Inspection reject(@PathParam("inspectionId") UUID inspectionId,
@@ -90,6 +109,7 @@ public class BackofficeInspectionResource {
         return inspectionReviewService.reject(inspectionId, request);
     }
 
+    @Audited
     @POST
     @Path("/{inspectionId}/reanalyze")
     public InspectionViews.Inspection reanalyze(@PathParam("inspectionId") UUID inspectionId) {

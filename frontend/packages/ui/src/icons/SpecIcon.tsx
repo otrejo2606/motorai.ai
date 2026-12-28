@@ -100,6 +100,90 @@ const BODY_GLYPHS: Record<BodyType, ReactNode> = {
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17v.01" />
     </>
   ),
+  // Motos y cuadraciclos (add-motos-cuadraciclos)
+  SCOOTER: (
+    <>
+      <circle cx="5" cy="17" r="2.5" />
+      <circle cx="19" cy="17" r="2.5" />
+      <path d="M7.5 17h7l3-7h-3M15 6h3l-1.5 4M8 13h6" />
+    </>
+  ),
+  NAKED: (
+    <>
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M5 16l4-5h6l4 5M9 11l1-2h4M15 11l2-4" />
+    </>
+  ),
+  SPORT_BIKE: (
+    <>
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M5 16l3-6 8-2 3 3-2 5M8 10h5" />
+    </>
+  ),
+  TOURING: (
+    <>
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M5 16l4-6h6l4 6M15 10l2-5M3 10h5v3H3z" />
+    </>
+  ),
+  CRUISER: (
+    <>
+      <circle cx="5" cy="17" r="3" />
+      <circle cx="19" cy="17" r="3" />
+      <path d="M5 17l5-4h4l5 4M8 13V9M15 13l2-6h2" />
+    </>
+  ),
+  DUAL_SPORT: (
+    <>
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M5 16l4-7h5l5 7M14 9l1-4M3 9l3 0" />
+    </>
+  ),
+  ENDURO: (
+    <>
+      <circle cx="5" cy="17" r="3" />
+      <circle cx="19" cy="17" r="3" />
+      <path d="M5 17l3-8h7l4 8M15 9l2-4M2 21l3-1 3 1 3-1 3 1 3-1 3 1" />
+    </>
+  ),
+  QUAD: (
+    <>
+      <circle cx="5" cy="17" r="3" />
+      <circle cx="19" cy="17" r="3" />
+      <path d="M8 17h8M4 13h16l-2-4H6zM10 9V6h4" />
+    </>
+  ),
+  UTV: (
+    <>
+      <circle cx="5" cy="17" r="3" />
+      <circle cx="19" cy="17" r="3" />
+      <path d="M8 17h8M3 13h18M5 13l2-8h10l2 8M12 5v8" />
+    </>
+  ),
+  // Casas rodantes (add-casas-rodantes): autocaravana con capuchina, van con techo elevable y caravana remolcable.
+  MOTORHOME: (
+    <>
+      <path d="M4 17H2V5h18v4M8 17h8M20 17h2v-4l-3-4h-3v8M5 8h4v3H5z" />
+      <circle cx="6" cy="17" r="2" />
+      <circle cx="18" cy="17" r="2" />
+    </>
+  ),
+  CAMPER_VAN: (
+    <>
+      <path d="M5 17H2V8l3-3h15l2 3v9h-3M9 17h6M2 10h5M7 5l2-3h7l2 3" />
+      {TALL_WHEELS}
+    </>
+  ),
+  CARAVAN: (
+    <>
+      <path d="M10 16H4V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8h-6M20 14h3M7 8h4v3H7zM15 8h2v8" />
+      <circle cx="12" cy="16" r="2" />
+    </>
+  ),
 };
 
 /** Chasis visto desde arriba; las ruedas con traccion van rellenas. */

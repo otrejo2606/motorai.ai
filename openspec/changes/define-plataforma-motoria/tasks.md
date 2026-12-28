@@ -30,13 +30,16 @@ Change de definición (F0): no lleva código. Marcas: (A) agente, (B) puerta del
 
 ## F3. Comparador y precio justo (módulo `ai`)
 
-- [ ] 3.1 (B) Fuente inicial de precios de mercado con permiso de uso, para el arranque en frío.
+- [ ] 3.1 (B) Fuente inicial de precios de mercado con permiso de uso, para el arranque en frío. Sigue abierta como puerta 0.2 de `add-comparador-precio`; mientras tanto el arranque en frío usa precios de referencia cargados por el `ADMIN` (decisión del dueño del 2026-12-05).
+- [x] 3.2 (A) Redactar el change `add-comparador-precio` (proposal, design, tasks y specs) e implementarlo en la rama `feat/comparador-precio` sobre master `fea8805` (2026-12-05): comparables, precio justo con confianza, comparativo de 2 a 4, asistente híbrido y trazabilidad en `ai_inference`, migración V40.
 
 ## F4. Seguros vía NEXUS (módulo `insurance`)
 
 - [ ] 4.1 (B) Contrato y API de NEXUS Broker para cotización multiaseguradora y comisiones (D7.5).
 
 ## F5. Traspaso notarial digital (módulo `notary`)
+
+Avance del 2026-12-12: la parte F5a, los cobros de las tarifas propias de Motoria antes de prestar los servicios con costo, está escrita y probada en `add-cobros-motoria` (módulo `payment`, V60). La custodia del precio de venta sigue detrás de 5.3 y D7.4.
 
 - [ ] 5.1 (B) Validación legal del traspaso electrónico: confirmar que el traspaso de vehículos no está entre las excepciones de la Ventanilla Digital y los requisitos de la Dirección Nacional de Notariado (D7.2, D8.2).
 - [ ] 5.2 (B) Convenios con notarios aliados.

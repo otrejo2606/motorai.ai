@@ -3,16 +3,32 @@ import { useTranslation } from 'react-i18next';
 import {
   acceptFor,
   useLatestIdentityVerification,
+  useProfile,
   useStartIdentityVerification,
   useSubmitIdentityVerification,
   useUploadFile,
   useUploadLimits,
   type IdentityChallenge,
 } from '@motoria/api';
-import { Alert, Badge, Button, Card, ErrorAlert, FileField, Loading, PageTitle, useFormat } from '@motoria/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ErrorAlert,
+  FileField,
+  Loading,
+  PageTitle,
+  errorCode,
+  useFormat,
+} from '@motoria/ui';
 import { appConfig } from '../config';
 
 type Part = 'front' | 'back' | 'selfie';
+/** Codigo del backend cuando se envia con un reto vencido (UserErrorCodes). */
+const CHALLENGE_EXPIRED = 'IDENTITY_CHALLENGE_EXPIRED';
+/** Mayor espera que admite setTimeout (unos 24,8 dias). */
+const MAX_TIMEOUT_MS = 2_147_483_647;
 const PARTS: Part[] = ['front', 'back', 'selfie'];
 
 interface Uploaded {
@@ -52,11 +68,14 @@ export function IdentityPage() {
   const { t } = useTranslation();
   const format = useFormat(appConfig.currency);
   const latest = useLatestIdentityVerification();
+  const profile = useProfile();
   const start = useStartIdentityVerification();
   const submit = useSubmitIdentityVerification();
   const [challenge, setChallenge] = useState<IdentityChallenge | null>(null);
   const [parts, setParts] = useState<Partial<Record<Part, Uploaded>>>({});
   const previews = useRef<string[]>([]);
+  // Id del reto cuya vigencia ya paso (por reloj o porque el servidor respondio que expiro).
+  const [expiredId, setExpiredId] = useState<string | null>(null);
 
   useEffect(
     () => () => {
@@ -74,9 +93,24 @@ export function IdentityPage() {
     }
   }, [latest.data, challenge]);
 
-  if (latest.isLoading) return <Loading />;
+  useEffect(() => {
+    if (!challenge) return undefined;
+    const remaining = Date.parse(challenge.expiresAt) - Date.now();
+    if (Number.isNaN(remaining)) return undefined;
+    if (remaining <= 0) {
+      setExpiredId(challenge.id);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setExpiredId(challenge.id), Math.min(remaining, MAX_TIMEOUT_MS));
+    return () => window.clearTimeout(timer);
+  }, [challenge]);
 
-  const status = latest.data?.status;
+  if (latest.isLoading || profile.isLoading) return <Loading />;
+
+  // Sin ninguna verificación registrada (el backend responde 404 a «latest») el estado sale del perfil: una cuenta
+  // cuyo nivel de identidad ya está verificado (por ejemplo, validada por Motoria) no debe ver «Verifique su identidad».
+  const verifiedByProfile = profile.data !== undefined && profile.data.identityLevel !== 'LEVEL_1';
+  const status = latest.data?.status ?? (verifiedByProfile ? 'APPROVED' : undefined);
   const onUploaded = (part: Part) => (file: File, mediaId: string) => {
     const canPreview = file.type === 'image/jpeg' || file.type === 'image/png';
     const previewUrl = canPreview ? URL.createObjectURL(file) : null;
@@ -87,7 +121,29 @@ export function IdentityPage() {
   const front = parts.front;
   const back = parts.back;
   const selfie = parts.selfie;
-  const ready = Boolean(challenge && front && back && selfie);
+  const rejectedAsExpired =
+    challenge !== null &&
+    submit.error !== null &&
+    errorCode(submit.error) === CHALLENGE_EXPIRED &&
+    submit.variables?.id === challenge.id;
+  const expired = challenge !== null && (expiredId === challenge.id || rejectedAsExpired);
+  const ready = Boolean(challenge && !expired && front && back && selfie);
+  // El ultimo reto quedo sin enviar y ya vencio (al volver a la pagina): se explica antes de pedir uno nuevo.
+  const previousExpired =
+    status === 'EXPIRED' ||
+    (status === 'CHALLENGE_ISSUED' &&
+      latest.data?.expiresAt != null &&
+      Date.parse(latest.data.expiresAt) <= Date.now());
+
+  /** Pide un reto nuevo; las fotos del documento se conservan, la selfie se repite con el codigo nuevo. */
+  const restart = () =>
+    start.mutate(undefined, {
+      onSuccess: (data) => {
+        submit.reset();
+        setChallenge(data);
+        setParts((current) => ({ front: current.front, back: current.back }));
+      },
+    });
 
   const onSubmit = () => {
     if (!challenge || !front || !back || !selfie) return;
@@ -138,6 +194,7 @@ export function IdentityPage() {
             </Button>
           }
         >
+          {previousExpired ? <p>{t('identity.previousExpired')}</p> : null}
           <p>{t('identity.startBody')}</p>
           <ErrorAlert error={start.error} />
         </Card>
@@ -150,14 +207,29 @@ export function IdentityPage() {
             <p className="m-code" aria-label={t('identity.codeAria', { code: challenge.challengeCode.split('').join(' ') })}>
               {challenge.challengeCode}
             </p>
-            <p>{t('identity.expiresAt', { date: format.dateTime(challenge.expiresAt) })}</p>
+            <p>
+              {expired
+                ? t('identity.expiredAt', { date: format.dateTime(challenge.expiresAt) })
+                : t('identity.expiresAt', { date: format.dateTime(challenge.expiresAt) })}
+            </p>
           </Card>
+          {expired ? (
+            <Alert tone="warning" title={t('identity.expiredTitle')}>
+              <p>{t('identity.expiredBody')}</p>
+              <p>
+                <Button loading={start.isPending} onClick={restart}>
+                  {t('identity.restart')}
+                </Button>
+              </p>
+              <ErrorAlert error={start.error} />
+            </Alert>
+          ) : null}
           <div className="m-grid">
             {PARTS.map((part) => (
               <PartUpload key={part} part={part} value={parts[part]} onUploaded={onUploaded(part)} />
             ))}
           </div>
-          <ErrorAlert error={submit.error} />
+          {rejectedAsExpired ? null : <ErrorAlert error={submit.error} />}
           <div className="m-actions">
             <Button disabled={!ready} loading={submit.isPending} onClick={onSubmit}>
               {t('identity.submit')}

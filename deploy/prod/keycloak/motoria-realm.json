@@ -1,0 +1,498 @@
+{
+  "realm": "motoria",
+  "enabled": true,
+  "displayName": "Motoria",
+  "loginTheme": "motoria",
+  "emailTheme": "motoria",
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "rememberMe": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es",
+    "en"
+  ],
+  "defaultLocale": "es",
+  "passwordPolicy": "length(12) and maxLength(128) and upperCase(1) and lowerCase(1) and digits(1) and notUsername(undefined) and notEmail(undefined) and passwordHistory(5)",
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 7200,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "smtpServer": {
+    "host": "${MOTORIA_SMTP_HOST}",
+    "port": "${MOTORIA_SMTP_PORT}",
+    "from": "${KEYCLOAK_SMTP_FROM}",
+    "fromDisplayName": "Motoria",
+    "replyTo": "",
+    "starttls": "true",
+    "ssl": "false",
+    "auth": "true",
+    "user": "${MOTORIA_SMTP_USERNAME}",
+    "password": "${MOTORIA_SMTP_PASSWORD}"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "SELLER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BUYER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "DEALER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BACKOFFICE",
+        "description": "Rol de Motoria",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "ADMIN",
+        "description": "Rol de Motoria",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "PARTNER",
+        "description": "Rol de Motoria",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "NOTARY",
+        "description": "Rol de Motoria",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "STORE",
+        "description": "Tienda aliada de accesorios y repuestos",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "default-roles-motoria",
+        "description": "Roles de toda cuenta nueva",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "BUYER",
+            "SELLER"
+          ]
+        }
+      },
+      {
+        "name": "BANK",
+        "description": "Operador de un banco aliado (estudio crediticio)",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "MFA_REQUIRED",
+        "description": "Interno: exige segundo factor (OTP) al iniciar sesión. Lo heredan ADMIN, BACKOFFICE, BANK, NOTARY, STORE y PARTNER."
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-motoria"
+  },
+  "clients": [
+    {
+      "clientId": "motoria-backend",
+      "name": "Backend de Motoria",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${MOTORIA_OIDC_SECRET}",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "motoria-portal-cliente",
+      "name": "Portal del cliente",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "https://${MOTORIA_DOMAIN}/callback"
+      ],
+      "webOrigins": [
+        "https://${MOTORIA_DOMAIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://${MOTORIA_DOMAIN}/"
+      },
+      "protocol": "openid-connect",
+      "rootUrl": "https://${MOTORIA_DOMAIN}",
+      "protocolMappers": [
+        {
+          "name": "audiencia-motoria-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "motoria-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "aceptacion-terminos",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "terms_and_conditions",
+            "claim.name": "terms_accepted_at",
+            "jsonType.label": "long",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "motoria-backoffice",
+      "name": "Backoffice",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "https://admin.${MOTORIA_DOMAIN}/callback"
+      ],
+      "webOrigins": [
+        "https://admin.${MOTORIA_DOMAIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://admin.${MOTORIA_DOMAIN}/"
+      },
+      "protocol": "openid-connect",
+      "rootUrl": "https://admin.${MOTORIA_DOMAIN}",
+      "protocolMappers": [
+        {
+          "name": "audiencia-motoria-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "motoria-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "motoria-browser",
+      "description": "Navegador: cookie o usuario y contraseña; OTP obligatorio para ADMIN, BACKOFFICE, BANK y NOTARY (rol MFA_REQUIRED)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-spnego",
+          "authenticatorFlow": false,
+          "requirement": "DISABLED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "flowAlias": "motoria-browser-forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "motoria-browser-forms",
+      "description": "Usuario y contraseña, y segundo factor según el rol",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "motoria-browser-otp-por-rol",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "motoria-browser-otp-por-rol",
+      "description": "OTP si el usuario tiene el rol MFA_REQUIRED (heredado de ADMIN, BACKOFFICE, BANK y NOTARY)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "motoria-rol-mfa"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "motoria-red-social-otp-por-rol",
+      "description": "Después de entrar con Google o Facebook: OTP obligatorio si el usuario tiene el rol MFA_REQUIRED (igual que con contraseña); «allow-access» deja pasar a los demás (un flujo con solo un paso condicional falso rechaza el ingreso)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "flowAlias": "motoria-red-social-otp-condicional",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "allow-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "motoria-red-social-otp-condicional",
+      "description": "OTP si el usuario tiene el rol MFA_REQUIRED (heredado de ADMIN, BACKOFFICE, BANK, NOTARY, STORE y PARTNER)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "motoria-rol-mfa-red-social"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "registration",
+      "description": "Registration flow",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": true,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-page-form",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "flowAlias": "registration form",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "registration form",
+      "description": "Registration form",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": true,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-user-creation",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-password-action",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-recaptcha-action",
+          "authenticatorFlow": false,
+          "requirement": "DISABLED",
+          "priority": 60,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-terms-and-conditions",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 70,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "motoria-rol-mfa",
+      "config": {
+        "condUserRole": "MFA_REQUIRED",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "motoria-rol-mfa-red-social",
+      "config": {
+        "condUserRole": "MFA_REQUIRED",
+        "negate": "false"
+      }
+    }
+  ],
+  "browserFlow": "motoria-browser",
+  "firstBrokerLoginFlow": "first broker login",
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${MOTORIA_GOOGLE_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "motoria-red-social-otp-por-rol",
+      "config": {
+        "clientId": "${MOTORIA_GOOGLE_CLIENT_ID:}",
+        "clientSecret": "${MOTORIA_GOOGLE_CLIENT_SECRET:}",
+        "defaultScope": "openid email profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "1"
+      }
+    },
+    {
+      "alias": "facebook",
+      "displayName": "Facebook",
+      "providerId": "facebook",
+      "enabled": "${MOTORIA_FACEBOOK_ENABLED:false}",
+      "trustEmail": false,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "postBrokerLoginFlowAlias": "motoria-red-social-otp-por-rol",
+      "config": {
+        "clientId": "${MOTORIA_FACEBOOK_CLIENT_ID:}",
+        "clientSecret": "${MOTORIA_FACEBOOK_CLIENT_SECRET:}",
+        "defaultScope": "email public_profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "2"
+      }
+    }
+  ],
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30
+}

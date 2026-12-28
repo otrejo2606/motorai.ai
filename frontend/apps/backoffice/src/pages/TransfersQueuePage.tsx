@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   TRANSFER_CANCELLABLE_STATUSES,
@@ -16,6 +16,7 @@ import {
   Alert,
   Badge,
   Button,
+  ComboboxField,
   EmptyState,
   ErrorAlert,
   Loading,
@@ -33,13 +34,20 @@ import './appointments.css';
 
 const ALL = '';
 const STATUS_VALUES = [ALL, ...TRANSFER_STATUSES] as const;
+const ORIGINS = ['LISTING', 'EXTERNAL'] as const;
+type Origin = (typeof ORIGINS)[number];
 
 export const TRANSFER_STATUS_TONES: Record<TransferStatus, Tone | 'neutral'> = {
   REQUESTED: 'warning',
   NOTARY_ASSIGNED: 'info',
   DOCUMENTS_PENDING: 'info',
+  DRAFTING: 'info',
+  PARTIES_REVIEW: 'warning',
+  FEES_PENDING: 'warning',
   SCHEDULED: 'info',
   SIGNED: 'success',
+  PRESENTED: 'info',
+  DEFECTIVE: 'error',
   REGISTERED: 'success',
   CANCELLED: 'neutral',
 };
@@ -59,7 +67,23 @@ export function TransfersQueuePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const status = statusFrom(searchParams, STATUS_VALUES, ALL);
   const page = pageFrom(searchParams);
-  const transfers = useBackofficeTransfers(status as TransferStatus | '', page);
+  const requestedOrigin = searchParams.get('origin') ?? '';
+  const origin: Origin | '' = (ORIGINS as readonly string[]).includes(requestedOrigin) ? (requestedOrigin as Origin) : ALL;
+  const transfers = useBackofficeTransfers(status as TransferStatus | '', page, origin);
+  const originOptions = [
+    { value: ALL, label: t('transfers.backoffice.allOrigins') },
+    ...ORIGINS.map((value) => ({ value, label: t('transfers.origin.' + value) })),
+  ];
+  // Los filtros viajan en la URL; cambiar uno vuelve a la primera página y conserva el otro.
+  const filters = (next: { status?: string; origin?: string; page?: number }) => {
+    const params: Record<string, string> = {};
+    const nextStatus = next.status ?? status;
+    const nextOrigin = next.origin ?? origin;
+    if (nextStatus) params.status = nextStatus;
+    if (nextOrigin) params.origin = nextOrigin;
+    if (next.page) params.page = String(next.page);
+    setSearchParams(params);
+  };
   const statusOptions = [
     { value: ALL, label: t('transfers.backoffice.allOpen') },
     ...useEnumOptions(TRANSFER_STATUSES, 'transfers.status'),
@@ -74,7 +98,13 @@ export function TransfersQueuePage() {
           label={t('transfers.backoffice.statusFilter')}
           options={statusOptions}
           value={status}
-          onChange={(event) => setSearchParams({ status: event.target.value })}
+          onChange={(event) => filters({ status: event.target.value })}
+        />
+        <SelectField
+          label={t('transfers.backoffice.originFilter')}
+          options={originOptions}
+          value={origin}
+          onChange={(event) => filters({ origin: event.target.value })}
         />
       </div>
       {transfers.isLoading ? <Loading /> : null}
@@ -92,7 +122,7 @@ export function TransfersQueuePage() {
           page={page}
           size={transfers.data.size}
           total={transfers.data.total}
-          onChange={(next) => setSearchParams({ status, page: String(next) })}
+          onChange={(next) => filters({ page: next })}
         />
       ) : null}
     </>
@@ -115,6 +145,8 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
   const notaries = useAssignableNotaries(transfer.id, panel === 'assign');
   const titleId = 'bo-transfer-' + transfer.id;
   const open = isCancellable(transfer.status);
+  // Trámite externo (add-tramite-notarial-externo): lo abrió su notario; Motoria no asigna otro, solo puede cancelarlo.
+  const external = transfer.origin === 'EXTERNAL';
   const busy = assign.isPending || cancel.isPending;
   const missing = t('appointments.contactMissing');
   const consentLabel = (granted: boolean) =>
@@ -138,6 +170,11 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
         <Badge tone={TRANSFER_STATUS_TONES[transfer.status]}>{t('transfers.status.' + transfer.status)}</Badge>
       </header>
       <dl className="m-bo-dl">
+        <dt>{t('transfers.backoffice.origin')}</dt>
+        <dd>
+          {t('transfers.origin.' + (external ? 'EXTERNAL' : 'LISTING'))}
+          {external && transfer.externalPlate ? ' · ' + t('transfers.backoffice.plate', { plate: transfer.externalPlate }) : ''}
+        </dd>
         <dt>{t('transfers.payerLabel')}</dt>
         <dd>{t('transfers.payer.' + transfer.costPayer)}</dd>
         {transfer.listingPrice !== null ? (
@@ -147,7 +184,12 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
           </>
         ) : null}
         <dt>{t('transfers.notaryTitle')}</dt>
-        <dd>{transfer.notary ? transfer.notary.fullName ?? transfer.notary.applicationId : t('transfers.notaryPending')}</dd>
+        <dd>
+          {transfer.notary ? transfer.notary.fullName ?? transfer.notary.applicationId : t('transfers.notaryPending')}
+          {transfer.notary?.frozen ? (
+            <Badge tone="error">{t('transfers.notaryFrozen')}</Badge>
+          ) : null}
+        </dd>
         {transfer.scheduledAt ? (
           <>
             <dt>{t('transfers.notary.scheduledAt')}</dt>
@@ -165,20 +207,28 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
           seller: consentLabel(transfer.sellerConsent.granted),
         })}
       </p>
+      {external ? <p className="m-field__hint">{t('transfers.backoffice.externalNote')}</p> : null}
       {transfer.statusNote ? <p>{t('transfers.note', { note: transfer.statusNote })}</p> : null}
       {transfer.cancellationReason ? (
         <p>{t('transfers.cancelledReason', { reason: transfer.cancellationReason })}</p>
       ) : null}
+      {transfer.notary ? (
+        <p>
+          <Link to={'/transfers/' + transfer.id + '/case'}>{t('notaryCase.bo.openCase')}</Link>
+        </p>
+      ) : null}
 
       {open ? (
         <div className="m-actions">
-          <Button
-            disabled={busy}
-            aria-expanded={panel === 'assign'}
-            onClick={() => setPanel(panel === 'assign' ? 'none' : 'assign')}
-          >
-            {transfer.notary ? t('transfers.backoffice.reassign') : t('transfers.backoffice.assign')}
-          </Button>
+          {external ? null : (
+            <Button
+              disabled={busy}
+              aria-expanded={panel === 'assign'}
+              onClick={() => setPanel(panel === 'assign' ? 'none' : 'assign')}
+            >
+              {transfer.notary ? t('transfers.backoffice.reassign') : t('transfers.backoffice.assign')}
+            </Button>
+          )}
           <Button
             variant="danger"
             disabled={busy}
@@ -213,10 +263,10 @@ function TransferItem({ transfer }: { transfer: Transfer }) {
             <Alert tone="warning" title={t('transfers.backoffice.noNotaries')} />
           ) : null}
           {notaryOptions.length > 0 ? (
-            <SelectField
+            <ComboboxField
               label={t('transfers.backoffice.notaryLabel')}
               options={notaryOptions}
-              placeholder={t('common.select')}
+              placeholder={t('combobox.placeholder')}
               required
               value={notaryId}
               onChange={(event) => setNotaryId(event.target.value)}

@@ -57,6 +57,31 @@ class FrontendEquipmentCatalogSyncTest {
     }
 
     @Test
+    void familyFeatureSetsShouldMatch() {
+        // add-motos-cuadraciclos: which equipment each family of vehicle offers.
+        assertEquals(names(VehicleFamilyFeatures.NOT_FOR_CARS), quotedCodes("export const NOT_FOR_CARS_FEATURES", "];"));
+        assertEquals(names(VehicleFamilyFeatures.MOTORCYCLE_FEATURES), quotedCodes("export const MOTORCYCLE_FEATURES", "];"));
+        assertEquals(names(VehicleFamilyFeatures.ATV_FEATURES), quotedCodes("export const ATV_FEATURES", "];"));
+        // add-casas-rodantes
+        assertEquals(names(VehicleFamilyFeatures.RV_FEATURES), quotedCodes("export const RV_FEATURES", "];"));
+    }
+
+    private static java.util.Set<String> names(java.util.Set<VehicleFeature> features) {
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        features.forEach(feature -> names.add(feature.name()));
+        return names;
+    }
+
+    private static java.util.Set<String> quotedCodes(String start, String end) {
+        java.util.Set<String> codes = new java.util.TreeSet<>();
+        Matcher matcher = QUOTED_CODE.matcher(block(start, end));
+        while (matcher.find()) {
+            codes.add(matcher.group(1));
+        }
+        return codes;
+    }
+
+    @Test
     void singleChoiceCatalogsShouldMatch() {
         assertCatalog("VEHICLE_FEATURE_CATEGORIES", VehicleFeatureCategory.values());
         assertCatalog("BODY_TYPES", BodyType.values());

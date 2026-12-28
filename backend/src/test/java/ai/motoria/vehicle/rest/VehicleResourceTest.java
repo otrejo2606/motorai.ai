@@ -176,6 +176,7 @@ class VehicleResourceTest {
     @TestSecurity(user = "seller-1", roles = "SELLER")
     void sellerCannotApproveARegistryReview() {
         given()
+                .contentType("application/json")
                 .when()
                 .post("/backoffice/registry-reviews/%s/approve".formatted(UUID.randomUUID()))
                 .then()
@@ -273,6 +274,6 @@ class VehicleResourceTest {
     private VehicleResponse vehicle() {
         return new VehicleResponse(UUID.randomUUID(), "CR", "BCD123", VehicleStatus.REGISTRY_PENDING, null, null,
                 false, null, null, List.of(), List.of(), new FeeResponse(BigDecimal.valueOf(5000), "CRC"), false,
-                OwnershipMatch.UNKNOWN);
+                OwnershipMatch.UNKNOWN, true);
     }
 }

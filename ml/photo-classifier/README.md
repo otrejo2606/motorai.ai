@@ -77,6 +77,7 @@ El servicio nunca guarda ni registra la imagen, el base64 ni la toma enviada. Lo
 2. **Fotos corregidas por el analista** en la bandeja «Ángulo de las fotos» (`add-captura-guiada-fotos`, D7), con el mismo consentimiento.
 3. **Fotos propias o de aliados** (autolavados, talleres) con licencia o cesión por escrito.
 4. **Nunca** fotos de terceros sin licencia (portales de la competencia, buscadores, redes sociales).
+5. **Open Images V7** (fotos de Flickr con licencia CC BY 2.0, anotaciones de Google con CC BY 4.0), solo para arrancar el entrenamiento. Nunca van al conjunto dorado: son fotos de catálogo, no de celular en Costa Rica. Ver «Arranque con Open Images».
 
 Antes de exportar: sin placas ni rostros legibles en lo que se conserve (difuminarlos o descartar la foto). `prepare_dataset.py` elimina EXIF y GPS al recodificar, pero no difumina.
 
@@ -99,6 +100,45 @@ Antes de exportar: sin placas ni rostros legibles en lo que se conserve (difumin
 - `OTHER`: cualquier foto que no sea una de las 14 tomas.
 - Una foto ambigua (entre dos tomas) no entra al conjunto dorado.
 - **Separar por vehículo:** todas las fotos de un vehículo van en la misma división (`vehicle_id` del CSV), para que el modelo no se evalúe con el mismo auto que vio al entrenar.
+
+### Arranque con Open Images
+
+`training/openimages_candidates.py` arma candidatos pre-etiquetados; una persona decide la etiqueta.
+
+1. Descargar los metadatos públicos a una carpeta (por ejemplo `meta/`) desde `https://storage.googleapis.com/openimages/`:
+   - `v5/validation-annotations-bbox.csv`, `v5/test-annotations-bbox.csv`;
+   - `v7/oidv7-val-annotations-human-imagelabels.csv`, `v7/oidv7-test-annotations-human-imagelabels.csv`;
+   - `2018_04/validation/validation-images-with-rotation.csv`, `2018_04/test/test-images-with-rotation.csv`.
+2. Opcional, para más interiores, motores y odómetros: filtrar las etiquetas de entrenamiento (2.7 GB, se leen en flujo) a `meta/train-pos.csv` con las clases de `mids.txt` (las constantes MID del script, una por línea). Los positivos se escriben `1` o `1.0`:
+
+   ```bash
+   curl -sSL https://storage.googleapis.com/openimages/v7/oidv7-train-annotations-human-imagelabels.csv | tr -d '\r' | awk -F, 'NR==FNR{m[$1]=1;next} ($3 in m) && ($4+0)>=0.5 {print $1","$3}' mids.txt - > meta/train-pos.csv
+   ```
+
+   El bucket público solo guarda las fotos de entrenamiento que tienen cajas. Para no elegir fotos que no se pueden bajar, guardar sus ids en `meta/train-boxable-ids.txt`:
+
+   ```bash
+   curl -sSL https://storage.googleapis.com/openimages/2018_04/train/train-images-boxable-with-rotation.csv | cut -d, -f1 | tail -n +2 > meta/train-boxable-ids.txt
+   ```
+
+3. `python -m training.openimages_candidates select --meta-dir meta --out-dir candidatos`
+4. Si hay fotos de entrenamiento, filtrar sus metadatos (3.3 GB en flujo) con `candidatos/train-ids.txt`:
+
+   ```bash
+   curl -sSL https://storage.googleapis.com/openimages/2018_04/image_ids_and_rotation.csv | awk -F, 'NR==FNR{m[$1]=1;next} FNR==1 || ($1 in m)' candidatos/train-ids.txt - > meta/train-meta.csv
+   ```
+
+5. `python -m training.openimages_candidates fetch --meta-dir meta --out-dir candidatos`: descarga, aplica la rotación, difumina placas y rostros con las cajas de Google, reduce a 1024 px sin metadatos y escribe `candidates.csv`, `ATTRIBUTION.csv`, `ATTRIBUTION.md` y `review.html`.
+6. Abrir `candidatos/review.html` en el navegador, elegir la toma de cada foto (las sugerencias exactas se aceptan en bloque) y exportar `labels.csv`. Guarda el avance en el navegador.
+7. `python -m training.prepare_dataset --labels-csv labels.csv --images-root candidatos ...` junto con las fotos propias.
+
+Reglas:
+
+- Solo se aceptan fotos con licencia CC BY 2.0. `ATTRIBUTION.csv` conserva autor, título y página de cada una, y viaja con el dataset.
+- Exteriores, llantas y `OTHER` salen de validación y prueba, que tienen cajas exhaustivas de placas y rostros. De entrenamiento solo entran fotos sin personas ni placas etiquetadas, porque no hay cajas para difuminarlas. Igual hay que mirar cada foto: una placa o un rostro sin caja se descarta.
+- Las sugerencias de exteriores salen de la placa: centrada es frente o trasera; a la izquierda del auto en la foto, `FRONT_LEFT` o `REAR_RIGHT`; a la derecha, `FRONT_RIGHT` o `REAR_LEFT`. Las luces (faros o calaveras) eligen entre las dos si están etiquetadas. Un auto alargado con ruedas en los dos extremos es un costado.
+- `VIN` no tiene candidatos: Open Images no tiene esa clase. Salen de las fotos propias.
+- El CSV exportado deja `split` vacío y `source=openimages`, así que nunca fija el conjunto dorado.
 
 ### Formato de entrada
 

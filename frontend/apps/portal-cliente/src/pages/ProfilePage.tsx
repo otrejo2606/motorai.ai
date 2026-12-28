@@ -13,8 +13,11 @@ import {
   ErrorAlert,
   Loading,
   PageTitle,
+  SaveStatus,
   SelectField,
   TextField,
+  UnsavedChangesGuard,
+  saveStateOf,
   useEnumOptions,
   useFieldError,
 } from '@motoria/ui';
@@ -89,6 +92,22 @@ export function ProfilePage() {
     });
   }, [profile.data, reset]);
 
+  // Cambios locales sin guardar: al salir (enlaces, Atrás/Adelante, cerrar) se pregunta si guardar o descartar. Si el
+  // guardado falla, el formulario conserva lo escrito (react-hook-form no se reinicia) y muestra el error.
+  const dirty = formState.isDirty;
+  const saveBeforeExit = async (): Promise<boolean> => {
+    let ok = false;
+    await handleSubmit(async (values) => {
+      try {
+        await update.mutateAsync(toRequest(values));
+        ok = true;
+      } catch {
+        // El error queda en update.error y se muestra sobre los botones.
+      }
+    })();
+    return ok;
+  };
+
   if (profile.isLoading) return <Loading />;
 
   return (
@@ -111,6 +130,7 @@ export function ProfilePage() {
       ) : null}
       <Card title={t('profile.formTitle')}>
         <form className="m-form" noValidate onSubmit={handleSubmit((values) => update.mutate(toRequest(values)))}>
+          <UnsavedChangesGuard when={dirty} onSave={saveBeforeExit} />
           <div className="m-form-grid">
             <TextField
               label={t('profile.fullName')}
@@ -155,7 +175,8 @@ export function ProfilePage() {
             />
           </div>
           <ErrorAlert error={update.error} />
-          {update.isSuccess ? <Alert tone="success" title={t('profile.saved')} /> : null}
+          {update.isSuccess && !dirty ? <Alert tone="success" title={t('profile.saved')} /> : null}
+          <SaveStatus state={saveStateOf({ dirty, saving: update.isPending, saved: update.isSuccess })} />
           <div className="m-actions">
             <Button type="submit" loading={update.isPending}>
               {t('common.save')}

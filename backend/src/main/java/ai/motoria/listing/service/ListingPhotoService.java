@@ -6,6 +6,7 @@ import ai.motoria.common.port.MediaPort;
 import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.mapper.ListingMapper;
@@ -35,6 +36,9 @@ public class ListingPhotoService {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingMapper listingMapper;
 
     /**
@@ -42,7 +46,12 @@ public class ListingPhotoService {
      */
     @Audited
     public ListingResponse attach(UUID listingId, String slot, UUID mediaId) {
-        angleApplier.attach(listingId, slot, mediaId);
+        ListingCategory category = angleApplier.attach(listingId, slot, mediaId);
+        if (category != null && !category.isCarFamily()) {
+            // The angle classifier only knows cars (add-motos-cuadraciclos): motorcycle and ATV photos are reviewed by
+            // the analyst.
+            return angleApplier.apply(listingId, slot, mediaId, PhotoAngleCheckResult.notChecked());
+        }
         PhotoAngleCheckResult result;
         try {
             result = mediaPort.checkPhotoAngle(mediaId, slot);
@@ -60,6 +69,6 @@ public class ListingPhotoService {
         if (!listing.removePhoto(slot)) {
             throw new NotFoundException(ListingErrorCodes.LISTING_PHOTO_NOT_FOUND, "No photo in this slot");
         }
-        return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 }

@@ -2,9 +2,10 @@
  * Deteccion del vehiculo en el dispositivo (add-captura-guiada-fotos, design D8).
  *
  * Capa abstracta: la captura guiada solo conoce OnDeviceDetector. La implementacion actual usa MediaPipe Tasks Vision
- * (ObjectDetector, categorias car y truck), cargada de forma perezosa con import() dinamico desde una URL de CDN con
- * version fija (VITE_MEDIAPIPE_BASE_URL) y el modelo de VITE_MEDIAPIPE_MODEL_URL. No hay dependencia npm: los tipos de
- * MediaPipe se declaran aqui con lo minimo que se usa. Cuando exista el modelo local de Motoria exportado para el
+ * (ObjectDetector, categorias car y truck), cargada de forma perezosa con import() dinamico desde VITE_MEDIAPIPE_BASE_URL
+ * (por defecto, la copia del paquete npm @mediapipe/tasks-vision que el build deja en el propio origen) y el modelo de
+ * VITE_MEDIAPIPE_MODEL_URL (tambien local por defecto). El paquete no se empaqueta con Vite: los tipos de MediaPipe se
+ * declaran aqui con lo minimo que se usa. Cuando exista el modelo local de Motoria exportado para el
  * navegador (ONNX con onnxruntime-web o TF.js), bastara otra implementacion de esta interfaz.
  *
  * Si algo falla (sin red, CSP, navegador sin WebAssembly o WebGL), el cargador devuelve null y la captura sigue en modo

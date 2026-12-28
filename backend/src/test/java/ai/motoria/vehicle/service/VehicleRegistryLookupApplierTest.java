@@ -15,7 +15,9 @@ import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.domain.VehicleStatus;
 import ai.motoria.vehicle.event.VehicleEventProducer;
 import ai.motoria.vehicle.integration.VehicleRegistryRecord;
+import ai.motoria.vehicle.domain.FiscalValueSource;
 import ai.motoria.vehicle.repository.RegistryLookupRepository;
+import ai.motoria.vehicle.repository.VehicleFiscalValueRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,7 @@ class VehicleRegistryLookupApplierTest {
     private final RegistryLookupRepository registryLookupRepository = mock(RegistryLookupRepository.class);
     private final VehicleEventProducer vehicleEventProducer = mock(VehicleEventProducer.class);
     private final UserIdentityPort userIdentityPort = mock(UserIdentityPort.class);
+    private final VehicleFiscalValueRepository fiscalValueRepository = mock(VehicleFiscalValueRepository.class);
     private VehicleRegistryLookupApplier applier;
     private VehicleRegistrySettings settings;
     private Vehicle vehicle;
@@ -78,6 +81,7 @@ class VehicleRegistryLookupApplierTest {
         applier.settings = settings;
         applier.vehicleEventProducer = vehicleEventProducer;
         applier.userIdentityPort = userIdentityPort;
+        applier.fiscalValueRepository = fiscalValueRepository;
 
         seller = UUID.randomUUID();
         vehicle = Vehicle.register("CR", "BCD123", seller);
@@ -210,10 +214,112 @@ class VehicleRegistryLookupApplierTest {
     }
 
     @Test
+    void sellerOverTheDailyLimitShouldNotQuery() {
+        when(registryLookupRepository.countRequestedBySince(eq(seller), eq(RegistryLookupPurpose.SELLER_LOOKUP),
+                any(Instant.class))).thenReturn(5L);
+
+        VehicleRegistryLookupApplier.Prepared prepared = prepare(false);
+
+        assertFalse(prepared.callsProvider());
+        assertEquals(RegistryLookupStatus.QUOTA_EXHAUSTED, prepared.result().status());
+        assertEquals("VEHICLE_REGISTRY_USER_QUOTA_EXHAUSTED", prepared.result().errorCode());
+    }
+
+    @Test
+    void vehicleOverTheDailyLimitShouldNotQuery() {
+        when(registryLookupRepository.countForVehicleSince(eq(vehicle.getId()), eq(RegistryLookupPurpose.SELLER_LOOKUP),
+                any(Instant.class))).thenReturn(3L);
+
+        VehicleRegistryLookupApplier.Prepared prepared = prepare(false);
+
+        assertFalse(prepared.callsProvider());
+        assertEquals("VEHICLE_REGISTRY_VEHICLE_QUOTA_EXHAUSTED", prepared.result().errorCode());
+    }
+
+    @Test
+    void sellerLimitsShouldNotApplyToTheTransferRefresh() {
+        when(registryLookupRepository.countForVehicleSince(any(), any(), any(Instant.class))).thenReturn(99L);
+        when(registryLookupRepository.countRequestedBySince(any(), any(), any(Instant.class))).thenReturn(99L);
+
+        assertTrue(applier.prepare(vehicle.getId(), null, RegistryLookupPurpose.TRANSFER_BEFORE, true, "credid")
+                .callsProvider());
+    }
+
+    @Test
+    void declaredIdentityNumberShouldNotBeComparedWithTheOwner() {
+        when(userIdentityPort.findIdentity(seller))
+                .thenReturn(Optional.of(new UserIdentitySnapshot(seller, 1, "someone-else-hash", "CR")));
+
+        RegistryLookupResult result = apply(found(false), SELLER_HASH);
+
+        assertTrue(result.anomalies().isEmpty());
+    }
+
+    @Test
     void vehicleWaitingForTheAnalystCannotBeQueried() {
         vehicle.attachRegistryDocument(UUID.randomUUID(), seller, Instant.now(), Duration.ofDays(30));
 
         assertThrows(InvalidStateException.class, () -> prepare(false));
+    }
+
+    @Test
+    void anotherClaimantShouldGetARetryableErrorWhileTheDocumentOfOthersIsInReview() {
+        vehicle.attachRegistryDocument(UUID.randomUUID(), seller, Instant.now(), Duration.ofDays(30));
+
+        InvalidStateException error = assertThrows(InvalidStateException.class, () -> applier.prepare(vehicle.getId(),
+                UUID.randomUUID(), RegistryLookupPurpose.SELLER_LOOKUP, false, "credid"));
+        assertEquals("VEHICLE_REGISTRY_REVIEW_IN_PROGRESS", error.getCode());
+    }
+
+    @Test
+    void anotherClaimantShouldQueryAgainInsteadOfReusingFreshDataOfOthers() {
+        apply(found(false), SELLER_HASH);
+        UUID claimant = UUID.randomUUID();
+
+        VehicleRegistryLookupApplier.Prepared prepared = applier.prepare(vehicle.getId(), claimant,
+                RegistryLookupPurpose.SELLER_LOOKUP, true, "credid");
+        assertTrue(prepared.callsProvider());
+
+        applier.apply(vehicle.getId(), "credid", "A", RegistryLookupPurpose.SELLER_LOOKUP, claimant, found(false),
+                SELLER_HASH);
+        assertEquals(claimant, vehicle.getRegistryDataBy());
+    }
+
+    @Test
+    void fiscalValueOfTheAnswerIsStoredAsInternalCredidDatum() {
+        VehicleRegistryRecord base = found(false);
+        VehicleRegistryRecord withFiscal = new VehicleRegistryRecord(true, base.attributes(), false, null,
+                base.ownerName(), base.ownerIdNumber(), "REF-1", new java.math.BigDecimal("7500000.00"));
+
+        apply(withFiscal, SELLER_HASH);
+
+        verify(fiscalValueRepository).upsert(eq(vehicle.getId()), eq(new java.math.BigDecimal("7500000.00")),
+                eq(FiscalValueSource.CREDID), any(), eq("REF-1"));
+    }
+
+    @Test
+    void answerWithoutFiscalValueStoresNothing() {
+        apply(found(false), SELLER_HASH);
+
+        verify(fiscalValueRepository, never()).upsert(any(), any(), any(), any(), any());
+    }
+
+    /** add-informe-vehiculo: optional data of the report, only when the adapter read some. */
+    @Test
+    void extrasOfTheAnswerAreStoredForTheVehicleReport() {
+        ai.motoria.vehicle.repository.RegistryExtraRepository extras =
+                mock(ai.motoria.vehicle.repository.RegistryExtraRepository.class);
+        applier.registryExtraRepository = extras;
+        apply(found(false), SELLER_HASH);
+        verify(extras, never()).upsert(any(), any(), any(), any(), any());
+
+        VehicleRegistryRecord base = found(false);
+        VehicleRegistryRecord withExtras = new VehicleRegistryRecord(true, base.attributes(), false, null,
+                base.ownerName(), base.ownerIdNumber(), "REF-1", null,
+                Map.of(ai.motoria.vehicle.domain.RegistryExtraKey.TRANSFER_COUNT, "3"));
+        apply(withExtras, SELLER_HASH);
+        verify(extras).upsert(eq(vehicle.getId()), eq(ai.motoria.vehicle.domain.RegistryExtraKey.TRANSFER_COUNT),
+                eq("3"), eq("CREDID"), any());
     }
 
     private VehicleRegistryLookupApplier.Prepared prepare(boolean force) {

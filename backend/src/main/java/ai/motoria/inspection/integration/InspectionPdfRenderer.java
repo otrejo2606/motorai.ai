@@ -2,6 +2,7 @@ package ai.motoria.inspection.integration;
 
 import ai.motoria.common.exception.DependencyUnavailableException;
 import ai.motoria.inspection.dto.InspectionReport;
+import ai.motoria.inspection.dto.TiveViews;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,11 +10,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -37,12 +33,7 @@ import java.util.Locale;
 public class InspectionPdfRenderer {
 
     static final String LABELS_RESOURCE = "inspection/report-labels.json";
-    private static final float MARGIN = 50f;
-    private static final float WIDTH = PDRectangle.A4.getWidth() - 2 * MARGIN;
-    private static final float BODY_SIZE = 10f;
     private static final float TITLE_SIZE = 16f;
-    private static final float HEADING_SIZE = 12f;
-    private static final float LEADING = 1.4f;
     private static final ZoneId ZONE = ZoneId.of("America/Costa_Rica");
 
     @Inject
@@ -63,11 +54,19 @@ public class InspectionPdfRenderer {
     }
 
     public byte[] render(InspectionReport report, String language) {
+        return render(report, language, null);
+    }
+
+    /**
+     * @param tive confirmed TIVE card of the listing (add-lectura-tive-dekra), null when there is none. Only the name
+     *             of the source is printed, never a logo of DEKRA, MOPT or COSEVI.
+     */
+    public byte[] render(InspectionReport report, String language, TiveViews.Printout tive) {
         JsonNode text = labels.path("en".equals(language) ? "en" : "es");
         Formats formats = new Formats(localeOf(language));
         try (PDDocument document = new PDDocument()) {
-            Writer writer = new Writer(document);
-            writer.line(label(text, "title"), writer.bold, TITLE_SIZE);
+            PdfWriter writer = new PdfWriter(document);
+            writer.line(label(text, "title"), writer.bold(), TITLE_SIZE);
             writer.space();
             writer.field(label(text, "inspection"), String.valueOf(report.inspectionId()));
             writer.field(label(text, "level"), report.level() == null ? "-" : label(text.path("levels"), report.level().name()));
@@ -133,8 +132,12 @@ public class InspectionPdfRenderer {
                     writer.paragraph(label(text, "none"));
                 }
                 for (InspectionReport.Obd obd : report.obdCodes()) {
-                    writer.paragraph("- " + obd.code() + (obd.description() == null ? "" : ": " + obd.description()));
+                    String description = obd.description() != null ? obd.description() : obd.scannerDescription();
+                    writer.paragraph("- " + obd.code() + (description == null ? "" : ": " + description));
                 }
+            }
+            if (tive != null) {
+                tive(writer, text.path("tive"), formats, tive);
             }
             writer.space();
             writer.paragraph(label(text, "disclaimer"));
@@ -147,6 +150,46 @@ public class InspectionPdfRenderer {
             throw new DependencyUnavailableException(InspectionErrorCodes.INSPECTION_REPORT_FAILED,
                     "The report could not be generated", exception);
         }
+    }
+
+    /** add-lectura-tive-dekra: the confirmed TIVE card, without plate, VIN or card number. */
+    static void tive(PdfWriter writer, JsonNode text, Formats formats, TiveViews.Printout tive) throws IOException {
+        writer.heading(label(text, "title"));
+        writer.field(label(text, "result"), label(text.path("outcomes"), tive.outcome() == null ? null : tive.outcome().name())
+                + (tive.resultText() == null ? "" : " (" + tive.resultText() + ")"));
+        if (tive.serviceType() != null) {
+            writer.field(label(text, "service"), tive.serviceType());
+        }
+        writer.field(label(text, "inspectionDate"), formats.localDate(tive.inspectionDate()));
+        if (tive.validUntil() != null) {
+            writer.field(label(text, "validUntil"), formats.monthYear(tive.validUntil())
+                    + (tive.valid() ? "" : " (" + label(text, "expired") + ")"));
+        }
+        if (tive.outcome() != null && !tive.outcome().passed()) {
+            writer.paragraph(tive.reinspectionDeadline() == null ? label(text, "reinspectionNoDate")
+                    : label(text, "reinspection") + " " + formats.localDate(tive.reinspectionDeadline()));
+        }
+        if (tive.odometerKm() != null) {
+            writer.field(label(text, "odometer"), formats.number(tive.odometerKm()) + " km");
+        }
+        writer.paragraph(label(text, "defects") + ":");
+        if (tive.defects().isEmpty()) {
+            writer.paragraph(label(text, "noDefects"));
+        }
+        for (TiveViews.DefectView defect : tive.defects()) {
+            String rating = defect.rating() == null ? "-" : label(text.path("ratings"), defect.rating().name());
+            writer.paragraph("- [" + rating + "] " + join(defect.code(), defect.group(), defect.description()));
+        }
+        if (!tive.measurements().isEmpty()) {
+            writer.paragraph(label(text, "measurements") + ":");
+            for (var measurement : tive.measurements()) {
+                writer.paragraph("- " + label(text.path("measurementKinds"), measurement.kind()) + ": " + measurement.value());
+            }
+        }
+        if (tive.verifiedAt() != null) {
+            writer.paragraph(label(text, "verifiedAt") + " " + formats.date(tive.verifiedAt()));
+        }
+        writer.paragraph(label(text, "source"));
     }
 
     private static String label(JsonNode node, String key) {
@@ -184,6 +227,14 @@ public class InspectionPdfRenderer {
             return value == null ? "-" : NumberFormat.getIntegerInstance(locale).format(value);
         }
 
+        String localDate(java.time.LocalDate value) {
+            return value == null ? "-" : DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(value);
+        }
+
+        String monthYear(java.time.YearMonth value) {
+            return value == null ? "-" : DateTimeFormatter.ofPattern("MMMM yyyy", locale).format(value);
+        }
+
         String number(Integer value) {
             return value == null ? "-" : NumberFormat.getIntegerInstance(locale).format(value);
         }
@@ -207,96 +258,6 @@ public class InspectionPdfRenderer {
      * Keeps the characters Helvetica can encode (Latin-1 range) and replaces the rest.
      */
     static String encodable(String value) {
-        StringBuilder builder = new StringBuilder(value.length());
-        for (char character : value.toCharArray()) {
-            if (character == 0x00A0 || character == 0x202F) {
-                // Locale grouping separators (non-breaking spaces) print as a plain space.
-                builder.append(' ');
-                continue;
-            }
-            boolean printable = (character >= 32 && character < 127) || (character >= 160 && character <= 255);
-            builder.append(printable ? character : '?');
-        }
-        return builder.toString();
-    }
-
-    /**
-     * Writes lines top to bottom with word wrap and page breaks.
-     */
-    private static final class Writer {
-
-        private final PDDocument document;
-        private final PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-        private final PDType1Font bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
-        private PDPageContentStream stream;
-        private float y;
-
-        Writer(PDDocument document) throws IOException {
-            this.document = document;
-            newPage();
-        }
-
-        void heading(String text) throws IOException {
-            space();
-            line(text, bold, HEADING_SIZE);
-        }
-
-        void field(String name, String value) throws IOException {
-            paragraph(name + ": " + value);
-        }
-
-        void paragraph(String text) throws IOException {
-            for (String line : wrap(encodable(text), regular, BODY_SIZE)) {
-                line(line, regular, BODY_SIZE);
-            }
-        }
-
-        void space() {
-            y -= BODY_SIZE;
-        }
-
-        void line(String text, PDType1Font font, float size) throws IOException {
-            if (y - size * LEADING < MARGIN) {
-                newPage();
-            }
-            y -= size * LEADING;
-            stream.beginText();
-            stream.setFont(font, size);
-            stream.newLineAtOffset(MARGIN, y);
-            stream.showText(encodable(text));
-            stream.endText();
-        }
-
-        void close() throws IOException {
-            stream.close();
-        }
-
-        private void newPage() throws IOException {
-            if (stream != null) {
-                stream.close();
-            }
-            PDPage page = new PDPage(PDRectangle.A4);
-            document.addPage(page);
-            stream = new PDPageContentStream(document, page);
-            y = PDRectangle.A4.getHeight() - MARGIN;
-        }
-
-        private static List<String> wrap(String text, PDType1Font font, float size) throws IOException {
-            List<String> lines = new ArrayList<>();
-            StringBuilder current = new StringBuilder();
-            for (String word : text.split(" ")) {
-                String candidate = current.isEmpty() ? word : current + " " + word;
-                if (font.getStringWidth(candidate) / 1000 * size > WIDTH && !current.isEmpty()) {
-                    lines.add(current.toString());
-                    current = new StringBuilder(word);
-                } else {
-                    current = new StringBuilder(candidate);
-                }
-            }
-            if (!current.isEmpty()) {
-                lines.add(current.toString());
-            }
-            return lines;
-        }
+        return PdfWriter.encodable(value);
     }
 }

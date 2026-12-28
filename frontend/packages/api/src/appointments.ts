@@ -32,15 +32,28 @@ export const TRANSFER_STATUSES = [
   'REQUESTED',
   'NOTARY_ASSIGNED',
   'DOCUMENTS_PENDING',
+  'DRAFTING',
+  'PARTIES_REVIEW',
+  'FEES_PENDING',
   'SCHEDULED',
   'SIGNED',
+  'PRESENTED',
+  'DEFECTIVE',
   'REGISTERED',
   'CANCELLED',
 ] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
 /** Se puede cancelar o reasignar el notario antes de la firma. */
-export const TRANSFER_CANCELLABLE_STATUSES = ['REQUESTED', 'NOTARY_ASSIGNED', 'DOCUMENTS_PENDING', 'SCHEDULED'] as const;
+export const TRANSFER_CANCELLABLE_STATUSES = [
+  'REQUESTED',
+  'NOTARY_ASSIGNED',
+  'DOCUMENTS_PENDING',
+  'DRAFTING',
+  'PARTIES_REVIEW',
+  'FEES_PENDING',
+  'SCHEDULED',
+] as const;
 
 export const TRANSFER_COST_PAYERS = ['SELLER', 'BUYER', 'SPLIT'] as const;
 export type TransferCostPayer = (typeof TRANSFER_COST_PAYERS)[number];
@@ -150,6 +163,8 @@ export interface TransferNotary {
   officeProvince: Province | null;
   professionalPhone: string | null;
   professionalEmail: string | null;
+  /** Notario suspendido o con credenciales vencidas: el expediente queda congelado hasta reasignarlo. */
+  frozen?: boolean;
 }
 
 export interface TransferConsent {
@@ -166,11 +181,13 @@ export interface TransferConsent {
  */
 export interface Transfer {
   id: Uuid;
-  listingId: Uuid;
+  /** null en un trámite externo (add-tramite-notarial-externo): el vehículo no se vendió en Motoria. */
+  listingId: Uuid | null;
+  /** En un trámite externo, marca, modelo y año que declaró el notario. */
   listingTitle: string | null;
-  appointmentId: Uuid;
+  appointmentId: Uuid | null;
   status: TransferStatus;
-  requestedByParty: TransferParty;
+  requestedByParty: TransferParty | null;
   costPayer: TransferCostPayer;
   listingPrice: number | null;
   listingCurrency: string | null;
@@ -188,6 +205,10 @@ export interface Transfer {
   consentVersion: string;
   statusChangedAt: IsoDateTime;
   createdAt: IsoDateTime | null;
+  /** LISTING (venta en Motoria) o EXTERNAL (lo abrió el notario); ausente equivale a LISTING. */
+  origin?: 'LISTING' | 'EXTERNAL';
+  /** Placa declarada por el notario en un trámite externo. */
+  externalPlate?: string | null;
 }
 
 export interface CreateTransferRequest {
@@ -221,7 +242,8 @@ export const appointmentKeys = {
   alternatives: (id: Uuid) => ['backoffice', 'appointment', id, 'alternatives'] as const,
   myTransfers: (page: number) => ['me', 'transfers', page] as const,
   notaryTransfers: (page: number) => ['notary', 'transfers', page] as const,
-  backofficeTransfers: (status: string, page: number) => ['backoffice', 'transfers', status, page] as const,
+  backofficeTransfers: (status: string, page: number, origin = '') =>
+    ['backoffice', 'transfers', status, page, origin] as const,
   assignableNotaries: (id: Uuid) => ['backoffice', 'transfer', id, 'notaries'] as const,
 };
 
@@ -483,12 +505,17 @@ export function useAdvanceTransfer() {
 
 // ---------- Bandeja de traspasos del backoffice ----------
 
-export function useBackofficeTransfers(status: TransferStatus | '', page: number) {
+export function useBackofficeTransfers(status: TransferStatus | '', page: number, origin: 'LISTING' | 'EXTERNAL' | '' = '') {
   const client = useApiClient();
   return useQuery({
-    queryKey: appointmentKeys.backofficeTransfers(status, page),
+    queryKey: appointmentKeys.backofficeTransfers(status, page, origin),
     queryFn: () =>
-      client.get<Page<Transfer>>('/backoffice/transfers', { status: status || undefined, page, size: PAGE_SIZE }),
+      client.get<Page<Transfer>>('/backoffice/transfers', {
+        status: status || undefined,
+        origin: origin || undefined,
+        page,
+        size: PAGE_SIZE,
+      }),
     placeholderData: (previous) => previous,
   });
 }

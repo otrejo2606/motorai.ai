@@ -82,6 +82,9 @@ public class InspectionReviewService {
     ObdCodeRepository obdCodeRepository;
 
     @Inject
+    ai.motoria.inspection.repository.ObdReportRepository obdReportRepository;
+
+    @Inject
     InspectionEvaluator evaluator;
 
     @Inject
@@ -307,6 +310,7 @@ public class InspectionReviewService {
                 readings,
                 checklistResultRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toView).toList(),
                 obdCodeRepository.listByInspection(inspection.getId()).stream().map(inspectionMapper::toView).toList(),
+                obdReportRepository.findLatest(inspection.getId()).map(InspectionCaptureService::summary).orElse(null),
                 new InspectionViews.AiView(inspection.getAiInferenceId(), inspection.getAiProvider(), inspection.getAiModel(),
                         inspection.getAiPromptVersion(), inspection.getAiConfidence(), inspection.getAnalyzedAt()),
                 inspection.getProposedLevel(),

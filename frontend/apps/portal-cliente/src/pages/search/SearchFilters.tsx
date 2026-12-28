@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BODY_TYPES,
+  bodyTypesFor,
   CARGO_BODY_TYPES,
   CERTIFICATION_LEVELS,
   CURRENCIES,
@@ -14,6 +15,11 @@ import {
   VEHICLE_CONDITIONS,
   VEHICLE_FEATURES,
   VEHICLE_USAGES,
+  makeLogoMap,
+  makeOfCode,
+  modelOfVersionCode,
+  useCatalogMakes,
+  type CatalogFacetCount,
   type Currency,
   type Drivetrain,
   type FacetCount,
@@ -32,15 +38,7 @@ import {
 } from '@motoria/ui';
 import { drivetrainMatches, featureMatches, foldText } from '../sell/equipmentPresets';
 import { RangeSlider } from './RangeSlider';
-import {
-  FLAG_KEYS,
-  SEARCH_LIMITS,
-  brandOfModel,
-  sameName,
-  toggle,
-  type FlagKey,
-  type SearchState,
-} from './searchState';
+import { FLAG_KEYS, SEARCH_LIMITS, toggle, type FlagKey, type SearchState } from './searchState';
 
 // Panel de filtros de la busqueda (add-busqueda-dinamica, design D9 a D12). Cada grupo es un fieldset con su legend;
 // los conteos llegan de GET /listings/facets (cada grupo contado sin su propio filtro) y las opciones que darian 0
@@ -52,6 +50,8 @@ export type SearchPatch = Partial<SearchState>;
 export interface SearchFiltersProps {
   state: SearchState;
   facets: ListingFacets | undefined;
+  /** Facetas de toda la sección, sin los demás filtros: fijan la escala de los deslizadores. */
+  scale?: ListingFacets | undefined;
   onChange: (patch: SearchPatch) => void;
 }
 
@@ -109,10 +109,26 @@ function niceStep(span: number): number {
   return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
 }
 
-function bounds(stats: RangeStats | undefined, fallbackMin: number, fallbackMax: number): { min: number; max: number } {
-  const min = stats?.min ?? fallbackMin;
-  const max = stats?.max ?? fallbackMax;
-  return { min: Math.min(min, max), max: Math.max(min, max) };
+/** Tope del rango de precio cuando los resultados no dan uno (sin anuncios o un solo precio). */
+const PRICE_FALLBACK_MAX: Record<string, number> = { CRC: 50_000_000, USD: 100_000 };
+
+/**
+ * Escala de un deslizador: de 0 (o del mínimo real) al máximo real, redondeada al paso hacia afuera y ampliada para
+ * incluir los valores elegidos. Sin datos, o con un solo valor, usa el tope por defecto.
+ */
+function sliderScale(
+  stats: RangeStats | undefined,
+  low: number | null,
+  high: number | null,
+  fallbackMax: number,
+): { min: number; max: number; step: number } {
+  const statMin = stats?.min ?? null;
+  const statMax = stats?.max ?? null;
+  const usable = statMin !== null && statMax !== null && statMax > statMin;
+  const rawMin = Math.min(usable ? statMin : 0, low ?? Infinity, high ?? Infinity);
+  const rawMax = Math.max(usable ? statMax : fallbackMax, low ?? 0, high ?? 0);
+  const step = niceStep(rawMax - rawMin);
+  return { min: Math.floor(rawMin / step) * step, max: Math.ceil(rawMax / step) * step, step };
 }
 
 interface ChipOption<T> {
@@ -179,7 +195,7 @@ function CheckList({
   onToggle,
   label,
 }: {
-  items: { value: string; label: string; count: number | null }[];
+  items: { value: string; label: string; count: number | null; logoUrl?: string }[];
   selected: (value: string) => boolean;
   onToggle: (value: string) => void;
   label: string;
@@ -202,7 +218,21 @@ function CheckList({
               onChange={() => onToggle(item.value)}
             />
             <label htmlFor={id + index} className={'m-search-checklist__label' + (empty ? ' m-search-empty' : '')}>
-              <span>{item.label}</span>
+              <span>
+                {/* add-logos-marcas: logo de 20 px junto al nombre (decorativo: el nombre ya lo dice). */}
+                {item.logoUrl ? (
+                  <img
+                    src={item.logoUrl}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectFit: 'contain', verticalAlign: 'middle', marginRight: 8, padding: 2, borderRadius: 4, background: '#fff' }}
+                  />
+                ) : null}
+                {item.label}
+              </span>
               {item.count !== null ? (
                 <>
                   <span className="m-search-count" aria-hidden="true">
@@ -219,43 +249,56 @@ function CheckList({
   );
 }
 
+/** Nombre de una entrada del catalogo; las marcas y modelos nunca se traducen. */
+function catalogLabel(item: CatalogFacetCount): string {
+  return item.name ?? item.code;
+}
+
+/**
+ * Marcas del catalogo (add-catalogo-vehiculos, design D6): todas las activas, con 0 si los demas filtros las dejan sin
+ * anuncios. Las de mas anuncios primero; luego el resto por nombre.
+ */
 function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
   const id = useId();
+  const catalogMakes = useCatalogMakes().data;
 
-  // Las mas publicadas primero (asi llegan del backend); las elegidas que no tengan anuncios se agregan con 0.
   const brands = useMemo(() => {
-    const list = (facets?.brands ?? []).map((item) => ({ value: item.value, label: item.value, count: item.count as number | null }));
-    for (const brand of state.brands) {
-      if (!list.some((item) => sameName(item.value, brand))) list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
-    }
-    for (const model of state.models) {
-      const brand = brandOfModel(model);
-      if (brand !== '' && !list.some((item) => sameName(item.value, brand))) {
-        list.unshift({ value: brand, label: brand, count: facets ? 0 : null });
-      }
+    const logos = makeLogoMap(catalogMakes);
+    const list: { value: string; label: string; count: number | null; logoUrl?: string }[] = [...(facets?.makes ?? [])]
+      .sort((a, b) => b.count - a.count || catalogLabel(a).localeCompare(catalogLabel(b)))
+      .map((item) => ({
+        value: item.code,
+        label: catalogLabel(item),
+        count: item.count as number | null,
+        logoUrl: logos.get(item.code),
+      }));
+    const chosen = [...state.makes, ...state.catalogModels.map(makeOfCode)];
+    for (const make of chosen) {
+      if (!list.some((item) => item.value === make)) list.unshift({ value: make, label: make, count: facets ? 0 : null });
     }
     return list;
-  }, [facets, state.brands, state.models]);
+  }, [facets, state.makes, state.catalogModels, catalogMakes]);
 
-  const isSelected = (brand: string) =>
-    state.brands.some((item) => sameName(item, brand)) || state.models.some((model) => sameName(brandOfModel(model), brand));
+  const isSelected = (make: string) =>
+    state.makes.includes(make) || state.catalogModels.some((model) => makeOfCode(model) === make);
 
   const folded = foldText(query.trim());
   const filtered = folded === '' ? brands : brands.filter((item) => foldText(item.label).includes(folded));
   const visible = folded !== '' || showAll ? filtered : filtered.slice(0, BRANDS_SHOWN);
 
-  const onToggle = (brand: string) => {
-    if (isSelected(brand)) {
-      // Quitar la marca quita tambien sus modelos.
+  const onToggle = (make: string) => {
+    if (isSelected(make)) {
+      // Quitar la marca quita tambien sus modelos y versiones.
       onChange({
-        brands: state.brands.filter((item) => !sameName(item, brand)),
-        models: state.models.filter((model) => !sameName(brandOfModel(model), brand)),
+        makes: state.makes.filter((item) => item !== make),
+        catalogModels: state.catalogModels.filter((model) => makeOfCode(model) !== make),
+        versions: state.versions.filter((version) => makeOfCode(version) !== make),
       });
-    } else if (state.brands.length < SEARCH_LIMITS.brands) {
-      onChange({ brands: [...state.brands, brand] });
+    } else if (state.makes.length < SEARCH_LIMITS.brands) {
+      onChange({ makes: [...state.makes, make] });
     }
   };
 
@@ -288,13 +331,12 @@ function BrandFilter({ state, facets, onChange }: SearchFiltersProps) {
   );
 }
 
+/** Modelos del catalogo de las marcas elegidas, agrupados por marca (todos, con 0 si no tienen anuncios). */
 function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
-  const models = facets?.models ?? [];
-  const chosenBrands = Array.from(
-    new Set([...state.brands, ...state.models.map(brandOfModel)].filter((brand) => brand !== '').map((brand) => brand.toLowerCase())),
-  );
-  if (chosenBrands.length === 0) {
+  const models = facets?.catalogModels ?? [];
+  const chosenMakes = Array.from(new Set([...state.makes, ...state.catalogModels.map(makeOfCode)]));
+  if (chosenMakes.length === 0) {
     return (
       <fieldset className="m-search-group">
         <legend className="m-choice__legend">{t('search.models')}</legend>
@@ -302,29 +344,36 @@ function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
       </fieldset>
     );
   }
-  const isSelected = (value: string) => state.models.some((model) => sameName(model, value));
+  const makeName = (make: string) => {
+    const found = facets?.makes.find((item) => item.code === make);
+    return found ? catalogLabel(found) : make;
+  };
+  const isSelected = (value: string) => state.catalogModels.includes(value);
   const onToggle = (value: string) => {
     if (isSelected(value)) {
-      onChange({ models: state.models.filter((model) => !sameName(model, value)) });
-    } else if (state.models.length < SEARCH_LIMITS.models) {
-      onChange({ models: [...state.models, value] });
+      onChange({
+        catalogModels: state.catalogModels.filter((model) => model !== value),
+        versions: state.versions.filter((version) => modelOfVersionCode(version) !== value),
+      });
+    } else if (state.catalogModels.length < SEARCH_LIMITS.models) {
+      onChange({ catalogModels: [...state.catalogModels, value] });
     }
   };
   return (
     <fieldset className="m-search-group">
       <legend className="m-choice__legend">{t('search.models')}</legend>
-      {chosenBrands.map((brandKey) => {
-        const ofBrand = models.filter((item) => item.brand.toLowerCase() === brandKey);
-        const brandLabel = ofBrand[0]?.brand ?? state.brands.find((brand) => brand.toLowerCase() === brandKey) ?? brandKey;
-        const chosenHere = state.models.filter((model) => brandOfModel(model).toLowerCase() === brandKey);
-        const items = ofBrand.map((item) => ({ value: item.value, label: item.model, count: item.count as number | null }));
-        for (const model of chosenHere) {
-          if (!items.some((item) => sameName(item.value, model))) {
-            items.unshift({ value: model, label: model.slice(model.indexOf(':') + 1), count: facets ? 0 : null });
+      {chosenMakes.map((make) => {
+        const brandLabel = makeName(make);
+        const items = models
+          .filter((item) => (item.parentCode ?? makeOfCode(item.code)) === make)
+          .map((item) => ({ value: item.code, label: catalogLabel(item), count: item.count as number | null }));
+        for (const model of state.catalogModels.filter((value) => makeOfCode(value) === make)) {
+          if (!items.some((item) => item.value === model)) {
+            items.unshift({ value: model, label: model.slice(model.indexOf('.') + 1), count: facets ? 0 : null });
           }
         }
         return (
-          <div key={brandKey} className="m-search-model-group">
+          <div key={make} className="m-search-model-group">
             <p className="m-search-model-group__title">{t('search.modelsOfBrand', { brand: brandLabel })}</p>
             {items.length > 0 ? (
               <CheckList
@@ -339,6 +388,50 @@ function ModelFilter({ state, facets, onChange }: SearchFiltersProps) {
           </div>
         );
       })}
+    </fieldset>
+  );
+}
+
+/** Versiones de los modelos elegidos (opcional); solo cuentan los anuncios con version del catalogo. */
+function VersionFilter({ state, facets, onChange }: SearchFiltersProps) {
+  const { t } = useTranslation();
+  if (state.catalogModels.length === 0) return null;
+  const versions = facets?.versions ?? [];
+  const items = versions.map((item) => ({
+    value: item.code,
+    label:
+      catalogLabel(item) +
+      (item.yearFrom !== null
+        ? ' (' + (item.yearTo !== null && item.yearTo !== item.yearFrom ? item.yearFrom + '-' + item.yearTo : String(item.yearFrom)) + ')'
+        : ''),
+    count: item.count as number | null,
+  }));
+  for (const version of state.versions) {
+    if (!items.some((item) => item.value === version)) {
+      items.unshift({ value: version, label: version.split('.').slice(2).join(' '), count: facets ? 0 : null });
+    }
+  }
+  const onToggle = (value: string) => {
+    if (state.versions.includes(value)) {
+      onChange({ versions: state.versions.filter((version) => version !== value) });
+    } else if (state.versions.length < SEARCH_LIMITS.models) {
+      onChange({ versions: [...state.versions, value] });
+    }
+  };
+  return (
+    <fieldset className="m-search-group">
+      <legend className="m-choice__legend">{t('catalog.search.versions')}</legend>
+      <p className="m-field__hint">{t('catalog.search.versionsHint')}</p>
+      {items.length > 0 ? (
+        <CheckList
+          items={items}
+          selected={(value) => state.versions.includes(value)}
+          onToggle={onToggle}
+          label={t('catalog.search.versions')}
+        />
+      ) : (
+        <p className="m-field__hint">{t('catalog.search.noVersions')}</p>
+      )}
     </fieldset>
   );
 }
@@ -477,7 +570,34 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
   const { t } = useTranslation();
   const fourByFour = hasAll(state.drivetrains, FOUR_BY_FOUR);
   const automatic = hasAll(state.transmissions, AUTOMATIC);
-  const chips: { key: string; label: string; on: boolean; apply: () => void }[] = [
+  const chips: {
+    key: string;
+    label: string;
+    on: boolean;
+    apply: () => void;
+  }[] = [
+    // add-atajos-agencia-premium: atraviesan carros, motos y tipos de carrocería.
+    {
+      key: 'electric',
+      label: t('search.quick.electric'),
+      on: state.fuels.includes('ELECTRIC'),
+      apply: () => onChange({ fuels: toggle(state.fuels, 'ELECTRIC') }),
+    },
+    {
+      key: 'premium',
+      label: t('search.quick.premium'),
+      on: state.premium,
+      apply: () => onChange({ premium: !state.premium }),
+    },
+    ...(['NEW', 'USED'] as const).map((stock) => {
+      const on = state.sellerKind === 'DEALER' && state.stock === stock;
+      return {
+        key: 'dealer' + stock,
+        label: t('search.quick.dealer' + stock),
+        on,
+        apply: () => onChange(on ? { sellerKind: null, stock: null } : { sellerKind: 'DEALER' as const, stock }),
+      };
+    }),
     {
       key: 'fourByFour',
       label: t('search.quick.fourByFour'),
@@ -515,17 +635,20 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
   ];
   return (
     <div className="m-search-quick" role="group" aria-label={t('search.quick.label')}>
-      {chips.map((chip) => (
-        <button
-          key={chip.key}
-          type="button"
-          className={chip.on ? 'm-chip m-chip--on' : 'm-chip'}
-          aria-pressed={chip.on}
-          onClick={chip.apply}
-        >
-          <span className="m-chip__label">{chip.label}</span>
-        </button>
-      ))}
+      {/* Las motos no tienen 4×4 (add-motos-cuadraciclos). */}
+      {chips
+        .filter((chip) => chip.key !== 'fourByFour' || state.category !== 'MOTORCYCLE')
+        .map((chip) => (
+          <button
+            key={chip.key}
+            type="button"
+            className={chip.on ? 'm-chip m-chip--on' : 'm-chip'}
+            aria-pressed={chip.on}
+            onClick={chip.apply}
+          >
+            <span className="m-chip__label">{chip.label}</span>
+          </button>
+        ))}
     </div>
   );
 }
@@ -545,7 +668,7 @@ function hasMoreFilters(state: SearchState): boolean {
   );
 }
 
-export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
+export function SearchFilters({ state, facets, scale, onChange }: SearchFiltersProps) {
   const { t } = useTranslation();
   const format = useFormat(state.currency);
   const [moreOpen, setMoreOpen] = useState(() => hasMoreFilters(state));
@@ -566,12 +689,23 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
     [facets],
   );
 
-  const priceStats = facets?.prices.find((item) => item.currency === state.currency);
-  const price = bounds(priceStats ? { min: priceStats.min, max: priceStats.max } : undefined, 0, 0);
+  // Escala de los deslizadores: sale de TODA la sección (scale), no de los resultados filtrados, para que la barra no
+  // cambie de tamaño al aplicar otro filtro y el valor elegido no quede fuera. Cada escala empieza y termina en un
+  // múltiplo del paso (así el control llega a los dos extremos), incluye siempre lo que la persona eligió y nunca
+  // queda bloqueada: sin datos se ofrece un rango amplio por defecto.
+  const source = scale ?? facets;
+  const priceStats = source?.prices.find((item) => item.currency === state.currency);
+  const price = sliderScale(priceStats, state.minPrice, state.maxPrice, PRICE_FALLBACK_MAX[state.currency] ?? PRICE_FALLBACK_MAX.CRC);
   const thisYear = new Date().getFullYear();
-  const year = bounds(facets?.year, thisYear - 30, thisYear + 1);
-  const mileage = bounds(facets?.mileage ? { min: 0, max: facets.mileage.max } : undefined, 0, 0);
-  const displacement = bounds(facets?.displacement, 0, 0);
+  const yearLow = source?.year?.min ?? thisYear - 30;
+  const yearHigh = source?.year?.max ?? thisYear + 1;
+  const year = {
+    min: Math.min(yearLow, state.yearFrom ?? yearLow, yearHigh - 1),
+    max: Math.max(yearHigh, state.yearTo ?? yearHigh),
+    step: 1,
+  };
+  const mileage = sliderScale(source?.mileage ? { min: 0, max: source.mileage.max } : undefined, state.minMileage, state.maxMileage, 300_000);
+  const displacement = sliderScale(source?.displacement, state.minDisplacement, state.maxDisplacement, 6_000);
   // El bloque comercial aparece cuando la carroceria o el uso lo justifican, o si ya tiene un filtro puesto.
   const commercialOpen =
     state.bodyTypes.some((value) => (COMMERCIAL_BODY_TYPES as readonly string[]).includes(value)) ||
@@ -585,6 +719,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
     <div className="m-search-filters">
       <BrandFilter state={state} facets={facets} onChange={onChange} />
       <ModelFilter state={state} facets={facets} onChange={onChange} />
+      <VersionFilter state={state} facets={facets} onChange={onChange} />
 
       <fieldset className="m-search-group">
         <legend className="m-choice__legend">{t('search.priceCurrency')}</legend>
@@ -607,7 +742,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         hint={t('search.priceHint', { currency: state.currency })}
         min={price.min}
         max={price.max}
-        step={niceStep(price.max - price.min)}
+        step={price.step}
         low={state.minPrice}
         high={state.maxPrice}
         onChange={(low, high) => onChange({ minPrice: low, maxPrice: high })}
@@ -635,7 +770,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         legend={t('search.mileage')}
         min={mileage.min}
         max={mileage.max}
-        step={niceStep(mileage.max - mileage.min)}
+        step={mileage.step}
         low={state.minMileage}
         high={state.maxMileage}
         onChange={(low, high) => onChange({ minMileage: low, maxMileage: high })}
@@ -649,7 +784,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
         legend={t('search.displacement')}
         min={displacement.min}
         max={displacement.max}
-        step={niceStep(displacement.max - displacement.min)}
+        step={displacement.step}
         low={state.minDisplacement}
         high={state.maxDisplacement}
         onChange={(low, high) => onChange({ minDisplacement: low, maxDisplacement: high })}
@@ -662,7 +797,7 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
 
       <MultiChips
         legend={t('search.bodyType')}
-        options={BODY_TYPES.map((value) => ({
+        options={(state.category === null ? BODY_TYPES : bodyTypesFor(state.category)).map((value) => ({
           value,
           label: t('specs.bodyType.' + value),
           icon: <BodyTypeIcon value={value} size={22} />,
@@ -856,7 +991,15 @@ export function SearchFilters({ state, facets, onChange }: SearchFiltersProps) {
 }
 
 /** Campo numerico de un minimo; se aplica al salir del campo o con Enter. */
-function MinimumField({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
+function MinimumField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
   const id = useId();
   const [text, setText] = useState(value === null ? '' : String(value));
   const [lastValue, setLastValue] = useState(value);

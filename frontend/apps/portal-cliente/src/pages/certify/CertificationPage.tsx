@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   PARTNER_SERVICES,
   PROVINCES,
+  safeCheckoutUrl,
   useCancelInspection,
   useCancelPartnerAppointment,
   useCreateInspection,
@@ -44,6 +45,7 @@ export function CertificationPage() {
   const create = useCreateInspection();
   const cancel = useCancelInspection();
   const cancelAppointment = useCancelPartnerAppointment();
+  const navigate = useNavigate();
   const [accepted, setAccepted] = useState<Record<InspectionMode, boolean>>({ REMOTE: false, PARTNER: false });
   const [province, setProvince] = useState('');
   const [service, setService] = useState<PartnerService | ''>('');
@@ -57,7 +59,19 @@ export function CertificationPage() {
   const feeText = (fee: Fee | null) => (fee ? t('certify.fee', { fee: format.price(fee.amount, fee.currency) }) : t('certify.free'));
 
   const request = (mode: InspectionMode, fee: Fee | null) => {
-    create.mutate({ listingId: data.listingId, mode, acceptedFee: fee ? fee.amount : undefined });
+    create.mutate(
+      { listingId: data.listingId, mode, acceptedFee: fee ? fee.amount : undefined },
+      {
+        // add-cobros-motoria: con tarifa, la inspeccion espera el pago; se lleva al vendedor a pagar.
+        onSuccess: (created) => {
+          if (created.status !== 'AWAITING_PAYMENT') return;
+          const url = safeCheckoutUrl(created.checkoutUrl, window.location.origin);
+          if (url && url.startsWith('/')) navigate(url);
+          else if (url) window.location.assign(url);
+          else if (created.chargeId) navigate('/payments/' + encodeURIComponent(created.chargeId));
+        },
+      },
+    );
   };
 
   const current = inspection.data;
@@ -77,6 +91,13 @@ export function CertificationPage() {
             <Badge tone="info">{t('inspectionMode.' + current.mode)}</Badge>{' '}
             {t('certify.statusLabel', { status: t('inspectionStatus.' + current.status) })}
           </p>
+          {current.status === 'AWAITING_PAYMENT' && current.chargeId ? (
+            <Alert tone="warning" title={t('payment.pendingPay')}>
+              <Link className="m-btn m-btn--primary" to={'/payments/' + encodeURIComponent(current.chargeId)}>
+                {t('payment.payNow')}
+              </Link>
+            </Alert>
+          ) : null}
           {current.status === 'ANALYZING' ? <p>{t('certify.analyzing')}</p> : null}
           {current.status === 'IN_REVIEW' ? <p>{t('certify.inReview')}</p> : null}
           {current.appointment ? (
@@ -116,7 +137,9 @@ export function CertificationPage() {
                 {t('certify.cancelAppointment')}
               </Button>
             ) : null}
-            {current.status === 'AWAITING_APPOINTMENT' || current.status === 'SCHEDULED' ? (
+            {current.status === 'AWAITING_PAYMENT' ||
+            current.status === 'AWAITING_APPOINTMENT' ||
+            current.status === 'SCHEDULED' ? (
               <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate(current.id)}>
                 {t('certify.cancel')}
               </Button>

@@ -1,0 +1,78 @@
+/* Patrocinantes de la busqueda (contenido de demostracion). Siempre rotulados; nunca se confunden con un anuncio. */
+
+.m-sponsor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px dashed color-mix(in srgb, var(--m-color-jade) 45%, var(--m-color-border));
+  border-radius: var(--m-radius-lg);
+  background: color-mix(in srgb, var(--m-color-jade) 5%, var(--m-color-surface));
+  color: var(--m-color-text);
+}
+
+.m-sponsor__badge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--m-color-ink-2);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.m-sponsor__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--m-color-accent);
+  color: var(--m-color-accent-text);
+}
+
+.m-sponsor__title {
+  margin: 0;
+  font-family: var(--m-font-display);
+  font-size: 1.0625rem;
+}
+
+.m-sponsor__body {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-sponsor__cta {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 8px 14px;
+  border: 1.5px solid var(--m-color-primary);
+  border-radius: 999px;
+  color: var(--m-color-primary);
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.m-sponsor__cta:hover {
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+}
+
+.m-sponsor__note {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+.m-sponsor-rail {
+  position: sticky;
+  top: calc(var(--m-search-top, 72px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

@@ -2,6 +2,7 @@ package ai.motoria.partner.service;
 
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.ForbiddenOperationException;
+import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.security.CurrentUser;
 import ai.motoria.partner.domain.Appointment;
 import ai.motoria.partner.domain.Partner;
@@ -52,6 +53,9 @@ public class PartnerPortalService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    VehicleRegistryPort vehicleRegistryPort;
+
     @Transactional
     public List<PartnerResponse> myPartners() {
         return partnersOf(currentUser.id()).values().stream().map(partnerMapper::toResponse).toList();
@@ -74,7 +78,8 @@ public class PartnerPortalService {
                 to, safePage, safeSize);
         List<PartnerAppointmentResponse> items = query.list().stream()
                 .map(appointment -> partnerMapper.toResponse(appointment,
-                        partners.get(appointment.getPartnerId()).getLegalName()))
+                        partners.get(appointment.getPartnerId()).getLegalName(),
+                        vehicleRegistryPort.findVehicle(appointment.getVehicleId())))
                 .toList();
         return new PageResponse<>(items, safePage, safeSize, query.count());
     }

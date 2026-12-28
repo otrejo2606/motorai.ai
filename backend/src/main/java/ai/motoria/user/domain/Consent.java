@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -55,6 +56,21 @@ public class Consent extends AuditableEntity {
         consent.decidedAt = Objects.requireNonNull(decidedAt);
         consent.ipAddress = ipAddress;
         return consent;
+    }
+
+    /**
+     * The consent given when the account was created (the mandatory terms and privacy checkbox of the identity
+     * provider). Its id derives from the user, so it can exist only once: importing it again is a primary key
+     * conflict instead of a second decision that would override a later revocation.
+     */
+    public static Consent atRegistration(UUID userId, ConsentType type, String textVersion, Instant acceptedAt) {
+        Consent consent = decide(userId, type, textVersion, true, acceptedAt, null);
+        consent.id = registrationId(userId, type);
+        return consent;
+    }
+
+    public static UUID registrationId(UUID userId, ConsentType type) {
+        return UUID.nameUUIDFromBytes(("registration-consent:" + userId + ":" + type.name()).getBytes(StandardCharsets.UTF_8));
     }
 
     public UUID getId() {

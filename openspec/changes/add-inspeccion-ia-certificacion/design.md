@@ -169,7 +169,7 @@ Toda lista devuelve `{items, page, size, total}` desde 0 (D9.1 de F1). Las fecha
 - **Costos:** tabla por severidad en configuración (CRC), no del modelo (D4).
 - **Análisis asíncrono e idempotente:** el consumidor de `inspection.photos.submitted` solo actúa si la inspección sigue en `ANALYZING` y sin `analyzed_at`; el modelo corre fuera de transacciones; el resultado se aplica en una transacción que relee la inspección. Un fallo del modelo se absorbe (`AI_ANALYSIS_FAILED`); lo demás va a la DLQ.
 - **Concurrencia:** índices únicos parciales (D2) traducidos a 409 con código estable (`INSPECTION_ALREADY_ACTIVE`, `PARTNER_APPOINTMENT_CONFLICT`); la reserva bloquea la fila del aliado; una foto por toma con `UNIQUE (inspection_id, slot)`.
-- **Tarifa:** se muestra y se compara con la aceptada como en F1 (`INSPECTION_FEE_MISMATCH`); vacía significa sin cargo en el piloto. El cobro no está en F2.
+- **Tarifa:** se muestra y se compara con la aceptada como en F1 (`INSPECTION_FEE_MISMATCH`); vacía significa sin cargo en el piloto. El cobro no está en F2; lo agrega `add-cobros-motoria` (2026-12-12): con tarifa, la inspección espera su pago en `AWAITING_PAYMENT`.
 - **Fotos del aliado:** `INSPECTION_PHOTO`, solo rol `PARTNER`, JPEG o PNG, resolución mínima de F1, copia pública sin metadatos (para mostrarlas en el informe) y original privado.
 - **Textos del PDF:** recurso `inspection/report-labels.json` leído como UTF-8; el resto del i18n sigue en el frontend.
 

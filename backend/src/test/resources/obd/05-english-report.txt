@@ -1,0 +1,10 @@
+Vehicle diagnostic report
+VIN 9ZZMTRB34RC000527    Mileage: 52,300 mi
+
+Confirmed DTCs
+  P0335  Crankshaft position sensor A circuit
+  P0700  Transmission control system malfunction
+Pending DTCs
+  P0456  Evaporative emission system leak detected (very small)
+Permanent DTCs
+  P0335

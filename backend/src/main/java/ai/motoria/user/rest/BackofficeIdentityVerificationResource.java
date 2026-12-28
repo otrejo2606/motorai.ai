@@ -1,5 +1,6 @@
 package ai.motoria.user.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.user.domain.IdentityVerificationStatus;
 import ai.motoria.user.dto.BackofficeIdentityVerificationResponse;
@@ -36,18 +37,21 @@ public class BackofficeIdentityVerificationResource {
         return identityVerificationService.listForReview(status, page, size);
     }
 
+    @Audited
     @POST
     @Path("/{verificationId}/approve")
     public BackofficeIdentityVerificationResponse approve(@PathParam("verificationId") UUID verificationId) {
         return identityVerificationService.approve(verificationId);
     }
 
+    @Audited
     @POST
     @Path("/{verificationId}/registry-check")
     public BackofficeIdentityVerificationResponse recheckRegistry(@PathParam("verificationId") UUID verificationId) {
         return identityVerificationService.recheckRegistry(verificationId);
     }
 
+    @Audited
     @POST
     @Path("/{verificationId}/reject")
     public BackofficeIdentityVerificationResponse reject(@PathParam("verificationId") UUID verificationId,

@@ -15,7 +15,9 @@ import ai.motoria.inspection.domain.DamageFinding;
 import ai.motoria.inspection.domain.Inspection;
 import ai.motoria.inspection.domain.InspectionAlert;
 import ai.motoria.inspection.domain.InspectionPhoto;
+import ai.motoria.inspection.domain.ObdCriticality;
 import ai.motoria.inspection.dto.InspectionReport;
+import ai.motoria.inspection.dto.TiveViews;
 import ai.motoria.inspection.exception.InspectionErrorCodes;
 import ai.motoria.inspection.integration.InspectionPdfRenderer;
 import ai.motoria.inspection.repository.ChecklistItemRepository;
@@ -88,24 +90,39 @@ public class InspectionReportService {
     @Inject
     InspectionPdfRenderer pdfRenderer;
 
+    @Inject
+    ObdSettings obdSettings;
+
+    @Inject
+    TiveCardService tiveCardService;
+
     @Transactional
     public InspectionReport report(UUID inspectionId) {
         Inspection inspection = inspectionAccess.find(inspectionId);
         Optional<CertificationSnapshot> certification = certificationStatusPort.findByInspection(inspectionId);
         boolean active = certification.map(value -> value.isActiveAt(Instant.now())).orElse(false);
-        if (!active && !inspectionAccess.isSeller(inspection) && !inspectionAccess.isBackoffice()) {
+        boolean privileged = inspectionAccess.isSeller(inspection) || inspectionAccess.isBackoffice();
+        if (!active && !privileged) {
             throw new NotFoundException(InspectionErrorCodes.INSPECTION_REPORT_NOT_AVAILABLE,
                     "The report is not available");
         }
-        return build(inspection, certification.orElse(null), active);
+        return build(inspection, certification.orElse(null), active, privileged);
     }
 
     @Transactional
     public byte[] pdf(UUID inspectionId, String language) {
-        return pdfRenderer.render(report(inspectionId), "en".equalsIgnoreCase(language) ? "en" : "es");
+        InspectionReport report = report(inspectionId);
+        // add-lectura-tive-dekra: the confirmed TIVE card of the listing, if any («Fuente: tarjeta TIVE de DEKRA»).
+        TiveViews.Printout tive = tiveCardService.printout(inspectionAccess.find(inspectionId).getListingId()).orElse(null);
+        return pdfRenderer.render(report, "en".equalsIgnoreCase(language) ? "en" : "es", tive);
     }
 
-    private InspectionReport build(Inspection inspection, CertificationSnapshot certification, boolean active) {
+    /**
+     * @param privileged seller or backoffice: includes the internal notes of the workshop on each checklist item; the
+     *                   public report (active certificate) never carries them
+     */
+    InspectionReport build(Inspection inspection, CertificationSnapshot certification, boolean active,
+                           boolean privileged) {
         UUID id = inspection.getId();
         Optional<VehicleSnapshot> vehicle = vehicleRegistryPort.findVehicle(inspection.getVehicleId());
         Optional<PartnerPublicSnapshot> partner = inspection.getPartnerId() == null ? Optional.empty()
@@ -171,11 +188,15 @@ public class InspectionReportService {
                             return new InspectionReport.ChecklistLine(result.getItemCode(),
                                     item == null ? null : item.getLabelKey(),
                                     item == null ? null : item.getCategory(),
-                                    result.getResult(), result.getNotes());
+                                    result.getResult(), privileged ? result.getNotes() : null);
                         })
                         .toList(),
                 obdCodeRepository.listByInspection(id).stream()
-                        .map(code -> new InspectionReport.Obd(code.getCode(), code.getDescription()))
+                        .map(code -> new InspectionReport.Obd(code.getCode(), code.getCatalogDescription(),
+                                code.getDescription(), code.getProtocol(), code.getStatus(), code.getSeverity(),
+                                code.getSystem(), code.getCatalogSource(), code.getOrigin(),
+                                ObdCriticality.critical(code.getStatus(), code.getSeverity(),
+                                        obdSettings.sealCriticalMinSeverity())))
                         .toList());
     }
 

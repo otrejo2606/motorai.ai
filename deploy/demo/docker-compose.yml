@@ -1,0 +1,417 @@
+# Demo local de Motoria: todo el sistema en Docker, con datos de ejemplo.
+#   docker compose up --build        (desde deploy/demo)
+# Portal: http://localhost:5173 · Backoffice: http://localhost:5174 · Usuarios y flujo en README.md.
+#
+# SOLO PARA DEMO EN UNA COMPUTADORA: contraseñas fijas, pagos simulados (sandbox), IA y registros simulados (stub).
+# Nunca exponer estos puertos a internet ni reutilizar esta configuración en producción.
+name: motoria-demo
+
+x-backend-build: &backend-build
+  context: ../../backend
+
+services:
+  # Llaves de cifrado y del simulador de pagos, generadas al azar la primera vez y guardadas en un volumen.
+  secrets:
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        f=/secrets/demo.env
+        if [ ! -s "$$f" ]; then
+          key() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
+          {
+            echo "MOTORIA_IDENTITY_HASH_KEY=$$(key)"
+            echo "MOTORIA_USER_CRYPTO_KEY=$$(key)"
+            echo "MOTORIA_PAYMENT_SANDBOX_SECRET=$$(key)"
+          } > "$$f"
+          chmod 644 "$$f"
+          echo "Llaves del demo generadas"
+        fi
+        # Secreto del generador de videos (add-videos-redes), también para volúmenes creados antes.
+        if ! grep -q MOTORIA_VIDEO_WORKER_SECRET "$$f"; then
+          echo "MOTORIA_VIDEO_WORKER_SECRET=$$(head -c 32 /dev/urandom | base64 | tr -d '\n')" >> "$$f"
+        fi
+    volumes:
+      - secrets:/secrets
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: motoria
+      POSTGRES_USER: motoria
+      POSTGRES_PASSWORD: motoria-demo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motoria -d motoria"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    # Datos en memoria, limpios en cada arranque. Si no, Docker reutiliza el volumen anónimo de un intento
+    # anterior y en Windows el .erlang.cookie puede quedar sin permiso ("Error when reading
+    # /var/lib/rabbitmq/.erlang.cookie: eacces"). El demo no necesita conservar las colas.
+    tmpfs:
+      - /var/lib/rabbitmq:uid=100,gid=101,mode=0700
+    environment:
+      # Docker Desktop (Windows/Mac) da un límite de archivos abiertos enorme; Erlang reserva memoria
+      # según ese límite y RabbitMQ se cae o tarda minutos en arrancar. +Q fija la tabla de puertos.
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+Q 65536"
+      RABBITMQ_DEFAULT_USER: motoria
+      RABBITMQ_DEFAULT_PASS: motoria-demo
+    # Sin puertos publicados: el demo no necesita el panel de RabbitMQ, y en Windows el 15672 puede caer
+    # en un rango reservado por Hyper-V/WSL y no dejar arrancar el contenedor.
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  # S3 local (SeaweedFS). El navegador sube y ve las fotos en localhost:9000; el backend entra por s3:9000.
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=512"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - s3data:/data
+      - ./s3/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      # 127.0.0.1 y no localhost: en Docker Desktop (Windows/Mac) localhost puede resolver a ::1 y fallar.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  s3-init:
+    image: amazon/aws-cli:2.22.0
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: motoria
+      AWS_SECRET_ACCESS_KEY: motoria-demo-s3
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint:
+      - sh
+      - -c
+      - |
+        s3() { aws --endpoint-url http://s3:9000 s3 "$$@"; }
+        # Nunca detiene el demo: si S3 no acepta las fotos, el demo arranca igual (sin fotos de ejemplo)
+        # y aquí queda el error real (docker compose logs s3-init).
+        for intento in $$(seq 1 12); do
+          s3 mb s3://motoria-private 2>&1 | grep -v -E "BucketAlready(OwnedByYou|Exists)" || true
+          s3 mb s3://motoria-public 2>&1 | grep -v -E "BucketAlready(OwnedByYou|Exists)" || true
+          if s3 cp --only-show-errors --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-public/demo/ \
+            && s3 cp --only-show-errors --recursive --exclude "*" --include "*.jpg" /seed/photos s3://motoria-private/demo/originals/ \
+            && s3 cp --only-show-errors --recursive --exclude "*" --include "*.svg" --content-type image/svg+xml /seed/logos s3://motoria-public/demo/logos/; then
+            echo "Buckets y fotos del demo listos"
+            exit 0
+          fi
+          echo "S3 todavía no acepta archivos (intento $$intento de 12); reintento en 10 s"
+          sleep 10
+        done
+        echo "AVISO: no se pudieron subir las fotos de ejemplo. El demo arranca igual, sin esas fotos."
+        exit 0
+    volumes:
+      - ./seed/photos:/seed/photos:ro
+      # add-logos-marcas: logos de las marcas (Wikimedia Commons, ver seed/logos/ATTRIBUTION.csv).
+      - ./seed/logos:/seed/logos:ro
+
+  # Mismo URL dentro y fuera de Docker (localhost:8180), para que el emisor de los tokens coincida.
+  # Buzón de correo del demo: recibe los correos de Keycloak («¿Olvidó su contraseña?») y NO los entrega a nadie; los
+  # escribe en su log con el enlace listo para copiar: docker compose logs mail
+  mail:
+    image: alpine:3.20
+    restart: unless-stopped
+    command: ["nc", "-lk", "-p", "1025", "-e", "/buzon.sh"]
+    volumes:
+      - ./mail/buzon.sh:/buzon.sh:ro
+
+  keycloak:
+    # Al cambiar de versión: keycloak/motoria-realm.json trae la lista COMPLETA de acciones requeridas de la 26.0
+    # (requiredActions); una acción nueva de otra versión quedaría sin registrar. Compárela con un realm recién creado.
+    image: keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-demo
+      KC_HTTP_PORT: "8180"
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - ./keycloak/motoria-realm.json:/opt/keycloak/data/import/motoria-realm.json:ro
+      # Tema de inicio de sesion con la marca Motoria (logo, paleta, fuentes y textos en usted).
+      - ./keycloak/themes/motoria:/opt/keycloak/themes/motoria:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build: *backend-build
+    image: motoria-backend:demo
+    # Si arranca antes de que RabbitMQ esté listo, Docker lo reinicia solo hasta que conecte.
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      s3-init:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec java $$JAVA_OPTS -jar /app/quarkus-run.jar
+    environment:
+      # Build de producción con el perfil "demo": solo permite además los pagos simulados.
+      QUARKUS_PROFILE: prod,demo
+      # Sin colector de trazas en el demo.
+      QUARKUS_OTEL_SDK_DISABLED: "true"
+      # El realm de la demo no verifica el correo de quien se registra (no hay SMTP): el perfil guarda el correo
+      # del token aunque no esté verificado. SOLO demo; en producción el valor por defecto (true) exige email_verified.
+      MOTORIA_USER_EMAIL_REQUIRE_VERIFIED: "false"
+      # add-costo-de-uso: precio de combustible de EJEMPLO para ver el «gasto mensual estimado» en la ficha. NO es el
+      # precio oficial: en producción el operador pone el precio vigente por litro (y por kWh), su fecha y su fuente;
+      # sin precio configurado la ficha solo muestra el consumo. El demo pide 2 talleres por servicio (por omisión 3).
+      MOTORIA_FUEL_PRICE_GASOLINE: "700"
+      MOTORIA_FUEL_PRICE_DIESEL: "600"
+      MOTORIA_FUEL_PRICE_ELECTRICITY_KWH: "100"
+      MOTORIA_FUEL_PRICE_EFFECTIVE_DATE: "2026-01-01"
+      MOTORIA_FUEL_PRICE_SOURCE: "Valor de ejemplo del demo (no es el precio oficial)"
+      MOTORIA_MAINTENANCE_MIN_WORKSHOPS: "2"
+      MOTORIA_DB_URL: jdbc:postgresql://postgres:5432/motoria
+      MOTORIA_DB_USER: motoria
+      MOTORIA_DB_PASSWORD: motoria-demo
+      QUARKUS_REDIS_HOSTS: redis://redis:6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: motoria
+      RABBITMQ_PASSWORD: motoria-demo
+      MOTORIA_OIDC_URL: http://keycloak:8180/realms/motoria
+      QUARKUS_OIDC_TOKEN_ISSUER: http://localhost:8180/realms/motoria
+      MOTORIA_OIDC_SECRET: motoria-demo-backend-only-local
+      QUARKUS_HTTP_CORS_ORIGINS: http://localhost:5173,http://localhost:5174
+      MOTORIA_PORTAL_BASE_URL: http://localhost:5173
+      # Fotos y documentos en el S3 local.
+      AWS_ACCESS_KEY_ID: motoria
+      AWS_SECRET_ACCESS_KEY: motoria-demo-s3
+      AWS_REGION: us-east-1
+      MOTORIA_S3_BUCKET: motoria-private
+      MOTORIA_S3_PUBLIC_BUCKET: motoria-public
+      MOTORIA_S3_ENDPOINT: http://s3:9000
+      MOTORIA_S3_PRESIGN_ENDPOINT: http://localhost:9000
+      MOTORIA_S3_PATH_STYLE: "true"
+      MOTORIA_MEDIA_PUBLIC_BASE_URL: http://localhost:9000/motoria-public
+      # Cobros de Motoria con el simulador (colones).
+      MOTORIA_PAYMENT_PROVIDER: sandbox
+      # add-modulo-notarios: el codigo para aceptar el borrador aparece en el log (solo con el perfil demo).
+      MOTORIA_OTP_DEV_ECHO: "true"
+      MOTORIA_REGISTRY_REQUEST_FEE: "7900"
+      # Plan maestro (add-plan-maestro-comercial): anuncio básico gratis por 30 días (sin tarifa de publicación).
+      MOTORIA_PUBLICATION_FEE: ""
+      MOTORIA_LISTING_BASIC_DAYS: "30"
+      MOTORIA_INSPECTION_FEE_REMOTE: "25000"
+      MOTORIA_INSPECTION_FEE_PARTNER: "45000"
+      # Destacado: solo 15 días a USD 14,99. Los destacados se cobran en colones en el demo: 14,99 × ₡505 (tipo de
+      # cambio de referencia supuesto, MOTORIA_FINANCING_USD_CRC_RATE) = ₡7570. Sin tarifa, el plan de 7 días no se ofrece.
+      MOTORIA_PROMOTION_FEE_FEATURED_7: ""
+      MOTORIA_PROMOTION_FEE_FEATURED_15: "7570"
+      # Verificación (USD): expediente digital 29 y evaluación completa 99 durante el piloto (alternativa por probar: 109).
+      MOTORIA_VERIFICATION_PRICE_BASIC: "29"
+      MOTORIA_VERIFICATION_PRICE_FULL: "99"
+      # Planes de agencia (USD al mes, después del piloto): 10/25/50/100 anuncios activos a 19/39/69/119; más de 100: cotizar.
+      MOTORIA_AGENCY_PLANS: "AGENCIA-10:10:19,AGENCIA-25:25:39,AGENCIA-50:50:69,AGENCIA-100:100:119"
+      MOTORIA_AGENCY_PLANS_ACTIVE: "false"
+      # Venta asistida «Cierre Seguro»: 1 % particular (mín. 100, máx. 500) y 0,5 % agencia (mín. 75, máx. 250), USD.
+      MOTORIA_ASSISTED_SALE_ATTRIBUTION_DAYS: "30"
+      # add-respaldo-aliados D11 (reemplazado por D12): la garantía incluida queda apagada
+      # (MOTORIA_COVERAGE_INCLUDED_ENABLED=false por defecto). Se conservan sus datos FICTICIOS por si se reactiva.
+      MOTORIA_COVERAGE_INCLUDED_POLICY: COL-DEMO-0001
+      MOTORIA_COVERAGE_INCLUDED_CLAIMS_CHANNEL: "WhatsApp +506 7000-0001 (demo)"
+      MOTORIA_COVERAGE_INCLUDED_PARTNER_ID: 55555555-5555-4555-8555-000000000001
+      MOTORIA_COVERAGE_INCLUDED_PREMIUM: "45"
+      # D13: corredor de seguros del demo, FICTICIO. El nombre real solo se configura aquí, nunca en el seed.
+      MOTORIA_COVERAGE_INSURANCE_BROKER_NAME: "Corredora Demo (ficticia)"
+      MOTORIA_COVERAGE_INSURANCE_BROKER_LICENSE: "Licencia demo (ficticia)"
+      MOTORIA_COVERAGE_INSURANCE_BROKER_PARTNER_ID: 55555555-5555-4555-8555-000000000004
+      # D14: cotización de seguro en línea con el simulador (aseguradoras y primas FICTICIAS; ningún dato sale de Motoria).
+      MOTORIA_COVERAGE_INSURANCE_QUOTE_ADAPTER: simulator
+      # IA, registro de vehículos y de personas, y clasificador de fotos: simulados.
+      MOTORIA_AI_PROVIDER: stub
+      MOTORIA_VEHICLE_REGISTRY_PROVIDER: stub
+      MOTORIA_PERSON_REGISTRY_PROVIDER: stub
+      # Respuestas de los registros simulados, alineadas con los usuarios de prueba: el dueño registral de
+      # cualquier placa es la cédula 100000001 (la que el vendedor guarda en su perfil) y el registro de
+      # personas devuelve el nombre de la compradora de prueba.
+      MOTORIA_USER_PERSON_REGISTRY_STUB_FULL_NAME: Ana Comprador
+      MOTORIA_VEHICLE_REGISTRY_STUB_OWNER_NAME: VENDEDOR DEMO
+      MOTORIA_VEHICLE_REGISTRY_STUB_OWNER_ID: "100000001"
+      MOTORIA_PHOTO_CLASSIFIER_PROVIDER: stub
+      MOTORIA_INSPECTION_VISION_PROVIDER: stub
+      # add-informe-vehiculo: el «Informe Motoria» del demo no consulta la NHTSA de EE. UU.; el VIN y los retiros de
+      # EJEMPLO salen de la semilla (fuente DEMO). El mínimo de anuncios para comparar el kilometraje se baja a 8 SOLO
+      # en el demo, que tiene pocos anuncios (por defecto son 30).
+      MOTORIA_VIN_PROVIDER: demo
+      MOTORIA_HEALTHY_MILEAGE_MIN_SAMPLE: "8"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - secrets:/secrets:ro
+
+  # Datos de ejemplo: autos, un camión y un microbús publicados. Corre cuando Flyway ya creó las tablas (backend sano).
+  seed:
+    image: postgres:16-alpine
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: motoria-demo
+    command: ["psql", "-h", "postgres", "-U", "motoria", "-d", "motoria", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/seed/seed.sql", "-f", "/seed/notarios.sql", "-f", "/seed/parts.sql", "-f", "/seed/gama-alta.sql", "-f", "/seed/accesorios-compatibles.sql", "-f", "/seed/comerciales.sql", "-f", "/seed/tipo-cambio.sql", "-f", "/seed/valor-fiscal.sql", "-f", "/seed/servicios.sql", "-f", "/seed/costo-de-uso.sql", "-f", "/seed/informe-vehiculo.sql", "-f", "/seed/bluebook.sql"]
+    volumes:
+      - ./seed/seed.sql:/seed/seed.sql:ro
+      # add-modulo-notarios: notaria ficticia y expediente TR-2026-0142 del Outlander DEMO001.
+      - ./seed/notarios.sql:/seed/notarios.sql:ro
+      # add-marketplace-accesorios: tiendas aliadas, productos y pedidos de «Accesorios y repuestos».
+      - ./seed/parts.sql:/seed/parts.sql:ro
+      # add-gama-alta-coleccion: segmentos, clásicos ficticios, valoraciones e inspecciones de «Gama alta y colección».
+      - ./seed/gama-alta.sql:/seed/gama-alta.sql:ro
+      # add-accesorios-compatibles: aros por modelo, productos 4x4 ficticios, «Kit Aventura 4x4» y Montero Sport en Mi Garaje.
+      - ./seed/accesorios-compatibles.sql:/seed/accesorios-compatibles.sql:ro
+      # Comerciales y de trabajo: camión Isuzu NPR (DEMO201) y microbús Toyota Hiace (DEMO202), ficticios.
+      - ./seed/comerciales.sql:/seed/comerciales.sql:ro
+      # add-tipo-cambio-bccr: 90 días de tipo de cambio de EJEMPLO (fuente DEMO; el demo no llama al BCCR).
+      - ./seed/tipo-cambio.sql:/seed/tipo-cambio.sql:ro
+      # add-valor-fiscal-estadisticas: valores fiscales ficticios (fuente DEMO) para las estadísticas del backoffice.
+      - ./seed/valor-fiscal.sql:/seed/valor-fiscal.sql:ro
+      # add-servicios-carro: aliados FICTICIOS de servicios (detailing, latonería, wrap, polarizado/PPF), una
+      # solicitud de latonería con 3 cotizaciones y los 3 packs mixtos. Va después del marketplace (packs = kits).
+      - ./seed/servicios.sql:/seed/servicios.sql:ro
+      # add-costo-de-uso: dos talleres FICTICIOS más y servicios de mantenimiento con precios de EJEMPLO, para ver
+      # «Mantenimiento estimado por servicio» en la ficha. Va después de servicios.sql (usa Taller El Roble).
+      - ./seed/costo-de-uso.sql:/seed/costo-de-uso.sql:ro
+      # add-informe-vehiculo: Honda Accord DEMO301 (VIN y retiros de EJEMPLO), Hyundai Tucson DEMO302 con inconsistencia
+      # de kilometraje y 14 Tucson ficticios como comparables del kilometraje saludable y de la comparación de precios.
+      - ./seed/informe-vehiculo.sql:/seed/informe-vehiculo.sql:ro
+      # add-bluebook: anuncios e instantáneas de mercado FICTICIOS para ver la «Guía de precios».
+      - ./seed/bluebook.sql:/seed/bluebook.sql:ro
+
+  # Semillas locales NO versionadas (datos reales o de terceros, p. ej. precios de referencia de mercado):
+  # carga cada *.sql de ./seed/local después de las semillas ficticias. Sin archivos no hace nada.
+  seed-local:
+    image: postgres:16-alpine
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: motoria-demo
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        for f in /seed-local/*.sql; do
+          [ -e "$$f" ] || { echo "seed-local: sin archivos"; exit 0; }
+          echo "seed-local: $$f"
+          psql -h postgres -U motoria -d motoria -v ON_ERROR_STOP=1 -q -f "$$f"
+        done
+    volumes:
+      - ./seed/local:/seed-local:ro
+
+  # Generador de videos para redes (add-videos-redes): toma los videos en cola del backend y sube el MP4.
+  # Generador de videos para redes (Videos para redes del backoffice). Es opcional y su imagen pesa unos 4 GB:
+  #   docker compose --profile videos up
+  video-worker:
+    profiles: ["videos"]
+    build:
+      context: ../../marketing/tiktok
+    image: motoria-video-worker:demo
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    entrypoint:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec node worker.cjs
+    environment:
+      MOTORIA_API_URL: http://backend:8080
+      # Opcional: voz natural con acento latino neutro (Google Text-to-Speech). Sin llave usa la voz Kokoro local.
+      MOTORIA_TTS_PROVIDER: ${MOTORIA_TTS_PROVIDER:-kokoro}
+      MOTORIA_KOKORO_VOICE: ${MOTORIA_KOKORO_VOICE:-em_alex}
+      MOTORIA_GOOGLE_TTS_API_KEY: ${MOTORIA_GOOGLE_TTS_API_KEY:-}
+    volumes:
+      - secrets:/secrets:ro
+    restart: unless-stopped
+
+  portal:
+    build:
+      context: ../../frontend
+      args:
+        APP: portal-cliente
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-portal-cliente
+        VITE_SPONSORS_ENABLED: "true"
+        # Correo ficticio de la página /eliminar-mis-datos.
+        VITE_MOTORIA_PRIVACY_EMAIL: privacidad@motoria.demo
+    image: motoria-portal:demo
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # nginx sin privilegios (nginxinc/nginx-unprivileged): escucha en 8080 dentro del contenedor.
+    ports:
+      - "127.0.0.1:5173:8080"
+
+  backoffice:
+    build:
+      context: ../../frontend
+      args:
+        APP: backoffice
+        VITE_API_BASE_URL: /api
+        VITE_OIDC_AUTHORITY: http://localhost:8180/realms/motoria
+        VITE_OIDC_CLIENT_ID: motoria-backoffice
+        VITE_ENVIRONMENT_LABEL: Demo
+    image: motoria-backoffice:demo
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5174:8080"
+
+volumes:
+  secrets:
+  pgdata:
+  s3data:

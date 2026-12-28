@@ -7,7 +7,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Appointment as the partner operator sees it (no seller data).
+ * Appointment as the partner operator sees it (no seller data). The vehicle fields (plate, brand, model, year) are the
+ * same ones the capture session shows, so the operator can tell the day's bookings apart; null when unknown.
  */
 public record PartnerAppointmentResponse(
         UUID id,
@@ -19,5 +20,9 @@ public record PartnerAppointmentResponse(
         PartnerOffering service,
         AppointmentStatus status,
         Instant checkedInAt,
-        Instant completedAt) {
+        Instant completedAt,
+        String plate,
+        String brand,
+        String model,
+        String year) {
 }

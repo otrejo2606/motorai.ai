@@ -1,0 +1,55 @@
+/* add-logos-marcas: miniatura del logo de una marca en el catalogo. Fondo blanco fijo: el logo va a su color original. */
+.m-make-logo {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 230px;
+}
+
+.m-make-logo__thumb {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 56px;
+  padding: 6px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.m-make-logo__thumb img {
+  display: block;
+  max-width: 84px;
+  max-height: 44px;
+  object-fit: contain;
+}
+
+.m-make-logo__none {
+  color: #5b6b70;
+  font-size: 0.75rem;
+}
+
+.m-make-logo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.m-make-logo__file {
+  cursor: pointer;
+}
+
+.m-make-logo__actions input[type='file']:focus-visible + .m-make-logo__file {
+  outline: 2px solid var(--m-color-primary);
+  outline-offset: 2px;
+}
+
+.m-make-logo__switch {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.875rem;
+}

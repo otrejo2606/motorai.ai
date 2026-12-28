@@ -1,0 +1,451 @@
+/* Inicio del portal. Movil primero; usa los tokens de @motoria/ui. El hero vive en hero.css. Objetivos tactiles de al menos 44 px. */
+
+.m-home {
+  /* Sangrado completo dentro de .m-main: anula su ancho maximo y su relleno superior. */
+  margin: -24px calc(50% - 50vw) 0;
+}
+
+.m-home-section {
+  max-width: var(--m-max-width);
+  margin: 0 auto;
+  padding: 48px 16px 0;
+}
+
+.m-home-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.m-home-section__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.m-home-section__subtitle {
+  margin: 4px 0 0;
+  color: var(--m-color-muted);
+}
+
+.m-home-eyebrow {
+  margin: 0 0 8px;
+  color: var(--m-color-primary);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.m-home-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--m-color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.m-home-more:hover {
+  text-decoration: underline;
+}
+
+/* Tipos de carroceria */
+.m-home-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-home-type {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  height: 100%;
+  min-height: 120px;
+  padding: 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.m-home-type:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--m-color-primary) 45%, var(--m-color-border));
+  box-shadow: var(--m-shadow-md);
+}
+
+.m-home-type__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: var(--m-color-primary-soft);
+  color: var(--m-color-primary);
+}
+
+.m-home-type__label {
+  font-weight: 700;
+}
+
+.m-home-type__count {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+/* Destacados: carrusel con desplazamiento horizontal en movil, rejilla desde 640 px. */
+.m-home-featured {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 78%;
+  gap: 14px;
+  margin-inline: -16px;
+  padding: 4px 16px 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  overscroll-behavior-x: contain;
+}
+
+.m-home-featured > * {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .m-home-featured {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* Marcas */
+.m-home-brands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-home-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 14px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.m-home-brand:hover {
+  border-color: color-mix(in srgb, var(--m-color-primary) 45%, var(--m-color-border));
+  box-shadow: var(--m-shadow-sm);
+}
+
+.m-home-brand__initial {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #132c38;
+  color: #fff;
+  font-weight: 800;
+}
+
+.m-home-brand__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-home-brand__count {
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Por que Motoria */
+.m-home-why {
+  margin-top: 64px;
+  padding: 56px 16px;
+  background:
+    radial-gradient(800px 300px at 100% 0%, color-mix(in srgb, var(--m-color-primary) 14%, transparent), transparent 70%),
+    var(--m-color-surface);
+  border-block: 1px solid var(--m-color-border);
+}
+
+.m-home-why__inner {
+  max-width: var(--m-max-width);
+  margin: 0 auto;
+}
+
+.m-home-why__title {
+  max-width: 640px;
+  margin: 0 0 32px;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.m-home-pillars {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-home-pillar {
+  padding: 22px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-color-bg);
+}
+
+.m-home-pillar__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+}
+
+.m-home-pillar__title {
+  margin: 0 0 6px;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.m-home-pillar__body {
+  margin: 0;
+  color: var(--m-color-muted);
+}
+
+/* Vender */
+.m-home-sell {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+  padding-top: 64px;
+}
+
+.m-home-sell__title,
+.m-home-assist__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.m-home-sell__body {
+  max-width: 480px;
+  margin: 12px 0 24px;
+  color: var(--m-color-muted);
+  font-size: 1.0625rem;
+}
+
+.m-home-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-home-step {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius-lg);
+  background: var(--m-color-surface);
+  box-shadow: var(--m-shadow-sm);
+}
+
+.m-home-step__index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--m-color-accent);
+  color: var(--m-color-accent-text);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.m-home-step__title {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.m-home-step__body {
+  margin: 0;
+  color: var(--m-color-muted);
+}
+
+/* Asistente */
+.m-home-assist {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+  margin-top: 64px;
+  padding: 32px 24px;
+  border-radius: var(--m-radius-xl);
+  background:
+    radial-gradient(500px 240px at 100% 100%, color-mix(in srgb, var(--m-color-accent) 18%, transparent), transparent 70%),
+    var(--m-color-primary-soft);
+}
+
+.m-home .m-home-assist {
+  max-width: none;
+  margin-inline: max(16px, calc((100% - var(--m-max-width)) / 2 + 24px));
+}
+
+.m-home-assist__body {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--m-color-muted);
+}
+
+.m-home-assist__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .m-home-types {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .m-home-brands {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .m-home-pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .m-home {
+    margin-top: -32px;
+  }
+
+  .m-home-section {
+    padding: 72px 24px 0;
+  }
+
+  .m-home-section__title {
+    font-size: 2rem;
+  }
+
+  .m-home-why__inner {
+    max-width: calc(var(--m-max-width) - 48px);
+  }
+
+  .m-home-brands {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .m-home-pillars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .m-home-why {
+    margin-top: 88px;
+    padding: 80px 24px;
+  }
+
+  .m-home-sell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    padding-top: 88px;
+  }
+
+  .m-home .m-home-assist {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-top: 88px;
+    padding: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-home-type {
+    transition: none;
+  }
+
+  .m-home-type:hover {
+    transform: none;
+  }
+}
+
+/* add-mi-garaje: entrada destacada a Mi Garaje. Lima solo como relleno con texto petroleo. */
+.m-home-garage {
+  background: #faf7f2;
+  border: 1px solid #e4ded3;
+  border-radius: var(--m-radius-xl, 24px);
+  padding: 1.5rem 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 auto;
+  max-width: var(--m-max-width, 1280px);
+}
+
+.m-home-garage__eyebrow {
+  color: #007f75;
+  font-weight: 700;
+  margin: 0;
+}
+
+.m-home-garage__title {
+  font-family: var(--m-font-display);
+  color: #132c38;
+  margin: 0;
+}
+
+.m-home-garage__body {
+  margin: 0;
+}
+
+.m-home-garage__cta {
+  justify-self: start;
+}

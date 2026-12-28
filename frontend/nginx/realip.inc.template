@@ -1,0 +1,3 @@
+# IP real del cliente: solo se toma de X-Forwarded-For si la conexión viene de un proxy de confianza
+# (MOTORIA_NGINX_TRUSTED_PROXIES; vacío = ninguno, la IP es la de la conexión). Lo genera 18-motoria-csp.envsh.
+${MOTORIA_NGINX_REALIP}

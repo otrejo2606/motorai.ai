@@ -1,0 +1,1560 @@
+/* Accesorios y repuestos (add-marketplace-accesorios). Tokens de @motoria/ui; ámbar solo para avisos TIVE. */
+
+.m-parts {
+  display: grid;
+  gap: 20px;
+  max-width: var(--m-max-width, 1440px);
+  margin: 0 auto;
+}
+
+.m-parts--narrow {
+  max-width: 980px;
+}
+
+.m-parts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.m-parts__head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.m-parts__sub {
+  margin: 4px 0 0;
+  color: var(--m-color-muted);
+  line-height: 1.5;
+}
+
+.m-parts__h2 {
+  margin: 8px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.m-parts-eyebrow {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-parts-box {
+  padding: 18px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 16px;
+  background: var(--m-color-surface);
+}
+
+.m-parts-box h2 {
+  margin: 0 0 10px;
+  font-size: 1.0625rem;
+}
+
+.m-parts-icon {
+  flex: none;
+  color: var(--m-color-jade);
+}
+
+.m-parts-cartlink {
+  display: flex;
+  gap: 8px;
+}
+
+.m-parts-cartlink__count {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--m-color-accent);
+  color: var(--m-color-accent-text);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+/* Búsqueda y categorías del inicio */
+.m-parts-search {
+  display: flex;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.m-parts-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font: inherit;
+}
+
+.m-parts-cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-parts-cat {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 16px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.m-parts-cat:hover,
+.m-parts-cat:focus-visible {
+  border-color: var(--m-color-jade);
+  transform: translateY(-1px);
+}
+
+.m-parts-cat__name {
+  font-weight: 700;
+}
+
+.m-parts-cat__count {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-parts-subcats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m-parts-pill {
+  padding: 6px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.m-parts-forcar__cars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.m-parts-forcar__car {
+  display: grid;
+  gap: 12px;
+}
+
+.m-parts-forcar__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.m-parts-forcar__title h3 {
+  margin: 2px 0 6px;
+}
+
+.m-parts-forcar__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.m-parts-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.m-parts-sell p {
+  color: var(--m-color-muted);
+}
+
+/* Carro, medida y aviso TIVE */
+.m-parts-fit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.m-parts-fit--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.m-parts-car {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.m-parts-car__info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.m-parts-car__title {
+  margin: 2px 0 6px;
+  font-size: 1.125rem;
+}
+
+.m-parts-car__size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+
+.m-parts-car__size em {
+  color: var(--m-color-jade);
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.m-parts-car__size .m-parts-car__hint {
+  color: var(--m-color-muted);
+  font-weight: 500;
+}
+
+.m-parts-car__compat {
+  margin-top: 8px;
+}
+
+.m-parts-size {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--m-color-primary);
+  color: var(--m-color-primary-text);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.m-parts-select,
+.m-parts-sizes select,
+.m-parts-sort select {
+  padding: 8px 10px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 10px;
+  background: var(--m-color-bg);
+  color: var(--m-color-text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.m-parts-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.m-parts-sizes__other {
+  width: 100%;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.m-parts-sizes__field {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.m-parts-alert {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-color-amber-fill);
+  border-radius: 16px;
+  background: var(--m-color-amber-soft);
+  color: var(--m-color-amber-text);
+}
+
+.m-parts-alert__icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--m-color-amber-fill);
+  color: var(--m-color-amber-on-fill);
+  font-weight: 900;
+}
+
+.m-parts-alert h3 {
+  margin: 0 0 4px;
+  color: var(--m-color-text);
+  font-size: 1rem;
+}
+
+.m-parts-alert p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.m-parts-alert__links {
+  margin-top: 6px !important;
+  font-weight: 700;
+}
+
+.m-parts-alert a {
+  color: var(--m-color-amber);
+}
+
+/* Marcas */
+.m-parts-brands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.m-parts-brands__label {
+  color: var(--m-color-muted);
+}
+
+.m-parts-brand {
+  display: grid;
+  min-width: 110px;
+  height: 46px;
+  padding: 0 14px;
+  place-items: center;
+  border: 1px solid var(--m-color-border);
+  border-radius: 12px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.m-parts-brand--on {
+  border: 2px solid var(--m-color-jade);
+}
+
+.m-parts-brand__logo {
+  display: block;
+  max-width: 120px;
+  object-fit: contain;
+}
+
+.m-parts-brand__logo--md {
+  max-height: 28px;
+}
+
+.m-parts-brand__logo--sm {
+  max-height: 20px;
+}
+
+.m-parts-brand__name {
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.m-parts-brand__name--sm {
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+/* Resultados */
+.m-parts-main {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 18px;
+}
+
+.m-parts-filters h2 {
+  margin: 0;
+}
+
+.m-parts-filter {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.m-parts-filter legend {
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.m-parts-filter__check,
+.m-parts-filter__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--m-color-text);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.m-parts-filter__check input {
+  accent-color: var(--m-color-jade);
+}
+
+.m-parts-filter__count {
+  margin-left: auto;
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+.m-parts-filter__range {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-parts-filter__prices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.m-parts-filter__prices input {
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 8px;
+  background: var(--m-color-bg);
+  color: var(--m-color-text);
+  font: inherit;
+}
+
+.m-parts-filter__prices button {
+  grid-column: span 2;
+}
+
+.m-parts-results__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.m-parts-results__top h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.m-parts-results__car {
+  color: var(--m-color-muted);
+  font-weight: 500;
+}
+
+.m-parts-sort {
+  color: var(--m-color-muted);
+}
+
+.m-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.m-parts-grid--4 {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.m-parts-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--m-color-border);
+  border-radius: 16px;
+  background: var(--m-color-surface);
+}
+
+.m-parts-card__media {
+  display: grid;
+  height: 160px;
+  place-items: center;
+  background: radial-gradient(circle at 50% 50%, #f3f1ec 0, #e9e5dc 70%);
+}
+
+.m-parts-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-parts-card__placeholder {
+  color: #4a555a;
+}
+
+.m-parts-card__placeholder .m-parts-icon {
+  color: #2b3438;
+}
+
+.m-parts-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.m-parts-tag--inline {
+  position: static;
+}
+
+.m-parts-tag--sponsored {
+  background: var(--m-color-primary);
+  color: var(--m-color-accent);
+}
+
+.m-parts-tag--best {
+  background: var(--m-color-accent);
+  color: var(--m-color-accent-text);
+}
+
+.m-parts-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.m-parts-card__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.m-parts-card__title {
+  margin: 2px 0 0;
+  font-size: 0.9875rem;
+  line-height: 1.3;
+}
+
+.m-parts-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.m-parts-card__spec {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-parts-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.m-parts-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--m-color-success-soft, #e3f2ef);
+  color: var(--m-color-success-text, #00675f);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.m-parts-chip--fit {
+  background: var(--m-color-jade);
+  color: #fff;
+}
+
+.m-parts-condition {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.m-parts-condition--new {
+  color: var(--m-color-jade);
+}
+
+.m-parts-condition--refurbished {
+  color: var(--m-color-info);
+}
+
+.m-parts-condition--used {
+  color: var(--m-color-warning);
+}
+
+.m-parts-card__price {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.m-parts-card__price small,
+.m-parts-product__price small {
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.m-parts-card__set {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.m-parts-card__set b {
+  color: var(--m-color-jade);
+}
+
+.m-parts-card__nofit {
+  margin: 2px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.m-parts-card__store {
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--m-color-border);
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+.m-parts-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.m-parts-card__actions > * {
+  flex: 1;
+  justify-content: center;
+}
+
+.m-parts-card__out {
+  color: var(--m-color-danger);
+  font-weight: 700;
+}
+
+.m-parts-side {
+  display: grid;
+  gap: 12px;
+}
+
+.m-parts-how {
+  padding: 18px;
+  border-radius: 16px;
+  background: #132c38;
+  color: #fff;
+}
+
+.m-parts-how h2 {
+  margin: 0 0 8px;
+  color: var(--m-color-accent);
+  font-size: 1.0625rem;
+}
+
+.m-parts-how ol {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.m-parts-legal {
+  margin: 4px 0 0;
+  color: var(--m-color-muted);
+  font-size: 0.75rem;
+}
+
+/* Ficha del producto */
+.m-parts-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+}
+
+.m-parts-product__photo {
+  display: grid;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 50%, #f3f1ec 0, #e9e5dc 70%);
+}
+
+.m-parts-product__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.m-parts-product__thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.m-parts-product__thumbs button {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.m-parts-product__thumbs button[aria-pressed='true'] {
+  border-color: var(--m-color-jade);
+}
+
+.m-parts-product__thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-parts-product__info {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.m-parts-product__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.02em;
+}
+
+.m-parts-product__price {
+  margin: 4px 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.m-parts-product__section h2 {
+  margin: 8px 0 4px;
+  font-size: 1rem;
+}
+
+.m-parts-product__section ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.m-parts-product__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.m-parts-product__desc {
+  white-space: pre-line;
+}
+
+.m-parts-buy {
+  display: grid;
+  gap: 8px;
+}
+
+.m-parts-buy__qty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.m-parts-buy__qty input,
+.m-parts-line__qty {
+  width: 72px;
+  padding: 6px 8px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 8px;
+  background: var(--m-color-bg);
+  color: var(--m-color-text);
+  font: inherit;
+}
+
+.m-parts-specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.m-parts-specs dt {
+  color: var(--m-color-muted);
+}
+
+.m-parts-specs dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Carrito y pedidos */
+.m-parts-checkout {
+  display: grid;
+  gap: 14px;
+}
+
+.m-parts-checkout__form {
+  display: grid;
+  gap: 12px;
+}
+
+.m-parts-checkout__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.m-parts-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-parts-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-parts-line__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 220px;
+}
+
+.m-parts-line__main > a {
+  font-weight: 700;
+}
+
+.m-parts-line__opts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.m-parts-line__price {
+  min-width: 100px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.m-parts-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.m-parts-totals dt {
+  color: var(--m-color-muted);
+}
+
+.m-parts-totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.m-parts-totals__total {
+  padding-top: 6px;
+  border-top: 1px solid var(--m-color-border);
+  color: var(--m-color-text) !important;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.m-parts-order {
+  display: grid;
+  gap: 10px;
+}
+
+.m-parts-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.m-parts-order__head h2,
+.m-parts-order__head h3 {
+  margin: 0;
+}
+
+.m-parts-order__return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.m-parts-order__return > :first-child {
+  flex: 1 1 100%;
+}
+
+/* Panel de la tienda */
+.m-parts-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-parts-tab {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--m-color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.m-parts-tab--on {
+  border-bottom-color: var(--m-color-jade);
+  color: var(--m-color-text);
+}
+
+.m-parts-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.m-parts-stat {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 16px;
+  background: var(--m-color-surface);
+  color: var(--m-color-muted);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.m-parts-stat b {
+  color: var(--m-color-text);
+  font-size: 1.75rem;
+}
+
+.m-parts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.m-parts-import {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.m-parts-import__rows {
+  margin: 0;
+  color: var(--m-color-danger);
+  font-size: 0.875rem;
+}
+
+.m-parts-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--m-color-surface);
+}
+
+.m-parts-table th,
+.m-parts-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--m-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.m-parts-table th {
+  color: var(--m-color-muted);
+  font-size: 0.8125rem;
+}
+
+.m-parts-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.m-parts-neg {
+  color: var(--m-color-danger);
+}
+
+.m-parts-form {
+  display: grid;
+  gap: 12px;
+}
+
+.m-parts-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.m-parts-form__group {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 12px;
+}
+
+.m-parts-form__group legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.m-parts-fits {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.m-parts-photos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.m-parts-photos figure {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.m-parts-photos img {
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.m-listing-tive__parts {
+  margin: 10px 0 0;
+  font-weight: 700;
+}
+
+@media (max-width: 1280px) {
+  .m-parts-main {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .m-parts-side {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .m-parts-main,
+  .m-parts-fit,
+  .m-parts-product,
+  .m-parts-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+
+  .m-parts-search {
+    flex-direction: column;
+  }
+
+  .m-parts-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.m-parts-filters__fold > summary {
+  list-style: none;
+}
+
+.m-parts-filters__fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.m-parts-filters__fold > summary h2 {
+  display: inline;
+}
+
+@media (max-width: 900px) {
+  .m-parts-filters__fold > summary {
+    cursor: pointer;
+  }
+
+  .m-parts-filters__fold > summary h2::after {
+    content: ' ▾';
+    color: var(--m-color-muted);
+  }
+
+  .m-parts-filters__fold[open] > summary h2::after {
+    content: ' ▴';
+  }
+}
+
+/* ---------- add-accesorios-compatibles: «Accesorios para su carro» ---------- */
+
+.m-fit-picker {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.m-fit-pick h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.m-fit-pick__cars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m-fit-pick__car {
+  padding: 8px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  cursor: pointer;
+}
+
+.m-fit-pick__car--on {
+  border-color: var(--m-color-jade);
+  box-shadow: inset 0 0 0 1px var(--m-color-jade);
+}
+
+.m-fit-top {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.m-fit-car {
+  display: flex;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #0f1a24;
+  color: #f3f6f8;
+}
+
+.m-fit-car__media {
+  display: grid;
+  flex: 0 0 160px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1c2b38;
+  color: #9fb3c3;
+}
+
+.m-fit-car__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-fit-car__eyebrow {
+  margin: 0;
+  color: #9fb3c3;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.m-fit-car h2 {
+  margin: 4px 0 10px;
+  color: #fff;
+}
+
+.m-fit-car__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-fit-car__chips li {
+  padding: 4px 10px;
+  border: 1px solid #2f4456;
+  border-radius: 999px;
+  background: #1c2b38;
+  font-size: 0.85rem;
+}
+
+.m-fit-car__count {
+  margin: 0;
+  color: #7ee0b5;
+  font-weight: 600;
+}
+
+.m-fit-kit {
+  padding: 18px;
+  border: 2px solid var(--m-color-jade);
+  border-radius: 18px;
+  background: var(--m-color-surface);
+}
+
+.m-fit-kit + .m-fit-kit {
+  margin-top: 12px;
+}
+
+.m-fit-kit__eyebrow {
+  margin: 0;
+  color: var(--m-color-jade);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.m-fit-kit h3 {
+  margin: 4px 0 8px;
+}
+
+.m-fit-kit__items {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.m-fit-kit__items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--m-color-border);
+  font-size: 0.92rem;
+}
+
+.m-fit-kit__line {
+  color: var(--m-color-muted);
+  white-space: nowrap;
+}
+
+.m-fit-kit__price {
+  margin: 6px 0 0;
+  font-size: 1.35rem;
+}
+
+.m-fit-kit__price s {
+  color: var(--m-color-muted);
+  font-size: 1rem;
+}
+
+.m-fit-kit__save {
+  margin: 2px 0 8px;
+  color: var(--m-color-jade);
+  font-weight: 700;
+}
+
+.m-fit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.m-fit-side {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 12px;
+}
+
+.m-fit-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.m-fit-tab {
+  padding: 8px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface);
+  color: var(--m-color-text);
+  cursor: pointer;
+}
+
+.m-fit-tab span {
+  margin-left: 4px;
+  color: var(--m-color-muted);
+  font-size: 0.85rem;
+}
+
+.m-fit-tab--on {
+  border-color: #0f1a24;
+  background: #0f1a24;
+  color: #fff;
+}
+
+.m-fit-tab--on span {
+  color: #9fb3c3;
+}
+
+.m-fit-section {
+  margin-bottom: 22px;
+}
+
+.m-fit-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.m-fit-section__head h2 {
+  margin: 0 0 8px;
+}
+
+.m-fit-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.m-fit-tag {
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.m-fit-tag small {
+  font-weight: 400;
+}
+
+.m-fit-tag__more {
+  display: block;
+  margin-top: 2px;
+}
+
+.m-fit-tag--fits {
+  background: var(--m-color-success-soft, #e3f6ee);
+  color: #0d6b47;
+}
+
+.m-fit-tag--note {
+  background: var(--m-color-amber-soft, #fff4dc);
+  color: var(--m-color-amber-text, #8a5a00);
+}
+
+.m-fit-tag--nofit {
+  background: #fde8e8;
+  color: var(--m-color-danger, #b42318);
+}
+
+.m-fit-tag--unknown {
+  background: var(--m-color-bg);
+  color: var(--m-color-muted);
+}
+
+.m-fit-know h3,
+.m-fit-how h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.m-fit-know dl {
+  margin: 0 0 10px;
+}
+
+.m-fit-know dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--m-color-border);
+  font-size: 0.88rem;
+}
+
+.m-fit-know dd {
+  margin: 0;
+  color: #0d6b47;
+  font-weight: 600;
+  text-align: right;
+}
+
+.m-fit-know dd.m-fit-know__missing {
+  color: var(--m-color-amber-text, #8a5a00);
+}
+
+.m-fit-how {
+  padding: 18px;
+  border-radius: 16px;
+  background: #0f1a24;
+  color: #f3f6f8;
+}
+
+.m-fit-how ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
+.m-fit-how li + li {
+  margin-top: 6px;
+}
+
+.m-fit-teaser {
+  margin: 16px 0;
+}
+
+.m-fit-teaser h2 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+
+.m-fit-teaser__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-fit-teaser__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 12px;
+  color: var(--m-color-text);
+  text-decoration: none;
+}
+
+.m-fit-teaser__item span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+
+.m-fit-teaser__item small {
+  color: var(--m-color-muted);
+}
+
+.m-fit-teaser__price {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.m-fit-teaser__credit {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--m-color-success-soft, #e3f6ee);
+  color: #0d6b47;
+  font-weight: 600;
+}
+
+.m-fit-teaser__credit small {
+  display: block;
+  color: var(--m-color-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 860px) {
+  .m-fit-top,
+  .m-fit-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .m-fit-side {
+    position: static;
+  }
+
+  .m-fit-car {
+    flex-direction: column;
+  }
+
+  .m-fit-car__media {
+    flex-basis: 140px;
+  }
+}
+
+/* Con un carro elegido, el formulario manual queda plegado para que el carro y el kit se vean primero. */
+.m-fit-pick__more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--m-color-primary, #007f75);
+  padding: 4px 0;
+}
+.m-fit-pick__more[open] > summary {
+  margin-bottom: 12px;
+}

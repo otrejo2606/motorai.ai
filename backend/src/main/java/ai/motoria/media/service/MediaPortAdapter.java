@@ -10,6 +10,7 @@ import ai.motoria.common.port.MediaSnapshot;
 import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.PhotoSlotSnapshot;
 import ai.motoria.common.port.SimilarPhoto;
+import ai.motoria.media.domain.PhotoProtocolCategories;
 import ai.motoria.media.domain.MediaKind;
 import ai.motoria.media.domain.MediaObject;
 import ai.motoria.media.exception.MediaErrorCodes;
@@ -26,9 +27,11 @@ import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +68,9 @@ public class MediaPortAdapter implements MediaPort {
     @Inject
     PerceptualHashService perceptualHashService;
 
+    @ConfigProperty(name = "motoria.media.read-url-ttl", defaultValue = "PT5M")
+    Duration generatedReadUrlTtl;
+
     @ConfigProperty(name = "motoria.media.pdf.max-pages", defaultValue = "10")
     int maxPdfPages;
 
@@ -79,8 +85,10 @@ public class MediaPortAdapter implements MediaPort {
     }
 
     @Override
-    public List<PhotoSlotSnapshot> photoProtocol(String countryCode) {
-        return photoProtocolSlotRepository.listByCountry(countryCode).stream()
+    public List<PhotoSlotSnapshot> photoProtocol(String countryCode, String category) {
+        String kind = PhotoProtocolCategories.normalize(category);
+        return photoProtocolSlotRepository.listByCountry(countryCode, kind == null ? PhotoProtocolCategories.CAR : kind)
+                .stream()
                 .map(mediaMapper::toSnapshot)
                 .toList();
     }
@@ -92,6 +100,81 @@ public class MediaPortAdapter implements MediaPort {
         byte[] content = objectStorage.read(media.getStorageKey(), mediaPolicy.maxSize(media.getKind()));
         mediaAccessService.logAccess(media.getId(), purpose);
         return content;
+    }
+
+    @Override
+    @Transactional
+    public byte[] readPublicCopy(UUID mediaId, String purpose) {
+        MediaObject media = findConfirmed(mediaId);
+        if (media.getPublicKey() == null) {
+            throw new NotFoundException(MediaErrorCodes.MEDIA_NOT_FOUND, "The media has no public copy");
+        }
+        byte[] content = objectStorage.readPublic(media.getPublicKey(), mediaPolicy.maxSize(media.getKind()));
+        mediaAccessService.logAccess(media.getId(), purpose);
+        return content;
+    }
+
+    @Override
+    public String publishPublicImage(String key, byte[] jpeg) {
+        if (key == null || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}") || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid public key");
+        }
+        objectStorage.putPublic(key, jpeg, MediaPolicy.JPEG);
+        return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public String publishPublicFile(String key, byte[] content, String contentType) {
+        checkPublicKey(key);
+        objectStorage.putPublic(key, Objects.requireNonNull(content), Objects.requireNonNull(contentType));
+        return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public String publicFileUrl(String key) {
+        checkPublicKey(key);
+        return objectStorage.publicUrl(key);
+    }
+
+    @Override
+    public void deletePublicFile(String key) {
+        checkPublicKey(key);
+        objectStorage.deletePublic(key);
+    }
+
+    private static void checkPublicKey(String key) {
+        if (key == null || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}") || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid public key");
+        }
+    }
+
+    @Override
+    public void storeGeneratedFile(String key, byte[] content, String contentType) {
+        objectStorage.putPrivate(generatedKey(key), Objects.requireNonNull(content), Objects.requireNonNull(contentType));
+    }
+
+    @Override
+    public byte[] readGeneratedFile(String key, long maxBytes) {
+        return objectStorage.read(generatedKey(key), maxBytes);
+    }
+
+    @Override
+    public MediaReadUrl generatedFileReadUrl(String key) {
+        PresignedUrl presigned = objectStorage.presignRead(generatedKey(key), generatedReadUrlTtl);
+        return new MediaReadUrl(null, presigned.url(), presigned.expiresAt());
+    }
+
+    @Override
+    public void deleteGeneratedFile(String key) {
+        objectStorage.delete(generatedKey(key));
+    }
+
+    private static String generatedKey(String key) {
+        if (key == null || !key.startsWith("generated/") || !key.matches("[a-z0-9][a-z0-9/_.-]{0,200}")
+                || key.contains("..")) {
+            throw new IllegalArgumentException("Invalid generated file key");
+        }
+        return key;
     }
 
     /**

@@ -15,6 +15,7 @@ import ai.motoria.notary.repository.NotaryApplicationRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,9 @@ public class TransferViews {
 
     @Inject
     NotarySettings settings;
+
+    @Inject
+    CaseParties caseParties;
 
     public List<TransferResponse> forParty(List<TransferRequest> transfers, UUID viewerId) {
         Lookups lookups = new Lookups();
@@ -83,26 +87,51 @@ public class TransferViews {
 
     private TransferResponse forNotary(TransferRequest transfer, Lookups lookups) {
         String version = settings.transferConsentVersion();
-        TransferContactResponse buyer = transfer.hasConsent(TransferParty.BUYER, version)
-                ? contact(transfer.getBuyerId()) : null;
-        TransferContactResponse seller = transfer.hasConsent(TransferParty.SELLER, version)
-                ? contact(transfer.getSellerId()) : null;
+        TransferContactResponse buyer = notaryContact(transfer, TransferParty.BUYER, version);
+        TransferContactResponse seller = notaryContact(transfer, TransferParty.SELLER, version);
         return build(transfer, NOTARY, buyer, seller, List.copyOf(transfer.getStatus().notaryMoves()), lookups);
     }
 
     private TransferResponse forBackoffice(TransferRequest transfer, Lookups lookups) {
-        return build(transfer, MOTORIA, contact(transfer.getBuyerId()), contact(transfer.getSellerId()), List.of(),
-                lookups);
+        return build(transfer, MOTORIA, backofficeContact(transfer, TransferParty.BUYER),
+                backofficeContact(transfer, TransferParty.SELLER), List.of(), lookups);
+    }
+
+    /**
+     * The notary sees a party's contact only with that party's consent in force. In an external file
+     * (add-tramite-notarial-externo) the contact is the one the notary declared, visible to them also while the party
+     * has not entered the file.
+     */
+    private TransferContactResponse notaryContact(TransferRequest transfer, TransferParty party, String version) {
+        if (transfer.isExternal()) {
+            return CaseParties.visibleToNotary(transfer, party, version)
+                    ? caseParties.declared(transfer, party).map(CaseParties::contact).orElse(null) : null;
+        }
+        return transfer.hasConsent(party, version) ? contact(transfer.partyUserId(party)) : null;
+    }
+
+    private TransferContactResponse backofficeContact(TransferRequest transfer, TransferParty party) {
+        if (transfer.isExternal()) {
+            return caseParties.declared(transfer, party).map(CaseParties::contact).orElse(null);
+        }
+        return contact(transfer.partyUserId(party));
     }
 
     private TransferResponse build(TransferRequest transfer, String viewerRole, TransferContactResponse buyerContact,
                                    TransferContactResponse sellerContact, List<TransferStatus> moves,
                                    Lookups lookups) {
-        String title = lookups.titles.computeIfAbsent(transfer.getListingId(),
-                id -> listingSalePort.findSale(id).map(TransferViews::titleOf).orElse(""));
+        String title = transfer.isExternal() ? CaseParties.vehicleTitle(transfer)
+                : lookups.titles.computeIfAbsent(transfer.getListingId(),
+                        id -> listingSalePort.findSale(id).map(TransferViews::titleOf).orElse(""));
         TransferNotaryResponse notary = transfer.getNotaryApplicationId() == null ? null
                 : lookups.notaries.computeIfAbsent(transfer.getNotaryApplicationId(),
-                        id -> applicationRepository.findByIdOptional(id).map(TransferViews::notaryOf).orElse(null));
+                        id -> applicationRepository.findByIdOptional(id)
+                                .map(application -> notaryOf(application, settings.today())).orElse(null));
+        if (notary != null && notary.frozen() && !TransferStatus.OPEN.contains(transfer.getStatus())) {
+            // A closed file is not frozen: nothing is left to reassign.
+            notary = new TransferNotaryResponse(notary.applicationId(), notary.fullName(), notary.officeName(),
+                    notary.officeProvince(), notary.professionalPhone(), notary.professionalEmail(), false);
+        }
         String currentVersion = settings.transferConsentVersion();
         return new TransferResponse(
                 transfer.getId(),
@@ -130,7 +159,9 @@ public class TransferViews {
                 moves,
                 currentVersion,
                 transfer.getStatusChangedAt(),
-                transfer.getCreatedAt());
+                transfer.getCreatedAt(),
+                transfer.getOrigin(),
+                transfer.getExternalPlate());
     }
 
     private TransferContactResponse contact(UUID userId) {
@@ -139,10 +170,11 @@ public class TransferViews {
                 .orElse(null);
     }
 
-    static TransferNotaryResponse notaryOf(NotaryApplication application) {
+    /** {@code frozen}: the notary is suspended or has a lapsed credential, so the backoffice reassigns the file. */
+    static TransferNotaryResponse notaryOf(NotaryApplication application, LocalDate today) {
         return new TransferNotaryResponse(application.getId(), application.getFullName(), application.getOfficeName(),
                 application.getOfficeProvince(), application.getProfessionalPhone(),
-                application.getProfessionalEmail());
+                application.getProfessionalEmail(), !application.inGoodStanding(today));
     }
 
     static String titleOf(ListingSaleSnapshot sale) {

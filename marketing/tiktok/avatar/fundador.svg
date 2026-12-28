@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" role="img" aria-labelledby="fun-title">
+  <title id="fun-title">El fundador de Motoria</title>
+  <!--
+    Caricatura del fundador hecha a partir de su foto (con su permiso). Mismas capas animables que mora.svg:
+    #av-head, #av-eyes (parpadeo, centro en y=300), #av-brows, #av-mouth-closed / #av-mouth-open, #av-hand (gira en 470,640).
+    Rasgos: calvo, anteojos negros gruesos y rectangulares, barba corta canosa, saco beige, camisa vino y pañuelo fucsia.
+  -->
+  <defs>
+    <linearGradient id="fun-jacket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2aa88"/>
+      <stop offset="1" stop-color="#a08664"/>
+    </linearGradient>
+    <linearGradient id="fun-skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecc3a2"/>
+      <stop offset="1" stop-color="#d9a585"/>
+    </linearGradient>
+    <radialGradient id="fun-shine" cx="0.38" cy="0.25" r="0.5">
+      <stop offset="0" stop-color="#fff6ee" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#fff6ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="fun-stubble" width="9" height="9" patternUnits="userSpaceOnUse">
+      <rect width="9" height="9" fill="#8d8781"/>
+      <circle cx="2" cy="2" r="1.6" fill="#5c5650"/>
+      <circle cx="6.5" cy="6" r="1.4" fill="#c9c4bd"/>
+      <circle cx="6" cy="1.5" r="1" fill="#4a453f"/>
+    </pattern>
+  </defs>
+
+  <!-- Torso: saco beige, camisa vino -->
+  <g id="av-body">
+    <path d="M60 760 C 70 585, 165 510, 300 510 C 435 510, 530 585, 540 760 Z" fill="url(#fun-jacket)"/>
+    <path d="M238 512 L300 760 L362 512 Z" fill="#5e1f35"/>
+    <path d="M262 512 L300 585 L338 512 Z" fill="#4a1629"/>
+    <!-- cuello de la camisa -->
+    <path d="M250 508 L300 572 L272 590 L236 530 Z" fill="#6e2640"/>
+    <path d="M350 508 L300 572 L328 590 L364 530 Z" fill="#6e2640"/>
+    <!-- botones -->
+    <circle cx="300" cy="640" r="5" fill="#3a0f1f"/>
+    <circle cx="300" cy="712" r="5" fill="#3a0f1f"/>
+    <!-- solapas -->
+    <path d="M228 516 L300 700 L250 720 L190 560 Z" fill="#9c8261"/>
+    <path d="M372 516 L300 700 L350 720 L410 560 Z" fill="#9c8261"/>
+    <!-- bolsillo con pañuelo fucsia -->
+    <rect x="388" y="642" width="92" height="12" rx="4" fill="#8e7454"/>
+    <path d="M396 644 L410 606 L424 630 L440 600 L452 628 L470 610 L474 644 Z" fill="#b3135c"/>
+    <path d="M410 606 L424 630 L432 644 L404 644 Z" fill="#8a0d46"/>
+    <!-- gafete de verificado -->
+    <g id="fun-badge" transform="translate(178 640) scale(0.85)">
+      <rect x="-42" y="-30" width="84" height="60" rx="12" fill="#ffffff"/>
+      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#C6F632"/>
+      <path d="M-30 -2 V-18 l9 10 l9 -10 V-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="21" cy="-9" r="13" fill="#007F75"/>
+      <path d="M14 -9 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="-36" y="13" width="72" height="6" rx="3" fill="#dde3ee"/>
+    </g>
+  </g>
+
+  <!-- Mano que saluda (rota desde la muñeca) -->
+  <g id="av-hand" transform="rotate(0 470 600)">
+    <path d="M505 760 C 505 690, 482 640, 470 600" fill="none" stroke="#a08664" stroke-width="62" stroke-linecap="round"/>
+    <g transform="translate(470 560)">
+      <rect x="-36" y="-40" width="72" height="76" rx="30" fill="url(#fun-skin)"/>
+      <rect x="-32" y="-90" width="15" height="58" rx="7.5" fill="url(#fun-skin)"/>
+      <rect x="-14" y="-100" width="15" height="68" rx="7.5" fill="url(#fun-skin)"/>
+      <rect x="4" y="-96" width="15" height="64" rx="7.5" fill="url(#fun-skin)"/>
+      <rect x="21" y="-82" width="14" height="52" rx="7" fill="url(#fun-skin)"/>
+      <rect x="-58" y="-26" width="15" height="44" rx="7.5" transform="rotate(-38 -50 -4)" fill="url(#fun-skin)"/>
+    </g>
+  </g>
+
+  <!-- Cabeza -->
+  <g id="av-head">
+    <!-- cuello -->
+    <rect x="256" y="440" width="88" height="84" rx="34" fill="#d39d7c"/>
+    <!-- orejas -->
+    <ellipse cx="178" cy="312" rx="24" ry="36" fill="#d9a585"/>
+    <ellipse cx="422" cy="312" rx="24" ry="36" fill="#d9a585"/>
+    <ellipse cx="180" cy="312" rx="11" ry="20" fill="#c48a6a"/>
+    <ellipse cx="420" cy="312" rx="11" ry="20" fill="#c48a6a"/>
+    <!-- cabeza calva, cara ancha -->
+    <path d="M300 118 C 392 118, 428 200, 424 300 C 420 405, 372 478, 300 478 C 228 478, 180 405, 176 300 C 172 200, 208 118, 300 118 Z" fill="url(#fun-skin)"/>
+    <ellipse cx="275" cy="190" rx="80" ry="58" fill="url(#fun-shine)"/>
+    <!-- barba corta canosa: mejillas, mandibula y chivo -->
+    <path d="M182 330 C 186 410, 232 478, 300 480 C 368 478, 414 410, 418 330 C 404 372, 386 392, 360 402 C 340 380, 320 372, 300 374 C 280 372, 260 380, 240 402 C 214 392, 196 372, 182 330 Z" fill="url(#fun-stubble)" opacity="0.55"/>
+    <!-- chivo mas oscuro alrededor de la boca -->
+    <path d="M246 392 C 244 430, 262 466, 300 470 C 338 466, 356 430, 354 392 C 340 404, 330 440, 300 442 C 270 440, 260 404, 246 392 Z" fill="url(#fun-stubble)" opacity="0.95"/>
+    <!-- bigote -->
+    <path d="M252 386 C 268 370, 288 368, 300 376 C 312 368, 332 370, 348 386 C 332 382, 316 384, 300 388 C 284 384, 268 382, 252 386 Z" fill="#6b655f"/>
+    <!-- cejas gruesas -->
+    <g id="av-brows" fill="none" stroke="#3b2c24" stroke-width="12" stroke-linecap="round">
+      <path d="M220 250 Q 248 236 280 246"/>
+      <path d="M320 246 Q 352 236 380 250"/>
+    </g>
+    <!-- ojos (un poco caidos, mirada tranquila) -->
+    <g id="av-eyes">
+      <g>
+        <ellipse cx="252" cy="300" rx="19" ry="17" fill="#ffffff"/>
+        <circle cx="254" cy="303" r="11" fill="#4a3426"/>
+        <circle cx="254" cy="303" r="5.5" fill="#0B1E27"/>
+        <circle cx="258" cy="298" r="3.5" fill="#ffffff"/>
+        <path d="M232 292 Q 252 280 272 292" fill="none" stroke="#b98063" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g>
+        <ellipse cx="348" cy="300" rx="19" ry="17" fill="#ffffff"/>
+        <circle cx="346" cy="303" r="11" fill="#4a3426"/>
+        <circle cx="346" cy="303" r="5.5" fill="#0B1E27"/>
+        <circle cx="350" cy="298" r="3.5" fill="#ffffff"/>
+        <path d="M328 292 Q 348 280 368 292" fill="none" stroke="#b98063" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </g>
+    <!-- anteojos negros gruesos rectangulares -->
+    <g fill="none" stroke="#111111" stroke-linejoin="round">
+      <rect x="206" y="262" width="88" height="70" rx="12" stroke-width="13"/>
+      <rect x="306" y="262" width="88" height="70" rx="12" stroke-width="13"/>
+      <path d="M294 284 Q 300 278 306 284" stroke-width="10"/>
+      <path d="M206 276 L180 284" stroke-width="10"/>
+      <path d="M394 276 L420 284" stroke-width="10"/>
+    </g>
+    <g fill="#d8d8d8">
+      <rect x="208" y="266" width="4" height="12" rx="2"/>
+      <rect x="388" y="266" width="4" height="12" rx="2"/>
+    </g>
+    <rect x="214" y="270" width="72" height="54" rx="8" fill="#C9E7E2" opacity="0.12"/>
+    <rect x="314" y="270" width="72" height="54" rx="8" fill="#C9E7E2" opacity="0.12"/>
+    <!-- nariz -->
+    <path d="M300 320 Q 294 346 284 356 Q 300 368 316 356" fill="none" stroke="#b47a5c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- boca -->
+    <g id="av-mouth-closed">
+      <path d="M268 410 Q 300 428 332 410" fill="none" stroke="#7a3a32" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <g id="av-mouth-open" style="display:none">
+      <path d="M266 404 Q 300 402 334 404 Q 330 448 300 450 Q 270 448 266 404 Z" fill="#5a1d16"/>
+      <path d="M274 405 L326 405 L323 416 L277 416 Z" fill="#ffffff"/>
+      <ellipse cx="300" cy="438" rx="18" ry="8" fill="#e06a5a"/>
+    </g>
+  </g>
+</svg>

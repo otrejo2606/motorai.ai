@@ -1,0 +1,18 @@
+TARJETA DE INSPECCIÓN TÉCNICA VEHICULAR (TIVE)   No 001-10122026-0000404   Pag: 1 de 1
+Matrícula: TVE404
+No. de Chasis - Código VIN: 9ZZTVE04MGR000404 / 9ZZTVE04MGR000404
+Marca: MITSUBISHI     Estilo: MONTERO SPORT
+Modelo: GLS        Año Modelo: 2012
+Odómetro anterior: 190.050 Km     Odómetro actual: 203.700 Km
+Fecha de inspección y hora: 10/12/2026 3:30:00 p. m.
+Fecha máxima de reinspección: 09/01/2027
+Válida hasta: ----
+INFORME DEL VEHÍCULO SEGÚN LOS PUNTOS INDICADOS EN EL MANUAL DE PROCEDIMIENTO DE INSPECCIÓN
+Código   Descripción   Calificación
+6.2 Dirección (6.2.1) Holgura excesiva en las rótulas de dirección   MUY GRAVE
+5.1 Frenos (5.1.2) Fuga de líquido de frenos en el circuito trasero   GRAVE
+MEDICIONES
+Alin. DESVIO LATERAL=9m/km
+OBSERVACIONES
+Resultado revisión: Desfavorable
+Tipo de Servicio (inspección): Reinspección

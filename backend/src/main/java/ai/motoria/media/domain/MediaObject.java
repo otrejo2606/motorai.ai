@@ -162,6 +162,36 @@ public class MediaObject extends AuditableEntity {
         this.confirmedAt = now;
     }
 
+    /**
+     * Moves a confirmed original to the key it is read from from now on (audit M1): no presigned upload URL covers it,
+     * so the validated content cannot be replaced after the confirmation.
+     */
+    public void relocateOriginal(String confirmedKey) {
+        if (status != MediaStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a confirmed original is relocated, the media is " + status);
+        }
+        this.storageKey = Objects.requireNonNull(confirmedKey);
+    }
+
+    /**
+     * The stored object was replaced by a re-encoded copy without metadata (security audit S2): type, size and hash
+     * describe what is stored and served from now on, not what was uploaded.
+     */
+    public void replaceStoredContent(String contentType, long sizeBytes, String sha256, String captureMetadata) {
+        if (status != MediaStatus.CONFIRMED) {
+            throw new IllegalStateException("Only a confirmed media is re-encoded, the media is " + status);
+        }
+        this.contentType = Objects.requireNonNull(contentType);
+        this.sizeBytes = sizeBytes;
+        this.sha256 = Objects.requireNonNull(sha256);
+        this.captureMetadata = captureMetadata;
+    }
+
+    /** Capture metadata is a note of the server about the object; it is never taken from the client. */
+    public void annotateCaptureMetadata(String captureMetadata) {
+        this.captureMetadata = captureMetadata;
+    }
+
     public void attachPublicCopy(String publicKey) {
         this.publicKey = Objects.requireNonNull(publicKey);
         this.visibility = MediaVisibility.PUBLIC;

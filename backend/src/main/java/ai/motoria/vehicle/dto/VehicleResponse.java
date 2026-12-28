@@ -12,7 +12,9 @@ import java.util.UUID;
  * Seller view of a vehicle (design D9, D9.1). Owner data, VIN and engine number are not included.
  *
  * @param registryRequestFee fee of "que Motoria lo obtenga" from configuration; null while not configured
- * @param ownerMatch         registry owner compared with the caller's verified identity number
+ * @param ownerMatch         registry owner compared with the caller's verified identity number; null in the minimal view
+ * @param registryDataVisible false in the minimal view (P1/R1): a claimant who did not produce the current registry
+ *                           data and is not its verified owner gets only id, country, plate and status
  */
 public record VehicleResponse(
         UUID id,
@@ -28,5 +30,6 @@ public record VehicleResponse(
         List<EncumbranceResponse> encumbrances,
         FeeResponse registryRequestFee,
         boolean registryRequestOpen,
-        OwnershipMatch ownerMatch) {
+        OwnershipMatch ownerMatch,
+        boolean registryDataVisible) {
 }

@@ -92,13 +92,20 @@ export function RangeSlider({
     onChange(low, next);
   };
 
+  // Un control puede empujar al otro: si los dos quedan en el mismo punto, el de arriba no deja atrapado al de abajo.
   const onLowSlider = (value: number) => {
-    const next = Math.min(value, highValue);
-    onChange(next <= min ? null : next, high);
+    if (value > highValue) {
+      onChange(value, value >= span ? null : value);
+      return;
+    }
+    onChange(value <= min ? null : value, high);
   };
   const onHighSlider = (value: number) => {
-    const next = Math.max(value, lowValue);
-    onChange(low, next >= span ? null : next);
+    if (value < lowValue) {
+      onChange(value <= min ? null : value, value);
+      return;
+    }
+    onChange(low, value >= span ? null : value);
   };
 
   const summary =

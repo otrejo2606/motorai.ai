@@ -1,0 +1,25 @@
+# Tareas · add-sello-trust-verified
+
+- [x] V72: columnas `seal_*` en `listing.listing`, CHECK de fechas, índice parcial de candidatos y tipo de aviso `TRUST_SEAL_EXPIRED`
+- [x] Dominio: `TrustSealPolicy`, `TrustSealStamp`, `TrustSealEvidence`, `TrustSeal`, `TrustSealStatus`; evidencia en `Listing` y cálculo al leer
+- [x] `SealFindingPolicy` y puerto `TrustSealEvidencePort` (inspection): IA, mecánica, críticos y observaciones
+- [x] `TrustSealService` (registro + inspecciones detrás de un certificado vigente) y aviso único al vendedor
+- [x] `TrustSealJob` cada hora; duraciones configurables (`motoria.trust-seal.*`)
+- [x] API: `trustSeal` en resumen y detalle del anuncio, en la verificación pública del certificado; refresco en el backoffice
+- [x] Portal: distintivo con tooltip en la tarjeta, panel con las tres revisiones en el detalle
+- [x] Backoffice: estado en la bandeja de anuncios, panel y «Recalcular sello» en la revisión
+- [x] i18n es/en, cobertura de enums y sincronía `TRUST_SEAL_STATUSES`
+- [x] Pruebas: cada vencimiento, revisión faltante, alerta crítica, observación menor, aviso único (backend) y ayudas del portal (vitest)
+- [x] D7: estado `SUSPENDED` (reemplaza a `BLOCKED`) con motivos `VIN_MISMATCH`, `MECHANICAL_RISK`, `REGISTRY_IMPEDIMENT`, `NEW_DAMAGE`, `CRITICAL_ALERT`
+- [x] V80: suspensión, códigos levantados, nota y autor de la reactivación y del reporte de daño; índice de la cola
+- [x] Señales de la última inspección de cada modalidad (VIN, riesgo mecánico con lista de chequeo `CAP_LEVEL`, daños nuevos frente a la anterior de la misma modalidad)
+- [x] VIN de la foto del anuncio y titularidad que no coincide como motivos
+- [x] Backoffice: cola «Sellos suspendidos» (`/trust-seals`, también en el inicio), reportar daño nuevo y levantar con nota en la revisión del anuncio
+- [x] Aviso único al vendedor cuando se suspende
+- [x] Texto del sello: describe la evidencia a una fecha, sin garantizar el estado futuro ni la ausencia de accidentes
+- [x] D8: módulos con fecha, fuente y tono (verde, ámbar, rojo, gris con texto) en la ficha, el informe de inspección y el informe compartible; tokens ámbar AA en `packages/ui`
+- [x] D9: portada «Conozca el carro antes de comprarlo.», tres puntos de entrada y metadatos SEO/OG; revisada en 390 px y escritorio
+- [x] Pruebas: cada motivo de suspensión, reactivación por revisión y por el backoffice, rayón que no suspende, cola y acciones REST (backend); módulos y componente (vitest)
+- [ ] Cierre notarial como módulo en la ficha cuando la vista pública tenga el estado del traspaso (firma, presentación, inscripción)
+- [ ] Renovación de la consulta registral cada 7 días (decisión del dueño sobre quién paga la consulta; ver design D10)
+- [ ] Robo como alerta crítica cuando el registro lo exponga

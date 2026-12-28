@@ -55,4 +55,29 @@ public class MediaObjectRepository implements PanacheRepositoryBase<MediaObject,
                 .page(0, limit)
                 .list();
     }
+
+    private static final String NOT_SANITIZED = "status = :status and kind = :kind and (captureMetadata is null"
+            + " or (captureMetadata not like :sanitized and captureMetadata not like :failed))";
+    private static final String NOT_SANITIZED_OR_FAILED = "status = :status and kind = :kind and (captureMetadata is null"
+            + " or captureMetadata not like :sanitized)";
+    private static final String SANITIZED_MARK = "%\"sanitized\":true%";
+    private static final String FAILED_MARK = "%\"sanitizeFailed\":true%";
+
+    /**
+     * Confirmed photos of the given kind whose stored object is still the uploaded original (no "sanitized" mark in
+     * capture_metadata) and that were not already tried without success, oldest first (security audit S2).
+     */
+    public List<MediaObject> listNotSanitized(MediaKind kind, int limit) {
+        return find(NOT_SANITIZED, Sort.ascending("confirmedAt"),
+                Parameters.with("status", MediaStatus.CONFIRMED).and("kind", kind)
+                        .and("sanitized", SANITIZED_MARK).and("failed", FAILED_MARK))
+                .page(0, limit)
+                .list();
+    }
+
+    /** Photos still stored as uploaded, the ones that failed included. */
+    public long countNotSanitized(MediaKind kind) {
+        return count(NOT_SANITIZED_OR_FAILED,
+                Parameters.with("status", MediaStatus.CONFIRMED).and("kind", kind).and("sanitized", SANITIZED_MARK));
+    }
 }

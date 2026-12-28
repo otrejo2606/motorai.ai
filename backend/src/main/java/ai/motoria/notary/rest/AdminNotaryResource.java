@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.domain.AlertFilter;
@@ -61,6 +62,7 @@ public class AdminNotaryResource {
         return notaryReviewService.detail(applicationId);
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/credentials/{credential}")
     public AdminNotaryDetailResponse verifyCredential(@PathParam("applicationId") UUID applicationId,
@@ -69,6 +71,7 @@ public class AdminNotaryResource {
         return notaryReviewService.verifyCredential(applicationId, credential, request.verified());
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/documents/{type}/review")
     public AdminNotaryDetailResponse reviewDocument(@PathParam("applicationId") UUID applicationId,
@@ -84,12 +87,14 @@ public class AdminNotaryResource {
         return notaryReviewService.viewDocument(applicationId, type);
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/approve")
     public AdminNotaryDetailResponse approve(@PathParam("applicationId") UUID applicationId) {
         return notaryReviewService.approve(applicationId);
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/reject")
     public AdminNotaryDetailResponse reject(@PathParam("applicationId") UUID applicationId,
@@ -97,6 +102,7 @@ public class AdminNotaryResource {
         return notaryReviewService.reject(applicationId, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/request-changes")
     public AdminNotaryDetailResponse requestChanges(@PathParam("applicationId") UUID applicationId,
@@ -104,6 +110,7 @@ public class AdminNotaryResource {
         return notaryReviewService.requestChanges(applicationId, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/suspend")
     public AdminNotaryDetailResponse suspend(@PathParam("applicationId") UUID applicationId,
@@ -111,6 +118,7 @@ public class AdminNotaryResource {
         return notaryReviewService.suspend(applicationId, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/{applicationId}/reinstate")
     public AdminNotaryDetailResponse reinstate(@PathParam("applicationId") UUID applicationId,

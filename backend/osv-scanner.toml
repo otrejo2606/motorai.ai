@@ -1,0 +1,13 @@
+# Avisos aceptados por osv-scanner (job «dependencies» de .github/workflows/ci.yml).
+# Cada excepción vence en ignoreUntil: al vencer, el CI vuelve a fallar y hay que revisarla de nuevo.
+# Análisis completo: backend/SECURITY-DEPENDENCIES.md, sección «Vulnerabilidades residuales».
+
+[[IgnoredVulns]]
+id = "GHSA-rcgg-9c38-7xpx"
+ignoreUntil = 2027-03-31
+reason = "opentelemetry-api 1.44.1 (CVE-2026-45292, baggage). No aplica: quarkus.otel.propagators=tracecontext, el propagador de baggage no se ejecuta. Ninguna versión de Quarkus trae opentelemetry 1.62 o superior y forzarlo rompe el arranque (SECURITY-DEPENDENCIES.md)."
+
+[[IgnoredVulns]]
+id = "GHSA-ccrj-gw8r-854m"
+ignoreUntil = 2027-03-31
+reason = "opentelemetry-api 1.44.1 (CVE-2026-118259, tracestate). Mitigado: Caddy (deploy/prod/Caddyfile) y nginx (frontend/nginx/default.conf) eliminan traceparent y tracestate de las peticiones de Internet. Ninguna versión de Quarkus trae opentelemetry 1.67 o superior y forzarlo rompe el arranque (SECURITY-DEPENDENCIES.md)."

@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "anonymous",
+      "actions": ["Read:motoria-public"]
+    },
+    {
+      "name": "motoria",
+      "credentials": [{ "accessKey": "motoria", "secretKey": "motoria-demo-s3" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

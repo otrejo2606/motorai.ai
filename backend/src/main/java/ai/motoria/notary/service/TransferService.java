@@ -9,6 +9,7 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.persistence.UniqueViolations;
 import ai.motoria.common.port.AppointmentPort;
 import ai.motoria.common.port.AppointmentSnapshot;
+import ai.motoria.common.port.ListingContactGates;
 import ai.motoria.common.port.ListingSalePort;
 import ai.motoria.common.port.ListingSaleSnapshot;
 import ai.motoria.common.security.CurrentUser;
@@ -57,6 +58,16 @@ public class TransferService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    CaseFeesService caseFees;
+
+    @Inject
+    CaseParties caseParties;
+
+    /** add-gama-alta-coleccion: «Solo compradores verificados». */
+    @Inject
+    ListingContactGates contactGates;
+
     /**
      * Rules:
      * <ul>
@@ -85,11 +96,16 @@ public class TransferService {
             throw alreadyRequested();
         }
         TransferParty party = userId.equals(appointment.buyerId()) ? TransferParty.BUYER : TransferParty.SELLER;
+        if (contactGates != null) {
+            // «Solo compradores verificados»: the buyer of the transfer must be verified, whoever asks for it.
+            contactGates.requireBuyerAllowed(sale.listingId(), appointment.buyerId());
+        }
         TransferRequest transfer = TransferRequest.request(new TransferRequest.Sale(
                         sale.countryCode(), sale.listingId(), appointment.vehicleId(), appointment.appointmentId(),
                         appointment.sellerId(), appointment.buyerId(), sale.transferCostPayer(), sale.price(),
                         sale.currency()),
                 party, userId.toString(), now);
+        transfer.numberCase(transferRepository.nextCaseNumber(settings.today().getYear()));
         if (Boolean.TRUE.equals(request.shareContactWithNotary())) {
             transfer.grantConsent(party, currentConsentVersion(request.consentVersion()), now);
         }
@@ -141,7 +157,12 @@ public class TransferService {
     public TransferResponse cancel(UUID transferId, String reason) {
         UUID userId = currentUser.id();
         TransferRequest transfer = findForParty(transferId, userId);
+        transferRepository.lockForUpdate(transfer);
         transfer.cancel(reason, false, userId.toString(), Instant.now());
+        caseFees.refundOnCancel(transfer, userId.toString(), transfer.partyOf(userId).name());
+        if (transfer.isExternal()) {
+            caseParties.forgetUnlinked(transfer);
+        }
         return views.forParty(transfer, userId);
     }
 

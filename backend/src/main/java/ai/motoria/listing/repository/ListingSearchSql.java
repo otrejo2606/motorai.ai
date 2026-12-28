@@ -1,9 +1,11 @@
 package ai.motoria.listing.repository;
 
+import ai.motoria.common.domain.GeoPoint;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.ListingFacetGroup;
 import ai.motoria.listing.domain.ListingFilter;
 import ai.motoria.listing.domain.ListingSort;
+import ai.motoria.listing.domain.SearchOrigin;
 import ai.motoria.listing.domain.TrustLevel;
 import ai.motoria.listing.domain.VehicleFeature;
 
@@ -53,6 +55,32 @@ public final class ListingSearchSql {
             new int[] {0xE1, 0xE9, 0xED, 0xF3, 0xFA, 0xFC, 0xF1, 0xE0, 0xE8, 0xEC, 0xF2, 0xF9}, 0, 12);
     static final String ACCENT_TO = "aeiouunaeiou";
 
+    /**
+     * Accented letters (upper and lower case) and their plain upper-case letter, for the slug of a text
+     * (add-catalogo-vehiculos, design D6). Code points, so the source stays pure ASCII.
+     */
+    static final String SLUG_FROM = new String(new int[] {
+            0xC1, 0xC0, 0xC2, 0xC4, 0xC3, 0xC5, 0xC9, 0xC8, 0xCA, 0xCB, 0xCD, 0xCC, 0xCE, 0xCF,
+            0xD3, 0xD2, 0xD4, 0xD6, 0xD5, 0xDA, 0xD9, 0xDB, 0xDC, 0xD1, 0xC7,
+            0xE1, 0xE0, 0xE2, 0xE4, 0xE3, 0xE5, 0xE9, 0xE8, 0xEA, 0xEB, 0xED, 0xEC, 0xEE, 0xEF,
+            0xF3, 0xF2, 0xF4, 0xF6, 0xF5, 0xFA, 0xF9, 0xFB, 0xFC, 0xF1, 0xE7}, 0, 50);
+    static final String SLUG_TO = "AAAAAAEEEEIIIIOOOOOUUUUNC" + "AAAAAAEEEEIIIIOOOOOUUUUNC";
+
+    /**
+     * Slug of the brand and of the model text, as {@code VehicleCatalogCodes.slug} builds a code: upper case, accents
+     * removed, every run of other characters turned into one hyphen, hyphens trimmed at both ends.
+     */
+    static final String SLUG_BRAND = "btrim(regexp_replace(translate(upper(coalesce(l.brand, '')), :slugFrom, :slugTo),"
+            + " '[^A-Z0-9]+', '-', 'g'), '-')";
+    static final String SLUG_MODEL = "btrim(regexp_replace(translate(upper(coalesce(l.model, '')), :slugFrom, :slugTo),"
+            + " '[^A-Z0-9]+', '-', 'g'), '-')";
+
+    /** Catalog make of a listing: its code, or the slug of its brand when it has no code (text fallback). */
+    static final String MAKE_KEY = "coalesce(l.catalog_make_code, " + SLUG_BRAND + ")";
+
+    /** Catalog model of a listing: its code, or make and slug of its model text when it has no code. */
+    static final String MODEL_KEY = "coalesce(l.catalog_model_code, " + MAKE_KEY + " || '.' || " + SLUG_MODEL + ")";
+
     static final String SINGLE_OWNER_JSON = jsonArray(List.of(VehicleFeature.SINGLE_OWNER.name()));
 
     /**
@@ -71,13 +99,54 @@ public final class ListingSearchSql {
     static final String[] CERTIFICATION_FACET_PARAMETERS =
             {"certificationRankAi", "certificationRankPartner", "certificationRankMotoria"};
 
+    /**
+     * Great-circle distance in km between the approximate point of the listing and the buyer's point (haversine,
+     * add-ubicacion-cercania). Null when the listing has no place. Plain SQL functions: no PostGIS.
+     */
+    static final String DISTANCE_KM = "(2 * " + GeoPoint.EARTH_RADIUS_KM + " * asin(least(1, sqrt("
+            + "power(sin(radians(l.approx_latitude - :originLat) / 2), 2)"
+            + " + cos(radians(:originLat)) * cos(radians(l.approx_latitude))"
+            + " * power(sin(radians(l.approx_longitude - :originLng) / 2), 2)))))";
+
+    /**
+     * «A menos de N km»: the bounding box first (cheap, served by ix_listing_published_place), then the exact distance.
+     */
+    static final String RADIUS_CONDITION = " AND l.approx_latitude BETWEEN :originMinLat AND :originMaxLat"
+            + " AND l.approx_longitude BETWEEN :originMinLng AND :originMaxLng AND " + DISTANCE_KM + " <= :originRadiusKm";
+
+    /** Price that orders the search: in colones, hidden for «Precio a consultar» (its place would reveal it). */
+    static final String SORT_PRICE = "CASE WHEN l.price_on_request THEN NULL ELSE l.price_crc END";
+
     private ListingSearchSql() {
+    }
+
+    /**
+     * Column of the price range (audit finding 5, V122): the price of every listing in the currency the buyer chose.
+     * A constant chosen by the currency, never request text; an unknown currency matches nothing.
+     */
+    static String priceColumn(String currency) {
+        if ("USD".equals(currency)) {
+            return "l.price_usd";
+        }
+        return "CRC".equals(currency) ? "l.price_crc" : null;
+    }
+
+    private static void originParameters(SearchOrigin origin, Map<String, Object> parameters) {
+        parameters.put("originLat", origin.point().latitude());
+        parameters.put("originLng", origin.point().longitude());
     }
 
     // ---------- Search ----------
 
     public static Statement searchIds(ListingFilter filter, ListingSort sort) {
         Statement where = where(filter, Set.of());
+        if (sort == ListingSort.DISTANCE && filter.origin() != null) {
+            // add-ubicacion-cercania: nearest first; listings without a place last.
+            Map<String, Object> parameters = new HashMap<>(where.parameters());
+            originParameters(filter.origin(), parameters);
+            return new Statement("SELECT l.id" + FROM_PUBLISHED + where.sql() + " ORDER BY " + DISTANCE_KM
+                    + " ASC NULLS LAST, l.id", parameters);
+        }
         return new Statement("SELECT l.id" + FROM_PUBLISHED + where.sql() + " ORDER BY " + orderBy(sort),
                 where.parameters());
     }
@@ -93,11 +162,16 @@ public final class ListingSearchSql {
             // add-inspeccion-ia-certificacion: certified listings first (served by ix_listing_published_relevance, V25).
             case RELEVANCE -> "l.certification_rank DESC, l.trust_level DESC, l.published_at DESC NULLS LAST, l.id";
             case NEWEST -> "l.published_at DESC NULLS LAST, l.id";
-            case PRICE_ASC -> "l.price ASC, l.id";
-            case PRICE_DESC -> "l.price DESC, l.id";
+            // «Precio a consultar» listings go last, among themselves by id: their place would reveal the price.
+            // Audit finding 5: by the price in colones (V122), so colones and dollars are compared by value. A listing
+            // not normalized yet goes after the priced ones (NULLS LAST in both directions).
+            case PRICE_ASC -> "l.price_on_request, " + SORT_PRICE + " ASC NULLS LAST, l.id";
+            case PRICE_DESC -> "l.price_on_request, " + SORT_PRICE + " DESC NULLS LAST, l.id";
             case YEAR_DESC -> "l.model_year DESC NULLS LAST, l.id";
             case YEAR_ASC -> "l.model_year ASC NULLS LAST, l.id";
             case MILEAGE_ASC -> "l.mileage ASC, l.id";
+            // Without a buyer point there is no distance: the default order (searchIds handles the point).
+            case DISTANCE -> orderBy(ListingSort.RELEVANCE);
         };
     }
 
@@ -140,6 +214,62 @@ public final class ListingSearchSql {
         return new Statement("SELECT min(l.brand), min(l.model), count(*) FILTER (WHERE TRUE" + where.sql() + ")"
                 + FROM_PUBLISHED + " AND lower(l.brand) IN (:facetBrands) AND l.model IS NOT NULL"
                 + " GROUP BY lower(l.brand), lower(l.model) ORDER BY 1, 3 DESC, 2", parameters);
+    }
+
+    /**
+     * Catalog makes with published listings (add-catalogo-vehiculos, design D6): key (code or slug of the brand), one
+     * brand text and the count under the other filters (without make, model and version, so it can be 0). The service
+     * adds the active makes of the catalog without listings, with 0.
+     */
+    public static Statement makeFacet(ListingFilter filter) {
+        Statement where = where(filter,
+                Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL, ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = withSlug(where.parameters());
+        return new Statement("SELECT " + MAKE_KEY + ", min(l.brand), count(*) FILTER (WHERE TRUE" + where.sql() + ")"
+                + FROM_PUBLISHED + " AND (l.catalog_make_code IS NOT NULL OR l.brand IS NOT NULL)"
+                + " GROUP BY 1 ORDER BY 3 DESC, 1", parameters);
+    }
+
+    /**
+     * Catalog models of the chosen makes (alone or through one of their models): make key, model key, one model text
+     * and the count under the other filters (can be 0). Null when no make is chosen.
+     */
+    public static Statement catalogModelFacet(ListingFilter filter) {
+        List<String> makes = filter.selectedMakeCodes();
+        if (makes.isEmpty()) {
+            return null;
+        }
+        Statement where = where(filter,
+                Set.of(ListingFacetGroup.BRAND, ListingFacetGroup.MODEL, ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = withSlug(where.parameters());
+        parameters.put("facetMakes", makes);
+        return new Statement("SELECT " + MAKE_KEY + ", " + MODEL_KEY + ", min(l.model), count(*) FILTER (WHERE TRUE"
+                + where.sql() + ")" + FROM_PUBLISHED + " AND " + MAKE_KEY + " IN (:facetMakes)"
+                + " AND (l.catalog_model_code IS NOT NULL OR l.model IS NOT NULL)"
+                + " GROUP BY 1, 2 ORDER BY 1, 4 DESC, 2", parameters);
+    }
+
+    /**
+     * Versions of the chosen catalog models: code and count under the other filters (without version, can be 0). Only
+     * listings with a version code count: a version has no text fallback. Null when no model is chosen.
+     */
+    public static Statement versionFacet(ListingFilter filter) {
+        if (filter.modelCodes().isEmpty()) {
+            return null;
+        }
+        Statement where = where(filter, Set.of(ListingFacetGroup.VERSION));
+        Map<String, Object> parameters = new HashMap<>(where.parameters());
+        parameters.put("facetModels", filter.modelCodes());
+        return new Statement("SELECT l.catalog_version_code, count(*) FILTER (WHERE TRUE" + where.sql() + ")"
+                + FROM_PUBLISHED + " AND l.catalog_model_code IN (:facetModels) AND l.catalog_version_code IS NOT NULL"
+                + " GROUP BY 1 ORDER BY 2 DESC, 1", parameters);
+    }
+
+    private static Map<String, Object> withSlug(Map<String, Object> parameters) {
+        Map<String, Object> all = new HashMap<>(parameters);
+        all.put("slugFrom", SLUG_FROM);
+        all.put("slugTo", SLUG_TO);
+        return all;
     }
 
     /**
@@ -190,11 +320,23 @@ public final class ListingSearchSql {
         return new Statement(sql.toString(), parameters);
     }
 
-    /** Minimum and maximum price per currency, without the price filter. Rows: currency, min, max, count. */
+    /** Price of a listing in the currency of the row of {@link #priceStats}. */
+    static final String STATS_PRICE = "CASE c.currency WHEN 'CRC' THEN p.price_crc ELSE p.price_usd END";
+
+    /**
+     * Minimum and maximum price in each currency, without the price filter. Rows: currency, min, max, count. Since the
+     * audit finding 5 every row covers the listings of both currencies (each one with its price in the currency of
+     * the row, V122), as the price range does; the count is the number of listings with a public price.
+     */
     public static Statement priceStats(ListingFilter filter) {
         Statement where = where(filter, Set.of(ListingFacetGroup.PRICE));
-        return new Statement("SELECT l.currency, min(l.price), max(l.price), count(*)" + FROM_PUBLISHED + where.sql()
-                + " GROUP BY l.currency ORDER BY l.currency", where.parameters());
+        // The range of the slider never includes a hidden price («Precio a consultar»).
+        return new Statement("SELECT c.currency, min(" + STATS_PRICE + "), max(" + STATS_PRICE + "), count("
+                + STATS_PRICE + ") FROM (SELECT l.price_crc, l.price_usd" + FROM_PUBLISHED
+                + " AND NOT l.price_on_request" + where.sql() + ") p"
+                + " CROSS JOIN (VALUES ('CRC'), ('USD')) AS c(currency)"
+                + " GROUP BY c.currency HAVING count(" + STATS_PRICE + ") > 0 ORDER BY c.currency",
+                where.parameters());
     }
 
     /**
@@ -253,6 +395,10 @@ public final class ListingSearchSql {
         Map<String, Object> parameters = new HashMap<>();
 
         brandAndModel(filter, excluded, sql, parameters);
+        if (!filter.versionCodes().isEmpty() && !excluded.contains(ListingFacetGroup.VERSION)) {
+            sql.append(" AND l.catalog_version_code IN (:versionCodes)");
+            parameters.put("versionCodes", filter.versionCodes());
+        }
         in(filter.provinces(), excluded, ListingFacetGroup.PROVINCE, " AND l.province IN (:provinces)", "provinces",
                 sql, parameters);
         in(filter.fuels(), excluded, ListingFacetGroup.FUEL, " AND l.fuel IN (:fuels)", "fuels", sql, parameters);
@@ -260,6 +406,24 @@ public final class ListingSearchSql {
                 "transmissions", sql, parameters);
         in(filter.drivetrains(), excluded, ListingFacetGroup.DRIVETRAIN, " AND l.drivetrain IN (:drivetrains)",
                 "drivetrains", sql, parameters);
+        if (!filter.categories().isEmpty()) {
+            // Kind of vehicle (add-motos-cuadraciclos): a section of the site, never a facet, so it is always applied.
+            sql.append(" AND l.category IN (:categories)");
+            parameters.put("categories", filter.categories().stream().map(Enum::name).toList());
+        }
+        // Shortcuts of add-atajos-agencia-premium: always applied, never facets. «Premium» is the «Gama alta» segment
+        // of add-gama-alta-coleccion: rules managed in the backoffice, decided by the high-end module.
+        if (filter.premium()) {
+            sql.append(" AND l.high_end");
+        }
+        if (filter.sellerKind() != null) {
+            sql.append(" AND l.seller_kind = :sellerKind");
+            parameters.put("sellerKind", filter.sellerKind().name());
+        }
+        if (filter.stock() != null) {
+            sql.append(" AND l.stock = :stock");
+            parameters.put("stock", filter.stock().name());
+        }
         in(filter.bodyTypes(), excluded, ListingFacetGroup.BODY_TYPE, " AND l.body_type IN (:bodyTypes)", "bodyTypes",
                 sql, parameters);
         in(filter.usages(), excluded, ListingFacetGroup.USAGE, " AND l.vehicle_usage IN (:usages)", "usages", sql,
@@ -283,15 +447,21 @@ public final class ListingSearchSql {
             parameters.put("singleOwnerFeature", SINGLE_OWNER_JSON);
         }
         if (filter.hasPriceRange() && !excluded.contains(ListingFacetGroup.PRICE)) {
-            sql.append(" AND l.currency = :priceCurrency");
-            parameters.put("priceCurrency", filter.currency());
-            if (filter.minPrice() != null) {
-                sql.append(" AND l.price >= :minPrice");
-                parameters.put("minPrice", filter.minPrice());
-            }
-            if (filter.maxPrice() != null) {
-                sql.append(" AND l.price <= :maxPrice");
-                parameters.put("maxPrice", filter.maxPrice());
+            // «Precio a consultar»: a hidden price never answers a price range (it would reveal it).
+            // The range is in the currency the buyer chose and matches listings of both currencies by value.
+            String column = priceColumn(filter.currency());
+            if (column == null) {
+                sql.append(" AND FALSE");
+            } else {
+                sql.append(" AND NOT l.price_on_request");
+                if (filter.minPrice() != null) {
+                    sql.append(" AND ").append(column).append(" >= :minPrice");
+                    parameters.put("minPrice", filter.minPrice());
+                }
+                if (filter.maxPrice() != null) {
+                    sql.append(" AND ").append(column).append(" <= :maxPrice");
+                    parameters.put("maxPrice", filter.maxPrice());
+                }
             }
         }
         if (!excluded.contains(ListingFacetGroup.YEAR)) {
@@ -335,6 +505,18 @@ public final class ListingSearchSql {
             sql.append(CERTIFICATION_CONDITION);
             parameters.put("minCertificationRank", filter.certification().rank());
         }
+        if (filter.origin() != null && filter.origin().hasRadius()) {
+            // add-ubicacion-cercania: always applied, never a facet (like the category).
+            SearchOrigin origin = filter.origin();
+            GeoPoint.BoundingBox box = origin.point().boundingBox(origin.radiusKm());
+            sql.append(RADIUS_CONDITION);
+            originParameters(origin, parameters);
+            parameters.put("originMinLat", box.minLatitude());
+            parameters.put("originMaxLat", box.maxLatitude());
+            parameters.put("originMinLng", box.minLongitude());
+            parameters.put("originMaxLng", box.maxLongitude());
+            parameters.put("originRadiusKm", origin.radiusKm().doubleValue());
+        }
         if (!filter.textTokens().isEmpty() && !excluded.contains(ListingFacetGroup.TEXT)) {
             int tokens = Math.min(filter.textTokens().size(), MAX_TEXT_TOKENS);
             for (int index = 0; index < tokens; index++) {
@@ -354,18 +536,32 @@ public final class ListingSearchSql {
      */
     private static void brandAndModel(ListingFilter filter, Set<ListingFacetGroup> excluded, StringBuilder sql,
                                       Map<String, Object> parameters) {
-        if (excluded.contains(ListingFacetGroup.BRAND) || !filter.hasBrandOrModel()) {
+        if (excluded.contains(ListingFacetGroup.BRAND)
+                || (!filter.hasBrandOrModel() && !filter.hasCatalogMakeOrModel())) {
             return;
         }
         List<String> alternatives = new ArrayList<>();
         if (excluded.contains(ListingFacetGroup.MODEL)) {
             List<String> selected = filter.selectedBrands();
-            if (selected.isEmpty()) {
-                return;
+            if (!selected.isEmpty()) {
+                alternatives.add("lower(l.brand) IN (:selectedBrands)");
+                parameters.put("selectedBrands", selected);
             }
-            alternatives.add("lower(l.brand) IN (:selectedBrands)");
-            parameters.put("selectedBrands", selected);
+            List<String> selectedMakes = filter.selectedMakeCodes();
+            if (!selectedMakes.isEmpty()) {
+                alternatives.add(MAKE_KEY + " IN (:selectedMakeCodes)");
+                parameters.put("selectedMakeCodes", selectedMakes);
+            }
         } else {
+            // Catalog codes (add-catalogo-vehiculos, design D6): the code of the listing, or the slug of its text.
+            if (!filter.makeCodes().isEmpty()) {
+                alternatives.add(MAKE_KEY + " IN (:makeCodes)");
+                parameters.put("makeCodes", filter.makeCodes());
+            }
+            if (!filter.modelCodes().isEmpty()) {
+                alternatives.add(MODEL_KEY + " IN (:modelCodes)");
+                parameters.put("modelCodes", filter.modelCodes());
+            }
             if (!filter.brands().isEmpty()) {
                 alternatives.add("lower(l.brand) IN (:brands)");
                 parameters.put("brands", filter.brands());
@@ -378,6 +574,13 @@ public final class ListingSearchSql {
                 alternatives.add("lower(l.model) IN (:looseModels)");
                 parameters.put("looseModels", filter.looseModels());
             }
+        }
+        if (alternatives.isEmpty()) {
+            return;
+        }
+        if (filter.hasCatalogMakeOrModel()) {
+            parameters.put("slugFrom", SLUG_FROM);
+            parameters.put("slugTo", SLUG_TO);
         }
         sql.append(" AND (").append(String.join(" OR ", alternatives)).append(')');
     }

@@ -77,6 +77,14 @@ class ListingServiceTest {
     @Mock
     CurrentUser currentUser;
 
+    @org.mockito.Spy
+    ListingVehicleViews listingVehicleViews = new ListingVehicleViews();
+
+    @org.junit.jupiter.api.BeforeEach
+    void wireListingVehicleViews() {
+        listingVehicleViews.vehicleRegistryPort = vehicleRegistryPort;
+    }
+
     @InjectMocks
     ListingService listingService;
 
@@ -96,7 +104,7 @@ class ListingServiceTest {
                 "<script>alert('x')</script>Clean description",
                 equipment(List.of("RADIO", "ALARM"), "<b>Winch</b> and snorkel"),
                 true,
-                "VERY_GOOD");
+                "VERY_GOOD", null, null, "101", null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
         ListingResponse expected = listingResponse(sellerId);
 
@@ -138,13 +146,40 @@ class ListingServiceTest {
                 null,
                 equipment(List.of("RADIO"), extra),
                 null,
-                null);
+                null, null, null, "101", null);
 
         InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
 
         assertEquals(ListingErrorCodes.LISTING_FEATURES_EXTRA_TOO_LONG, exception.getCode());
         assertEquals(400, exception.getStatus());
         verify(listingPersistenceService, never()).persistListing(any(), any(), any());
+    }
+
+    @Test
+    void createShouldRequireTheCantonOfANewListing() {
+        CreateListingRequest request = new CreateListingRequest(UUID.randomUUID(), BigDecimal.valueOf(15000), null, 25000,
+                Province.SAN_JOSE, Transmission.MANUAL, null, false, null, null, null, null, null, null, null, "  ", null);
+
+        InvalidRequestException exception = assertThrows(InvalidRequestException.class, () -> listingService.create(request));
+
+        assertEquals(ListingErrorCodes.LISTING_CANTON_REQUIRED, exception.getCode());
+        assertEquals(400, exception.getStatus());
+        assertEquals(List.of("cantonCode"), exception.getDetails());
+        verify(listingPersistenceService, never()).persistListing(any(), any(), any());
+    }
+
+    @Test
+    void createImportedShouldNotRequireTheCanton() {
+        UUID sellerId = UUID.randomUUID();
+        CreateListingRequest request = new CreateListingRequest(UUID.randomUUID(), BigDecimal.valueOf(15000), null, 25000,
+                Province.SAN_JOSE, Transmission.MANUAL, null, false, null, null, null, null, null, null, null);
+        PriceRange priceRange = new PriceRange(BigDecimal.valueOf(14000), BigDecimal.valueOf(16000));
+        ListingResponse expected = listingResponse(sellerId);
+        when(currentUser.id()).thenReturn(sellerId);
+        when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
+        when(listingPersistenceService.persistListing(any(CreateListingRequest.class), eq(sellerId), eq(priceRange))).thenReturn(expected);
+
+        assertSame(expected, listingService.createImported(request));
     }
 
     @Test
@@ -162,7 +197,7 @@ class ListingServiceTest {
                 "Description",
                 null,
                 null,
-                null);
+                null, null, null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         when(aiPriceIntegration.recommendPriceRange(request.price())).thenReturn(priceRange);
         when(listingPersistenceService.applyUpdate(eq(listingId), any(UpdateListingRequest.class), eq(priceRange)))
@@ -190,7 +225,7 @@ class ListingServiceTest {
                 "<div>Updated description</div>",
                 null,
                 false,
-                "FAIR");
+                "FAIR", null, null);
         PriceRange priceRange = new PriceRange(BigDecimal.valueOf(17000), BigDecimal.valueOf(19000));
         ListingResponse expected = listingResponse(UUID.randomUUID());
 
@@ -325,7 +360,9 @@ class ListingServiceTest {
                 null,
                 false,
                 null,
-                null);
+                null,
+                null, null,
+                null, null, null, null, null, null, null, null, null, null, false, null);
     }
 
     private ListingEquipmentRequest equipment(List<String> features, String extra) {

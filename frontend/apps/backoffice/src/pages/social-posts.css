@@ -1,0 +1,173 @@
+/* Piezas para redes sociales (add-promocion-redes). Tokens de @motoria/ui. */
+
+.m-social-filters {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (min-width: 640px) {
+  .m-social-filters {
+    grid-template-columns: repeat(2, minmax(0, 240px));
+  }
+}
+
+.m-social-table td {
+  vertical-align: middle;
+}
+
+.m-social-thumb {
+  display: block;
+  width: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--m-color-primary-soft);
+}
+
+.m-social-thumb--portrait {
+  aspect-ratio: 4 / 5;
+}
+
+.m-social-thumb--vertical {
+  aspect-ratio: 9 / 16;
+}
+
+.m-social-thumb--empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  padding: 4px;
+  color: var(--m-color-muted);
+  font-size: 0.625rem;
+  text-align: center;
+}
+
+.m-social-create {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (min-width: 900px) {
+  .m-social-create {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .m-social-create .m-actions {
+    padding-top: 28px;
+  }
+}
+
+.m-social-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-social-detail {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1024px) {
+  .m-social-detail {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.m-social-detail__side {
+  display: grid;
+  gap: 16px;
+}
+
+.m-social-carousel {
+  display: grid;
+  gap: 12px;
+}
+
+.m-social-frame {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 380px;
+  overflow: hidden;
+  border-radius: var(--m-radius);
+  background: var(--m-color-primary-soft);
+  box-shadow: var(--m-shadow-md);
+}
+
+.m-social-frame--portrait {
+  aspect-ratio: 4 / 5;
+}
+
+.m-social-frame--vertical {
+  aspect-ratio: 9 / 16;
+  max-width: 300px;
+}
+
+.m-social-frame img,
+.m-social-strip__item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-social-carousel__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.m-social-strip {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.m-social-strip__item {
+  display: block;
+  width: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.m-social-strip__item--active {
+  border-color: var(--m-color-primary);
+}
+
+.m-social-strip__item:focus-visible {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-social-caption {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.m-social-subtitle {
+  margin: 12px 0 8px;
+  font-size: 1rem;
+}
+
+.m-social-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}

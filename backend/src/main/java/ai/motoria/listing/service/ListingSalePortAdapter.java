@@ -30,6 +30,24 @@ public class ListingSalePortAdapter implements ListingSalePort {
         return listingRepository.findByIdOptional(listingId).map(ListingSalePortAdapter::toSnapshot);
     }
 
+    @Override
+    @Transactional
+    public boolean sellsVehicle(UUID vehicleId, UUID userId) {
+        if (vehicleId == null || userId == null) {
+            return false;
+        }
+        return !listingRepository.listActiveBySellerAndVehicle(userId, vehicleId).isEmpty();
+    }
+
+    @Override
+    @Transactional
+    public boolean sellsVehicleBeyondDraft(UUID vehicleId, UUID userId) {
+        if (vehicleId == null || userId == null) {
+            return false;
+        }
+        return listingRepository.countBeyondDraftBySellerAndVehicle(userId, vehicleId) > 0;
+    }
+
     static ListingSaleSnapshot toSnapshot(Listing listing) {
         return new ListingSaleSnapshot(
                 listing.getId(),
@@ -44,6 +62,7 @@ public class ListingSalePortAdapter implements ListingSalePort {
                 listing.getPrice(),
                 listing.getCurrency(),
                 listing.isIncludesNotarialTransfer(),
-                listing.getTransferCostPayer());
+                listing.getTransferCostPayer(),
+                listing.isPriceOnRequest());
     }
 }

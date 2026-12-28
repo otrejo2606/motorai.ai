@@ -98,8 +98,9 @@ class RegistryExtractionApplierTest {
     }
 
     @Test
-    void cleanExtractionIsVerifiedWhenAutoApprovalIsOn() {
+    void cleanExtractionIsVerifiedWhenAutoApprovalIsOnOutsideProduction() {
         settings.autoApproveEnabled = true;
+        settings.production = false;
         RegistryExtraction extraction = extraction("ABC123", 0.99);
 
         applier.apply(vehicle.getId(), documentId, extraction);
@@ -107,6 +108,20 @@ class RegistryExtractionApplierTest {
         assertEquals(VehicleStatus.REGISTRY_VERIFIED, vehicle.getStatus());
         verify(vehicleEventProducer).registryCompleted(vehicle);
         verify(registryDocumentReader).recordHumanDecision(eq(extraction.inferenceId()), any(), eq("AUTO_APPROVED"));
+    }
+
+    /** Audit (AI note): the flag cannot approve AI-read documents in production without a registry agreement match. */
+    @Test
+    void autoApprovalFlagIsIgnoredInProduction() {
+        settings.autoApproveEnabled = true;
+        settings.production = true;
+
+        applier.apply(vehicle.getId(), documentId, extraction("ABC123", 0.99));
+
+        assertEquals(ReviewReason.MANUAL_REVIEW_DEFAULT, vehicle.getReviewReason());
+        assertEquals(VehicleStatus.REGISTRY_IN_REVIEW, vehicle.getStatus());
+        verify(vehicleEventProducer, never()).registryCompleted(any());
+        verify(registryDocumentReader, never()).recordHumanDecision(any(), any(), any());
     }
 
     @Test

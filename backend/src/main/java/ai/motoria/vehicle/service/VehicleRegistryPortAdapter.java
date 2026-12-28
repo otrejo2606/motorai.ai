@@ -1,5 +1,6 @@
 package ai.motoria.vehicle.service;
 
+import ai.motoria.vehicle.dto.RegisterVehicleRequest;
 import ai.motoria.common.port.OwnershipMatch;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.common.port.VehicleSnapshot;
@@ -8,6 +9,7 @@ import ai.motoria.vehicle.domain.RegistryDiscrepancy;
 import ai.motoria.vehicle.domain.VehicleAttributeKey;
 import ai.motoria.vehicle.mapper.VehicleMapper;
 import ai.motoria.vehicle.repository.RegistryDiscrepancyRepository;
+import ai.motoria.vehicle.repository.VehicleClaimRepository;
 import ai.motoria.vehicle.repository.VehicleRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -28,15 +30,37 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
     VehicleRepository vehicleRepository;
 
     @Inject
+    VehicleService vehicleService;
+
+    @Inject
     VehicleMapper vehicleMapper;
 
     @Inject
     RegistryDiscrepancyRepository registryDiscrepancyRepository;
 
+    @Inject
+    VehicleRegistryLookupService registryLookupService;
+
+    @Inject
+    VehicleClaimRepository vehicleClaimRepository;
+
     @Override
     @Transactional
     public Optional<VehicleSnapshot> findVehicle(UUID vehicleId) {
         return vehicleRepository.findByIdOptional(vehicleId).map(vehicleMapper::toSnapshot);
+    }
+
+    @Override
+    @Transactional
+    public boolean isClaimedBy(UUID vehicleId, UUID userId) {
+        return vehicleClaimRepository.hasClaim(vehicleId, userId);
+    }
+
+    @Override
+    @Transactional
+    public boolean ownsRegistryData(UUID vehicleId, UUID userId) {
+        return userId != null && vehicleRepository.findByIdOptional(vehicleId)
+                .map(vehicle -> vehicleService.ownsRegistryData(vehicle, userId)).orElse(false);
     }
 
     @Override
@@ -78,5 +102,20 @@ public class VehicleRegistryPortAdapter implements VehicleRegistryPort {
             return null;
         }
         return value.length() <= MAX_VALUE ? value : value.substring(0, MAX_VALUE);
+    }
+
+    @Override
+    public RegistryCheckAnswer checkForListing(UUID vehicleId, UUID sellerId) {
+        return registryLookupService.checkForPaidListing(vehicleId, sellerId);
+    }
+
+    @Override
+    public RegistryCheckAnswer checkForVerification(UUID vehicleId, UUID operatorId) {
+        return registryLookupService.checkForAnalyst(vehicleId, operatorId);
+    }
+
+    @Override
+    public UUID registerPlate(String countryCode, String plate) {
+        return vehicleService.register(new RegisterVehicleRequest(countryCode, plate)).id();
     }
 }

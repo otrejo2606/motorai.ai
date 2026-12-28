@@ -33,6 +33,9 @@ public class PhotoAngleImageReader {
     @Inject
     MediaAccessService mediaAccessService;
 
+    @Inject
+    ImageSanitizer imageSanitizer;
+
     public record StoredImage(byte[] content, String contentType) {
     }
 
@@ -43,6 +46,8 @@ public class PhotoAngleImageReader {
                 .filter(candidate -> candidate.getKind() == MediaKind.LISTING_PHOTO)
                 .orElseThrow(() -> new NotFoundException(MediaErrorCodes.MEDIA_NOT_FOUND, "Listing photo not found"));
         byte[] content = objectStorage.read(media.getStorageKey(), mediaPolicy.maxSize(media.getKind()));
+        // The header is checked before anything decodes the original (audit M1): same limits as the upload.
+        imageSanitizer.checkDimensions(content);
         mediaAccessService.logAccess(media.getId(), PURPOSE);
         return new StoredImage(content, media.getContentType());
     }

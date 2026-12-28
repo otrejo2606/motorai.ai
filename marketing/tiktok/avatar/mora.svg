@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" role="img" aria-labelledby="mora-title">
+  <title id="mora-title">Mora, la asesora de Motoria</title>
+  <!--
+    Avatar original de Motoria para TikTok. Capas con id para animar: #av-head (cabeza), #av-eyes (parpadeo),
+    #av-mouth-closed / #av-mouth-open (habla), #av-hand (saludo), #av-brows (expresion).
+    Colores de la marca: jade #007F75, lima #C6F632, petróleo #132C38.
+  -->
+  <defs>
+    <linearGradient id="mora-jacket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#129184"/>
+      <stop offset="1" stop-color="#0A5E56"/>
+    </linearGradient>
+    <linearGradient id="mora-skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c98d63"/>
+      <stop offset="1" stop-color="#b47650"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Torso -->
+  <g id="av-body">
+    <path d="M70 760 C 80 590, 170 515, 300 515 C 430 515, 520 590, 530 760 Z" fill="url(#mora-jacket)"/>
+    <!-- camisa -->
+    <path d="M250 518 L300 615 L350 518 Z" fill="#ffffff"/>
+    <!-- solapas -->
+    <path d="M236 520 L300 625 L262 680 L205 550 Z" fill="#084F48"/>
+    <path d="M364 520 L300 625 L338 680 L395 550 Z" fill="#084F48"/>
+    <!-- gafete de verificado -->
+    <g id="mora-badge" transform="translate(395 625)">
+      <rect x="-42" y="-30" width="84" height="60" rx="12" fill="#ffffff"/>
+      <rect x="-36" y="-24" width="30" height="30" rx="8" fill="#C6F632"/>
+      <path d="M-30 -2 V-18 l9 10 l9 -10 V-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="21" cy="-9" r="13" fill="#007F75"/>
+      <path d="M14 -9 l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="-36" y="13" width="72" height="6" rx="3" fill="#dde3ee"/>
+    </g>
+  </g>
+
+  <!-- Mano que saluda (rota desde la muñeca) -->
+  <g id="av-hand" transform="rotate(0 470 600)">
+    <path d="M500 760 C 500 690, 480 640, 470 600" fill="none" stroke="#0A5E56" stroke-width="58" stroke-linecap="round"/>
+    <g transform="translate(470 560)">
+      <rect x="-34" y="-40" width="68" height="74" rx="30" fill="url(#mora-skin)"/>
+      <rect x="-30" y="-92" width="14" height="60" rx="7" fill="url(#mora-skin)"/>
+      <rect x="-13" y="-102" width="14" height="70" rx="7" fill="url(#mora-skin)"/>
+      <rect x="4" y="-98" width="14" height="66" rx="7" fill="url(#mora-skin)"/>
+      <rect x="20" y="-84" width="13" height="54" rx="6.5" fill="url(#mora-skin)"/>
+      <rect x="-56" y="-26" width="14" height="44" rx="7" transform="rotate(-38 -49 -4)" fill="url(#mora-skin)"/>
+    </g>
+  </g>
+
+  <!-- Cabeza -->
+  <g id="av-head">
+    <!-- pelo de atras: rizos -->
+    <g fill="#2b1912">
+      <circle cx="300" cy="215" r="150"/>
+      <circle cx="175" cy="250" r="75"/>
+      <circle cx="425" cy="250" r="75"/>
+      <circle cx="165" cy="340" r="62"/>
+      <circle cx="435" cy="340" r="62"/>
+      <circle cx="185" cy="420" r="52"/>
+      <circle cx="415" cy="420" r="52"/>
+      <circle cx="225" cy="110" r="62"/>
+      <circle cx="375" cy="110" r="62"/>
+      <circle cx="300" cy="85" r="66"/>
+    </g>
+    <!-- cuello -->
+    <rect x="266" y="430" width="68" height="100" rx="28" fill="#b47650"/>
+    <!-- orejas y aretes -->
+    <ellipse cx="190" cy="320" rx="22" ry="32" fill="#b47650"/>
+    <ellipse cx="410" cy="320" rx="22" ry="32" fill="#b47650"/>
+    <circle cx="190" cy="362" r="9" fill="#C6F632"/>
+    <circle cx="410" cy="362" r="9" fill="#C6F632"/>
+    <!-- cara -->
+    <path d="M300 160 C 385 160, 412 230, 410 310 C 408 400, 360 470, 300 470 C 240 470, 192 400, 190 310 C 188 230, 215 160, 300 160 Z" fill="url(#mora-skin)"/>
+    <!-- fleco -->
+    <path d="M192 270 C 195 175, 260 140, 315 142 C 380 145, 418 195, 410 268 C 385 220, 345 205, 300 212 C 262 218, 225 240, 192 270 Z" fill="#2b1912"/>
+    <circle cx="232" cy="196" r="30" fill="#2b1912"/>
+    <circle cx="372" cy="192" r="32" fill="#2b1912"/>
+    <!-- cejas -->
+    <g id="av-brows" fill="none" stroke="#2b1912" stroke-width="9" stroke-linecap="round">
+      <path d="M232 262 Q 255 248 278 258"/>
+      <path d="M322 258 Q 345 248 368 262"/>
+    </g>
+    <!-- ojos -->
+    <g id="av-eyes">
+      <g class="mora-eye">
+        <ellipse cx="256" cy="300" rx="21" ry="24" fill="#ffffff"/>
+        <circle cx="258" cy="303" r="14" fill="#3b2418"/>
+        <circle cx="258" cy="303" r="7" fill="#0B1E27"/>
+        <circle cx="263" cy="297" r="4.5" fill="#ffffff"/>
+      </g>
+      <g class="mora-eye">
+        <ellipse cx="344" cy="300" rx="21" ry="24" fill="#ffffff"/>
+        <circle cx="342" cy="303" r="14" fill="#3b2418"/>
+        <circle cx="342" cy="303" r="7" fill="#0B1E27"/>
+        <circle cx="347" cy="297" r="4.5" fill="#ffffff"/>
+      </g>
+    </g>
+    <!-- nariz -->
+    <path d="M300 318 Q 292 352 286 362 Q 300 370 314 362" fill="none" stroke="#9a5f3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- mejillas -->
+    <circle cx="232" cy="362" r="20" fill="#E8826A" opacity="0.22"/>
+    <circle cx="368" cy="362" r="20" fill="#E8826A" opacity="0.22"/>
+    <!-- boca -->
+    <g id="av-mouth-closed">
+      <path d="M262 395 Q 300 428 338 395" fill="none" stroke="#7a2f22" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <g id="av-mouth-open" style="display:none">
+      <path d="M262 392 Q 300 392 338 392 Q 334 440 300 442 Q 266 440 262 392 Z" fill="#5a1d16"/>
+      <path d="M270 393 L330 393 L327 405 L273 405 Z" fill="#ffffff"/>
+      <ellipse cx="300" cy="428" rx="20" ry="9" fill="#e06a5a"/>
+    </g>
+  </g>
+</svg>

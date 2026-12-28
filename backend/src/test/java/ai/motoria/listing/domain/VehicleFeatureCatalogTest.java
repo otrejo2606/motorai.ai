@@ -126,8 +126,9 @@ class VehicleFeatureCatalogTest {
 
     @Test
     void theCatalogShouldHaveTheFeaturesAddedForTheSearch() {
-        // add-busqueda-dinamica: 125 + 4 codes, each in its category.
-        assertEquals(129, VehicleFeature.values().length);
+        // add-busqueda-dinamica: 125 + 4 codes; add-motos-cuadraciclos: + 20 motorcycle and ATV codes;
+        // add-casas-rodantes: + 11 RV living area codes.
+        assertEquals(160, VehicleFeature.values().length);
         assertEquals(VehicleFeatureCategory.COMFORT, VehicleFeature.REAR_DEFROSTER.getCategory());
         assertEquals(VehicleFeatureCategory.TECHNOLOGY, VehicleFeature.TRIP_COMPUTER.getCategory());
         assertEquals(VehicleFeatureCategory.SAFETY, VehicleFeature.HILL_DESCENT_CONTROL.getCategory());

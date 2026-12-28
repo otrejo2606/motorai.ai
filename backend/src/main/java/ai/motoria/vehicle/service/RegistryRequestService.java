@@ -1,6 +1,10 @@
 package ai.motoria.vehicle.service;
 
 import ai.motoria.common.audit.Audited;
+import ai.motoria.common.domain.ChargePurpose;
+import ai.motoria.common.port.ChargePort;
+import ai.motoria.common.port.ChargeRequest;
+import ai.motoria.common.port.ChargeSnapshot;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.exception.BusinessRuleException;
 import ai.motoria.common.exception.InvalidStateException;
@@ -28,7 +32,8 @@ import java.util.UUID;
 /**
  * "Que Motoria lo obtenga" (design D1 step 3): the seller accepts the configured fee, a task appears in the
  * backoffice, and the vehicle stays in REGISTRY_PENDING until the operator uploads the report.
- * Charging the fee is outside F1 (owner gate 0.5).
+ * add-cobros-motoria: the request waits in AWAITING_PAYMENT until its charge is paid, so the operator never buys a
+ * report that was not paid; without a payment provider the option is not offered.
  */
 @ApplicationScoped
 public class RegistryRequestService {
@@ -51,6 +56,9 @@ public class RegistryRequestService {
     @Inject
     CurrentUser currentUser;
 
+    @Inject
+    ChargePort chargePort;
+
     @Audited
     @Transactional
     public RegistryRequestResponse create(UUID vehicleId, BigDecimal acceptedFee) {
@@ -61,17 +69,23 @@ public class RegistryRequestService {
             throw new BusinessRuleException(VehicleErrorCodes.REGISTRY_REQUEST_FEE_MISMATCH,
                     "The accepted fee does not match the current fee");
         }
-        Vehicle vehicle = vehicleService.findVehicle(vehicleId);
+        Vehicle vehicle = vehicleService.findAccessible(vehicleId);
         if (registryRequestRepository.existsOpen(vehicleId)) {
             throw new InvalidStateException(VehicleErrorCodes.REGISTRY_REQUEST_ALREADY_OPEN, "A request is already open");
         }
+        vehicleService.requireNoReviewOfOthers(vehicle, currentUser.id());
         try {
             vehicle.awaitRegistryRequest();
         } catch (IllegalStateException exception) {
             throw new InvalidStateException(VehicleErrorCodes.VEHICLE_INVALID_STATE,
                     "The vehicle already has a registry document");
         }
-        RegistryRequest request = RegistryRequest.open(vehicleId, currentUser.id(), fee, settings.registryRequestCurrency());
+        if (!chargePort.available()) {
+            throw new BusinessRuleException(VehicleErrorCodes.REGISTRY_REQUEST_NOT_AVAILABLE,
+                    "This option is not available until online payment is enabled");
+        }
+        RegistryRequest request = RegistryRequest.openAwaitingPayment(vehicleId, currentUser.id(), fee,
+                settings.registryRequestCurrency());
         try {
             registryRequestRepository.persistAndFlush(request);
         } catch (PersistenceException exception) {
@@ -80,7 +94,10 @@ public class RegistryRequestService {
             }
             throw exception;
         }
-        return vehicleMapper.toResponse(request, vehicle);
+        ChargeSnapshot charge = chargePort.open(new ChargeRequest(ChargePurpose.REGISTRY_REQUEST, request.getId(),
+                request.getRequestedBy(), fee, settings.registryRequestCurrency(), "Informe registral " + vehicle.getPlate()));
+        request.attachCharge(charge.id());
+        return vehicleMapper.toResponse(request, vehicle).withCheckout(charge.checkoutUrl());
     }
 
     public PageResponse<RegistryRequestResponse> list(RegistryRequestStatus status, int page, int size) {

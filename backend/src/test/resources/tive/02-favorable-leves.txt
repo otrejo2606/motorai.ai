@@ -1,0 +1,39 @@
+TARJETA DE INSPECCION TECNICA VEHICULAR (TIVE)
+No 001-12092026-0000202
+Matrícula
+TVE202
+No. de Chasis - Código VIN
+9ZZTVE02LEV000202 / 9ZZTVE02LEV000202
+Marca
+NISSAN
+Estilo
+X-TRAIL
+Modelo
+SENSE
+Año Modelo
+2017
+Odómetro anterior
+88 340 Km
+Odómetro actual
+101 275 Km
+Fecha de inspección y hora
+12/09/2026 2:41:10 p. m.
+Fecha máxima de reinspección
+----
+Válida hasta
+setiembre 2027
+INFORME DEL VEHÍCULO SEGÚN LOS PUNTOS INDICADOS EN EL MANUAL DE PROCEDIMIENTO DE INSPECCIÓN
+Código Descripción Calificación
+8.3 Llantas (8.3.4) Desgaste anormal en la banda de rodadura - 2º Eje LEVE
+1.2
+Luces
+(1.2.1) Faro de niebla delantero derecho sin funcionar
+leve
+MEDICIONES
+Opa. OPACIDAD=0,35k[m-1]
+Fren. Efi.Est.S=69%,Efi.Est.M=38%,DESEQUILIBRIO=1SEje:6%, 2SEje:3%
+OBSERVACIONES
+Resultado Revisión
+Favorable con defectos leve
+Tipo de Servicio (inspección)
+ITV Periódica

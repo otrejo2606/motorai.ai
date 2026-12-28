@@ -17,17 +17,44 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
-        <quarkus.platform.version>3.15.1</quarkus.platform.version>
+        <quarkus.platform.version>3.27.6.1</quarkus.platform.version>
         <surefire-plugin.version>3.3.1</surefire-plugin.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
-        <owasp.html.sanitizer.version>20240325.1</owasp.html.sanitizer.version>
+        <owasp.html.sanitizer.version>20261110.1</owasp.html.sanitizer.version>
+        <micrometer.security.version>1.15.12</micrometer.security.version>
+        <guava.security.version>33.7.2-jre</guava.security.version>
+        <amqp-client.security.version>5.39.0</amqp-client.security.version>
         <mockito.junit.jupiter.version>5.3.1</mockito.junit.jupiter.version>
         <aws.sdk.version>2.28.29</aws.sdk.version>
         <pdfbox.version>3.0.3</pdfbox.version>
+        <!-- Pruebas contra un PostgreSQL real (etiqueta JUnit "postgres"): fuera del `mvn test` normal, que no necesita
+             Docker ni base de datos. Se ejecutan con scripts/it-postgres.sh (perfil it-postgres). -->
+        <motoria.test.groups></motoria.test.groups>
+        <motoria.test.excludedGroups>postgres</motoria.test.excludedGroups>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Security overrides (audit finding A1, see SECURITY-DEPENDENCIES.md): declared before the
+                 Quarkus BOM so they win over the versions it manages. Remove each one once the platform
+                 BOM ships an equal or newer version. -->
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-bom</artifactId>
+                <version>${micrometer.security.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.rabbitmq</groupId>
+                <artifactId>amqp-client</artifactId>
+                <version>${amqp-client.security.version}</version>
+            </dependency>
             <dependency>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>${quarkus.platform.artifact-id}</artifactId>
@@ -65,10 +92,6 @@
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-smallrye-jwt</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
             <artifactId>quarkus-smallrye-openapi</artifactId>
         </dependency>
         <dependency>
@@ -90,6 +113,10 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-scheduler</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-mailer</artifactId>
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
@@ -136,6 +163,13 @@
             <artifactId>owasp-java-html-sanitizer</artifactId>
             <version>${owasp.html.sanitizer.version}</version>
         </dependency>
+        <!-- Solo pruebas: el perfil test apaga OIDC y este extension da el JsonWebToken de @TestSecurity. En
+             producción los tokens los valida solo quarkus-oidc (con audiencia); no hay un segundo mecanismo JWT. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-jwt</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-junit5</artifactId>
@@ -171,6 +205,15 @@
                 <artifactId>quarkus-maven-plugin</artifactId>
                 <version>${quarkus.platform.version}</version>
                 <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -190,6 +233,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>
                 <configuration>
+                    <groups>${motoria.test.groups}</groups>
+                    <excludedGroups>${motoria.test.excludedGroups}</excludedGroups>
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
@@ -198,4 +243,17 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Solo las pruebas etiquetadas "postgres" (ORM, JPQL, SQL nativo, migraciones y semillas del demo contra un
+             PostgreSQL 16 real). Necesita MOTORIA_IT_DB_URL; lo normal es lanzarlo con scripts/it-postgres.sh, que
+             levanta el contenedor temporal, exporta las variables y lo elimina al terminar. -->
+        <profile>
+            <id>it-postgres</id>
+            <properties>
+                <motoria.test.groups>postgres</motoria.test.groups>
+                <motoria.test.excludedGroups></motoria.test.excludedGroups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

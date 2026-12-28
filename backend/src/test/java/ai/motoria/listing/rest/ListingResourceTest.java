@@ -16,6 +16,7 @@ import ai.motoria.listing.dto.ListingSearchRequest;
 import ai.motoria.listing.dto.ListingSummaryResponse;
 import ai.motoria.listing.exception.ListingErrorCodes;
 import ai.motoria.listing.exception.ListingNotFoundException;
+import ai.motoria.listing.service.ListingCatalogService;
 import ai.motoria.listing.service.ListingPhotoService;
 import ai.motoria.listing.service.ListingSearchService;
 import ai.motoria.listing.service.ListingService;
@@ -62,6 +63,12 @@ class ListingResourceTest {
 
     @InjectMock
     ListingPhotoService listingPhotoService;
+
+    @InjectMock
+    ListingCatalogService listingCatalogService;
+
+    @InjectMock
+    ai.motoria.listing.service.ListingContactService listingContactService;
 
     @InjectMock
     RedisDataSource redisDataSource;
@@ -283,7 +290,8 @@ class ListingResourceTest {
         ListingSummaryResponse summary = new ListingSummaryResponse(UUID.randomUUID(), ListingStatus.PUBLISHED, "Toyota",
                 BigDecimal.valueOf(21000), "CRC", 2021, 15000, "TOYOTA", "COROLLA", null, TrustLevel.REGISTRY_VERIFIED,
                 null, UUID.randomUUID(), null, null, null, null, true, null, null, false, null, null,
-                CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"));
+                CertificationLevel.PARTNER_INSPECTED, Instant.parse("2027-06-01T00:00:00Z"), null,
+                null, null, null, null, null, null, null, null, null, null, "MOT-1001");
         when(listingSearchService.search(any())).thenReturn(new PageResponse<>(List.of(summary), 0, 20, 1));
 
         given()
@@ -360,7 +368,10 @@ class ListingResourceTest {
                 new ListingFacetsResponse.RangeStats(null, null),
                 List.of(new ListingFacetsResponse.FacetCount("AI_INSPECTED", 2),
                         new ListingFacetsResponse.FacetCount("PARTNER_INSPECTED", 1),
-                        new ListingFacetsResponse.FacetCount("MOTORIA_CERTIFIED", 0)));
+                        new ListingFacetsResponse.FacetCount("MOTORIA_CERTIFIED", 0)),
+                List.of(new ListingFacetsResponse.CatalogFacetCount("TOYOTA", "Toyota", null, null, null, true, 2),
+                        new ListingFacetsResponse.CatalogFacetCount("BMW", "BMW", null, null, null, true, 0)),
+                List.of(), List.of());
         when(listingSearchService.facets(any())).thenReturn(facets);
 
         given()
@@ -375,7 +386,55 @@ class ListingResourceTest {
                 .body("flags.notarialTransfer", equalTo(2))
                 .body("year.min", equalTo(2015))
                 .body("certificationLevels[1].value", equalTo("PARTNER_INSPECTED"))
-                .body("certificationLevels[1].count", equalTo(1));
+                .body("certificationLevels[1].count", equalTo(1))
+                .body("makes[0].code", equalTo("TOYOTA"))
+                .body("makes[1].count", equalTo(0));
+    }
+
+    @Test
+    @TestSecurity(user = "seller-1", roles = "SELLER")
+    void updateCatalogShouldPassTheChoiceOfTheSeller() {
+        UUID listingId = UUID.randomUUID();
+        when(listingCatalogService.choose(eq(listingId), any())).thenReturn(listingResponse());
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"makeCode": "TOYOTA", "modelCode": "TOYOTA.COROLLA", "versionText": "XEI"}
+                        """)
+                .when()
+                .put("/listings/" + listingId + "/catalog")
+                .then()
+                .statusCode(200);
+
+        ArgumentCaptor<ai.motoria.listing.dto.ListingCatalogRequest> captor =
+                ArgumentCaptor.forClass(ai.motoria.listing.dto.ListingCatalogRequest.class);
+        verify(listingCatalogService).choose(eq(listingId), captor.capture());
+        assertEquals("TOYOTA.COROLLA", captor.getValue().modelCode());
+        assertEquals("XEI", captor.getValue().versionText());
+    }
+
+    @Test
+    void updateCatalogShouldRequireAuthentication() {
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when()
+                .put("/listings/" + UUID.randomUUID() + "/catalog")
+                .then()
+                .statusCode(401);
+    }
+
+    @Test
+    @TestSecurity(user = "buyer-1", roles = "BUYER")
+    void updateCatalogShouldRejectBuyers() {
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when()
+                .put("/listings/" + UUID.randomUUID() + "/catalog")
+                .then()
+                .statusCode(403);
     }
 
     @Test
@@ -514,6 +573,46 @@ class ListingResourceTest {
                 null, null, null, null, null, null, null, null, null, null, null, null, null, true, false));
     }
 
+    /** add-plan-maestro-comercial D2: «Escribir al vendedor» redirects through the backend; the number is not public. */
+    @Test
+    @io.quarkus.test.security.TestSecurity(user = "buyer-1", roles = "BUYER")
+    void sellerWhatsappRedirectsWithoutExposingTheNumber() {
+        UUID id = UUID.randomUUID();
+        when(listingContactService.sellerWhatsappUrl(org.mockito.ArgumentMatchers.eq(id), any(), any()))
+                .thenReturn("https://wa.me/50688887777?text=Hola");
+        given().redirects().follow(false).when().get("/listings/" + id + "/whatsapp").then().statusCode(302)
+                .header("Location", "https://wa.me/50688887777?text=Hola")
+                .header("Cache-Control", "no-store");
+        // The portal asks for JSON (with its token) and opens the link itself.
+        given().accept("application/json").when().get("/listings/" + id + "/whatsapp").then().statusCode(200)
+                .body("url", org.hamcrest.Matchers.equalTo("https://wa.me/50688887777?text=Hola"));
+    }
+
+    /** M3: the seller's WhatsApp needs a session (the number must not be harvested anonymously). */
+    @Test
+    void sellerWhatsappNeedsASession() {
+        given().redirects().follow(false).when().get("/listings/" + UUID.randomUUID() + "/whatsapp").then()
+                .statusCode(401);
+        org.mockito.Mockito.verify(listingContactService, org.mockito.Mockito.never())
+                .sellerWhatsappUrl(any(), any(), any());
+    }
+
+    /** D3: the exit click of «Pedir verificación» is public and answers without content. */
+    @Test
+    void verifyClickIsCountedWithoutSession() {
+        UUID id = UUID.randomUUID();
+        given().when().post("/listings/" + id + "/verify-click").then().statusCode(204);
+        org.mockito.Mockito.verify(listingContactService).record(org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.eq(ai.motoria.listing.domain.ContactChannel.VERIFY), any(), any());
+    }
+
+    @Test
+    void onlyASellerSetsTheWhatsappOfAListing() {
+        given().contentType("application/json").body("{\"whatsapp\":\"88887777\"}")
+                .when().put("/listings/" + UUID.randomUUID() + "/contact-whatsapp").then().statusCode(401);
+        org.mockito.Mockito.verify(listingContactService, org.mockito.Mockito.never()).updateContactWhatsapp(any(), any());
+    }
+
     private ListingResponse listingResponse(ListingEquipmentResponse equipment) {
         return new ListingResponse(
                 UUID.randomUUID(),
@@ -548,6 +647,8 @@ class ListingResourceTest {
                 null,
                 false,
                 null,
-                null);
+                null,
+                null, null,
+                null, null, null, null, null, null, null, null, null, null, false, null);
     }
 }

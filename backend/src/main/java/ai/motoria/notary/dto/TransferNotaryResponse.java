@@ -13,5 +13,18 @@ public record TransferNotaryResponse(
         String officeName,
         Province officeProvince,
         String professionalPhone,
-        String professionalEmail) {
+        String professionalEmail,
+        boolean frozen) {
+
+    /**
+     * @param frozen the notary is suspended or has a lapsed credential: the file is frozen and the backoffice should
+     *               reassign it
+     */
+    public TransferNotaryResponse {
+    }
+
+    public TransferNotaryResponse(UUID applicationId, String fullName, String officeName, Province officeProvince,
+                                  String professionalPhone, String professionalEmail) {
+        this(applicationId, fullName, officeName, officeProvince, professionalPhone, professionalEmail, false);
+    }
 }

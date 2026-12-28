@@ -21,6 +21,7 @@ import ai.motoria.media.mapper.MediaMapper;
 import ai.motoria.media.repository.MediaObjectRepository;
 import ai.motoria.media.repository.PhotoProtocolSlotRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.logging.Log;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -69,7 +70,13 @@ public class MediaUploadService {
     @Inject
     ObjectMapper objectMapper;
 
-    @ConfigProperty(name = "motoria.media.upload-url-ttl", defaultValue = "PT10M")
+    /** Prefix of the confirmed originals; requestUpload never signs a key under it (keys start with the media kind). */
+    static final String CONFIRMED_PREFIX = "confirmed/";
+
+    /** Field of capture_metadata set when the stored object is the re-encoded copy without metadata (audit S2). */
+    static final String SANITIZED_FLAG = "sanitized";
+
+    @ConfigProperty(name = "motoria.media.upload-url-ttl", defaultValue = "PT5M")
     Duration uploadUrlTtl;
 
     @ConfigProperty(name = "motoria.media.default-country", defaultValue = "CR")
@@ -95,7 +102,8 @@ public class MediaUploadService {
         PresignedUrl presigned = objectStorage.presignUpload(storageKey, contentType, request.sizeBytes(), uploadUrlTtl);
         mediaObjectRepository.persist(MediaObject.pendingUpload(
                 mediaId, ownerId, kind, photoSlot, storageKey, contentType, request.sizeBytes()));
-        return new UploadTicketResponse(mediaId, presigned.url(), presigned.expiresAt());
+        return new UploadTicketResponse(mediaId, presigned.url(), presigned.expiresAt(),
+                presigned.headers() == null ? java.util.Map.of() : presigned.headers());
     }
 
     /**
@@ -131,6 +139,9 @@ public class MediaUploadService {
         Integer width = null;
         Integer height = null;
         String captureMetadata = null;
+        // What is kept and served: the validated upload, or a re-encoded copy without metadata (audit S2).
+        byte[] stored = content;
+        String storedContentType = media.getContentType();
         if (mediaPolicy.isDecodableImage(media.getContentType())) {
             ImageSanitizer.DecodedImage decoded;
             try {
@@ -140,7 +151,13 @@ public class MediaUploadService {
             }
             width = decoded.width();
             height = decoded.height();
-            captureMetadata = captureMetadata(decoded.exif());
+            captureMetadata = captureMetadata(decoded.exif(), media.getKind().isSharedPrivatePhoto());
+            if (media.getKind().isSharedPrivatePhoto()) {
+                // The partners of a quote request read this object: EXIF (GPS of the customer's home, device, date)
+                // never reaches them. The uploaded original is not kept.
+                stored = imageSanitizer.encodeJpeg(decoded.image());
+                storedContentType = MediaPolicy.JPEG;
+            }
             if (media.getKind().isVehiclePhoto()) {
                 if (!mediaPolicy.meetsMinimumResolution(width, height)) {
                     throw reject(media, MediaErrorCodes.MEDIA_RESOLUTION_TOO_LOW, "The photo resolution is too low");
@@ -154,7 +171,31 @@ public class MediaUploadService {
             }
         }
         media.confirm(size, sha256(content), width, height, captureMetadata, Instant.now());
+        if (stored != content) {
+            media.replaceStoredContent(storedContentType, stored.length, sha256(stored), captureMetadata);
+        }
+        relocateOriginal(media, stored);
         return mediaMapper.toResponse(media, publicUrl(media));
+    }
+
+    /**
+     * The presigned PUT stays valid until it expires, so the upload key could be overwritten after the confirmation
+     * (audit M1). The exact bytes that were validated are written under {@value #CONFIRMED_PREFIX} (a key no upload URL
+     * is ever signed for), the media points there, and the upload key is deleted. Media confirmed before keep their
+     * key and are read as before.
+     */
+    private void relocateOriginal(MediaObject media, byte[] content) {
+        String uploadKey = media.getStorageKey();
+        String confirmedKey = CONFIRMED_PREFIX + uploadKey;
+        objectStorage.putPrivate(confirmedKey, content, media.getContentType());
+        media.relocateOriginal(confirmedKey);
+        try {
+            objectStorage.delete(uploadKey);
+        } catch (RuntimeException exception) {
+            // Nothing reads the upload key any more; a leftover object is harmless and only costs storage.
+            Log.warnv("Upload key of media {0} could not be deleted after the confirmation: {1}", media.getId(),
+                    exception.getClass().getSimpleName());
+        }
     }
 
     private BusinessRuleException reject(MediaObject media, String code, String message) {
@@ -174,6 +215,8 @@ public class MediaUploadService {
             // Any authenticated user may apply as a notary (add-inscripcion-notarios); the file stays private.
             case NOTARY_DOCUMENT -> currentUser.isAuthenticated();
             case INSPECTION_PHOTO -> currentUser.hasRole(Roles.PARTNER);
+            // add-servicios-carro: any signed-in customer may attach photos of a damage to a quote request; private.
+            case SERVICE_PHOTO -> currentUser.isAuthenticated();
         };
         if (!allowed) {
             throw new ForbiddenOperationException(MediaErrorCodes.MEDIA_KIND_NOT_ALLOWED, "This kind of file cannot be uploaded");
@@ -193,11 +236,21 @@ public class MediaUploadService {
         return photoSlot;
     }
 
-    private String captureMetadata(ExifInfo exif) {
+    /**
+     * @param sanitized the stored object is a re-encoded copy without metadata; the flags describe the upload
+     */
+    private String captureMetadata(ExifInfo exif, boolean sanitized) {
+        return captureMetadata(objectMapper, exif, sanitized);
+    }
+
+    static String captureMetadata(ObjectMapper objectMapper, ExifInfo exif, boolean sanitized) {
         ObjectNode node = objectMapper.createObjectNode();
         node.put("exif", exif.present());
         node.put("gps", exif.gps());
         node.put("orientation", exif.orientation());
+        if (sanitized) {
+            node.put(SANITIZED_FLAG, true);
+        }
         return node.toString();
     }
 

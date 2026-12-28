@@ -13,6 +13,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Daily job (design D6): marks the ACTIVE notaries with a lapsed credential (DNN habilitation, Colegio standing, digital
@@ -35,9 +36,8 @@ public class NotaryExpiryJob {
     @ConfigProperty(name = "motoria.notary.expiry-job.enabled", defaultValue = "true")
     boolean enabled;
 
-    @Scheduled(cron = "{motoria.notary.expiry-job.cron:0 15 6 * * ?}",
+    @Scheduled(cron = "{motoria.notary.expiry-job.cron:0 15 6 * * ?}", timeZone = "America/Costa_Rica",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
-    @Transactional
     void markLapsedNotaries() {
         if (!enabled) {
             return;
@@ -52,14 +52,33 @@ public class NotaryExpiryJob {
      * @return how many notaries were marked as lapsed in this run
      */
     int markLapsed(LocalDate today, Instant now) {
-        List<NotaryApplication> candidates = applicationRepository.listActiveLapsedNotMarked(today);
         int marked = 0;
-        for (NotaryApplication application : candidates) {
-            if (application.refreshLapse(today, now)) {
-                events.credentialsLapsed(application, application.lapsedCredentials(today));
-                marked++;
+        // One transaction per notary: one that fails (edited at the same moment, an event that cannot be queued) is
+        // left for the next run without undoing the marks and events of the others.
+        for (UUID id : lapsedIds(today)) {
+            try {
+                if (markOne(id, today, now)) {
+                    marked++;
+                }
+            } catch (RuntimeException exception) {
+                Log.warnv("Notary expiry job | notary={0} failed error={1}", id, exception.getClass().getSimpleName());
             }
         }
         return marked;
+    }
+
+    @Transactional
+    List<UUID> lapsedIds(LocalDate today) {
+        return applicationRepository.listActiveLapsedNotMarked(today).stream().map(NotaryApplication::getId).toList();
+    }
+
+    @Transactional
+    boolean markOne(UUID applicationId, LocalDate today, Instant now) {
+        NotaryApplication application = applicationRepository.findById(applicationId);
+        if (application == null || !application.refreshLapse(today, now)) {
+            return false;
+        }
+        events.credentialsLapsed(application, application.lapsedCredentials(today));
+        return true;
     }
 }

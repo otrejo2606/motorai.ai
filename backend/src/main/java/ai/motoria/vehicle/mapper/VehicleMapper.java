@@ -53,7 +53,32 @@ public interface VehicleMapper {
                 vehicle.getEncumbrances().stream().map(this::toResponse).toList(),
                 registryRequestFee,
                 registryRequestOpen,
-                ownerMatch);
+                ownerMatch,
+                true);
+    }
+
+    /**
+     * Minimal view for a claimant who may not see the registry data (P1/R1): no attributes, encumbrances, owner,
+     * ownership answer, review or rejection reason nor registry dates. The fee is kept: they may ask for their own report.
+     */
+    default VehicleResponse toMinimalResponse(Vehicle vehicle, FeeResponse registryRequestFee,
+                                              boolean registryRequestOpen) {
+        return new VehicleResponse(
+                vehicle.getId(),
+                vehicle.getCountryCode(),
+                vehicle.getPlate(),
+                vehicle.getStatus(),
+                null,
+                null,
+                false,
+                null,
+                null,
+                List.of(),
+                List.of(),
+                registryRequestFee,
+                registryRequestOpen,
+                null,
+                false);
     }
 
     default RegistryReviewSummaryResponse toSummary(Vehicle vehicle) {
@@ -95,7 +120,9 @@ public interface VehicleMapper {
                 request.getRequestedBy(),
                 request.getDocumentMediaId(),
                 request.getFulfilledAt(),
-                request.getCreatedAt());
+                request.getCreatedAt(),
+                request.getChargeId(),
+                null);
     }
 
     /**

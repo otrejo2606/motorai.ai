@@ -1,24 +1,21 @@
 package ai.motoria.listing.service;
 
-import ai.motoria.common.persistence.AuditSubject;
-import ai.motoria.listing.repository.ListingRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 
 import java.util.UUID;
 
 /**
- * Reacts to vehicle.registry.completed: listings of that vehicle get the REGISTRY_VERIFIED trust level.
+ * Reacts to vehicle.registry.completed: the active listings of that vehicle get the official data and a trust level
+ * that depends on the ownership (add-publicacion-pagada), never REGISTRY_VERIFIED for a seller who is not the owner.
  */
 @ApplicationScoped
 public class ListingTrustService {
 
     @Inject
-    ListingRepository listingRepository;
+    ListingRegistryCheckService registryCheckService;
 
-    @Transactional
     public int markVehicleVerified(UUID vehicleId) {
-        return listingRepository.markVehicleVerified(vehicleId, AuditSubject.SYSTEM);
+        return registryCheckService.vehicleVerified(vehicleId);
     }
 }

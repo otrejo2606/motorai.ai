@@ -23,6 +23,18 @@ public class ListingSearchRequest {
     @QueryParam("model")
     public List<String> model;
 
+    /** Catalog make codes (add-catalogo-vehiculos, design D6), for example {@code TOYOTA}. */
+    @QueryParam("make")
+    public List<String> make;
+
+    /** Catalog model codes, for example {@code TOYOTA.COROLLA}. */
+    @QueryParam("modelCode")
+    public List<String> modelCode;
+
+    /** Catalog version codes, for example {@code TOYOTA.COROLLA.2020.XEI}. */
+    @QueryParam("version")
+    public List<String> version;
+
     @QueryParam("province")
     public List<String> province;
 
@@ -37,6 +49,22 @@ public class ListingSearchRequest {
 
     @QueryParam("bodyType")
     public List<String> bodyType;
+
+    /** add-motos-cuadraciclos: CAR (also trucks and vans), MOTORCYCLE, ATV or RV (add-casas-rodantes); empty: all. */
+    @QueryParam("category")
+    public List<String> category;
+
+    /** add-atajos-agencia-premium: true = only the «Gama alta» segment (add-gama-alta-coleccion, rules in the backoffice). */
+    @QueryParam("premium")
+    public String premium;
+
+    /** add-atajos-agencia-premium: PRIVATE or DEALER; empty means any seller. */
+    @QueryParam("sellerKind")
+    public String sellerKind;
+
+    /** add-atajos-agencia-premium: NEW (0 km) or USED; empty means both. */
+    @QueryParam("stock")
+    public String stock;
 
     @QueryParam("usage")
     public List<String> usage;
@@ -129,6 +157,20 @@ public class ListingSearchRequest {
      */
     @QueryParam("certification")
     public String certification;
+
+    /**
+     * add-ubicacion-cercania: the buyer's point in decimal degrees, both or neither. The portal sends the reference
+     * point of the buyer's canton or district; the API rounds it to about 1 km anyway (2 decimals).
+     */
+    @QueryParam("nearLat")
+    public String nearLat;
+
+    @QueryParam("nearLng")
+    public String nearLng;
+
+    /** «A menos de N km»: 10, 25, 50 or 100; only with nearLat and nearLng. */
+    @QueryParam("radiusKm")
+    public String radiusKm;
 
     @QueryParam("sort")
     @DefaultValue("RELEVANCE")

@@ -1,0 +1,22 @@
+TARJETA DE INSPECCIÓN TÉCNICA VEHICULAR (TIVE)   No 001-05112026-0000101   Pag: 1 de 1
+Matrícula: TVE101
+No. de Chasis - Código VIN: 9ZZTVE01FAV000101 / 9ZZTVE01FAV000101
+Marca: TOYOTA     Estilo: RAV4
+Modelo: LE        Año Modelo: 2019
+Odómetro anterior: 48.210 Km     Odómetro actual: 60.125 Km
+No. de plazas: 5   Color: GRIS   Combustible: Gasolina
+Fecha de inspección y hora: 05/11/2026 9:14:02 a. m.
+Fecha máxima de reinspección: ----
+Válida hasta: noviembre 2027
+INFORME DEL VEHÍCULO SEGÚN LOS PUNTOS INDICADOS EN EL MANUAL DE PROCEDIMIENTO DE INSPECCIÓN
+Código   Descripción   Calificación
+MEDICIONES
+Opa. OPACIDAD=0,21k[m-1]
+Susp. Efi. 1D=81%, Efi. 1I=80%, Desq.1Eje=1, Efi. 2D=78%, Efi. 2I=79%, Desq.2Eje=1
+Alin. DESVIO LATERAL=1m/km
+Fren. Efi.Est.S=72%,Efi.Est.M=41%,DESEQUILIBRIO=1SEje:4%, 2SEje:2%
+OBSERVACIONES
+Resultado revisión: Favorable
+SEGÚN NORMATIVA DEL MOPT
+Tipo de Servicio (inspección): ITV Periódica
+CIVE: DEKRA99-DEMO

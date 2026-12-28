@@ -1,0 +1,217 @@
+/* Videos para redes (add-videos-redes). Tokens de @motoria/ui. */
+
+.m-video-filters {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (min-width: 640px) {
+  .m-video-filters {
+    grid-template-columns: minmax(0, 240px);
+  }
+}
+
+.m-video-table td {
+  vertical-align: middle;
+}
+
+.m-video-create {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (min-width: 900px) {
+  .m-video-create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.m-video-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.m-video-layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .m-video-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.m-video-aside {
+  display: grid;
+  gap: 16px;
+}
+
+.m-video-scenes,
+.m-video-posts {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-video-scene {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--m-color-border);
+}
+
+.m-video-scene:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.m-video-scene__head,
+.m-video-post__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.m-video-scene__head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.m-video-recorder {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--m-color-primary-soft);
+}
+
+.m-video-recorder__label {
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+/* Teleprompter: letra grande y cómoda para leer en voz alta. */
+.m-video-prompter {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.m-video-prompter--live {
+  font-size: 1.5rem;
+}
+
+.m-video-recorder__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.m-video-recorder__live {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-video-recorder__live::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--m-color-danger, #c62828);
+  vertical-align: middle;
+}
+
+.m-video-recorder__audio {
+  max-width: 100%;
+  height: 36px;
+}
+
+.m-video-result {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 700px) {
+  .m-video-result {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.m-video-player {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  background: #000;
+}
+
+.m-video-post__text {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--m-color-primary-soft);
+  font-family: inherit;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.m-video-voice {
+  display: grid;
+  gap: 0 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-video-recorder__live::before {
+    animation: m-video-blink 1s step-end infinite;
+  }
+}
+
+@keyframes m-video-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Voz encima del video: el video a la izquierda y el texto de la escena actual al lado. */
+.m-video-overdub {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 700px) {
+  .m-video-overdub {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Buscador del anuncio al crear un video. */
+.m-video-picker__results {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.m-video-picker__results .m-btn {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}

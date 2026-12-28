@@ -1,7 +1,9 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LISTING_STATUSES, useBackofficeListings, usePublishListing } from '@motoria/api';
+import { LISTING_STATUSES, useBackofficeListings } from '@motoria/api';
 import {
+  Alert,
+  Badge,
   Button,
   EmptyState,
   ErrorAlert,
@@ -10,11 +12,14 @@ import {
   Pagination,
   SelectField,
   TrustBadge,
+  TrustSealStatusBadge,
   useEnumOptions,
   useFormat,
 } from '@motoria/ui';
 import { appConfig } from '../config';
 import { pageFrom, statusFrom } from './params';
+import type { ListingQueueState, ListingReviewState } from './ListingReviewPage';
+import './listing-review.css';
 
 export function ListingsQueuePage() {
   const { t } = useTranslation();
@@ -23,7 +28,11 @@ export function ListingsQueuePage() {
   const status = statusFrom(searchParams, LISTING_STATUSES, 'PENDING_REVIEW');
   const page = pageFrom(searchParams);
   const listings = useBackofficeListings(status, page);
-  const publish = usePublishListing();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const done = (location.state as ListingQueueState | null)?.done;
+  const doneName = (location.state as ListingQueueState | null)?.name ?? '';
+  const reviewState: ListingReviewState = { from: location.pathname + location.search };
   const statusOptions = useEnumOptions(LISTING_STATUSES, 'listingStatus');
   const items = listings.data?.items ?? [];
 
@@ -36,9 +45,11 @@ export function ListingsQueuePage() {
         value={status}
         onChange={(event) => setSearchParams({ status: event.target.value })}
       />
+      {done ? (
+        <Alert tone="success" title={t('backoffice.listingReview.done.' + done, { name: doneName })} />
+      ) : null}
       {listings.isLoading ? <Loading /> : null}
-      {/* El error de publicar trae en details las reglas que no se cumplen y las fotos que faltan. */}
-      <ErrorAlert error={listings.error ?? publish.error} />
+      <ErrorAlert error={listings.error} />
       {listings.data && items.length === 0 ? <EmptyState>{t('backoffice.empty')}</EmptyState> : null}
       {items.length > 0 ? (
         <div className="m-table-wrap">
@@ -53,33 +64,58 @@ export function ListingsQueuePage() {
               </tr>
             </thead>
             <tbody>
-              {items.map((listing) => (
-                <tr key={listing.id}>
-                  <td>
-                    {listing.title ||
-                      [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') ||
-                      t('listing.untitled')}
-                  </td>
-                  <td>{format.price(listing.price, listing.currency)}</td>
-                  <td>
-                    <TrustBadge level={listing.trustLevel} />
-                  </td>
-                  <td>
-                    {listing.status === 'PENDING_REVIEW' ? (
+              {items.map((listing) => {
+                const name =
+                  listing.title ||
+                  [listing.brand, listing.model, listing.modelYear].filter(Boolean).join(' ') ||
+                  t('listing.untitled');
+                const meta = [
+                  listing.category ? t('listingCategory.' + listing.category) : null,
+                  listing.mileage !== null ? t('listing.mileageValue', { value: format.number(listing.mileage) }) : null,
+                  listing.province ? t('province.' + listing.province) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <tr key={listing.id}>
+                    <td>
+                      <span className="m-queue__vehicle">
+                        {listing.coverPhotoUrl ? (
+                          <img className="m-queue__thumb" src={listing.coverPhotoUrl} alt="" loading="lazy" />
+                        ) : (
+                          <span className="m-queue__thumb" aria-hidden="true" />
+                        )}
+                        <span>
+                          <Link to={'/listings/' + listing.id} state={reviewState}>
+                            {name}
+                          </Link>
+                          {meta ? <span className="m-queue__meta">{meta}</span> : null}
+                          {listing.sellerKind === 'DEALER' ? (
+                            <Badge tone={listing.stock === 'NEW' ? 'success' : 'info'}>
+                              {t('sellerKind.DEALER') + ' · ' + t('vehicleStock.' + (listing.stock ?? 'USED'))}
+                            </Badge>
+                          ) : null}
+                        </span>
+                      </span>
+                    </td>
+                    <td>{format.price(listing.price, listing.currency)}</td>
+                    <td>
+                      <TrustBadge level={listing.trustLevel} />{' '}
+                      <TrustSealStatusBadge status={listing.trustSeal?.status} />
+                    </td>
+                    <td>
                       <Button
-                        loading={publish.isPending && publish.variables === listing.id}
-                        disabled={listing.trustLevel === 'NONE'}
-                        onClick={() => publish.mutate(listing.id)}
+                        variant={listing.status === 'PENDING_REVIEW' ? 'primary' : 'secondary'}
+                        onClick={() => navigate('/listings/' + listing.id, { state: reviewState })}
                       >
-                        {t('backoffice.listings.publish')}
+                        {listing.status === 'PENDING_REVIEW'
+                          ? t('backoffice.listingReview.review')
+                          : t('backoffice.listingReview.view')}
                       </Button>
-                    ) : null}
-                    {listing.status === 'PENDING_REVIEW' && listing.trustLevel === 'NONE' ? (
-                      <p className="m-field__hint">{t('backoffice.listings.notVerified')}</p>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

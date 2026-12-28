@@ -1,5 +1,6 @@
 package ai.motoria.notary.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.common.dto.PageResponse;
 import ai.motoria.common.security.Roles;
 import ai.motoria.notary.dto.AdvanceTransferRequest;
@@ -45,6 +46,7 @@ public class NotaryTransferResource {
         return notaryTransferService.get(transferId);
     }
 
+    @Audited
     @POST
     @Path("/{transferId}/status")
     public TransferResponse advance(@PathParam("transferId") UUID transferId,

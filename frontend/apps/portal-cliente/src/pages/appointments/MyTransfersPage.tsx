@@ -93,10 +93,22 @@ function TransferCard({ transfer }: { transfer: Transfer }) {
           </>
         ) : null}
       </dl>
+      {transfer.origin === 'EXTERNAL' ? <p className="m-field__hint">{t('transfers.externalNotice')}</p> : null}
       <p>
-        <Link className="m-appt-link" to={'/listings/' + transfer.listingId}>
-          {t('appointments.viewListing')}
-        </Link>
+        {transfer.listingId ? (
+          <Link className="m-appt-link" to={'/listings/' + transfer.listingId}>
+            {t('appointments.viewListing')}
+          </Link>
+        ) : null}
+        {transfer.notary && transfer.status !== 'CANCELLED' ? (
+          <>
+            {' · '}
+            {/* add-modulo-notarios: expediente, borrador y aceptacion con codigo. */}
+            <Link className="m-appt-link" to={'/transfers/' + transfer.id + '/review'}>
+              <strong>{transfer.status === 'PARTIES_REVIEW' ? t('notaryCase.review.title') : t('notaryCase.review.titleCase')}</strong>
+            </Link>
+          </>
+        ) : null}
       </p>
 
       <section className="m-appt-section" aria-label={t('transfers.notaryTitle')}>

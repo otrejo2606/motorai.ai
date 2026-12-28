@@ -17,4 +17,20 @@ public interface ListingSalePort {
     default boolean isSeller(UUID listingId, UUID userId) {
         return findSale(listingId).map(sale -> sale.sellerId().equals(userId)).orElse(false);
     }
+
+    /**
+     * Whether the user sells this vehicle in a listing that is still alive (draft, in review, published or paused).
+     * Gives access to the vehicle record (plate, registry data) only to its own sellers.
+     */
+    default boolean sellsVehicle(UUID vehicleId, UUID userId) {
+        return false;
+    }
+
+    /**
+     * Whether the user sells this vehicle in a listing past the draft (sent to review, published, paused or sold), that
+     * is, one that went through the registry check. A draft alone does not open the registry data.
+     */
+    default boolean sellsVehicleBeyondDraft(UUID vehicleId, UUID userId) {
+        return false;
+    }
 }

@@ -10,6 +10,7 @@ import ai.motoria.common.port.PhotoAngleCheckResult;
 import ai.motoria.common.port.PhotoSlotSnapshot;
 import ai.motoria.common.port.VehicleRegistryPort;
 import ai.motoria.listing.domain.Listing;
+import ai.motoria.listing.domain.ListingCategory;
 import ai.motoria.listing.domain.ListingPhoto;
 import ai.motoria.listing.domain.PhotoAngleStatus;
 import ai.motoria.listing.domain.PhotoRejectionReason;
@@ -47,6 +48,9 @@ public class ListingPhotoAngleApplier {
     VehicleRegistryPort vehicleRegistryPort;
 
     @Inject
+    ListingVehicleViews listingVehicleViews;
+
+    @Inject
     ListingRepository listingRepository;
 
     @Inject
@@ -60,9 +64,9 @@ public class ListingPhotoAngleApplier {
      * F1). The photo starts PENDING.
      */
     @Transactional
-    public void attach(UUID listingId, String slot, UUID mediaId) {
+    public ListingCategory attach(UUID listingId, String slot, UUID mediaId) {
         Listing listing = editableListing(listingId);
-        boolean knownSlot = mediaPort.photoProtocol(listing.getCountryCode()).stream()
+        boolean knownSlot = mediaPort.photoProtocol(listing.getCountryCode(), listing.getCategory().family().name()).stream()
                 .map(PhotoSlotSnapshot::code)
                 .anyMatch(code -> code.equals(slot));
         if (!knownSlot) {
@@ -88,7 +92,7 @@ public class ListingPhotoAngleApplier {
                         "Another photo was saved in this slot at the same time; reload and try again");
             }
             throw exception;
-        }
+        }        return listing.getCategory();
     }
 
     /**
@@ -108,7 +112,7 @@ public class ListingPhotoAngleApplier {
                 readingChecker.check(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null));
             }
         }
-        return listingMapper.toResponse(listing, vehicleRegistryPort.findVehicle(listing.getVehicleId()).orElse(null), true);
+        return listingMapper.toResponse(listing, listingVehicleViews.forOwnerView(listing).orElse(null), true);
     }
 
     /**

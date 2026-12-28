@@ -1,0 +1,596 @@
+{
+  "realm": "motoria",
+  "enabled": true,
+  "displayName": "Motoria (demo local)",
+  "loginTheme": "motoria",
+  "emailTheme": "motoria",
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es",
+    "en"
+  ],
+  "defaultLocale": "es",
+  "smtpServer": {
+    "host": "mail",
+    "port": "1025",
+    "from": "no-responder@motoria.demo",
+    "fromDisplayName": "Motoria (demo)",
+    "replyTo": "",
+    "starttls": "false",
+    "ssl": "false",
+    "auth": "false"
+  },
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 7200,
+  "roles": {
+    "realm": [
+      {
+        "name": "SELLER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BUYER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "DEALER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "BACKOFFICE",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "PARTNER",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "NOTARY",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "STORE",
+        "description": "Rol de Motoria"
+      },
+      {
+        "name": "default-roles-motoria",
+        "description": "Roles de toda cuenta nueva del demo",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "BUYER",
+            "SELLER"
+          ]
+        }
+      },
+      {
+        "name": "BANK",
+        "description": "Operador de un banco aliado (estudio crediticio)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "motoria-backend",
+      "name": "Backend de Motoria",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "motoria-demo-backend-only-local",
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "motoria-portal-cliente",
+      "name": "Portal del cliente",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "audiencia-motoria-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "motoria-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "aceptacion-terminos",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "terms_and_conditions",
+            "claim.name": "terms_accepted_at",
+            "jsonType.label": "long",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "motoria-backoffice",
+      "name": "Backoffice",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5174/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5174"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5174/*"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "audiencia-motoria-backend",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "motoria-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "registration",
+      "description": "Registration flow",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": true,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-page-form",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "flowAlias": "registration form",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "registration form",
+      "description": "Registration form",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": true,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-user-creation",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-password-action",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-recaptcha-action",
+          "authenticatorFlow": false,
+          "requirement": "DISABLED",
+          "priority": 60,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-terms-and-conditions",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 70,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "TERMS_AND_CONDITIONS",
+      "name": "Terms and Conditions",
+      "providerId": "TERMS_AND_CONDITIONS",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register-passwordless",
+      "name": "Webauthn Register Passwordless",
+      "providerId": "webauthn-register-passwordless",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 80,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 100,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
+  ],
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-000000000020",
+      "username": "notario@motoria.demo",
+      "email": "notario@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Notaria",
+      "lastName": "de ejemplo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "NOTARY"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000001",
+      "username": "vendedor@motoria.demo",
+      "email": "vendedor@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vendedor",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "SELLER",
+        "BUYER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000006",
+      "username": "agencia@motoria.demo",
+      "email": "agencia@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Agencia",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "SELLER",
+        "BUYER",
+        "DEALER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000002",
+      "username": "comprador@motoria.demo",
+      "email": "comprador@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Compradora",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "BUYER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000003",
+      "username": "backoffice@motoria.demo",
+      "email": "backoffice@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Analista",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "BACKOFFICE"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000004",
+      "username": "admin@motoria.demo",
+      "email": "admin@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "ADMIN",
+        "BACKOFFICE"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000005",
+      "username": "banco@motoria.demo",
+      "email": "banco@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marta",
+      "lastName": "Solís",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "BANK"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000007",
+      "username": "taller@motoria.demo",
+      "email": "taller@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Taller",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "PARTNER"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000011",
+      "username": "llantera@motoria.demo",
+      "email": "llantera@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Laura",
+      "lastName": "Llantera",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "STORE"
+      ],
+      "requiredActions": []
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000012",
+      "username": "accesorios@motoria.demo",
+      "email": "accesorios@motoria.demo",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Andrés",
+      "lastName": "Accesorios",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-motoria",
+        "STORE"
+      ],
+      "requiredActions": []
+    }
+  ],
+  "defaultRole": {
+    "name": "default-roles-motoria"
+  },
+  "firstBrokerLoginFlow": "first broker login",
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${MOTORIA_GOOGLE_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${MOTORIA_GOOGLE_CLIENT_ID:sin-configurar}",
+        "clientSecret": "${MOTORIA_GOOGLE_CLIENT_SECRET:sin-configurar}",
+        "defaultScope": "openid email profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "1"
+      }
+    },
+    {
+      "alias": "facebook",
+      "displayName": "Facebook",
+      "providerId": "facebook",
+      "enabled": "${MOTORIA_FACEBOOK_ENABLED:false}",
+      "trustEmail": false,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${MOTORIA_FACEBOOK_CLIENT_ID:sin-configurar}",
+        "clientSecret": "${MOTORIA_FACEBOOK_CLIENT_SECRET:sin-configurar}",
+        "defaultScope": "email public_profile",
+        "syncMode": "IMPORT",
+        "guiOrder": "2"
+      }
+    }
+  ]
+}

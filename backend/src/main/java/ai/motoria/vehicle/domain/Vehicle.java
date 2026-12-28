@@ -80,6 +80,10 @@ public class Vehicle extends AuditableEntity {
     @Column(name = "requested_by", nullable = false)
     private UUID requestedBy;
 
+    /** Who provided the document or the registry lookup that produced the current registry data (V107). */
+    @Column(name = "registry_data_by")
+    private UUID registryDataBy;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "registry_source", length = 20)
     private RegistrySource registrySource;
@@ -134,7 +138,17 @@ public class Vehicle extends AuditableEntity {
 
     public void attachRegistryDocument(UUID documentMediaId, UUID requester, Instant now, Duration documentMaxAge,
                                        Duration agreementMaxAge) {
-        if (!canReceiveRegistryDocument(now, documentMaxAge, agreementMaxAge)) {
+        attachRegistryDocument(documentMediaId, requester, now, documentMaxAge, agreementMaxAge, false);
+    }
+
+    /**
+     * @param replaceFresh also replaces fresh verified data: a claimant who cannot see the current data (they belong
+     *                     to someone else's document or lookup) brings their own document
+     */
+    public void attachRegistryDocument(UUID documentMediaId, UUID requester, Instant now, Duration documentMaxAge,
+                                       Duration agreementMaxAge, boolean replaceFresh) {
+        boolean freshVerified = replaceFresh && status == VehicleStatus.REGISTRY_VERIFIED;
+        if (!freshVerified && !canReceiveRegistryDocument(now, documentMaxAge, agreementMaxAge)) {
             throw new IllegalStateException("Vehicle cannot receive a registry document in state " + status);
         }
         this.registryDocumentMediaId = Objects.requireNonNull(documentMediaId);
@@ -177,6 +191,7 @@ public class Vehicle extends AuditableEntity {
             throw new IllegalStateException("Vehicle cannot receive registry agreement data in state " + status);
         }
         this.requestedBy = Objects.requireNonNull(requester);
+        this.registryDataBy = requester;
         this.reviewReason = Objects.requireNonNull(reason);
         this.status = VehicleStatus.REGISTRY_IN_REVIEW;
         this.registrySource = RegistrySource.AGREEMENT;
@@ -245,6 +260,8 @@ public class Vehicle extends AuditableEntity {
         this.registryDocumentDate = documentDate;
         this.extractionInferenceId = inferenceId;
         this.reviewReason = Objects.requireNonNull(reason);
+        // The values now come from the document of whoever attached it (requestedBy since the attachment).
+        this.registryDataBy = requestedBy;
     }
 
     /**
@@ -389,6 +406,10 @@ public class Vehicle extends AuditableEntity {
 
     public UUID getRequestedBy() {
         return requestedBy;
+    }
+
+    public UUID getRegistryDataBy() {
+        return registryDataBy;
     }
 
     public RegistrySource getRegistrySource() {

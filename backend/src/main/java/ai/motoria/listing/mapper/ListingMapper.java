@@ -5,11 +5,16 @@ import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Listing;
 import ai.motoria.listing.domain.ListingPhoto;
 import ai.motoria.listing.domain.TechnicalSpecs;
+import ai.motoria.listing.dto.ListingCatalogResponse;
 import ai.motoria.listing.dto.ListingCertificationResponse;
 import ai.motoria.listing.dto.ListingEquipmentResponse;
 import ai.motoria.listing.dto.ListingPhotoResponse;
+import ai.motoria.listing.dto.ListingMileageReviewResponse;
+import ai.motoria.listing.dto.ListingPlaceResponse;
+import ai.motoria.listing.dto.ListingPublicationResponse;
 import ai.motoria.listing.dto.ListingResponse;
 import ai.motoria.listing.dto.ListingSummaryResponse;
+import ai.motoria.listing.dto.ListingTrustSealResponse;
 import ai.motoria.listing.dto.ListingVehicleAttributeResponse;
 import ai.motoria.listing.dto.ListingVehicleResponse;
 import ai.motoria.listing.dto.PhotoReviewItemResponse;
@@ -66,8 +71,8 @@ public interface ListingMapper {
                 listing.getDescription(),
                 listing.getCategory(),
                 privileged ? listing.getSellerId() : null,
-                listing.getVehicleId(),
-                listing.getPrice(),
+                privileged ? listing.getVehicleId() : null,
+                listing.priceFor(privileged),
                 listing.getCurrency(),
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMin() : null,
                 privileged && listing.getRecommendedPriceRange() != null ? listing.getRecommendedPriceRange().getMax() : null,
@@ -95,7 +100,46 @@ public interface ListingMapper {
                 listing.getPlateLastDigit(),
                 listing.isIncludesNotarialTransfer(),
                 listing.getTransferCostPayer(),
-                toCertification(listing));
+                toCertification(listing),
+                toCatalog(listing),
+                listing.featuredUntil(Instant.now()).orElse(null),
+                priceDropShown(listing) ? listing.getPreviousPrice() : null,
+                priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
+                listing.getAvailabilityConfirmedAt(),
+                listing.getPausedAt(),
+                listing.getSoldVia(),
+                privileged ? toPublication(listing) : null,
+                listing.getSellerKind(),
+                listing.getStock(),
+                toTrustSeal(listing, privileged),
+                listing.getPublicCode(),
+                listing.getContactWhatsapp() != null,
+                privileged ? listing.getContactWhatsapp() : null,
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null),
+                ListingMileageReviewResponse.of(listing, privileged));
+    }
+
+    /** add-sello-trust-verified: computed now from the stored review dates, so an expired review hides the badge. */
+    default ListingTrustSealResponse toTrustSeal(Listing listing, boolean privileged) {
+        return ListingTrustSealResponse.of(listing.trustSeal(Instant.now()), listing, privileged);
+    }
+
+    /** add-publicacion-pagada: the fee comes from configuration and is added by the listing service. */
+    default ListingPublicationResponse toPublication(Listing listing) {
+        return new ListingPublicationResponse(null, null, listing.isPublicationPaid(),
+                !listing.isPublicationPaid() && listing.getPublicationChargeId() != null, null,
+                listing.getRegistryCheckStatus(), listing.getSellerOwnership(), listing.registryCorrectionList());
+    }
+
+    /**
+     * Catalog codes (add-catalogo-vehiculos); null while not even the make matched.
+     */
+    default ListingCatalogResponse toCatalog(Listing listing) {
+        if (listing.getCatalogMakeCode() == null) {
+            return null;
+        }
+        return new ListingCatalogResponse(listing.getCatalogMakeCode(), listing.getCatalogModelCode(),
+                listing.getCatalogVersionCode());
     }
 
     /**
@@ -132,7 +176,7 @@ public interface ListingMapper {
                 specs.cylinders(),
                 specs.origin(),
                 specs.electricRangeKm(),
-                specs.commercialApplies(),
+                ai.motoria.listing.domain.ListingEquipmentPolicy.commercialApplies(specs, listing.getCategory()),
                 TechnicalSpecs.electricApplies(listing.getFuel()));
     }
 
@@ -163,6 +207,10 @@ public interface ListingMapper {
                 photo.getUpdatedAt());
     }
 
+    /**
+     * @param privileged owner or backoffice. Anyone else gets no vehicle id (security audit S4): it is an internal
+     *                   identifier the public page does not use, the same rule as {@code vehicleId} of the listing.
+     */
     default ListingVehicleResponse toVehicleResponse(VehicleSnapshot vehicle, boolean privileged) {
         List<ListingVehicleAttributeResponse> attributes = vehicle.attributes().stream()
                 .filter(attribute -> privileged || PUBLIC_ATTRIBUTES.contains(attribute.key()))
@@ -170,16 +218,25 @@ public interface ListingMapper {
                         attribute.key(), attribute.value(), attribute.source(), attribute.verified()))
                 .toList();
         return new ListingVehicleResponse(
-                vehicle.id(),
+                privileged ? vehicle.id() : null,
                 vehicle.countryCode(),
                 vehicle.status(),
                 vehicle.transferBlocked(),
                 vehicle.transferBlockReason(),
                 vehicle.registryCheckedAt(),
-                attributes);
+                attributes,
+                vehicle.registryDataVisible());
     }
 
+    /** Public card: never the vehicle id (it opens the vehicle record, which is only for its sellers). */
     default ListingSummaryResponse toSummary(Listing listing) {
+        return toSummary(listing, false);
+    }
+
+    /**
+     * @param privileged owner or backoffice: includes the vehicle id (to resume the sell wizard)
+     */
+    default ListingSummaryResponse toSummary(Listing listing, boolean privileged) {
         String cover = listing.findPhoto(COVER_SLOT)
                 .or(() -> listing.getPhotos().stream().findFirst())
                 .map(ListingPhoto::getPublicUrl)
@@ -189,7 +246,7 @@ public interface ListingMapper {
                 listing.getId(),
                 listing.getStatus(),
                 listing.getTitle(),
-                listing.getPrice(),
+                publicPrice(listing),
                 listing.getCurrency(),
                 listing.getModelYear(),
                 listing.getMileage(),
@@ -198,7 +255,7 @@ public interface ListingMapper {
                 listing.getProvince(),
                 listing.getTrustLevel(),
                 cover,
-                listing.getVehicleId(),
+                privileged ? listing.getVehicleId() : null,
                 listing.getFuel(),
                 listing.getTransmission(),
                 listing.getTechnicalSpecs().drivetrain(),
@@ -210,6 +267,35 @@ public interface ListingMapper {
                 listing.getCondition(),
                 listing.getPublishedAt(),
                 active.orElse(null),
-                active.isPresent() ? listing.getCertifiedUntil() : null);
+                active.isPresent() ? listing.getCertifiedUntil() : null,
+                listing.featuredUntil(Instant.now()).orElse(null),
+                priceDropShown(listing) ? listing.getPreviousPrice() : null,
+                priceDropShown(listing) ? listing.getPriceDroppedAt() : null,
+                listing.getAvailabilityConfirmedAt(),
+                listing.getPausedAt(),
+                listing.getSoldVia(),
+                listing.getCategory(),
+                listing.getSellerKind(),
+                listing.getStock(),
+                listing.getUpdatedAt(),
+                toTrustSeal(listing, false),
+                listing.getPublicCode(),
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
     }
+
+    /**
+     * add-gama-alta-coleccion: a «Precio a consultar» listing shows no price to the public (null); the price stays
+     * stored for the search, the ranges and the owner.
+     */
+    static java.math.BigDecimal publicPrice(Listing listing) {
+        return listing.publicPrice();
+    }
+
+    /** The «Bajó de precio» label lasts 14 days (add-captacion-mercado D3). */
+    static boolean priceDropShown(Listing listing) {
+        return !listing.isPriceOnRequest() && listing.getPriceDroppedAt() != null && listing.getPreviousPrice() != null
+                && listing.getPriceDroppedAt().isAfter(Instant.now().minus(PRICE_DROP_LABEL));
+    }
+
+    java.time.Duration PRICE_DROP_LABEL = java.time.Duration.ofDays(14);
 }

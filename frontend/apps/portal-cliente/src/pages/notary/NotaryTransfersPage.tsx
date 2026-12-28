@@ -121,7 +121,7 @@ function AssignedTransferCard({ transfer }: { transfer: Transfer }) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (!canSubmit || target === '') return;
+            if (!canSubmit) return;
             setDone(false);
             advance.mutate(
               {

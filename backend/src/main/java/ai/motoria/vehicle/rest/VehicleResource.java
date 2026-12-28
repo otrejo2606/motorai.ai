@@ -1,5 +1,6 @@
 package ai.motoria.vehicle.rest;
 
+import ai.motoria.common.security.DailyQuota;
 import ai.motoria.vehicle.dto.AttachRegistryDocumentRequest;
 import ai.motoria.vehicle.dto.CreateRegistryRequestRequest;
 import ai.motoria.vehicle.dto.RegisterVehicleRequest;
@@ -46,7 +47,7 @@ public class VehicleResource {
     @GET
     @Path("/{vehicleId}")
     public VehicleResponse get(@PathParam("vehicleId") UUID vehicleId) {
-        return vehicleService.get(vehicleId);
+        return vehicleService.getForCaller(vehicleId);
     }
 
     @POST
@@ -62,6 +63,7 @@ public class VehicleResource {
      * the seller to upload the registry PDF instead.
      */
     @POST
+    @DailyQuota(value = "vehicle-registry-lookups", defaultLimit = 30)
     @Path("/{vehicleId}/registry-lookup")
     @RolesAllowed({"SELLER", "DEALER", "ADMIN"})
     public RegistryLookupResponse lookUpRegistry(@PathParam("vehicleId") UUID vehicleId) {

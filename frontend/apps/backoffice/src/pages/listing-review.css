@@ -1,0 +1,104 @@
+/*
+ * Revision del anuncio y bandeja de anuncios del backoffice. Usa los tokens de @motoria/ui (styles.css), que ya cambian
+ * en modo oscuro; movil primero.
+ */
+
+.m-review__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.m-review__photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.m-review__photos a {
+  display: block;
+  border-radius: var(--m-radius);
+  overflow: hidden;
+}
+
+.m-review__photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.m-review__photo-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--m-color-muted);
+}
+
+.m-review__grid {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .m-review__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.m-review__grid > .m-card {
+  margin-bottom: 0;
+}
+
+.m-review__grid + .m-card {
+  margin-top: 16px;
+}
+
+/* Barra de decision fija abajo: siempre a la vista mientras se recorre la ficha. */
+.m-review__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 24px -16px 0;
+  padding: 12px 16px;
+  background: var(--m-color-surface);
+  border-top: 1px solid var(--m-color-border);
+  box-shadow: var(--m-shadow-md);
+}
+
+.m-review__actions .m-btn {
+  min-height: 44px;
+}
+
+/* Bandeja: miniatura y datos del vehiculo en la primera columna. */
+.m-queue__vehicle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.m-queue__thumb {
+  flex: none;
+  width: 72px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--m-color-bg);
+}
+
+.m-queue__meta {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--m-color-muted);
+}

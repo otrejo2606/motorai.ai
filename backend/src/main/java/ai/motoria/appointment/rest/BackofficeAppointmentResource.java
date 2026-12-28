@@ -1,5 +1,6 @@
 package ai.motoria.appointment.rest;
 
+import ai.motoria.common.audit.Audited;
 import ai.motoria.appointment.domain.AppointmentStatus;
 import ai.motoria.appointment.dto.AppointmentResponse;
 import ai.motoria.appointment.dto.AvailableSlotsResponse;
@@ -53,12 +54,14 @@ public class BackofficeAppointmentResource {
         return backofficeService.alternatives(appointmentId);
     }
 
+    @Audited
     @POST
     @Path("/{appointmentId}/confirm")
     public AppointmentResponse confirm(@PathParam("appointmentId") UUID appointmentId) {
         return backofficeService.confirm(appointmentId);
     }
 
+    @Audited
     @POST
     @Path("/{appointmentId}/propose")
     public AppointmentResponse propose(@PathParam("appointmentId") UUID appointmentId,
@@ -66,6 +69,7 @@ public class BackofficeAppointmentResource {
         return backofficeService.proposeReschedule(appointmentId, request.startsAt());
     }
 
+    @Audited
     @POST
     @Path("/{appointmentId}/cancel")
     public AppointmentResponse cancel(@PathParam("appointmentId") UUID appointmentId,
@@ -73,12 +77,14 @@ public class BackofficeAppointmentResource {
         return backofficeService.cancel(appointmentId, request.reason());
     }
 
+    @Audited
     @POST
     @Path("/{appointmentId}/complete")
     public AppointmentResponse complete(@PathParam("appointmentId") UUID appointmentId) {
         return backofficeService.complete(appointmentId);
     }
 
+    @Audited
     @POST
     @Path("/{appointmentId}/no-show")
     public AppointmentResponse noShow(@PathParam("appointmentId") UUID appointmentId) {

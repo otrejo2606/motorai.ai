@@ -80,6 +80,9 @@ public class Inspection extends AuditableEntity {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    @Column(name = "charge_id")
+    private UUID chargeId;
+
     @Column(name = "partner_seal", nullable = false)
     private boolean partnerSeal;
 
@@ -196,6 +199,49 @@ public class Inspection extends AuditableEntity {
         return inspection;
     }
 
+    /**
+     * add-cobros-motoria: an inspection with a fee is opened waiting for its payment; nothing is analysed or booked
+     * before {@link #markPaid}.
+     */
+    public static Inspection openAwaitingPayment(UUID listingId, UUID vehicleId, UUID sellerId, String countryCode,
+                                                 String plate, InspectionMode mode, Integer declaredMileage,
+                                                 BigDecimal fee, String currency, Instant now) {
+        Inspection inspection = open(listingId, vehicleId, sellerId, countryCode, plate, mode, declaredMileage,
+                Objects.requireNonNull(fee), Objects.requireNonNull(currency), now);
+        inspection.status = InspectionStatus.AWAITING_PAYMENT;
+        inspection.submittedAt = null;
+        return inspection;
+    }
+
+    public void attachCharge(UUID chargeId) {
+        ensure(status == InspectionStatus.AWAITING_PAYMENT && this.chargeId == null, "attach a charge");
+        this.chargeId = Objects.requireNonNull(chargeId);
+    }
+
+    /**
+     * The fee is paid: REMOTE goes to the analysis, PARTNER waits for its appointment.
+     *
+     * @return false if the inspection no longer waits for this charge (for example the seller cancelled it)
+     */
+    public boolean markPaid(UUID paidCharge, Instant now) {
+        if (status != InspectionStatus.AWAITING_PAYMENT || !paidCharge.equals(chargeId)) {
+            return false;
+        }
+        if (mode == InspectionMode.REMOTE) {
+            status = InspectionStatus.ANALYZING;
+            submittedAt = now;
+        } else {
+            status = InspectionStatus.AWAITING_APPOINTMENT;
+        }
+        return true;
+    }
+
+    public void cancelUnpaid(UUID unpaidCharge) {
+        if (status == InspectionStatus.AWAITING_PAYMENT && unpaidCharge.equals(chargeId)) {
+            status = InspectionStatus.CANCELLED;
+        }
+    }
+
     public void schedule(UUID partnerId, UUID appointmentId, Instant startsAt) {
         ensure(status == InspectionStatus.AWAITING_APPOINTMENT, "schedule");
         this.partnerId = Objects.requireNonNull(partnerId);
@@ -232,7 +278,8 @@ public class Inspection extends AuditableEntity {
      * The seller may cancel before the photos are submitted.
      */
     public void cancel() {
-        ensure(status == InspectionStatus.AWAITING_APPOINTMENT || status == InspectionStatus.SCHEDULED, "cancel");
+        ensure(status == InspectionStatus.AWAITING_PAYMENT || status == InspectionStatus.AWAITING_APPOINTMENT
+                || status == InspectionStatus.SCHEDULED, "cancel");
         this.status = InspectionStatus.CANCELLED;
     }
 
@@ -415,6 +462,10 @@ public class Inspection extends AuditableEntity {
 
     public Instant getSubmittedAt() {
         return submittedAt;
+    }
+
+    public UUID getChargeId() {
+        return chargeId;
     }
 
     public boolean isPartnerSeal() {

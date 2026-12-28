@@ -1,0 +1,196 @@
+/* Asistente «Vender» en cuatro etapas: avance total y partes de la etapa actual. */
+.m-sell-stage {
+  margin: 0 0 16px;
+}
+
+.m-sell-stage__where {
+  margin: 0 0 6px;
+}
+
+.m-sell-stage__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--m-color-border);
+  overflow: hidden;
+}
+
+.m-sell-stage__bar > span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 999px;
+  background: var(--m-color-primary);
+  transition: width 0.2s ease;
+}
+
+.m-sell-stage__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-sell-stage__part {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 999px;
+  background: var(--m-color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.m-sell-stage__part--current {
+  border-color: var(--m-color-text, #111);
+  font-weight: 700;
+  cursor: default;
+}
+
+.m-sell-stage__part--done::before {
+  content: '✓ ';
+}
+
+.m-sell-stage__part[aria-disabled='true'] {
+  color: var(--m-color-muted);
+  cursor: not-allowed;
+}
+
+.m-sell-stage .m-field__hint {
+  margin: 8px 0 0;
+}
+
+/* Sesión de fotos encadenada y carga de varias fotos con asignación de ángulo. */
+.m-photo-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.m-photo-progress__count {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.m-photo-batch {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-photo-batch__item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.m-photo-batch__thumb {
+  width: 96px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--m-color-border);
+}
+
+.m-capture__chain {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+/* Vista previa del anuncio antes de enviarlo. */
+.m-sell-preview {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 800px) {
+  .m-sell-preview {
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  }
+}
+
+.m-sell-preview__cover {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--m-color-border);
+}
+
+.m-sell-preview__thumbs {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  overflow-x: auto;
+}
+
+.m-sell-preview__thumbs img {
+  width: 64px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.m-sell-preview__price {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.m-sell-checks {
+  padding: 0;
+  list-style: none;
+}
+
+.m-sell-checks li {
+  margin: 6px 0;
+}
+
+/* Cola de subida de fotos: una fila por foto con su estado, su avance y sus acciones. */
+.m-photo-queue {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-photo-queue__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 8px 12px;
+  border: 1px solid var(--m-color-border);
+  border-radius: 8px;
+}
+
+.m-photo-upload {
+  display: grid;
+  gap: 4px;
+}
+
+.m-photo-upload__status {
+  margin: 0;
+}
+
+.m-photo-upload__bar {
+  width: 100%;
+}
+
+.m-photo-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+@media (max-width: 480px) {
+  .m-photo-queue__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

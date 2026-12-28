@@ -58,10 +58,19 @@ public final class ListingEquipmentPolicy {
     }
 
     public static void check(DeclaredEquipment equipment, Fuel fuel) {
+        check(equipment, fuel, ListingCategory.CAR);
+    }
+
+    /**
+     * @param category kind of vehicle (add-motos-cuadraciclos, add-casas-rodantes): motorcycles, ATVs and RVs have
+     *                 their own equipment, body types and a shorter technical sheet (no doors, interior color nor
+     *                 commercial block; motorcycles have no drivetrain either)
+     */
+    public static void check(DeclaredEquipment equipment, Fuel fuel, ListingCategory category) {
         TechnicalSpecs specs = equipment.specs();
         checkRanges(specs);
-        checkSpecsApply(specs, fuel);
-        checkFeaturesApply(equipment.features(), specs, fuel);
+        checkSpecsApply(specs, fuel, category);
+        checkFeaturesApply(equipment.features(), specs, fuel, category);
     }
 
     static void checkRanges(TechnicalSpecs specs) {
@@ -80,8 +89,22 @@ public final class ListingEquipmentPolicy {
     }
 
     static void checkSpecsApply(TechnicalSpecs specs, Fuel fuel) {
+        checkSpecsApply(specs, fuel, ListingCategory.CAR);
+    }
+
+    static void checkSpecsApply(TechnicalSpecs specs, Fuel fuel, ListingCategory category) {
         List<String> notApplicable = new ArrayList<>();
-        if (!specs.commercialApplies()) {
+        if (specs.bodyType() != null && !specs.bodyType().fits(category)) {
+            notApplicable.add("bodyType");
+        }
+        if (!ListingCategory.orCar(category).isCarFamily()) {
+            present(notApplicable, "doors", specs.doors());
+            present(notApplicable, "interiorColor", specs.interiorColor());
+            if (ListingCategory.orCar(category).family() == ListingCategory.MOTORCYCLE) {
+                present(notApplicable, "drivetrain", specs.drivetrain());
+            }
+        }
+        if (!commercialApplies(specs, category)) {
             present(notApplicable, "cargoBodyType", specs.cargoBodyType());
             present(notApplicable, "cargoCapacityKg", specs.cargoCapacityKg());
             present(notApplicable, "axles", specs.axles());
@@ -97,9 +120,14 @@ public final class ListingEquipmentPolicy {
     }
 
     static void checkFeaturesApply(List<VehicleFeature> features, TechnicalSpecs specs, Fuel fuel) {
+        checkFeaturesApply(features, specs, fuel, ListingCategory.CAR);
+    }
+
+    static void checkFeaturesApply(List<VehicleFeature> features, TechnicalSpecs specs, Fuel fuel,
+                                   ListingCategory category) {
         List<String> notApplicable = new ArrayList<>();
         for (VehicleFeature feature : features) {
-            if (!applies(feature, specs, fuel)) {
+            if (!applies(feature, specs, fuel, category)) {
                 notApplicable.add(feature.name());
             }
         }
@@ -110,6 +138,17 @@ public final class ListingEquipmentPolicy {
     }
 
     public static boolean applies(VehicleFeature feature, TechnicalSpecs specs, Fuel fuel) {
+        return applies(feature, specs, fuel, ListingCategory.CAR);
+    }
+
+    public static boolean applies(VehicleFeature feature, TechnicalSpecs specs, Fuel fuel, ListingCategory category) {
+        if (!VehicleFamilyFeatures.applies(feature, category)) {
+            return false;
+        }
+        if (!ListingCategory.orCar(category).isCarFamily()) {
+            return feature.getCategory() != VehicleFeatureCategory.COMMERCIAL
+                    && (feature.getCategory() != VehicleFeatureCategory.ELECTRIC || TechnicalSpecs.electricApplies(fuel));
+        }
         if (feature == VehicleFeature.REFRIGERATION_UNIT_WORKING) {
             return specs.commercialApplies() && specs.cargoBodyType() == CargoBodyType.REFRIGERATED;
         }
@@ -121,6 +160,11 @@ public final class ListingEquipmentPolicy {
             case ELECTRIC -> TechnicalSpecs.electricApplies(fuel);
             default -> true;
         };
+    }
+
+    /** The commercial block never applies to motorcycles, ATVs and RVs. */
+    public static boolean commercialApplies(TechnicalSpecs specs, ListingCategory category) {
+        return ListingCategory.orCar(category).isCarFamily() && specs.commercialApplies();
     }
 
     private static void outside(List<String> fields, String field, Integer value, int min, int max) {

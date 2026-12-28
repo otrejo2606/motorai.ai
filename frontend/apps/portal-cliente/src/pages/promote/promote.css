@@ -1,0 +1,91 @@
+/* Destacar un anuncio (add-promocion-redes). Tokens de @motoria/ui. */
+
+.m-promote {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 900px) {
+  .m-promote {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}
+
+.m-promote__includes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.m-promote__plans {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.m-promote__plan {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'radio name fee'
+    'radio days fee';
+  align-items: center;
+  gap: 2px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-color-border);
+  border-radius: var(--m-radius);
+  background: var(--m-color-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.m-promote__plan:hover {
+  border-color: color-mix(in srgb, var(--m-color-primary) 45%, var(--m-color-border));
+}
+
+.m-promote__plan:has(input:focus-visible) {
+  outline: 3px solid var(--m-color-focus);
+  outline-offset: 2px;
+}
+
+.m-promote__plan--selected {
+  border-color: var(--m-color-primary);
+  box-shadow: 0 0 0 1px var(--m-color-primary);
+  background: var(--m-color-primary-soft);
+}
+
+.m-promote__plan input {
+  grid-area: radio;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--m-color-primary);
+}
+
+.m-promote__plan-name {
+  grid-area: name;
+  font-weight: 700;
+}
+
+.m-promote__plan-days {
+  grid-area: days;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
+.m-promote__plan-fee {
+  grid-area: fee;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-promote__plan {
+    transition: none;
+  }
+}

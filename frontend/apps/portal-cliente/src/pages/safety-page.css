@@ -1,0 +1,52 @@
+/* Página «Consejos de seguridad»: portada oscura, tres reglas destacadas y los ocho consejos con su dibujo. */
+.m-safety { display: grid; gap: 28px; }
+.m-safety__hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 32px; border-radius: 20px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, #1d4a52 0%, var(--m-color-ink) 60%);
+}
+.m-safety__hero h1 { margin: 6px 0 8px; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; color: #fff; }
+.m-safety__eyebrow {
+  display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+  background: var(--m-color-accent); color: var(--m-color-accent-text);
+}
+.m-safety__lead { margin: 0; max-width: 46ch; font-size: 1.05rem; color: #d7e3e6; }
+.m-safety__hero-art { flex: none; width: 120px; height: 120px; }
+.m-safety__shield { fill: rgba(198, 246, 50, 0.12); stroke: var(--m-color-accent); stroke-width: 4; stroke-linejoin: round; }
+.m-safety__check { stroke: var(--m-color-accent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.m-safety__heading { margin: 0 0 12px; font-size: 1.25rem; }
+
+.m-safety__golden { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.m-safety__gold {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px;
+  background: var(--m-color-surface); border: 2px solid var(--m-color-primary);
+}
+.m-safety__number {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--m-color-accent); color: var(--m-color-accent-text); font-weight: 800;
+}
+
+.m-safety__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.m-safety__tip {
+  display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 16px;
+  background: var(--m-color-surface); border: 1px solid var(--m-color-border); border-top: 4px solid var(--tip-color);
+}
+.m-safety__tip h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.m-safety__tip p { margin: 0; color: var(--m-color-muted); }
+.m-safety__icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--tip-soft); color: var(--tip-color); }
+.m-safety__tip--jade { --tip-color: var(--m-color-jade); --tip-soft: color-mix(in srgb, var(--m-color-jade) 14%, #fff); }
+.m-safety__tip--amber { --tip-color: var(--m-color-amber); --tip-soft: var(--m-color-amber-soft); }
+.m-safety__tip--ink { --tip-color: var(--m-color-primary); --tip-soft: color-mix(in srgb, var(--m-color-primary) 12%, #fff); }
+
+.m-safety__cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 20px 24px; border-radius: 16px; background: color-mix(in srgb, var(--m-color-jade) 10%, #fff);
+}
+.m-safety__cta p { margin: 4px 0 0; color: var(--m-color-muted); }
+.m-safety__cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.m-safety__back { font-weight: 600; }
+
+@media (max-width: 640px) {
+  .m-safety__hero { padding: 22px; }
+  .m-safety__hero-art { width: 72px; height: 72px; }
+}
