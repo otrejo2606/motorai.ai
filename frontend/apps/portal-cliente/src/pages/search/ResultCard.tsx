@@ -7,7 +7,7 @@ import { appConfig } from '../../config';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { isPlainClick } from '../../components/ListingCard';
 import { FROM_SEARCH_STATE } from './searchReturn';
-import { NEW_LISTING_DAYS, resultTags, type ResultTag } from './resultTags';
+import { FAIR_PRICE_TAGS, NEW_LISTING_DAYS, resultTags, type ResultTag } from './resultTags';
 import { useListingPlaceText } from '../../components/location/DistanceLabel';
 
 export function listingName(listing: Pick<ListingSummary, 'title' | 'brand' | 'model' | 'modelYear'>, fallback: string) {
@@ -115,7 +115,13 @@ export const ResultCard = forwardRef<HTMLLIElement, {
               <li
                 key={tag.kind}
                 className={'m-rtag m-rtag--' + tag.kind}
-                title={tag.kind === 'new' ? t('searchSplit.tags.newTitle', { days: NEW_LISTING_DAYS }) : undefined}
+                title={
+                  tag.kind === 'new'
+                    ? t('searchSplit.tags.newTitle', { days: NEW_LISTING_DAYS })
+                    : FAIR_PRICE_TAGS.includes(tag.kind)
+                      ? t('searchSplit.tags.fairPriceTitle')
+                      : undefined
+                }
               >
                 {tag.kind === 'seal' || tag.kind === 'inspected' ? <span aria-hidden="true">✓ </span> : null}
                 {tagLabel(tag)}

@@ -2,6 +2,8 @@ package ai.motoria.ai.service;
 
 import ai.motoria.ai.domain.AiInference;
 import ai.motoria.ai.domain.AiUseCase;
+import ai.motoria.ai.domain.ConfidenceLevel;
+import ai.motoria.ai.domain.PriceEstimateStatus;
 import ai.motoria.ai.domain.ReferencePrice;
 import ai.motoria.ai.exception.AiErrorCodes;
 import ai.motoria.ai.integration.ExternalPriceSourcePort;
@@ -10,12 +12,14 @@ import ai.motoria.common.exception.NotFoundException;
 import ai.motoria.common.port.DamageSummary;
 import ai.motoria.common.port.InspectionDamagePort;
 import ai.motoria.common.port.CurrencyConversionPort;
+import ai.motoria.common.port.ListingFairPricePort;
 import ai.motoria.common.port.ListingMarketPort;
 import ai.motoria.common.port.MarketListing;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.cache.CacheResult;
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -27,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,7 +40,8 @@ import java.util.UUID;
  * damages through {@link InspectionDamagePort}, ADMIN reference prices and the (empty) external source, then
  * {@link FairPriceModel}. Every computed estimate is recorded in ai_inference before it is delivered; the result is kept
  * in the {@code fair-price} cache (Caffeine, a few minutes), so repeated views show the same recorded estimate and do
- * not flood the table. Loading or retiring a reference price empties the cache.
+ * not flood the table. Loading or retiring a reference price empties the cache. Every computation also stores the
+ * verdict of the card of the search through {@link ListingFairPricePort} (add-disponibilidad-publica-precio-tarjeta).
  */
 @ApplicationScoped
 public class FairPriceService {
@@ -67,6 +73,9 @@ public class FairPriceService {
     @Inject
     ObjectMapper objectMapper;
 
+    @Inject
+    ListingFairPricePort listingFairPricePort;
+
     /**
      * Fair price of a PUBLISHED listing.
      *
@@ -80,6 +89,26 @@ public class FairPriceService {
                 .orElseThrow(() -> new NotFoundException(AiErrorCodes.PRICING_LISTING_NOT_FOUND,
                         "The listing does not exist or is not published"));
         return compute(subject);
+    }
+
+    /**
+     * Recomputes the fair price of a PUBLISHED listing outside the cache, for the verdict of the card
+     * (add-disponibilidad-publica-precio-tarjeta, {@link FairPriceVerdictJob}). Like every computation it is recorded in
+     * ai_inference and stores the verdict.
+     *
+     * @return false when the listing does not exist, is not published any more or has no public price or currency
+     *         («Precio a consultar»): nothing is computed nor recorded
+     */
+    @Transactional
+    public boolean refresh(UUID listingId) {
+        Optional<MarketListing> subject = listingMarketPort.findListing(listingId)
+                .filter(MarketListing::isPublished)
+                .filter(listing -> listing.price() != null && listing.currency() != null);
+        if (subject.isEmpty()) {
+            return false;
+        }
+        compute(subject.get());
+        return true;
     }
 
     FairPriceResult compute(MarketListing subject) {
@@ -115,7 +144,39 @@ public class FairPriceService {
         inference.succeed(objectMapper.valueToTree(estimate).toString(), estimate.confidence(), explanation(estimate),
                 (System.nanoTime() - start) / 1_000_000L, null, null, null);
         recorder.save(inference);
+        recordVerdict(subject, estimate, computedAt);
         return new FairPriceResult(subject.id(), inference.getId(), estimate, parameters.minComparables(), computedAt);
+    }
+
+    /**
+     * Stores the verdict of the card through {@link ListingFairPricePort} (add-disponibilidad-publica-precio-tarjeta).
+     * A failure is only logged: the fair price is delivered anyway and the job tries again on its next run.
+     */
+    void recordVerdict(MarketListing subject, FairPriceEstimate estimate, Instant checkedAt) {
+        if (listingFairPricePort == null) {
+            return;
+        }
+        try {
+            listingFairPricePort.saveVerdict(new ListingFairPricePort.Verdict(subject.id(), verdictPosition(estimate),
+                    checkedAt, subject.price(), subject.currency()));
+        } catch (RuntimeException exception) {
+            Log.warnv("Fair price verdict not stored | listing={0} error={1}", subject.id(),
+                    exception.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Position shown on the card: only for a valid estimate (ESTIMATED or REFERENCE_BASED) whose confidence is not low;
+     * null otherwise, so the card never claims a fair price the detail would show as uncertain.
+     */
+    static String verdictPosition(FairPriceEstimate estimate) {
+        if (estimate == null || estimate.position() == null || estimate.confidenceLevel() == null
+                || estimate.confidenceLevel() == ConfidenceLevel.LOW) {
+            return null;
+        }
+        boolean valid = estimate.status() == PriceEstimateStatus.ESTIMATED
+                || estimate.status() == PriceEstimateStatus.REFERENCE_BASED;
+        return valid ? estimate.position().name() : null;
     }
 
     List<ReferencePoint> references(MarketListing subject, PricingParameters parameters) {

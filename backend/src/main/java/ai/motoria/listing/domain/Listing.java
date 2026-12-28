@@ -115,6 +115,15 @@ public class Listing {
     @Column(name = "price_fx_rate", precision = 12, scale = 4)
     private BigDecimal priceFxRate;
 
+    // Last fair price verdict for the card of the search (add-disponibilidad-publica-precio-tarjeta, V125): BELOW,
+    // WITHIN or ABOVE, null without a range or with low confidence. Derived data written by the ai module with a bulk
+    // update through ListingFairPricePort; a change of the price or the currency clears it (see #clearFairPrice()).
+    @Column(name = "fair_price_position", length = 10)
+    private String fairPricePosition;
+
+    @Column(name = "fair_price_checked_at")
+    private Instant fairPriceCheckedAt;
+
     @Embedded
     private PriceRange recommendedPriceRange;
 
@@ -603,6 +612,10 @@ public class Listing {
     public void updateDeclaredData(String title, String description, BigDecimal price, String currency, Integer mileage,
                                    Province province, Transmission transmission, String maintenanceHistory,
                                    boolean negotiable) {
+        boolean priceChanged = !sameAmount(this.price, price) || !Objects.equals(this.currency, currency);
+        if (priceChanged) {
+            clearFairPrice();
+        }
         this.title = title == null ? "" : title;
         this.description = description == null ? "" : description;
         this.price = price;
@@ -829,6 +842,7 @@ public class Listing {
             priceDroppedAt = null;
         }
         price = newPrice;
+        clearFairPrice();
         // Changing the price is also a sign the vehicle is still for sale.
         availabilityConfirmedAt = now;
         availabilityReminders = 0;
@@ -1133,6 +1147,31 @@ public class Listing {
 
     public BigDecimal getPriceFxRate() {
         return priceFxRate;
+    }
+
+    /**
+     * Forgets the fair price verdict (add-disponibilidad-publica-precio-tarjeta): it was computed for another price, so
+     * the card shows nothing until the ai module computes it again.
+     */
+    public void clearFairPrice() {
+        this.fairPricePosition = null;
+        this.fairPriceCheckedAt = null;
+    }
+
+    public String getFairPricePosition() {
+        return fairPricePosition;
+    }
+
+    public Instant getFairPriceCheckedAt() {
+        return fairPriceCheckedAt;
+    }
+
+    /** Same amount whatever the scale (4500000 and 4500000.00); two nulls are the same. */
+    private static boolean sameAmount(BigDecimal left, BigDecimal right) {
+        if (left == null || right == null) {
+            return left == null && right == null;
+        }
+        return left.compareTo(right) == 0;
     }
 
     public PriceRange getRecommendedPriceRange() {

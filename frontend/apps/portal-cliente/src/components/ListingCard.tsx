@@ -64,6 +64,13 @@ export interface ListingCardProps {
   extraActions?: ReactNode;
 }
 
+/** Clave de la etiqueta del veredicto de precio justo (searchSplit.tags.*); null para ABOVE o sin veredicto. */
+function fairPriceTagKey(position: ListingSummary['fairPricePosition']): 'fairPrice' | 'belowMarket' | null {
+  if (position === 'WITHIN') return 'fairPrice';
+  if (position === 'BELOW') return 'belowMarket';
+  return null;
+}
+
 /** Clic normal (sin teclas modificadoras ni boton central): se puede interceptar para abrir el panel lateral. */
 export function isPlainClick(event: MouseEvent): boolean {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -79,13 +86,16 @@ export function ListingCard({ listing, onOpen, linkState, extraActions }: Listin
   const eyebrow = [listing.modelYear ? String(listing.modelYear) : '', placeText ?? '']
     .filter(Boolean)
     .join(' · ');
+  // add-disponibilidad-publica-precio-tarjeta: el veredicto guardado de precio justo va primero («Precio justo» o
+  // «Bajo el mercado»; ABOVE no lleva etiqueta) y la tarjeta sigue mostrando a lo sumo dos etiquetas.
+  const fairPrice = fairPriceTagKey(listing.fairPricePosition);
   const tags = [
     listing.taxPaid === true ? t('search.card.taxPaid') : '',
     listing.inspectionCurrent === true ? t('search.card.inspectionCurrent') : '',
     listing.acceptsTradeIn === true ? t('search.card.tradeIn') : '',
   ]
     .filter(Boolean)
-    .slice(0, 2);
+    .slice(0, fairPrice ? 1 : 2);
   return (
     <article className="m-lcard">
       <div className="m-lcard__media">
@@ -149,8 +159,13 @@ export function ListingCard({ listing, onOpen, linkState, extraActions }: Listin
             </li>
           ) : null}
         </ul>
-        {tags.length > 0 ? (
+        {tags.length > 0 || fairPrice ? (
           <ul className="m-lcard__tags" aria-label={t('search.card.badges')}>
+            {fairPrice ? (
+              <li className="m-lcard__fair" title={t('searchSplit.tags.fairPriceTitle')}>
+                {t('searchSplit.tags.' + fairPrice)}
+              </li>
+            ) : null}
             {tags.map((tag) => (
               <li key={tag}>{tag}</li>
             ))}

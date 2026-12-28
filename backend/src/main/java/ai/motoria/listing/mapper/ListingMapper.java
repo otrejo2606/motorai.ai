@@ -1,5 +1,6 @@
 package ai.motoria.listing.mapper;
 
+import ai.motoria.common.domain.ListingStatus;
 import ai.motoria.common.port.VehicleSnapshot;
 import ai.motoria.listing.domain.CertificationLevel;
 import ai.motoria.listing.domain.Listing;
@@ -280,7 +281,19 @@ public interface ListingMapper {
                 listing.getUpdatedAt(),
                 toTrustSeal(listing, false),
                 listing.getPublicCode(),
-                listing.getPlace().map(ListingPlaceResponse::of).orElse(null));
+                listing.getPlace().map(ListingPlaceResponse::of).orElse(null),
+                fairPricePosition(listing));
+    }
+
+    /**
+     * add-disponibilidad-publica-precio-tarjeta: the stored verdict, only for a published listing with a public price
+     * (a «Precio a consultar» listing never shows it).
+     */
+    static String fairPricePosition(Listing listing) {
+        if (listing.getStatus() != ListingStatus.PUBLISHED || listing.publicPrice() == null) {
+            return null;
+        }
+        return listing.getFairPricePosition();
     }
 
     /**

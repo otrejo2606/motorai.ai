@@ -95,21 +95,25 @@ test(
     if ((await cancelPending(page, title)) > 0) t.diagnostic('Se cancelaron citas que dejó una corrida anterior');
     await page.goto(config.portal + '/listings/' + APPOINTMENT_LISTING);
 
-    await page.getByRole('button', { name: 'Agendar cita para ver el vehículo' }).click();
+    // add-disponibilidad-publica-precio-tarjeta: el bloque se ve de una vez, sin botón de abrir.
     const panel = page.getByRole('region', { name: 'Agendar una cita para ver el vehículo' });
     const points = panel.getByRole('group', { name: 'Punto seguro' }).getByRole('radio');
     await points.first().waitFor();
     await points.first().check();
     const slots = panel.getByRole('group', { name: 'Hora de la visita (hora de Costa Rica)' });
     await slots.waitFor();
-    const free = slots.getByRole('radio');
+    // Tira de días con horas libres; debajo, solo las horas del día elegido.
+    const days = slots.getByRole('radiogroup', { name: 'Día' }).getByRole('radio');
     const none = slots.getByText('El vendedor no tiene horas libres en los próximos días.');
-    await free.first().or(none).waitFor();
+    await days.first().or(none).waitFor();
     if (await none.isVisible()) return t.skip('El vendedor de este anuncio no tiene horas libres: no hay cita que agendar');
 
-    // La última hora ofrecida (la más lejana) para estorbar lo menos posible a quien use la demo.
-    const slot = free.last();
-    const day = (await slot.locator('xpath=ancestor::*[@role="group" or self::fieldset][1]').getByRole('paragraph').first().innerText()).trim();
+    // El último día y su última hora (la más lejana) para estorbar lo menos posible a quien use la demo.
+    const lastDay = days.last();
+    const day = ((await lastDay.getAttribute('aria-label')) ?? '').trim();
+    await lastDay.check();
+    const slot = slots.locator('input[name="slot"]').last();
+    await slot.waitFor({ state: 'attached' });
     await slot.check();
     await panel.getByRole('button', { name: 'Solicitar la cita' }).click();
     await panel.getByText('Solicitud enviada. Motoria la confirmará y la verá en «Mis citas».').waitFor();
