@@ -57,11 +57,12 @@ class AffordabilityTest {
 
     @Test
     void withInterestTheLoanIsTheInverseOfTheInstallment() {
-        // ₡222 444,48 at 12 % for 60 months pays ₡10 000 000 (AmortizationTest).
+        // ₡222 444,48 at 12 % for 60 months pays ₡10 000 000 (AmortizationTest). That installment is already rounded
+        // to the cent (the exact one is 222 444,4768...), so the inverse gives ₡10 000 000,14: within one colón.
         Affordability.Limit limit = Affordability.forProduct(product("12"), new BigDecimal("222444.48"),
                 new BigDecimal("5000000"), 60).orElseThrow();
         assertTrue(limit.loanAmount().compareTo(new BigDecimal("9999999")) > 0, limit.loanAmount().toPlainString());
-        assertTrue(limit.loanAmount().compareTo(new BigDecimal("10000000.01")) < 0, limit.loanAmount().toPlainString());
+        assertTrue(limit.loanAmount().compareTo(new BigDecimal("10000001")) < 0, limit.loanAmount().toPlainString());
         assertTrue(limit.monthlyPayment().compareTo(new BigDecimal("222444.48")) <= 0);
     }
 }
