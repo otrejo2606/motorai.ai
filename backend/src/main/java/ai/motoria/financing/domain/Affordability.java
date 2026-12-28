@@ -30,6 +30,20 @@ public final class Affordability {
     }
 
     /**
+     * The oldest model year the product finances for this term: the inverse of the age rule of
+     * {@link LoanProduct#issues}, where the age at the end of the loan (current year minus model year plus the years of
+     * the term, rounded up) may not exceed the product maximum.
+     *
+     * @return null when the product has no age limit
+     */
+    public static Integer minModelYear(Integer maxVehicleAgeYears, int termMonths, int currentYear) {
+        if (maxVehicleAgeYears == null) {
+            return null;
+        }
+        return currentYear + (termMonths + 11) / 12 - maxVehicleAgeYears;
+    }
+
+    /**
      * @param monthlyPayment the largest installment the buyer can pay (typed, or the debt capacity of the profile)
      * @return empty when the product cannot finance anything with these values
      */

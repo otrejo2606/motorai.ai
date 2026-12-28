@@ -71,7 +71,7 @@ public class AffordabilityService {
         BigDecimal rate = exchangeRate.colonesPerDollar();
         if (basis == Basis.NONE) {
             return new AffordabilityView(currency, down, request.termMonths(), basis, signedIn, false, null, null,
-                    null, null, null, null, null, null, null, rate, 0);
+                    null, null, null, null, null, null, null, rate, 0, null);
         }
 
         LocalDate today = LocalDate.now(CreditStudyService.COSTA_RICA);
@@ -101,7 +101,7 @@ public class AffordabilityService {
         if (best == null) {
             return new AffordabilityView(currency, down, request.termMonths(), basis, signedIn, profile.isPresent(),
                     null, null, basis == Basis.PAYMENT ? request.monthlyPayment() : null, null, null, null, null,
-                    null, null, rate, considered);
+                    null, null, rate, considered, null);
         }
         LoanProduct product = best.product();
         String from = product.getCurrency();
@@ -113,7 +113,8 @@ public class AffordabilityService {
         return new AffordabilityView(currency, down, request.termMonths(), basis, signedIn, profile.isPresent(),
                 best.maxPrice(), exchangeRate.convert(best.limit().loanAmount(), from, currency), budgetInRequest,
                 exchangeRate.convert(best.limit().monthlyPayment(), from, currency), product.getAnnualRate(),
-                product.getId(), bank == null ? null : bank.getName(), product.getName(), from, rate, considered);
+                product.getId(), bank == null ? null : bank.getName(), product.getName(), from, rate, considered,
+                Affordability.minModelYear(product.getMaxVehicleAgeYears(), request.termMonths(), today.getYear()));
     }
 
     /** The higher price wins; on a tie, the lower rate. */

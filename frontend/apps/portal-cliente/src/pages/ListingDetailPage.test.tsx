@@ -86,9 +86,12 @@ const COLLECTION: HighEndListing = {
 } as unknown as HighEndListing;
 
 /** `highEnd`: la respuesta de gama alta, 'never' (lenta: no llega) o un código de error. */
-function stub(modelYear: number, highEnd: HighEndListing | 'never' | number) {
+function stub(modelYear: number, highEnd: HighEndListing | 'never' | number, comparison?: unknown) {
   let release: (response: Response) => void = () => undefined;
   const fetchMock = vi.fn((url: string) => {
+    if (comparison !== undefined && url.split('?')[0]!.endsWith('/financing/comparisons')) {
+      return Promise.resolve(json(200, comparison));
+    }
     if (/\/high-end\/listings\/l1$/.test(url.split('?')[0]!)) {
       if (highEnd === 'never') return new Promise<Response>((resolve) => (release = resolve));
       if (typeof highEnd === 'number') return Promise.resolve(json(highEnd, { code: 'SERVICE_UNAVAILABLE', message: 'x' }));
@@ -182,5 +185,30 @@ describe('F08: la ficha no espera a la consulta de gama alta', () => {
     observer.disconnect();
     expect(seen).toEqual([]);
     expect(container.querySelector('aside.m-listing-aside')).toBeNull();
+  });
+
+  // add-que-carro-me-alcanza: el financiamiento se inactiva si ningún banco financia el año del vehículo.
+  const comparison = (maxVehicleAgeYears: number) => ({
+    listingId: 'l1',
+    currency: 'CRC',
+    lowestMonthlyPayment: null,
+    offers: [{ maxVehicleAgeYears, minTermMonths: 12 }],
+  });
+
+  it('inactiva «Ver opciones de financiamiento» cuando ningún banco financia el año del vehículo', async () => {
+    // 20 años de antigüedad más 1 año de plazo: pasa de los 15 del único producto.
+    stub(new Date().getFullYear() - 20, 404, comparison(15));
+    show();
+    const button = await screen.findByRole('button', { name: 'Ver opciones de financiamiento' }, { timeout: 3000 });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Ningún banco de Motoria financia un modelo/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Ver opciones de financiamiento' })).toBeNull();
+  });
+
+  it('con un banco que financia el año, «Ver opciones de financiamiento» sigue siendo un enlace', async () => {
+    stub(RECENT, 404, comparison(15));
+    show();
+    expect(await screen.findByRole('link', { name: 'Ver opciones de financiamiento' }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.queryByText(/Ningún banco de Motoria financia un modelo/)).toBeNull();
   });
 });

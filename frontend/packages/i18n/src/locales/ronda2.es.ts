@@ -12,6 +12,7 @@ export const ronda2Es = {
     contactBooking: 'Agendar una cita',
     booking: 'Agendar una cita',
     finance: 'Ver opciones de financiamiento',
+    financeTooOld: 'Ningún banco de Motoria financia un modelo {{year}}: supera la antigüedad máxima de sus créditos.',
     share: 'Compartir',
     signInHint: 'Para escribir al vendedor se le pedirá iniciar sesión.',
     whatsappHint: 'Se abre WhatsApp con un mensaje que puede editar. El número del vendedor no se publica.',

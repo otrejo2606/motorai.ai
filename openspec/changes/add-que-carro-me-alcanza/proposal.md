@@ -27,13 +27,17 @@ de crédito y estudio crediticio, add-comparador-credito y add-estudio-creditici
   estimada, y «Ver todos», que abre `/search` con `currency` y `maxPrice` ya puestos.
 - **Búsqueda**: chip «Dentro de mi presupuesto» para quien ya calculó (presupuesto de la pestaña en
   `sessionStorage`): aplica el tope y, aplicado, reemplaza la etiqueta del chip de precio.
-- i18n español e inglés en un módulo nuevo (`affordability.es.ts`, `affordability.en.ts`).
+- **Antigüedad del vehículo** (pedido del dueño: los bancos no financian carros muy viejos): la respuesta trae
+  `minModelYear`, el año más antiguo que financia el producto elegido con ese plazo (`maxVehicleAgeYears`), y la fila y
+  «Ver todos» solo muestran carros de ese año en adelante (`yearFrom`). En la ficha del vehículo, «Ver opciones de
+  financiamiento» se inactiva, con el motivo, si ningún producto financia su año ni con su plazo más corto.
+- i18n español e inglés en un módulo nuevo (`affordability.es.ts`, `affordability.en.ts`) y dos textos nuevos
+  (`affordability.cars.fromYear`, `ronda2.aside.financeTooOld`).
 
 ## Fuera de alcance
 - Ordenar la fila por precio justo: el orden es del más barato al tope (decisión del dueño); el veredicto se ve en
   el chip de cada tarjeta.
-- La antigüedad del vehículo (`maxVehicleAgeYears`) y el seguro: sin carro no se pueden aplicar; el comparador los
-  aplica al elegir un carro.
+- El seguro: sin carro no se puede aplicar; el comparador lo aplica al elegir un carro.
 - Guardar el presupuesto en el servidor o entre pestañas.
 - Cambiar el comparador de crédito con carro (`/listings/:id/financing`).
 

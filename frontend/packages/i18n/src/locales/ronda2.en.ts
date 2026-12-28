@@ -11,6 +11,7 @@ export const ronda2En: typeof ronda2Es = {
     contactBooking: 'Book a visit',
     booking: 'Book a visit',
     finance: 'See financing options',
+    financeTooOld: 'No bank on Motoria finances a {{year}} model: it is older than the maximum vehicle age of their loans.',
     share: 'Share',
     signInHint: 'You will be asked to sign in before messaging the seller.',
     whatsappHint: 'WhatsApp opens with a message you can edit. The seller’s number is not published.',

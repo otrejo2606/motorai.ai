@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from './context';
 import { toCurrency } from './financing';
 import { monthlyPayment } from './partsFit';
-import type { ListingSummary, LoanCurrency, Uuid } from './types';
+import type { ComparisonOffer, ListingSummary, LoanCurrency, Uuid } from './types';
 
 // «¿Qué carro me alcanza?» (add-que-carro-me-alcanza): del presupuesto (cuota, prima y plazo) al carro más caro que
 // financia el mejor producto bancario, y los anuncios publicados hasta ese precio con su cuota estimada.
@@ -42,6 +42,8 @@ export interface Affordability {
   /** Colones por dólar de las conversiones (la referencia del comparador). */
   exchangeRate: number;
   productCount: number;
+  /** Año modelo más antiguo que financia el producto elegido con este plazo (su antigüedad máxima); null sin límite. */
+  minModelYear: number | null;
 }
 
 /**
@@ -91,6 +93,25 @@ export function affordableListings<T extends Pick<ListingSummary, 'price'>>(
   size: number = AFFORDABLE_ROW_SIZE,
 ): T[] {
   return items.filter((item) => typeof item.price === 'number' && item.price > 0).slice(0, size);
+}
+
+/**
+ * ¿Algún producto financia un vehículo de `modelYear` por su antigüedad, con el plazo más corto de cada uno? La misma
+ * regla del backend (LoanProduct.issues): la edad al terminar el préstamo, año actual menos año modelo más los años del
+ * plazo redondeados hacia arriba, no pasa de la antigüedad máxima. Sin año o sin ofertas no se sabe y devuelve true,
+ * para no bloquear nada por falta de datos.
+ */
+export function financeableByAge(
+  offers: readonly Pick<ComparisonOffer, 'maxVehicleAgeYears' | 'minTermMonths'>[],
+  modelYear: number | null,
+  currentYear: number,
+): boolean {
+  if (modelYear === null || offers.length === 0) return true;
+  return offers.some(
+    (offer) =>
+      offer.maxVehicleAgeYears === null ||
+      currentYear - modelYear + Math.floor((offer.minTermMonths + 11) / 12) <= offer.maxVehicleAgeYears,
+  );
 }
 
 /** La consulta se puede hacer: con cuota mayor que cero, o sin cuota solo con sesión (para usar el perfil). */

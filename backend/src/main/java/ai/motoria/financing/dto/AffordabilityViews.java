@@ -43,11 +43,13 @@ public final class AffordabilityViews {
      * @param monthlyPayment    the installment of {@code loanAmount} with the chosen product
      * @param exchangeRate      colones per dollar used for the conversions (the same as the comparison)
      * @param productCount      products with conditions in force that were considered
+     * @param minModelYear      the oldest model year the chosen product finances for this term (its vehicle age
+     *                          limit); null without a product or when it has no age limit
      */
     public record AffordabilityView(String currency, BigDecimal downPayment, int termMonths, Basis basis,
                                     boolean signedIn, boolean hasProfile, BigDecimal maxPrice, BigDecimal loanAmount,
                                     BigDecimal maxMonthlyPayment, BigDecimal monthlyPayment, BigDecimal annualRate,
                                     UUID productId, String bankName, String productName, String productCurrency,
-                                    BigDecimal exchangeRate, int productCount) {
+                                    BigDecimal exchangeRate, int productCount, Integer minModelYear) {
     }
 }

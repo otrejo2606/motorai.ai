@@ -94,6 +94,15 @@
   font-size: 1.125rem;
 }
 
+/* Años que financia el banco: en su propia línea, debajo del título y de «Ver todos». */
+.m-afford-cars__years {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+  color: var(--m-color-muted);
+  font-size: 0.875rem;
+}
+
 .m-afford-cars__more {
   color: var(--cmp-jade, var(--m-color-jade));
   font-weight: 700;
