@@ -37,6 +37,8 @@ import {
 } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { OfferCard, OfferDetail } from './CreditComparison';
+import { AFFORDABILITY_ANCHOR, AffordabilitySection } from './AffordabilitySection';
+import { comparatorBudget } from './comparatorBudget';
 import './credit.css';
 import './credit-compare.css';
 
@@ -523,6 +525,9 @@ export function CreditSimulatorPage() {
           ) : (
             <p className="m-cmp-panel__nocar">
               {t('creditCompare.car.noCar')} <Link to="/search">{t('creditCompare.car.choose')}</Link>
+              <a className="m-cmp-panel__afford" href={'#' + AFFORDABILITY_ANCHOR}>
+                {t('affordability.anchor')}
+              </a>
             </p>
           )}
           {listing.data && !hiddenPrice ? (
@@ -687,6 +692,19 @@ export function CreditSimulatorPage() {
           <p className="m-cmp-neutral">{t('creditCompare.neutral')}</p>
         </section>
       </div>
+      {/* add-que-carro-me-alcanza: sin carro elegido, el camino inverso: del presupuesto a los carros. */}
+      {listingId ? null : (
+        <AffordabilitySection
+          signedIn={signedIn}
+          authLoading={auth.isLoading}
+          comparator={comparatorBudget(
+            { currency: state.currency, price: state.price, downPct: state.downPct, termMonths: state.term },
+            // Solo las ofertas de la comparación vigente: no las de un resultado anterior que se sigue mostrando.
+            current && data ? data.offers : [],
+            data?.exchangeRate ?? 0,
+          )}
+        />
+      )}
       {detailOffer && data ? (
         <DetailDialog
           key={detailOffer.productId}

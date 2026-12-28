@@ -1,0 +1,133 @@
+/* «¿Qué carro me alcanza?» (add-que-carro-me-alcanza). Va dentro de .m-cmp y usa sus variables. */
+
+.m-afford {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid var(--cmp-line, var(--m-color-border));
+  border-radius: 20px;
+  background: var(--m-color-surface);
+  scroll-margin-top: 80px;
+}
+
+.m-afford:focus {
+  outline: none;
+}
+
+/* Enlace con ancla desde el aviso «sin carro» del comparador. */
+.m-cmp-panel__afford {
+  display: block;
+  margin-top: 8px;
+  color: var(--cmp-jade, var(--m-color-jade));
+  font-weight: 700;
+}
+
+.m-afford__header h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.m-afford__header p {
+  margin: 4px 0 0;
+  color: var(--cmp-muted, var(--m-color-muted));
+}
+
+.m-afford__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 4px 24px;
+  align-items: start;
+}
+
+.m-afford__profile {
+  grid-column: 1 / -1;
+  margin: 18px 0 0;
+}
+
+.m-afford__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cmp-jade, var(--m-color-jade));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.m-afford__result {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--cmp-jade-soft, #e3f2ef);
+}
+
+.m-afford__result--stale {
+  opacity: 0.6;
+}
+
+.m-afford__big {
+  margin: 0;
+  color: var(--cmp-jade, var(--m-color-jade));
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.m-afford__result p:not(.m-afford__big) {
+  margin: 6px 0 0;
+  font-size: 0.9375rem;
+}
+
+.m-afford-cars {
+  margin-top: 22px;
+}
+
+.m-afford-cars__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.m-afford-cars__header h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.m-afford-cars__more {
+  color: var(--cmp-jade, var(--m-color-jade));
+  font-weight: 700;
+}
+
+.m-afford-cars__list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 78%;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 4px 0 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+}
+
+.m-afford-cars__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-snap-align: start;
+}
+
+.m-afford-cars__payment {
+  margin: 0;
+  color: var(--cmp-jade, var(--m-color-jade));
+  font-weight: 700;
+}
+
+@media (min-width: 720px) {
+  .m-afford-cars__list {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    overflow-x: visible;
+  }
+}

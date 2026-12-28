@@ -41,6 +41,7 @@ import { ListingCard } from '../../components/ListingCard';
 import { FeaturedStrip } from '../../components/FeaturedStrip';
 import { SaveSearchButton } from '../market/SaveSearchButton';
 import { QuickChips, SearchFilters, flagPatch, type SearchPatch } from './SearchFilters';
+import { matchesBudget, readSavedBudget } from '../credit/savedBudget';
 import {
   FLAG_KEYS,
   activeFilterCount,
@@ -172,9 +173,13 @@ function useActiveChips(state: SearchState, facets: ListingFacets | undefined): 
     });
   }
   if (state.minPrice !== null || state.maxPrice !== null) {
+    // add-que-carro-me-alcanza: el tope es el presupuesto calculado en /financiamiento.
+    const withinBudget = matchesBudget(state, readSavedBudget());
     chips.push({
       key: 'price',
-      label: t('search.chips.price', { range: range(state.minPrice, state.maxPrice, (value) => format.price(value, state.currency)) }),
+      label: withinBudget
+        ? t('affordability.searchChipActive', { amount: format.price(state.maxPrice, state.currency) })
+        : t('search.chips.price', { range: range(state.minPrice, state.maxPrice, (value) => format.price(value, state.currency)) }),
       remove: { minPrice: null, maxPrice: null },
     });
   }

@@ -39,6 +39,7 @@ import {
 import { drivetrainMatches, featureMatches, foldText } from '../sell/equipmentPresets';
 import { RangeSlider } from './RangeSlider';
 import { FLAG_KEYS, SEARCH_LIMITS, toggle, type FlagKey, type SearchState } from './searchState';
+import { matchesBudget, readSavedBudget } from '../credit/savedBudget';
 
 // Panel de filtros de la busqueda (add-busqueda-dinamica, design D9 a D12). Cada grupo es un fieldset con su legend;
 // los conteos llegan de GET /listings/facets (cada grupo contado sin su propio filtro) y las opciones que darian 0
@@ -570,12 +571,30 @@ export function QuickChips({ state, onChange }: Pick<SearchFiltersProps, 'state'
   const { t } = useTranslation();
   const fourByFour = hasAll(state.drivetrains, FOUR_BY_FOUR);
   const automatic = hasAll(state.transmissions, AUTOMATIC);
+  // add-que-carro-me-alcanza: solo para quien calculó su presupuesto en /financiamiento en esta pestaña.
+  const budget = readSavedBudget();
+  const withinBudget = matchesBudget(state, budget);
   const chips: {
     key: string;
     label: string;
     on: boolean;
     apply: () => void;
   }[] = [
+    ...(budget
+      ? [
+          {
+            key: 'budget',
+            label: t('affordability.searchChip'),
+            on: withinBudget,
+            apply: () =>
+              onChange(
+                withinBudget
+                  ? { minPrice: null, maxPrice: null }
+                  : { currency: budget.currency, minPrice: null, maxPrice: budget.maxPrice },
+              ),
+          },
+        ]
+      : []),
     // add-atajos-agencia-premium: atraviesan carros, motos y tipos de carrocería.
     {
       key: 'electric',

@@ -2,6 +2,7 @@
 // asi que una clave que falte o sobre en ingles es un error de compilacion.
 
 import { creditCompareErrorsEs, creditCompareEs } from './creditCompare.es';
+import { affordabilityEs } from './affordability.es';
 import { locationEs } from './location.es';
 import { unsavedEs } from './unsaved.es';
 import { crumbsEs } from './crumbs.es';
@@ -30,6 +31,7 @@ export const es = {
   notaryCase: notaryCaseEs,
   fiscalStats: fiscalStatsEs,
   creditCompare: creditCompareEs,
+  affordability: affordabilityEs,
   location: locationEs,
   unsaved: unsavedEs,
   crumbs: crumbsEs,
