@@ -166,7 +166,7 @@ public class ListingContactService {
             if (first) {
                 redisDataSource.key().expire(key, Duration.ofHours(26));
                 QuarkusTransaction.requiringNew().run(() ->
-                        listingViewRepository.incrementClick(listingId, day, channel.column()));
+                        listingViewRepository.incrementClick(listingId, day, channel));
             }
         } catch (RuntimeException exception) {
             Log.debugf("Click %s of listing %s not counted: %s", channel, listingId, exception.getMessage());

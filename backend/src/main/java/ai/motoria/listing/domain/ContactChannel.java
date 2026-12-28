@@ -6,17 +6,7 @@ package ai.motoria.listing.domain;
  */
 public enum ContactChannel {
     /** «Escribir al vendedor»: WhatsApp of the seller or agency. */
-    SELLER_WHATSAPP("seller_whatsapp_clicks"),
+    SELLER_WHATSAPP,
     /** «Pedir verificación»: WhatsApp of Motoria (or the verification page when there is no number). */
-    VERIFY("verify_clicks");
-
-    private final String column;
-
-    ContactChannel(String column) {
-        this.column = column;
-    }
-
-    public String column() {
-        return column;
-    }
+    VERIFY
 }

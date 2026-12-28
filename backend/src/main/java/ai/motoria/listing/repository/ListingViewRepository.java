@@ -1,5 +1,6 @@
 package ai.motoria.listing.repository;
 
+import ai.motoria.listing.domain.ContactChannel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -29,13 +30,21 @@ public class ListingViewRepository {
     }
 
     /**
-     * One exit click of a contact button (add-plan-maestro-comercial D3); {@code column} is a fixed column name chosen
-     * by {@link ai.motoria.listing.domain.ContactChannel}, never client input.
+     * One exit click of a contact button (add-plan-maestro-comercial D3). One fixed statement per channel: the SQL is
+     * never built from strings.
      */
-    public void incrementClick(UUID listingId, LocalDate day, String column) {
-        entityManager.createNativeQuery("INSERT INTO listing.listing_view_daily (listing_id, day, views, " + column
-                        + ") VALUES (:listing, :day, 0, 1) ON CONFLICT (listing_id, day) DO UPDATE SET " + column
-                        + " = listing.listing_view_daily." + column + " + 1")
+    public void incrementClick(UUID listingId, LocalDate day, ContactChannel channel) {
+        String sql = switch (channel) {
+            case SELLER_WHATSAPP -> """
+                    INSERT INTO listing.listing_view_daily (listing_id, day, views, seller_whatsapp_clicks)
+                    VALUES (:listing, :day, 0, 1) ON CONFLICT (listing_id, day)
+                    DO UPDATE SET seller_whatsapp_clicks = listing.listing_view_daily.seller_whatsapp_clicks + 1""";
+            case VERIFY -> """
+                    INSERT INTO listing.listing_view_daily (listing_id, day, views, verify_clicks)
+                    VALUES (:listing, :day, 0, 1) ON CONFLICT (listing_id, day)
+                    DO UPDATE SET verify_clicks = listing.listing_view_daily.verify_clicks + 1""";
+        };
+        entityManager.createNativeQuery(sql)
                 .setParameter("listing", listingId)
                 .setParameter("day", day)
                 .executeUpdate();
@@ -84,29 +93,39 @@ public class ListingViewRepository {
      */
     public Object[] peerAverage(UUID listingId, String brand, String model, String category, LocalDate from,
                                 int minPeers) {
-        Object[] byModel = peerAverageWhere(listingId, from,
-                "lower(l.brand) = lower(:brand) AND lower(l.model) = lower(:model)", brand, model, null);
+        Object[] byModel = peerAverageResult(entityManager.createNativeQuery(PEERS_BY_MODEL)
+                .setParameter("from", from)
+                .setParameter("listing", listingId)
+                .setParameter("brand", brand)
+                .setParameter("model", model == null ? "" : model)
+                .getSingleResult());
         if (byModel[1] != null && ((Number) byModel[1]).intValue() >= minPeers) {
             return byModel;
         }
-        return peerAverageWhere(listingId, from, "l.category = :category", null, null, category);
+        return peerAverageResult(entityManager.createNativeQuery(PEERS_BY_CATEGORY)
+                .setParameter("from", from)
+                .setParameter("listing", listingId)
+                .setParameter("category", category)
+                .getSingleResult());
     }
 
-    private Object[] peerAverageWhere(UUID listingId, LocalDate from, String condition, String brand, String model,
-                                      String category) {
-        var query = entityManager.createNativeQuery("""
-                SELECT avg(coalesce(v.total, 0)), count(*) FROM listing.listing l
-                LEFT JOIN (SELECT listing_id, sum(views) AS total FROM listing.listing_view_daily
-                           WHERE day >= :from GROUP BY listing_id) v ON v.listing_id = l.id
-                WHERE l.status = 'PUBLISHED' AND l.id <> :listing""" + " AND " + condition);
-        query.setParameter("from", from).setParameter("listing", listingId);
-        if (brand != null) {
-            query.setParameter("brand", brand).setParameter("model", model == null ? "" : model);
-        }
-        if (category != null) {
-            query.setParameter("category", category);
-        }
-        Object[] row = (Object[]) query.getSingleResult();
+    /** Other published listings of the same brand and model. */
+    private static final String PEERS_BY_MODEL = """
+            SELECT avg(coalesce(v.total, 0)), count(*) FROM listing.listing l
+            LEFT JOIN (SELECT listing_id, sum(views) AS total FROM listing.listing_view_daily
+                       WHERE day >= :from GROUP BY listing_id) v ON v.listing_id = l.id
+            WHERE l.status = 'PUBLISHED' AND l.id <> :listing
+              AND lower(l.brand) = lower(:brand) AND lower(l.model) = lower(:model)""";
+
+    /** Other published listings of the same category. */
+    private static final String PEERS_BY_CATEGORY = """
+            SELECT avg(coalesce(v.total, 0)), count(*) FROM listing.listing l
+            LEFT JOIN (SELECT listing_id, sum(views) AS total FROM listing.listing_view_daily
+                       WHERE day >= :from GROUP BY listing_id) v ON v.listing_id = l.id
+            WHERE l.status = 'PUBLISHED' AND l.id <> :listing AND l.category = :category""";
+
+    private static Object[] peerAverageResult(Object result) {
+        Object[] row = (Object[]) result;
         long peers = ((Number) row[1]).longValue();
         return new Object[]{peers == 0 || row[0] == null ? null : ((Number) row[0]).doubleValue(), peers};
     }
