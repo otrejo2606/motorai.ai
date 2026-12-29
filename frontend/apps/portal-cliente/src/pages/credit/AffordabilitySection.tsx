@@ -27,15 +27,23 @@ export const AFFORDABILITY_ANCHOR = 'que-me-alcanza';
 /** Espera antes de consultar mientras la persona escribe, la misma del comparador. */
 const AFFORDABILITY_DEBOUNCE_MS = 350;
 
-/** Búsqueda de los carros del presupuesto: desde el más barato hasta el tope, en la moneda del presupuesto. */
-export function affordableSearch(currency: LoanCurrency, maxPrice: number) {
-  return { ...emptySearch(currency), maxPrice, sort: 'PRICE_ASC' as const };
+/**
+ * Búsqueda de los carros del presupuesto: desde el más barato hasta el tope, en la moneda del presupuesto, y solo de los
+ * años que el banco elegido financia por antigüedad (`minModelYear`, null sin límite).
+ */
+export function affordableSearch(currency: LoanCurrency, maxPrice: number, minModelYear: number | null) {
+  return { ...emptySearch(currency), maxPrice, yearFrom: minModelYear, sort: 'PRICE_ASC' as const };
 }
 
 function AffordableCars({ result, maxPrice }: { result: Affordability; maxPrice: number }) {
   const { t } = useTranslation();
   const format = useFormat(result.currency);
-  const state = useMemo(() => affordableSearch(result.currency, maxPrice), [result.currency, maxPrice]);
+  // `?? null`: una respuesta sin el campo (versión anterior del backend) se trata como sin límite.
+  const minModelYear = result.minModelYear ?? null;
+  const state = useMemo(
+    () => affordableSearch(result.currency, maxPrice, minModelYear),
+    [result.currency, maxPrice, minModelYear],
+  );
   const query = useMemo(() => toQuery(state, AFFORDABLE_FETCH_SIZE), [state]);
   const listings = useListings(query);
   const items = affordableListings(listings.data?.items ?? []);
@@ -44,6 +52,11 @@ function AffordableCars({ result, maxPrice }: { result: Affordability; maxPrice:
     <section className="m-afford-cars" aria-labelledby="m-afford-cars-title" aria-busy={listings.isFetching || undefined}>
       <div className="m-afford-cars__header">
         <h3 id="m-afford-cars-title">{t('affordability.cars.title')}</h3>
+        {minModelYear !== null ? (
+          <p className="m-afford-cars__years">
+            {t('affordability.cars.fromYear', { year: minModelYear, count: result.termMonths })}
+          </p>
+        ) : null}
         <Link className="m-afford-cars__more" to={href}>
           {t('affordability.cars.seeAll')} <span aria-hidden="true">→</span>
         </Link>

@@ -54,6 +54,26 @@ El sistema DEBE (SHALL) mostrar en `/financiamiento`, sin carro elegido, la secc
 - **WHEN** entre los anuncios del rango hay uno con «Precio a consultar»
 - **THEN** no aparece en la lista
 
+#### Scenario: Antigüedad máxima del banco
+- **WHEN** el producto elegido tiene antigüedad máxima (por ejemplo 15 años al terminar el préstamo) y el plazo es de
+  72 meses
+- **THEN** la respuesta trae `minModelYear` (año actual + 6 − 15), la lista y «Ver todos» solo incluyen carros de ese
+  año en adelante y se avisa «Solo modelos {año} o más nuevos»; sin antigüedad máxima no se filtra por año
+
+### Requirement: Financiamiento inactivo por antigüedad en la ficha
+En la ficha del vehículo, el botón «Ver opciones de financiamiento» SHALL inactivarse cuando ningún producto
+ofrecido financia el año modelo del vehículo, ni con el plazo más corto de cada producto, con la regla del comparador:
+año actual − año modelo + años del plazo (redondeados hacia arriba) ≤ antigüedad máxima.
+
+#### Scenario: Ningún banco financia el año
+- **WHEN** la comparación del anuncio trae ofertas y ninguna admite su año modelo
+- **THEN** el botón queda inactivo y se explica que ningún banco de Motoria financia ese modelo por su antigüedad
+
+#### Scenario: Algún banco financia el año o no se sabe
+- **WHEN** alguna oferta admite el año, alguna no tiene antigüedad máxima, el anuncio no tiene año o la comparación no
+  llegó
+- **THEN** el botón sigue siendo un enlace al comparador del anuncio
+
 ### Requirement: Chip «Dentro de mi presupuesto»
 El sistema DEBE (SHALL) ofrecer en la búsqueda, a quien calculó un presupuesto en la misma pestaña, el chip «Dentro de mi presupuesto», que aplica la moneda y el precio máximo del presupuesto sin precio mínimo y, pulsado de nuevo, quita el tope; y NO DEBE (MUST NOT) guardar datos del perfil financiero en el navegador.
 

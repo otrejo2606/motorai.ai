@@ -4,6 +4,7 @@ import {
   affordabilityRequestReady,
   affordableListings,
   estimatedMonthlyPayment,
+  financeableByAge,
   priceInCurrency,
 } from './affordability';
 import { monthlyPayment } from './partsFit';
@@ -58,5 +59,21 @@ describe('¿Qué carro me alcanza? (add-que-carro-me-alcanza)', () => {
     expect(affordabilityRequestReady({ ...base, monthlyPayment: null }, false)).toBe(false);
     expect(affordabilityRequestReady({ ...base, monthlyPayment: null }, true)).toBe(true);
     expect(affordabilityRequestReady({ ...base, downPayment: -1, monthlyPayment: 250_000 }, false)).toBe(false);
+  });
+
+  it('financia por antigüedad si algún producto admite el año con su plazo más corto', () => {
+    // 15 años al terminar: con 12 meses, en 2026 un 2012 termina con 15 y un 2011 con 16.
+    const offers = [
+      { maxVehicleAgeYears: 15, minTermMonths: 12 },
+      { maxVehicleAgeYears: 10, minTermMonths: 24 },
+    ];
+    expect(financeableByAge(offers, 2012, 2026)).toBe(true);
+    expect(financeableByAge(offers, 2011, 2026)).toBe(false);
+    // 13 meses cuentan como 2 años, como en el backend.
+    expect(financeableByAge([{ maxVehicleAgeYears: 15, minTermMonths: 13 }], 2012, 2026)).toBe(false);
+    // Un producto sin límite financia cualquier año; sin año o sin ofertas no se bloquea.
+    expect(financeableByAge([...offers, { maxVehicleAgeYears: null, minTermMonths: 12 }], 1990, 2026)).toBe(true);
+    expect(financeableByAge(offers, null, 2026)).toBe(true);
+    expect(financeableByAge([], 1990, 2026)).toBe(true);
   });
 });

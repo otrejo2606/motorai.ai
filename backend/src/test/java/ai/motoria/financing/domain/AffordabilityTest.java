@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** add-que-carro-me-alcanza: from the installment, the down payment and the term to the most expensive car. */
@@ -64,5 +65,15 @@ class AffordabilityTest {
         assertTrue(limit.loanAmount().compareTo(new BigDecimal("9999999")) > 0, limit.loanAmount().toPlainString());
         assertTrue(limit.loanAmount().compareTo(new BigDecimal("10000001")) < 0, limit.loanAmount().toPlainString());
         assertTrue(limit.monthlyPayment().compareTo(new BigDecimal("222444.48")) <= 0);
+    }
+
+    @Test
+    void theOldestModelYearIsTheInverseOfTheAgeRule() {
+        // 15 years at the end of a 72-month loan in 2026: a 2017 car ends at 15, a 2016 one at 16.
+        assertEquals(Integer.valueOf(2017), Affordability.minModelYear(15, 72, 2026));
+        // 61 months count as 6 years, like LoanProduct.issues.
+        assertEquals(Integer.valueOf(2017), Affordability.minModelYear(15, 61, 2026));
+        assertEquals(Integer.valueOf(2016), Affordability.minModelYear(15, 60, 2026));
+        assertNull(Affordability.minModelYear(null, 72, 2026));
     }
 }

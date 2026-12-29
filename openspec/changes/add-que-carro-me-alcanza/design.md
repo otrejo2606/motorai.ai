@@ -65,6 +65,22 @@
   quita los que no tienen precio público y muestra 12 en el orden de la búsqueda. El precio justo no cambia el orden:
   se ve en el chip de cada `ListingCard`, que se reutiliza sin cambios, con la cuota debajo.
 - «Ver todos»: `/search?` + `serializeSearch` del mismo estado (`currency`, `maxPrice`, `sort=PRICE_ASC`).
+- Antigüedad: con `minModelYear` de la respuesta (ver D9) el estado lleva además `yearFrom`, en la fila y en «Ver
+  todos».
+
+## D9. Antigüedad del vehículo
+
+- Regla única, la de `LoanProduct.issues`: edad al terminar = año actual (Costa Rica) − año modelo + ⌈plazo/12⌉, y no
+  puede pasar de `maxVehicleAgeYears`.
+- «¿Qué carro me alcanza?»: `Affordability.minModelYear(maxEdad, plazo, año)` = año + ⌈plazo/12⌉ − maxEdad (null sin
+  límite) para el producto elegido, en `AffordabilityView.minModelYear`. Se usa el del producto ganador (el que
+  financia el carro más caro); otro producto con tope menor podría admitir carros más viejos, y esos se ven al elegir el
+  carro en el comparador.
+- Ficha del vehículo: `ListingAside` ya pide la comparación del anuncio para la «cuota desde»; `useListingCredit` usa
+  sus ofertas (`maxVehicleAgeYears`, `minTermMonths`) con `financeableByAge` y, si ninguna admite el año ni con su plazo
+  más corto, cambia el enlace por un botón inactivo con el motivo (`aria-describedby`). Sin año, sin ofertas o sin
+  respuesta no se bloquea. Solo se usa la comparación de ese anuncio (`listingId`), no la anterior que se sigue
+  mostrando mientras carga. Sin consultas nuevas.
 
 ## D6. Formulario y estado
 

@@ -32,6 +32,7 @@ export const affordabilityEs = {
     title: 'Carros publicados en su presupuesto, del más barato a su tope',
     payment: 'Cuota estimada: {{amount}} al mes',
     covered: 'La prima cubre el precio',
+    fromYear: 'Solo modelos {{year}} o más nuevos: es la antigüedad que financia ese banco a {{count}} meses.',
     seeAll: 'Ver todos',
     empty: 'Todavía no hay carros publicados hasta ese precio.',
   },

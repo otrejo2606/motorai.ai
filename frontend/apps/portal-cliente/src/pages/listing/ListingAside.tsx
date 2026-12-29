@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
   DEFAULT_DOWN_PAYMENT_PCT,
+  financeableByAge,
   shareTitle,
   useCreditComparison,
   type CreditComparisonRequest,
   type ListingDetail,
 } from '@motoria/api';
-import { ErrorAlert, useFormat } from '@motoria/ui';
+import { ErrorAlert, costaRicaDateKey, useFormat } from '@motoria/ui';
 import { appConfig } from '../../config';
 import { useOpenSellerWhatsapp } from '../../components/ContactButtons';
 import { ExchangeRateNote } from '../../components/ExchangeRateNote';
@@ -27,7 +28,7 @@ const MONTHLY_TERM_MONTHS = 72;
  * «Cuota desde»: la menor cuota del comparador de crédito que ya existe, con su prima y plazo iniciales. Sin precio
  * público, sin ofertas o si el cálculo falla, no se muestra nada (nunca un monto inventado).
  */
-export function useMonthlyFrom(listing: Pick<ListingDetail, 'id' | 'price' | 'currency' | 'status'>) {
+export function useListingCredit(listing: Pick<ListingDetail, 'id' | 'price' | 'currency' | 'status' | 'modelYear'>) {
   const auth = useAuth();
   const currency = listing.currency === 'USD' ? 'USD' : 'CRC';
   const request: CreditComparisonRequest | null =
@@ -35,9 +36,17 @@ export function useMonthlyFrom(listing: Pick<ListingDetail, 'id' | 'price' | 'cu
       ? { listingId: listing.id, currency, downPaymentPct: DEFAULT_DOWN_PAYMENT_PCT, termMonths: MONTHLY_TERM_MONTHS, sort: 'TOTAL_COST' }
       : null;
   const comparison = useCreditComparison(request, auth.isAuthenticated);
-  const amount = comparison.data?.lowestMonthlyPayment ?? null;
-  if (request === null || amount === null || amount <= 0) return null;
-  return { amount, currency: comparison.data?.currency ?? currency, down: DEFAULT_DOWN_PAYMENT_PCT, months: MONTHLY_TERM_MONTHS };
+  // Solo la comparación de este anuncio: no la de otro que se siga mostrando mientras carga la nueva.
+  const data = request !== null && comparison.data?.listingId === listing.id ? comparison.data : null;
+  // Ningún banco lo financia por antigüedad, ni con el plazo más corto de cada producto: el botón se inactiva.
+  const tooOld =
+    data !== null && !financeableByAge(data.offers, listing.modelYear, Number(costaRicaDateKey(new Date().toISOString()).slice(0, 4)));
+  const amount = data?.lowestMonthlyPayment ?? null;
+  const monthly =
+    data === null || amount === null || amount <= 0
+      ? null
+      : { amount, currency: data.currency, down: DEFAULT_DOWN_PAYMENT_PCT, months: MONTHLY_TERM_MONTHS };
+  return { monthly, tooOld };
 }
 
 export interface ListingAsideProps {
@@ -58,7 +67,7 @@ export function ListingAside({ listing, name, priceText, sellerWhatsapp }: Listi
   const auth = useAuth();
   const format = useFormat(appConfig.currency);
   const { open, whatsapp } = useOpenSellerWhatsapp(listing.id);
-  const monthly = useMonthlyFrom(listing);
+  const { monthly, tooOld } = useListingCredit(listing);
   const [sharing, setSharing] = useState(false);
   const published = listing.status === 'PUBLISHED';
   const financingHref = '/listings/' + encodeURIComponent(listing.id) + '/financing';
@@ -113,10 +122,26 @@ export function ListingAside({ listing, name, priceText, sellerWhatsapp }: Listi
                   {t('ronda2.aside.contactBooking')}
                 </a>
               )}
-              <Link className="m-btn m-btn--secondary" to={financingHref}>
-                {t('ronda2.aside.finance')}
-              </Link>
+              {tooOld ? (
+                <button
+                  type="button"
+                  className="m-btn m-btn--secondary"
+                  disabled
+                  aria-describedby="ficha-financiar-antiguedad"
+                >
+                  {t('ronda2.aside.finance')}
+                </button>
+              ) : (
+                <Link className="m-btn m-btn--secondary" to={financingHref}>
+                  {t('ronda2.aside.finance')}
+                </Link>
+              )}
             </div>
+            {tooOld ? (
+              <p className="m-listing-aside__hint" id="ficha-financiar-antiguedad">
+                {t('ronda2.aside.financeTooOld', { year: listing.modelYear })}
+              </p>
+            ) : null}
             <p className="m-listing-aside__hint">
               {!sellerWhatsapp
                 ? t('ronda2.aside.bookingHint')

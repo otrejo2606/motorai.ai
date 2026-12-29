@@ -253,7 +253,7 @@ public class OrderService {
 
     /** Checks one order of the checkout: products, one store, payment mode, limits. Nothing is written yet. */
     private Planned plan(PartsRequests.PlaceOrder request, UUID buyer, boolean group) {
-        LocalDate today = settings.today();
+        LocalDate today = LocalDate.ofInstant(clock.get(), settings.zone());
         if (request.items().size() > settings.maxItems()) {
             throw invalid("items");
         }

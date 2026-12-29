@@ -152,6 +152,8 @@ describe('¿Qué carro me alcanza?', () => {
     expect(search).toContain('maxPrice=15000000');
     expect(search).toContain('currency=CRC');
     expect(search).toContain('sort=PRICE_ASC');
+    // El producto no tiene antigüedad máxima: no se filtra por año.
+    expect(search).not.toContain('yearFrom');
 
     const seeAll = screen.getByRole('link', { name: /Ver todos/ });
     expect(seeAll.getAttribute('href')).toContain('maxPrice=15000000');
@@ -160,13 +162,17 @@ describe('¿Qué carro me alcanza?', () => {
   });
 
   it('con un precio en el comparador no pide nada: usa la cuota de su mejor oferta y lista los carros', async () => {
-    const fetchMock = stub(RESULT);
+    const fetchMock = stub({ ...RESULT, minModelYear: 2017 });
     show({ currency: 'CRC', downPayment: 3_000_000, termMonths: 72, suggestedPayment: 250_000 });
 
     expect(screen.getByText(/Usamos la cuota de la mejor oferta de arriba/)).toBeTruthy();
     expect(await screen.findByText(/Le alcanza para carros de hasta/, undefined, { timeout: 2000 })).toBeTruthy();
     expect(affordabilityPosts(fetchMock).at(-1)).toEqual({ currency: 'CRC', downPayment: 3_000_000, termMonths: 72, monthlyPayment: 250_000 });
     expect(await screen.findByRole('link', { name: 'Toyota RAV4 2018' })).toBeTruthy();
+    // Solo los años que el banco financia por antigüedad, en la fila y en «Ver todos».
+    expect(screen.getByText(/Solo modelos 2017 o más nuevos/)).toBeTruthy();
+    expect(listingCalls(fetchMock)[0]).toContain('yearFrom=2017');
+    expect(screen.getByRole('link', { name: /Ver todos/ }).getAttribute('href')).toContain('yearFrom=2017');
     // La cuota que no escribió la persona no se recuerda.
     await waitFor(() => expect(readSavedBudget()).toMatchObject({ maxPrice: 15_000_000, monthlyPayment: null }));
   });

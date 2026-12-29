@@ -75,6 +75,19 @@ class AffordabilityServiceTest {
         assertEquals("Banco Austral", view.bankName());
         assertEquals(0, BigDecimal.ZERO.compareTo(view.annualRate()));
         assertEquals(2, view.productCount());
+        assertNull(view.minModelYear(), "the products have no vehicle age limit");
+    }
+
+    @Test
+    void theChosenProductGivesTheOldestModelYearItFinances() {
+        LoanProduct aged = LoanProduct.create(austral.getId(), new LoanTerms("Crédito Auto", "CRC", BigDecimal.ZERO,
+                RateType.FIXED, new BigDecimal("20"), 12, 96, new BigDecimal("40"), BigDecimal.ZERO, null, null, 15,
+                null, true, null));
+        when(products.offered()).thenReturn(List.of(aged));
+        AffordabilityView view = service.affordability(new AffordabilityRequest("CRC", new BigDecimal("3000000"), 72,
+                new BigDecimal("200000")));
+        int year = java.time.LocalDate.now(CreditStudyService.COSTA_RICA).getYear();
+        assertEquals(Integer.valueOf(year + 6 - 15), view.minModelYear());
     }
 
     @Test

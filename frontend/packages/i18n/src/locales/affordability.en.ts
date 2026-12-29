@@ -34,6 +34,7 @@ export const affordabilityEn: LocaleShape<typeof affordabilityEs> = {
     title: 'Listed cars within your budget, from the cheapest up to your limit',
     payment: 'Estimated payment: {{amount}} a month',
     covered: 'The down payment covers the price',
+    fromYear: 'Only {{year}} models or newer: the vehicle age that bank finances over {{count}} months.',
     seeAll: 'See all',
     empty: 'There are no listed cars up to that price yet.',
   },
