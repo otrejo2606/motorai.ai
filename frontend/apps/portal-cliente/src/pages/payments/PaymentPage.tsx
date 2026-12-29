@@ -121,7 +121,7 @@ function ExternalCheckout({ charge }: { charge: Charge }) {
   }
   return (
     <Card>
-      <p aria-live="polite">{t('payment.waiting')}</p>
+      <p aria-live="polite">{t(url ? 'payment.waitingOrPay' : 'payment.waiting')}</p>
       {url ? (
         <a className="m-btn m-btn--primary" href={url} rel="noopener noreferrer">
           {t('payment.payNow')}

@@ -3,7 +3,7 @@ import { isDemoDocument, safeDocumentUrl, type Charge } from '@motoria/api';
 import { Badge } from '@motoria/ui';
 
 /**
- * Comprobante electronico del pago y nota de credito del reembolso, emitidos por OmniaBrain. Un comprobante del
+ * Comprobante electronico del pago y nota de credito del reembolso, emitidos por OmniaBrain o Facturero. Un comprobante del
  * simulador se marca siempre como de demostracion.
  */
 export function DocumentLinks({ charge }: { charge: Charge }) {

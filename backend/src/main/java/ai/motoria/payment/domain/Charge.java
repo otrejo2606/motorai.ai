@@ -361,6 +361,16 @@ public class Charge extends AuditableEntity {
         }
     }
 
+    /**
+     * Key of the receipt the tax authority accepted. Unlike {@link #attachInvoice} it does not need the charge to be paid:
+     * the provider does not guarantee the order of its messages and this one may arrive before the payment.
+     */
+    public void recordInvoiceKey(String key) {
+        if (key != null && !key.isBlank()) {
+            this.invoiceKey = limit(key.strip(), 60);
+        }
+    }
+
     /** Credit note issued by OmniaBrain for the refund. */
     public void attachCreditNote(String key, String url) {
         ensure(status == ChargeStatus.REFUND_PENDING || status == ChargeStatus.REFUNDED, "attach a credit note to");

@@ -92,9 +92,14 @@ public class ChargeService implements ChargePort {
     }
 
     @Override
+    public boolean available(ChargePurpose purpose) {
+        return gateways.forPurpose(purpose).isPresent();
+    }
+
+    @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public ChargeSnapshot open(ChargeRequest request) {
-        PaymentGateway gateway = gateways.active()
+        PaymentGateway gateway = gateways.forPurpose(request.purpose())
                 .orElseThrow(() -> new BusinessRuleException(PaymentErrorCodes.PAYMENT_NOT_AVAILABLE,
                         "Online payment is not available yet"));
         if (!CURRENCIES.contains(request.currency())) {
@@ -116,7 +121,7 @@ public class ChargeService implements ChargePort {
         try {
             checkout = gateway.createCheckout(new PaymentGateway.CheckoutRequest(charge.getId(), charge.getAmount(),
                     charge.getCurrency(), charge.getDescription(), settings.returnUrl(charge.getId()),
-                    charge.getPurpose(), charge.getPayerId()));
+                    charge.getPurpose(), charge.getPayerId(), charge.getExpiresAt()));
         } catch (RuntimeException exception) {
             throw new DependencyUnavailableException(PaymentErrorCodes.PAYMENT_PROVIDER_UNAVAILABLE,
                     "The payment provider is not available", exception);
@@ -151,13 +156,14 @@ public class ChargeService implements ChargePort {
             return Optional.empty();
         }
         Instant now = Instant.now();
-        Optional<Charge> found = chargeRepository.lock(event.chargeId());
+        Optional<Charge> found = event.chargeId() == null ? Optional.empty() : chargeRepository.lock(event.chargeId());
         ProviderEventOutcome outcome;
         if (found.isEmpty() || !found.get().getProvider().equalsIgnoreCase(provider)) {
             outcome = ProviderEventOutcome.IGNORED;
             Log.warnv("payment.event.unknown_charge provider={0} event={1}", provider, event.eventId());
         } else {
             outcome = apply(found.get(), event, now);
+            found.get().recordInvoiceKey(event.invoiceKey());
         }
         eventRepository.persist(ProviderEvent.record(provider, event.eventId(), found.map(Charge::getId).orElse(null),
                 event.type().name(), event.amount(), event.currency(), outcome, now));

@@ -275,4 +275,30 @@ class ChargeServiceTest {
         assertEquals(ChargeStatus.REFUNDED, charge.getStatus(), "a payment after the close is refunded");
         verify(service, never()).onPaid(any(), any());
     }
+
+    @Test
+    void theAcceptedReceiptIsKeptOnceTheChargeIsPaid() {
+        chargeService.process("sandbox", paid("e1", FEE, "CRC"));
+        chargeService.process("sandbox", new GatewayEvent("e2", EventType.NOTICE, charge.getId(), null, null, null, "506"));
+
+        assertEquals(ChargeStatus.PAID, charge.getStatus());
+        assertEquals("506", charge.getInvoiceKey());
+    }
+
+    @Test
+    void theReceiptIsKeptEvenIfItsMessageArrivesBeforeThePayment() {
+        chargeService.process("sandbox", new GatewayEvent("e2", EventType.NOTICE, charge.getId(), null, null, null, "506"));
+        assertEquals(ChargeStatus.PENDING, charge.getStatus());
+        chargeService.process("sandbox", paid("e1", FEE, "CRC"));
+
+        assertEquals(ChargeStatus.PAID, charge.getStatus());
+        assertEquals("506", charge.getInvoiceKey());
+    }
+
+    @Test
+    void aVerifiedMessageWithoutAChargeIsOnlyRecorded() {
+        assertEquals(Optional.of(ProviderEventOutcome.IGNORED), chargeService.process("sandbox",
+                new GatewayEvent("ping", EventType.NOTICE, null, null, null, null)));
+        assertEquals(ChargeStatus.PENDING, charge.getStatus());
+    }
 }

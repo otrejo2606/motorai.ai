@@ -1,7 +1,9 @@
 package ai.motoria.payment.service;
 
+import ai.motoria.common.domain.ChargePurpose;
 import ai.motoria.payment.integration.OmniaBrainPaymentGateway;
 import ai.motoria.payment.integration.PaymentGateway;
+import ai.motoria.payment.integration.facturero.FactureroPaymentGateway;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.runtime.configuration.ConfigUtils;
@@ -41,7 +43,15 @@ public class PaymentGateways {
     }
 
     void validate(LaunchMode mode, List<String> profiles) {
+        for (PaymentGateway gateway : gateways) {
+            if (gateway.dedicated()) {
+                gateway.checkConfiguration();
+            }
+        }
         String provider = settings.provider();
+        if (FactureroPaymentGateway.NAME.equals(provider)) {
+            throw new IllegalStateException("Facturero is not a general payment provider: use motoria.facturero.purposes");
+        }
         if (PaymentSettings.NONE.equals(provider)) {
             return;
         }
@@ -64,6 +74,16 @@ public class PaymentGateways {
     public Optional<PaymentGateway> active() {
         String provider = settings.provider();
         return PaymentSettings.NONE.equals(provider) ? Optional.empty() : find(provider);
+    }
+
+    /** The provider of new charges of a purpose: the one that reserves it by configuration, or the active one. */
+    public Optional<PaymentGateway> forPurpose(ChargePurpose purpose) {
+        for (PaymentGateway gateway : gateways) {
+            if (gateway.takes(purpose)) {
+                return Optional.of(gateway);
+            }
+        }
+        return active();
     }
 
     /**
