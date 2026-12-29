@@ -207,7 +207,7 @@ public class ListingService {
         if (open.isPresent()) {
             return open.get();
         }
-        if (!chargePort.available()) {
+        if (!chargePort.available(ChargePurpose.LISTING_PUBLICATION)) {
             throw new BusinessRuleException(ListingErrorCodes.LISTING_PAYMENT_NOT_AVAILABLE,
                     "Publishing is not available until online payment is enabled");
         }

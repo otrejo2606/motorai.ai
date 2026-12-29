@@ -48,7 +48,20 @@ public interface PaymentGateway {
         return false;
     }
 
-    /** Checks the provider configuration at startup (only for the active provider); throws if it cannot work. */
+    /**
+     * Whether the configuration reserves some purposes for this provider, beside the general one. Its configuration is
+     * then checked at startup even if it is not the active provider.
+     */
+    default boolean dedicated() {
+        return false;
+    }
+
+    /** Whether new charges of a purpose go through this provider instead of the active one. */
+    default boolean takes(ai.motoria.common.domain.ChargePurpose purpose) {
+        return false;
+    }
+
+    /** Checks the configuration at startup (active and dedicated providers); throws if the provider cannot work. */
     default void checkConfiguration() {
     }
 
@@ -89,10 +102,10 @@ public interface PaymentGateway {
     }
 
     record CheckoutRequest(UUID chargeId, BigDecimal amount, String currency, String description, String returnUrl,
-                           ai.motoria.common.domain.ChargePurpose purpose, UUID payerId) {
+                           ai.motoria.common.domain.ChargePurpose purpose, UUID payerId, Instant expiresAt) {
 
         public CheckoutRequest(UUID chargeId, BigDecimal amount, String currency, String description, String returnUrl) {
-            this(chargeId, amount, currency, description, returnUrl, null, null);
+            this(chargeId, amount, currency, description, returnUrl, null, null, null);
         }
     }
 
@@ -105,8 +118,17 @@ public interface PaymentGateway {
      */
     enum EventType { PAID, FAILED, NOTICE }
 
+    /**
+     * @param chargeId   null for a verified message about no charge of Motoria (a connection test): only recorded
+     * @param invoiceKey key of the electronic receipt once the tax authority accepted it; null when not known
+     */
     record GatewayEvent(String eventId, EventType type, UUID chargeId, String providerRef, BigDecimal amount,
-                        String currency) {
+                        String currency, String invoiceKey) {
+
+        public GatewayEvent(String eventId, EventType type, UUID chargeId, String providerRef, BigDecimal amount,
+                            String currency) {
+            this(eventId, type, chargeId, providerRef, amount, currency, null);
+        }
     }
 
     /**

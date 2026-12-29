@@ -63,6 +63,20 @@ if [[ "$(value MOTORIA_PAYMENT_PROVIDER)" == "sandbox" ]]; then
   status=1
 fi
 
+# add-pagos-facturero: con servicios asignados, el backend no arranca si falta algo.
+if [[ -n "$(value MOTORIA_FACTURERO_PURPOSES)" ]]; then
+  for key in MOTORIA_FACTURERO_BASE_URL MOTORIA_FACTURERO_API_KEY MOTORIA_FACTURERO_WEBHOOK_SECRET \
+             MOTORIA_FACTURERO_CABYS MOTORIA_PAYMENT_CHECKOUT_ORIGINS; do
+    if [[ -z "$(value "$key")" ]]; then
+      echo "ERROR: $key es obligatoria con MOTORIA_FACTURERO_PURPOSES." >&2
+      status=1
+    fi
+  done
+  if [[ "$(value MOTORIA_FACTURERO_API_KEY)" == test_* ]]; then
+    echo "AVISO: MOTORIA_FACTURERO_API_KEY es de prueba: no se cobra dinero real." >&2
+  fi
+fi
+
 for key in MOTORIA_PERSON_REGISTRY_PROVIDER MOTORIA_VEHICLE_REGISTRY_PROVIDER MOTORIA_AI_PROVIDER \
            MOTORIA_PHOTO_CLASSIFIER_PROVIDER MOTORIA_INSPECTION_VISION_PROVIDER; do
   if [[ "$(value "$key")" == "stub" ]]; then

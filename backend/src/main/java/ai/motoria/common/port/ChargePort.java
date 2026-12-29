@@ -1,5 +1,7 @@
 package ai.motoria.common.port;
 
+import ai.motoria.common.domain.ChargePurpose;
+
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +15,9 @@ public interface ChargePort {
      * Whether a payment provider is configured. Without one, a service with a configured fee cannot be requested.
      */
     boolean available();
+
+    /** Whether charges of this purpose can be opened: a purpose may have its own provider (add-pagos-facturero). */
+    boolean available(ChargePurpose purpose);
 
     /**
      * Opens a PENDING charge and its checkout in the caller's transaction: if the provider fails, the whole request is

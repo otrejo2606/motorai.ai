@@ -663,6 +663,8 @@ export const es = {
     status: 'Estado',
     expiresAt: 'Plazo para pagar: {{date}}',
     payNow: 'Ir a pagar',
+    waitingOrPay:
+      'Si ya pagó, no pague de nuevo: esperamos la confirmación y esta página se actualiza sola. Si todavía no ha pagado, use el botón.',
     waiting: 'Esperando la confirmación del proveedor de pago…',
     manualNotice:
       'Nuestro equipo le enviará las instrucciones de pago. Cuando se confirme, el servicio arranca y aquí verá su comprobante electrónico.',
@@ -6428,7 +6430,7 @@ export const es = {
     detail: 'Ver detalle',
     invoice: 'Comprobante electrónico',
     creditNote: 'Nota de crédito',
-    invoicePending: 'El comprobante electrónico se emite en unos minutos.',
+    invoicePending: 'El comprobante electrónico aparecerá aquí cuando Hacienda lo acepte.',
     demo: 'Demostración: sin validez fiscal',
   },
   omniabrain: {

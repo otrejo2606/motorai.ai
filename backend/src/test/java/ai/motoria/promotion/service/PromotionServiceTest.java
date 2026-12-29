@@ -56,7 +56,7 @@ class PromotionServiceTest {
         service.currentUser = currentUser;
         service.settings = PromotionFixtures.settings();
         when(currentUser.id()).thenReturn(sellerId);
-        when(chargePort.available()).thenReturn(true);
+        when(chargePort.available(ChargePurpose.PROMOTION)).thenReturn(true);
         when(listingPort.find(listingId)).thenReturn(Optional.of(
                 PromotionFixtures.listing(listingId, sellerId, ListingStatus.PUBLISHED, null)));
         when(chargePort.open(any())).thenAnswer(call -> {
@@ -72,7 +72,7 @@ class PromotionServiceTest {
         assertTrue(options.available());
         assertEquals(List.of(PromotionPlan.FEATURED_7), options.plans().stream().map(PromotionViews.PlanOption::plan).toList());
 
-        when(chargePort.available()).thenReturn(false);
+        when(chargePort.available(ChargePurpose.PROMOTION)).thenReturn(false);
         assertFalse(service.options().available());
     }
 

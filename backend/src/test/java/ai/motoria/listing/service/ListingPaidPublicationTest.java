@@ -226,7 +226,7 @@ class ListingPaidPublicationTest {
         ChargeSnapshot charge = new ChargeSnapshot(UUID.randomUUID(), ChargePurpose.LISTING_PUBLICATION,
                 listing.getId(), "PENDING", BigDecimal.valueOf(5000), "CRC", "https://pay.example/x",
                 Instant.now().plusSeconds(1800));
-        when(chargePort.available()).thenReturn(true);
+        when(chargePort.available(ChargePurpose.LISTING_PUBLICATION)).thenReturn(true);
         when(chargePort.open(any(ChargeRequest.class))).thenReturn(charge);
 
         ListingResponse response = service.submitForReview(listing.getId());
@@ -248,7 +248,7 @@ class ListingPaidPublicationTest {
     void withAFeeButNoPaymentProviderSubmitIsRefused() {
         Listing listing = declaredDraft();
         ListingService service = listingService(listing);
-        when(service.chargePort.available()).thenReturn(false);
+        when(service.chargePort.available(ChargePurpose.LISTING_PUBLICATION)).thenReturn(false);
 
         BusinessRuleException exception = assertThrows(BusinessRuleException.class,
                 () -> service.submitForReview(listing.getId()));

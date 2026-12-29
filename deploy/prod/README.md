@@ -181,6 +181,22 @@ nano .env                              # complete los CHANGE_ME restantes y revi
   6. Cambio de banco: configure el perfil nuevo en otra ranura y deje el anterior con `_NEW_CHARGES=false` hasta que
      pase el plazo de reembolsos (180 días): sus cobros se siguen consultando y reembolsando con sus credenciales.
   7. Un job concilia cada 5 minutos los cobros pendientes (Transaction Search) y reintenta reembolsos sin duplicarlos.
+- **Cobros con Facturero** (`add-pagos-facturero`): el anuncio destacado (y, si se quiere, la publicación) se cobra con
+  tarjeta en la página de Facturero, que emite el tiquete electrónico al aprobarse el pago. Funciona junto a
+  `MOTORIA_PAYMENT_PROVIDER`, que sigue cobrando lo demás. Repuestos, notarios y servicios de aliados no se aceptan aquí:
+  es dinero de terceros. Para encenderlo:
+  1. En Facturero, registre a Motoria como emisor (certificado y credenciales de Hacienda), active el pago con tarjeta y
+     cree una llave de API: `test_...` primero, `fk_...` para cobrar de verdad.
+  2. En Facturero, Configuración → Integración API → Callbacks, ponga
+     `https://<MOTORIA_DOMAIN>/api/payments/webhooks/facturero` en el mismo modo de la llave y copie el secreto.
+  3. En `.env`: `MOTORIA_FACTURERO_PURPOSES=PROMOTION`, `_BASE_URL`, `_API_KEY`, `_WEBHOOK_SECRET` y `_CABYS`. Agregue el
+     origen de Facturero a `MOTORIA_PAYMENT_CHECKOUT_ORIGINS` y **reconstruya el portal** (paso 2.5): sin eso, el portal no
+     abre la página de pago.
+  4. La tarifa (`MOTORIA_PROMOTION_FEE_FEATURED_15`) va en colones y con IVA incluido.
+  5. Si el callback no llega, un job consulta a Facturero cada 5 minutos los cobros con más de 10 minutos.
+  6. **Reembolsos:** el dinero se devuelve solo, pero la **nota de crédito la emite una persona** en Facturero. El registro
+     avisa con `payment.facturero.credit_note_required`. Ponga en `MOTORIA_PAYMENT_REFUND_EXHAUSTED_NOTIFY` los usuarios que
+     deben enterarse de un reembolso que no se pudo completar; vacía, solo queda en el registro.
 - **Tipo de cambio diario del BCCR** (`add-tipo-cambio-bccr`): las conversiones colón/dólar (ficha del anuncio,
   financiamiento, venta asistida, gama alta, simulador de seguros) usan la tasa de referencia de **venta** del Banco
   Central (indicador 318; la compra es el 317). Para encenderlo:

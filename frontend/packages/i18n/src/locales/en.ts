@@ -661,6 +661,8 @@ export const en: Messages = {
     status: 'Status',
     expiresAt: 'Pay by: {{date}}',
     payNow: 'Go to payment',
+    waitingOrPay:
+      'If you already paid, do not pay again: we are waiting for the confirmation and this page updates itself. If you have not paid yet, use the button.',
     waiting: 'Waiting for the payment provider to confirm…',
     manualNotice:
       'Our team will send you the payment instructions. Once confirmed, the service starts and your electronic invoice appears here.',
@@ -6415,13 +6417,13 @@ export const en: Messages = {
   },
   myPayments: {
     title: 'My payments',
-    subtitle: 'Your charges at Motoria, with the electronic invoice of each payment.',
+    subtitle: 'Your charges at Motoria, with the electronic receipt of each payment.',
     empty: 'You have no payments yet.',
     date: 'Date',
     detail: 'View details',
-    invoice: 'Electronic invoice',
+    invoice: 'Electronic receipt',
     creditNote: 'Credit note',
-    invoicePending: 'The electronic invoice is issued in a few minutes.',
+    invoicePending: 'Your electronic receipt will appear here once the tax authority accepts it.',
     demo: 'Demo: not a valid tax document',
   },
   omniabrain: {

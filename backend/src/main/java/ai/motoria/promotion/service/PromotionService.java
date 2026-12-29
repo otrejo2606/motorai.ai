@@ -56,7 +56,7 @@ public class PromotionService {
                 .flatMap(plan -> settings.fee(plan).stream()
                         .map(fee -> new PromotionViews.PlanOption(plan, plan.days(), fee)))
                 .toList();
-        boolean available = chargePort.available() && !plans.isEmpty();
+        boolean available = chargePort.available(ChargePurpose.PROMOTION) && !plans.isEmpty();
         return new PromotionViews.Options(available, settings.currency(), available ? plans : List.of(),
                 settings.networks());
     }
@@ -81,7 +81,7 @@ public class PromotionService {
             throw new InvalidStateException(PromotionErrorCodes.PROMOTION_ALREADY_PENDING,
                     "A promotion of this listing is already waiting for payment");
         }
-        if (!chargePort.available()) {
+        if (!chargePort.available(ChargePurpose.PROMOTION)) {
             throw new BusinessRuleException(PromotionErrorCodes.PROMOTION_NOT_AVAILABLE,
                     "This option is not available until online payment is enabled");
         }
