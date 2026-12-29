@@ -40,6 +40,7 @@ class DependencySecurityVersionsTest {
         assertAtLeast("io.vertx:vertx-core", io.vertx.core.Vertx.class, "4.5.27");
         assertAtLeast("io.vertx:vertx-web", io.vertx.ext.web.Router.class, "4.5.24");
         assertAtLeast("com.google.guava:guava", com.google.common.collect.ImmutableList.class, "33.7.2");
+        assertAtLeast("org.eclipse.parsson:parsson", org.eclipse.parsson.JsonProviderImpl.class, "1.1.8");
         assertAtLeast("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer",
                 org.owasp.html.HtmlPolicyBuilder.class, "20260101.1");
     }

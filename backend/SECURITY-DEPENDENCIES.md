@@ -1,6 +1,6 @@
 # Dependencias del backend: estado de seguridad
 
-Hallazgo A1 de la auditoría (componentes vulnerables del backend). Última revisión: 2026-12-22.
+Hallazgo A1 de la auditoría (componentes vulnerables del backend). Última revisión: 2026-12-22 (parsson: 2026-12-29).
 
 ## Método
 
@@ -25,6 +25,7 @@ Para repetirlo tras cualquier cambio de dependencias: generar la lista con
 | micrometer (core, commons, observation, registry) | 1.13.3 (1.14.7 en el BOM 3.27) | **1.15.12** | `micrometer-bom` forzado en `dependencyManagement` | CVE-2026-40984 (alto, DoS) |
 | guava | 33.2.1-jre (33.4.8 en el BOM 3.27) | **33.7.2-jre** | forzado en `dependencyManagement` | CVE-2026-102554 (alto) |
 | amqp-client (RabbitMQ) | 5.20.0 (5.35.0 en el BOM 3.27) | **5.39.0** | forzado en `dependencyManagement` | 10 avisos (4 altos; los últimos se corrigen en 5.36.1) |
+| parsson (JSON-P) | 1.1.7 en el BOM 3.27 | **1.1.8** | forzado en `dependencyManagement` (2026-12-29) | CVE-2026-9563 / GHSA-q86x-4w7f-8hrm (alto, DoS al analizar JSON muy grande) |
 | owasp-java-html-sanitizer | 20240325.1 | **20261110.1** | propiedad `owasp.html.sanitizer.version` | CVE-2025-66021 (alto, XSS) |
 | Imagen base (Dockerfile) | `eclipse-temurin:17-jre-alpine` (flotante) | `eclipse-temurin:17.0.21.1_2-jre-alpine-3.24` | `backend/Dockerfile` | JRE 17.0.21.1 (parches de noviembre de 2026) |
 
